@@ -376,8 +376,12 @@ export class PlatformNative extends PlatformBase {
   }
 
   /** 这一端开了云存档（没开的话原生那头没有它，不用每次写存档都把整份传过去） */
+  /**
+   * 云存档只在上架包（IPA、AAB，release）里接：测试包和上架包同一个包名、同一个 iCloud 键 / Play 游戏项目，
+   * 调试页的作弊键、跳关改的进度不能推到正式云档，也不拉正式云档下来。云存档在 TestFlight / Play 内测上验
+   */
   private get hasCloud(): boolean {
-    return this.cfg?.cloudSave?.[this.id] === true;
+    return this.cfg?.release === true && this.cfg?.cloudSave?.[this.id] === true;
   }
 
   override cloudWatch(onData: (text: string) => void): void {

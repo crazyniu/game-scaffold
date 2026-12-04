@@ -80,7 +80,6 @@ export class ResultPage extends Page {
 
   override hide(): void {
     hideBanner();
-    this.onAds = null;
     this.skipTo = null;
     this.offer.end();
   }
@@ -98,18 +97,15 @@ export class ResultPage extends Page {
     return true;
   }
 
-  private onAds: (() => void) | null = null;
-  /** 「领双倍」的曝光：从打开到离开算一次，演出播完、广告来了又没了、窗口变了重排都不另算 */
+  /** 「领双倍」的曝光：从打开到离开算一次，演出播完、窗口变了重排都不另算 */
   private offer = new AdOffer('rv_double_coin');
   /** 双倍领过了 */
   private doubled = false;
   /** 连击送的、宝箱开出的卡（翻卡时 d.cards 会清空，奖品格子照这份画） */
   private cards: Flow.WinData['cards'] = [];
 
-  /** 广告拉到了 / 没了：只换卡片底下那一排按钮（Page.adsChanged） */
-  override adsChanged(): void {
-    this.onAds?.();
-  }
+  /** 「领双倍」一直出、不看广告拉没拉到：广告来了没了这一页不用动 */
+  override adsChanged(): void {}
 
   override show(arg?: unknown): void {
     this.offer.end();
@@ -244,8 +240,8 @@ export class ResultPage extends Page {
     // 特效层在卡片最上面（坐标和卡片一致）
     const fxl = box('fx', card);
 
-    // ---- 按钮：领双倍（黄，看广告；今天重玩奖励领完、拉不到广告、已经领过时没有）· 下一关（绿）。左上角返回键回主页。
-    // 不放分享键（只留微信右上角菜单的转发）。结算页开着时广告拉到了 / 没了（adsChanged）只重建这一排，不重播演出
+    // ---- 按钮：领双倍（黄，看广告；今天重玩奖励领完、这一版没有广告、已经领过时没有）· 下一关（绿）。左上角返回键回主页。
+    // 不放分享键（只留微信右上角菜单的转发）
     const s = App.save.data;
     const eco = App.config.eco;
     const canDouble = () => !this.doubled && r.rewarded && r.coins > 0 && this.offer.on();
@@ -289,7 +285,7 @@ export class ResultPage extends Page {
       return [dbl, b];
     };
     row = makeRow(rowHasDouble);
-    /** 演出播完以后才换：演出中按钮还淡着、点不了，播完（settle）再按当时的广告状态补一次；领过双倍以后也走这里收起「领双倍」 */
+    /** 领过双倍以后走这里收起「领双倍」；演出中不换（按钮还淡着、点不了），播完（settle）再补一次 */
     const syncRow = () => {
       if (this.skipTo !== null || !this.node.isValid) return;
       const want = canDouble();
@@ -299,7 +295,6 @@ export class ResultPage extends Page {
       rowHasDouble = want;
       fx.breathe(row[0].node, 0.03, 1.4);
     };
-    this.onAds = syncRow;
     const key = Screen.cap ? 76 : 88;
     const home = keyButton(c, 'blue', 'kit/ic_back', key, () => this.leave(false));
     at(home, Screen.left + 24 + key / 2, Screen.headY);

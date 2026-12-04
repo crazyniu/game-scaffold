@@ -1,6 +1,6 @@
 // 各页共用的弹窗：恭喜获得 / 十连、金币不足、离开确认、生命、设置 / 暂停、新收藏卡翻面、看广告。
 // 版式见 docs/09。
-import { Color, Font, Label, Node, Sprite, Vec3, tween, UITransform } from 'cc';
+import { Color, Font, Game, Label, Node, Sprite, Vec3, game, tween, UITransform } from 'cc';
 import type { CardResult, Prize } from '../core/meta/save';
 import type { AdResult } from '../platform/platformBase';
 import * as Cards from '../core/meta/cards';
@@ -28,9 +28,48 @@ import * as TestMode from '../devtools/testMode';
 
 // ---------------------------------------------------------------- 看广告
 
-/** 看广告的入口现在该不该出（这一版有广告、现在也拉到了）。只问，不记 */
+/**
+ * 看广告的入口该不该出：这一版有广告就一直出、一直亮着，不管这会儿拉没拉到（拉到了才出的话，弹窗打开时常常还没拉到，
+ * 看广告加倍的键就没了，docs/01 第 7 节）。拉没拉到只在点的时候管（watchAd 先等一会儿）。只问，不记
+ */
 export function adsOn(): boolean {
-  return App.platform.hasCapability('ads') && App.platform.adsAvailable();
+  return App.platform.hasCapability('ads');
+}
+
+/**
+ * 点了看广告时广告还没拉到：压暗转圈，最多等 ads.json 的 waitSeconds 秒。拉到了返回 ready；等到时候还没有返回 timeout；
+ * 等的时候切到后台、换了页面返回 cancel（作废，不播）。每次先看过没过时、作没作废，再看拉没拉到：计时器在后台停住，
+ * 回到前台时早过了时限，先问「拉到了吗」的话会当场播出来，玩家早不等了广告却突然盖上来
+ */
+function waitForAd(): Promise<'ready' | 'timeout' | 'cancel'> {
+  if (App.platform.adsAvailable()) return Promise.resolve('ready');
+  const limit = (App.config.ads.waitSeconds ?? 0) * 1000;
+  if (limit <= 0) return Promise.resolve('timeout');
+  ui.busy(true, true);
+  const start = Date.now();
+  const navs = ui.navs;
+  return new Promise((resolve) => {
+    let over = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const done = (r: 'ready' | 'timeout' | 'cancel'): void => {
+      if (over) return;
+      over = true;
+      if (timer !== null) clearTimeout(timer);
+      game.off(Game.EVENT_HIDE, onHide);
+      ui.busy(false);
+      resolve(r);
+    };
+    const onHide = (): void => done('cancel');
+    const check = (): void => {
+      timer = null;
+      if (ui.navs !== navs) return done('cancel');
+      if (Date.now() - start >= limit) return done('timeout');
+      if (App.platform.adsAvailable()) return done('ready');
+      timer = setTimeout(check, 250);
+    };
+    game.on(Game.EVENT_HIDE, onHide);
+    timer = setTimeout(check, 250);
+  });
 }
 
 /** 记一笔广告的统计。测试模式（测试包里手动试关，用的是临时存档）、机器人代打不记，不混进真实玩家的数（docs/05 第 7 节） */
@@ -40,9 +79,8 @@ export function trackAd(event: string, params: Record<string, string | number | 
 }
 
 /**
- * 一个看广告入口的曝光。拉不到广告时入口不出现（docs/01），不记就看不出玩家有多少次本来可以看却没给，
- * 所以一次曝光（页面打开到离开、弹窗打开到关掉）记一笔 ad_offer（docs/05 第 7 节）：入口出来过就记 available 1
- * （出来那一刻记，中途没了又有不再记），到结束都没出来记 0。页面重画几遍、广告拉到了又没了，都只算一次
+ * 一个看广告入口的曝光：一次曝光（页面打开到离开、弹窗打开到关掉）记一笔 ad_offer（docs/05 第 7 节），
+ * 页面重画几遍只算一次。ready 是记的那一刻广告拉没拉到——入口一直出，只看 available 会把「入口在、广告没拉到」也算成能看
  */
 export class AdOffer {
   private asked = false;
@@ -68,7 +106,7 @@ export class AdOffer {
   private log(available: boolean): void {
     if (this.logged || !App.platform.hasCapability('ads')) return;
     this.logged = true;
-    trackAd('ad_offer', { placement: this.placement, available });
+    trackAd('ad_offer', { placement: this.placement, available, ready: App.platform.adsAvailable() });
   }
 }
 
@@ -80,11 +118,13 @@ export function offerAd(placement: string): boolean {
   return on;
 }
 
-/** 看激励视频。看完返回 true；没看完、没播成返回 false（没播成时提示，docs/01） */
+/** 看激励视频。看完返回 true；没看完、没播成返回 false（没播成时提示，docs/01）。广告还没拉到先等一会儿（waitForAd） */
 export async function watchAd(placement: string): Promise<boolean> {
-  if (!App.platform.adsAvailable()) {
-    trackAd('ad_rewarded_result', { placement, result: 'not_ready' });
-    ui.toast(tr('UI_AD_UNAVAILABLE'));
+  const wait = await waitForAd();
+  if (wait !== 'ready') {
+    // 等着的时候切走了（cancel）：玩家不在等了，不提示
+    trackAd('ad_rewarded_result', { placement, result: wait === 'cancel' ? 'cancelled' : 'not_ready' });
+    if (wait === 'timeout') ui.toast(tr('UI_AD_UNAVAILABLE'));
     return false;
   }
   ui.busy(true);
@@ -221,7 +261,7 @@ export function rewardPopup(
   items: PrizeItem[],
   // double：看广告翻倍的按钮。onTap 看广告并发奖，成功返回 true 才关掉这个弹窗、再接 after；
   // 没看完、广告失败时弹窗留着，可以再点（先关弹窗再看广告的话，失败了当天就没处翻倍了）
-  // coins：这次发了多少金币。大于 0、广告能看、又没有自己的 double 时自动带「双倍」：看完广告再发一份同样多的金币
+  // coins：这次发了多少金币。大于 0、这一版有广告、又没有自己的 double 时自动带「双倍」：看完广告再发一份同样多的金币
   // （所有得金币的地方都要有双倍，docs/01）
   o: { title?: string; onClose?: () => void; double?: { label: string; onTap: () => Promise<boolean>; after?: () => void }; coins?: number } = {},
 ): Popup {
@@ -434,7 +474,6 @@ export function needCoins(short: number, after?: () => void, item?: AdItem): voi
       },
     });
     at(b.node, 0, -160);
-    p.onAds = () => b.setEnabled(App.platform.adsAvailable());
     return;
   }
   const left = item ? 0 : Meta.freeCoinLeft(App.save.data, eco, today());
@@ -457,7 +496,6 @@ export function needCoins(short: number, after?: () => void, item?: AdItem): voi
       },
     });
     at(b.node, 0, -160);
-    p.onAds = () => b.setEnabled(App.platform.adsAvailable());
   } else {
     const t = text(p.body, tr('UI_NO_COINS'), 32);
     at(t.node, 0, -160);
@@ -569,9 +607,8 @@ export function livesPopup(onChange?: () => void): void {
       mainIcon: 'kit/ic_video',
       sub: () => tr('ADS_LEFT', adsNow()),
       subIcon: null,
-      // 今天的次数用完了：按钮还在、变灰、写剩 0 次（docs/01）。只在打开弹窗时算一次的话，看完最后一次还能再点、白看一条。
-      // 开着的时候广告没了也变灰，再拉到了恢复（p.onAds）
-      on: () => adsNow() > 0 && App.platform.adsAvailable(),
+      // 今天的次数用完了：按钮还在、变灰、写剩 0 次（docs/01）。只在打开弹窗时算一次的话，看完最后一次还能再点、白看一条
+      on: () => adsNow() > 0,
       tap: async () => {
         if (adsNow() <= 0) return syncButtons();
         if (isFull()) return ui.toast(tr('H_LIVES_FULL'));
@@ -647,7 +684,6 @@ export function livesPopup(onChange?: () => void): void {
   }
   syncButtons();
   built = true;
-  p.onAds = syncButtons;
 }
 
 // ---------------------------------------------------------------- 道具礼包（docs/01）

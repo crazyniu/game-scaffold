@@ -29,8 +29,6 @@ export interface Popup {
   root: Node;
   /** 面板，内容往这里加；原点在面板中心 */
   body: Node;
-  /** 广告拉到了 / 没了（popupsAdsChanged）：有看广告按钮的弹窗自己改按钮 */
-  onAds?: () => void;
   close(): void;
 }
 
@@ -50,11 +48,6 @@ let changed: (() => void) | null = null;
 /** 弹窗开了、关了都调一下（底部横幅跟着收起、放出来，ui/banner.ts） */
 export function onPopups(f: () => void): void {
   changed = f;
-}
-
-/** 广告就绪变了（Boot 的 onAdsChange）：告诉开着的弹窗 */
-export function popupsAdsChanged(): void {
-  for (const p of stack.slice()) p.onAds?.();
 }
 
 export function closeAllPopups(): void {

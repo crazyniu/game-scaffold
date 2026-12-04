@@ -38,7 +38,7 @@ export interface IapItem {
   keep?: boolean;
 }
 
-/** ads：这一版有广告（game.json 的 ads.enabled、配了广告位、包里有广告 SDK）；没有时看广告的入口整个隐藏；有但暂时拉不到广告（adsAvailable 为假）时入口也不出现（docs/01） */
+/** ads：这一版有广告（game.json 的 ads.enabled、配了广告位、包里有广告 SDK）；没有时看广告的入口整个隐藏；有的话入口一直出，暂时拉不到广告（adsAvailable 为假）时点了先等一会儿（docs/01 第 7 节） */
 /** health_notice：加载页显示健康游戏忠告（中国大陆上线的版本，即微信版） */
 /** privacy_policy：设置里有「隐私政策」，点了打开 game.json 的 privacyPolicy 网页（只有 App；微信小游戏打不开网页，不放这个入口） */
 export type Capability = 'ads' | 'health_notice' | 'iap' | 'sidebar' | 'add_to_desktop' | 'friend_rank' | 'share' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy';

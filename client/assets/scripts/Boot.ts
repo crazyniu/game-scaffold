@@ -33,7 +33,7 @@ import { loadStrings, matchLanguage, onLanguage, tr } from './ui/i18n';
 import { fitLog, setTapSound } from './ui/kit';
 import * as Popups from './ui/popups';
 import { livesPopup, settingsPopup, switchLanguage } from './ui/popups';
-import { closeAllPopups, popupsAdsChanged } from './ui/popup';
+import { closeAllPopups } from './ui/popup';
 import { autoSignIn, resetAutoSignIn, signInPopup } from './pages/signin';
 import * as Flow from './game/flow';
 import { ensureResources, gameFrames, loadBootBundle, loadFont, loadFrames, rewardFrames, startupFrames } from './ui/res';
@@ -246,11 +246,10 @@ export class Boot extends Component {
     };
     // 放在进第一页之前，这次打开的统计都带着它；加载途中就换上的云端存档也算在里面
     App.reportMaxLevel();
-    // 广告拉到了 / 改了同意：商城、抽奖、每日挑战这些已经打开的页面跟着亮起来（局内不重画）；
-    // 只通知页面自己（Page.adsChanged），没有广告入口的地图不再整页重建、跳回当前那一章，结算页只改底下那排按钮
+    // 广告拉到了 / 改了同意：已经打开的页面跟着重画（局内不重画）。只通知页面自己（Page.adsChanged），
+    // 没有广告入口的页面覆盖成什么都不做。看广告的按钮不看拉没拉到（docs/01 第 7 节），弹窗不用管
     App.platform.onAdsChange = () => {
       if (ui.currentName !== 'game') ui.adsChanged();
-      popupsAdsChanged();
     };
     // 从后台回来：隔天了还停在主页也算打开游戏，自动弹签到（一天一次，docs/01 第 4.6 节）；接着看几秒安全区变没变
     // 商店再查一次（启动时没连上的价钱、在后台付完的待付款）

@@ -1,6 +1,6 @@
 // 界面外壳：分层、页面切换、顶栏、提示条。
 // 没有底栏：主页是总入口，别的页面都从主页点进去、左上角返回（docs/01）；顶栏按需显示：主页、商店。
-import { Label, Node, UITransform, Vec3, tween } from 'cc';
+import { Graphics, Label, Node, Tween, UITransform, Vec3, tween } from 'cc';
 import * as Album from '../core/meta/album';
 import * as PlayerData from '../core/meta/playerData';
 import * as Lives from '../core/meta/lives';
@@ -271,6 +271,8 @@ export class Shell {
   private current: { name: string; page: Page; arg: unknown } | null = null;
   /** 从主页一路点进来经过的页面，返回键照着它往回走 */
   private history: string[] = [];
+  /** 切过几次页（含同一页换参数重进）：等广告这类异步的回来时比一比，切过页就作废 */
+  navs = 0;
 
   /** 当前页面的名字（没有页面时是空串） */
   get pageName(): string {
@@ -335,12 +337,14 @@ export class Shell {
     const next = this.page(name);
     const prev = this.current;
     if (prev && prev.name === name) {
+      this.navs++;
       prev.arg = arg;
       next.show(arg);
       this.refreshTopbar();
       return;
     }
     closeAllPopups();
+    this.navs++;
     // 进了哪一页（Firebase 的屏幕浏览报告，docs/05 第 7 节）；同一页刷新不记
     App.platform.track('screen_view', { screen_name: name, screen_class: name });
     if (prev) {
@@ -456,19 +460,49 @@ export class Shell {
     tween(opacity(n)).delay(1.4).to(0.3, { opacity: 0 }).start();
   }
 
-  /** 全屏压暗挡住操作（广告、读关卡时） */
-  busy(on: boolean): void {
+  /** 全屏压暗挡住操作（广告、读关卡时）。spin：中间放一个转圈（等广告拉到时，只压暗的话像是没点上） */
+  busy(on: boolean, spin = false): void {
     bannerBusy(on);
     const old = this.toasts.getChildByName('busy');
     if (!on) {
+      // 转圈的缓动一直在转，先停掉再销毁
+      const ring = old?.getChildByName('spin');
+      if (ring) {
+        Tween.stopAllByTarget(ring);
+        Tween.stopAllByTarget(opacity(ring));
+      }
       old?.destroy();
       return;
     }
     if (old) return;
-    const b = tint(this.toasts, Screen.W, Screen.H, COLOR.dim, 'busy');
+    const b = box('busy', this.toasts, Screen.W, Screen.H);
     blockInput(b);
-    opacity(b).opacity = 120;
+    opacity(tint(b, Screen.W, Screen.H, COLOR.dim, 'dim')).opacity = 120;
+    if (spin) spinner(b);
   }
+}
+
+/** 转圈的大小：半径、线宽、转一圈几秒、过多久才出来（等得短就不闪一下） */
+const SPIN_R = 44;
+const SPIN_LINE = 12;
+const SPIN_SECONDS = 0.9;
+const SPIN_DELAY = 0.25;
+
+/** 白色的四分之三圆环，一直转（用代码画，不占包体） */
+function spinner(parent: Node): void {
+  const n = box('spin', parent, SPIN_R * 2, SPIN_R * 2);
+  const g = n.addComponent(Graphics);
+  g.lineWidth = SPIN_LINE;
+  g.lineCap = Graphics.LineCap.ROUND;
+  g.strokeColor = COLOR.white;
+  g.arc(0, 0, SPIN_R, 0, Math.PI * 1.5, true);
+  g.stroke();
+  const op = opacity(n);
+  op.opacity = 0;
+  tween(op).delay(SPIN_DELAY).to(0.15, { opacity: 255 }).start();
+  tween(n)
+    .repeatForever(tween(n).by(SPIN_SECONDS, { angle: -360 }))
+    .start();
 }
 
 export const ui = new Shell();

@@ -296,7 +296,6 @@ function buySkill(g: GamePage, id: string): void {
     },
   });
   at(ad.node, 0, -170);
-  p.onAds = () => ad.setEnabled(App.platform.adsAvailable());
 }
 
 // ---------------------------------------------------------------- 暂停、离开
@@ -471,7 +470,6 @@ function revivePopup(g: GamePage): void {
     },
   });
   at(ad.node, 0, -160);
-  p.onAds = () => ad.setEnabled(App.platform.adsAvailable());
 }
 
 /** 失败：原因、扣命时「生命 −1」、重试 / 回主页；每日挑战回每日挑战页走再试流程 */

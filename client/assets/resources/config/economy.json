@@ -101,8 +101,8 @@
  ],
  "lives": {
   "max": 5,
-  "regenSeconds": 1200,
-  "freeUntilLevel": 5,
+  "regenSeconds": 600,
+  "freeUntilLevel": 15,
   "buyOneCoins": 80,
   "refillCoins": 300,
   "firstWinUnlimitedSeconds": 600,

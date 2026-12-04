@@ -207,6 +207,8 @@ export interface AdsConfig {
   placements: Record<string, { type: 'rewarded' | 'interstitial' | 'banner' }>;
   /** Banner 从第几关起出（前几关不出广告）；不给 = 一直出 */
   banner?: { minLevel: number };
+  /** 点了看激励视频、广告还没拉到时最多等几秒（转圈），等不到才提示暂无广告。不给 = 0（不等） */
+  waitSeconds?: number;
   interstitial: {
     minLevel: number;
     minSeconds: number;

@@ -165,7 +165,7 @@ export class WheelPage extends Page {
     const ten = button(v, { color: 'blue', w: BW, h: 108, onTap: () => this.ten() });
     twoLines(ten, tr('H_TEN_PULL'), `${fmt(eco.wheel.tenCost)}`, 'icon/coin');
     row.push(ten.node);
-    // 看广告 +1：拉不到广告时不出现，剩下的居中排。今天的次数用完了按钮还在、变灰，不算曝光
+    // 看广告 +1：这一版没有广告时不出现，剩下的居中排。今天的次数用完了按钮还在、变灰，不算曝光
     const adLeft = Wheel.adLeft(s, eco, day);
     if (adLeft > 0 ? this.offer.on() : adsOn()) {
       const ad = button(v, {

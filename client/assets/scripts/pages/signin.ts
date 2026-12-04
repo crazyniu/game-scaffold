@@ -8,7 +8,7 @@ import { App } from '../services/app';
 import { now, today } from '../services/clock';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
-import { Btn, at, button, fmt, img, slice, text } from '../ui/kit';
+import { at, button, fmt, img, slice, text } from '../ui/kit';
 import { openPopup, popupCount } from '../ui/popup';
 import { AdOffer, PrizeItem, cardItem, rewardPopup, watchAd } from '../ui/popups';
 import { ui } from '../ui/shell';
@@ -111,9 +111,8 @@ export function signInPopup(changed: () => void): void {
     }
     cells.push(cell);
   });
-  // 这一版没有广告时没有「看广告领双倍」
-  // 拉不到广告时只有「领取」，不出看广告翻倍
-  let hasAds = can && offer.on();
+  // 这一版没有广告时没有「看广告领双倍」，只有「领取」
+  const hasAds = can && offer.on();
   /** viaAd：看完广告来领的，记在打开那天（广告跨零点播完也照原来的签到给，不当成新的一天） */
   const claim = (doubled: boolean, viaAd = false) => {
     if (!viaAd && today() !== openDay) return reopen();
@@ -147,17 +146,13 @@ export function signInPopup(changed: () => void): void {
           },
     });
   };
-  // 领取那一排：有广告时「领取」+「看广告双倍」，没有时只有「领取」。打开弹窗那会儿广告可能还没拉到，
-  // 拉到了（Popup.onAds）当场换成两个按钮；正看着广告时不换（按钮的回调还在等结果）
+  // 领取那一排：这一版有广告时「领取」+「看广告双倍」，没有时只有「领取」
   let claimed = false;
   let watching = false;
-  let row: Btn[] = [];
   const makeRow = (): void => {
-    for (const b of row) b.node.destroy();
     const c = button(p.body, { color: 'green', w: hasAds ? 300 : 400, h: 100, label: tr('UI_CLAIM'), onTap: () => claim(false) });
     at(c.node, hasAds ? -160 : 0, -215);
     fx.breathe(c.node, 0.04, 1.2);
-    row = [c];
     if (!hasAds) return;
     const d = button(p.body, {
       color: 'yellow',
@@ -171,22 +166,12 @@ export function signInPopup(changed: () => void): void {
         const ok = await watchAd('rv_signin_double');
         watching = false;
         if (ok) claim(true, true);
-        else syncRow();
       },
     });
     at(d.node, 160, -215);
-    row.push(d);
-  };
-  const syncRow = (): void => {
-    if (claimed || watching || !p.root.isValid) return;
-    const want = offer.on();
-    if (want === hasAds) return;
-    hasAds = want;
-    makeRow();
   };
   if (can) {
     makeRow();
-    p.onAds = syncRow;
   } else {
     // 今天领过了：同一个位置放一个灰色、点不了的按钮（原来只有一行字，看着像空着）
     const done = button(p.body, { color: 'gray', w: 400, h: 100, label: tr('UI_CLAIMED') });

@@ -299,7 +299,7 @@ export class ShopPage extends Page {
     for (const c of this.cards) {
       const open = Skills.isUnlocked(eco, c.id, s.level);
       (c.icon.getComponent(Sprite) as Sprite).grayscale = !open;
-      // 拉不到广告（或这一版没有广告）时只有金币按钮、占满一行（docs/01 第 7 节：入口不出现，不留空位）
+      // 这一版没有广告时只有金币按钮、占满一行（docs/01 第 7 节：入口不出现，不留空位）
       const ads = open && this.toolOffer.on();
       c.buy.node.active = open && !ads;
       c.buyNarrow.node.active = ads;
@@ -321,7 +321,7 @@ export class ShopPage extends Page {
     this.adLeft.string = tr('SHOP_AD_LEFT', left, eco.freeCoin.daily);
     fitPair(this.adTitle, this.adLeft, this.adRoom, 36, 26);
     this.adBtn.setEnabled(left > 0);
-    // 拉不到广告时整块不出现；今天次数用完时还在，按钮变灰、写着剩 0 次（不算曝光）
+    // 这一版没有广告时整块不出现；今天次数用完时还在，按钮变灰、写着剩 0 次（不算曝光）
     if (this.adPanel) this.adPanel.active = left > 0 ? this.coinOffer.on() : adsOn();
   }
 

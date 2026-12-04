@@ -366,13 +366,21 @@ export class PlatformNative extends PlatformBase {
     };
   }
 
+  /**
+   * 本地存档的键：测试包（不是上架包）另用一套「mygame.test.」开头的键。iPhone 上同一个包名的测试包换成 TestFlight / App Store 包时
+   * 应用数据留着，共用一套键的话正式包会读到作弊键改过的金币、进度，再推到正式云档。旧的测试存档不搬过去
+   */
+  private storeKey(key: string): string {
+    return this.cfg?.release === true ? PREFIX + key : PREFIX + 'test.' + key;
+  }
+
   override loadData(key: string): string {
-    const v: unknown = sys.localStorage.getItem(PREFIX + key);
+    const v: unknown = sys.localStorage.getItem(this.storeKey(key));
     return typeof v === 'string' ? v : '';
   }
 
   override saveData(key: string, value: string): void {
-    sys.localStorage.setItem(PREFIX + key, value);
+    sys.localStorage.setItem(this.storeKey(key), value);
   }
 
   /** 这一端开了云存档（没开的话原生那头没有它，不用每次写存档都把整份传过去） */

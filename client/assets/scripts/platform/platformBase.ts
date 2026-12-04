@@ -67,6 +67,14 @@ export abstract class PlatformBase {
     return DEBUG;
   }
 
+  /**
+   * 难度调试页的作弊键（金币、生命、进度）出不出：开发版都出；原生平台的测试包（package.sh 打的 APK、装手机的 iOS 包）也出，
+   * 只用真机测时靠它造测试场景。上架的 AAB / IPA、微信包都不出
+   */
+  testCheats(): boolean {
+    return DEBUG;
+  }
+
   async init(): Promise<void> {}
 
   /** 激励视频。必须完整看完才返回 done；看多久都等，不因为看得久就当没看完 */

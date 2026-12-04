@@ -180,7 +180,7 @@ ios_build() {
   local mode="${1:-}" proj scheme team
   [ "$mode" != ipa ] || check_store_version ios
   # 只有 IPA（传 App Store）用真实广告位，其它产物用 Google 的测试广告位（tools/native/apply.mjs）
-  GAME_RELEASE="$([ "$mode" = ipa ] && echo 1 || echo 0)" GAME_TARGET=ios node tools/native/apply.mjs || die "按 game.json 改写原生工程失败"
+  GAME_RELEASE="$([ "$mode" = ipa ] && echo 1 || echo 0)" GAME_CHEATS=1 GAME_TARGET=ios node tools/native/apply.mjs || die "按 game.json 改写原生工程失败"
   ios_sdk "$mode"
   ios_firebase_sdk "$mode"
   ios_fix_webp
@@ -472,7 +472,7 @@ android_build() {
   [ "$mode" != aab ] || check_store_version android
   # 只有 AAB（传 Google Play）用真实广告位，其它产物用 Google 的测试广告位（tools/native/apply.mjs）
   [ "$mode" != aab ] || android_upload_key
-  GAME_RELEASE="$([ "$mode" = aab ] && echo 1 || echo 0)" GAME_TARGET=android node tools/native/apply.mjs || die "按 game.json 改写原生工程失败"
+  GAME_RELEASE="$([ "$mode" = aab ] && echo 1 || echo 0)" GAME_CHEATS=1 GAME_TARGET=android node tools/native/apply.mjs || die "按 game.json 改写原生工程失败"
   local sdk ndk cfg cand
   # SDK：ANDROID_HOME，或者 Android Studio 的默认位置，或者外接盘上的 /Volumes/*/Android/sdk
   sdk="${ANDROID_HOME:-}"

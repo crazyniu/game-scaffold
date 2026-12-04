@@ -37,6 +37,7 @@
   "adsEnabled": true,
   "privacyPolicy": "",
   "levelLab": true,
+  "testCheats": false,
   "release": false,
   "ads": {
     "ios": {

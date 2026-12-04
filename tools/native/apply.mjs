@@ -213,6 +213,9 @@ write(
     privacyPolicy: game.privacyPolicy ?? '',
     // 难度调试页（测试模式里的入口）开不开；上架包不管它，一律没有（下面的 release）
     levelLab: game.levelLab !== false,
+    // 测试包（package.sh 打的 APK、给手机装的 iOS 包，不是上架的 AAB / IPA）的难度调试页带作弊键（金币、生命、进度），
+    // 真机上造测试场景用（docs/10 第 9 节）。只有原生平台认它，微信包写了也不出
+    testCheats: process.env.GAME_CHEATS === '1' && !release,
     // 上架包（IPA、AAB）：没有测试模式、难度调试页、机器人代打、广告测试（Boot.ts）
     release,
     ads: { ios: units('ios'), android: units('android'), wechat: game.ads.wechat },

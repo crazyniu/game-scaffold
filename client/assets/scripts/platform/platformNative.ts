@@ -28,6 +28,7 @@
 //   game.cloudload {}（开始读云存档）       game.cloud   {data: 云端那份存档}（读到了才发；别的设备改了、云端那份更好挡住了这次上传时再发）
 //   game.cloudsave {data, progress}（存档推到云端：iOS 是 iCloud 键值存储，Android 是 Play 游戏服务的云存档，docs/04 第 6 节；这一端没开云存档就不发）
 import { native, sys } from 'cc';
+import { DEBUG } from 'cc/env';
 import { AdResult, Capability, IapItem, InterstitialResult, PlatformBase, PurchaseResult, VibrateKind } from './platformBase';
 import { adUnits, loadPlatformConfig, PlatformConfig } from './platformConfig';
 
@@ -124,6 +125,10 @@ export class PlatformNative extends PlatformBase {
   /** 引擎给的系统语言：iOS 是 zh-Hant-TW 这种，Android 是 zh-TW / zh_TW_#Hant 这种 */
   override systemLanguage(): string {
     return String(sys.languageCode ?? '');
+  }
+
+  override testCheats(): boolean {
+    return DEBUG || this.cfg?.testCheats === true;
   }
 
   override async init(): Promise<void> {

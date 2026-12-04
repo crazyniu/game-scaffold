@@ -37,8 +37,39 @@ export function forSale(save: SaveData, eco: EconomyConfig): IapProduct[] {
   return products(eco).filter((p) => !(p.noAds && save.noAds) && !(p.once && PlayerData.tipSeen(save, `iap_${p.id}`)));
 }
 
-/** 记多少笔发过货的（平台没来得及走完的那笔会再交一次，认得出就不重复发） */
+/**
+ * 最近几笔的明细（买的哪件、还剩多少没花）留多少笔。更早的明细删掉，单号的指纹另记在 iapAll 里一直留着：
+ * 原来只认最近 60 笔，第 61 笔把第 1 笔挤掉以后，商店再交第 1 笔、旧存档里还记着它，都会再发一次
+ */
 const SEEN = 60;
+
+/**
+ * 单号的指纹（53 位散列，36 进制，十一二个字）：iapAll 里记它，不记原单号（Google Play 的单号一两百个字，一直留着存档太大）。
+ * 几千笔里撞上的机会可以不计
+ */
+export function mark(token: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < token.length; i++) {
+    const c = token.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/** 这一笔发过货没有：最近几笔看明细，更早的看指纹 */
+export function has(save: SaveData, token: string): boolean {
+  return save.iap.includes(token) || save.iapAll.includes(mark(token));
+}
+
+function remember(save: SaveData, m: string): boolean {
+  if (save.iapAll.includes(m)) return false;
+  save.iapAll.push(m);
+  return true;
+}
 
 /**
  * 平台交来一笔付过款的（刚买的、上次没走完的、恢复购买的）：没发过就发货、记下单号。返回新发了什么（发过了、没有这个商品是 null）。
@@ -48,7 +79,7 @@ export function deliver(save: SaveData, eco: EconomyConfig, id: string, token: s
   const p = find(eco, id);
   if (!p) return null;
   if (p.noAds) return save.noAds ? null : grant(save, eco, id);
-  if (save.iap.includes(token)) return null;
+  if (has(save, token)) return null;
   grant(save, eco, id);
   record(save, token, id, p.coins ?? 0, p.skills ?? {});
   return p;
@@ -56,11 +87,14 @@ export function deliver(save: SaveData, eco: EconomyConfig, id: string, token: s
 
 /** 记下一笔：单号、买的哪件、这笔的金币和道具还剩多少没花（花的时候 Wallet 往下扣） */
 function record(save: SaveData, token: string, id: string, coins: number, tools: Record<string, number>): void {
+  remember(save, mark(token));
   save.iap.push(token);
   save.bought[token] = id;
   save.paid[token] = Math.max(0, Math.floor(coins));
   for (const [skill, n] of Object.entries(tools)) if (n > 0) save.paidTools[`${token}|${skill}`] = Math.floor(n);
   for (const old of save.iap.splice(0, Math.max(0, save.iap.length - SEEN))) {
+    // 有指纹以前记的那几笔，删明细时补上指纹
+    remember(save, mark(old));
     delete save.bought[old];
     delete save.paid[old];
     for (const k of Object.keys(save.paidTools)) if (k.startsWith(`${old}|`)) delete save.paidTools[k];
@@ -72,22 +106,31 @@ function record(save: SaveData, token: string, id: string, coins: number, tools:
  * 去广告：哪一份买过都算买过。
  * 金币、道具每笔只带它在 from 上还没花掉的那些（Wallet 花钱时先扣充值来的）：在 from 上花掉的不会冒出来，两边本来都有的旧余额也不会被当成充值多带；
  * 加起来也不超过 from 现在的余额、道具数。没记「还剩多少」的那笔按整笔算（仍受余额封顶）。
- * 单号一起记下（同一笔不会带两次，平台再交过来也不重发）；只卖一次的记成买过。带过东西返回 true
+ * 单号一起记下（同一笔不会带两次，平台再交过来也不重发）；只卖一次的记成买过。
+ * from 只剩指纹、没有明细的几笔算不出还剩多少，不带；from 是云端来的（不是 own）时指纹也不并：并过来就当成 keep 收过了，
+ * 以后有那笔明细的另一份到了也补不回来。
+ * own：from 是这台设备自己的账（换上云端那份时的本机档）。它记过的单号是这台收过、花过的，不管带没带钱，指纹都并给 keep：
+ * 不然换档后再来一份有这笔明细的旧快照，这台已经花掉的钱就又发一次。
+ * 带过东西（或并了指纹）返回 true
  */
-export function carry(keep: SaveData, from: SaveData, eco: EconomyConfig): boolean {
-  const noAds = from.noAds && !keep.noAds;
-  if (noAds) keep.noAds = true;
+export function carry(keep: SaveData, from: SaveData, eco: EconomyConfig, own = false): boolean {
+  let changed = from.noAds && !keep.noAds;
+  if (changed) keep.noAds = true;
   const list: { token: string; p: IapProduct; coins: number; tools: Record<string, number> }[] = [];
   for (const token of from.iap) {
-    if (keep.iap.includes(token)) continue;
+    if (has(keep, token)) continue;
     const p = find(eco, from.bought[token]);
-    if (!p) continue;
+    if (!p) {
+      if (own && remember(keep, mark(token))) changed = true;
+      continue;
+    }
     const unknown = !(token in from.paid);
     const tools: Record<string, number> = {};
     for (const [skill, n] of Object.entries(p.skills ?? {})) tools[skill] = unknown ? n : (from.paidTools[`${token}|${skill}`] ?? 0);
     list.push({ token, p, coins: unknown ? (p.coins ?? 0) : from.paid[token], tools });
   }
-  if (list.length === 0) return noAds;
+  if (own) for (const m of from.iapAll) if (remember(keep, m)) changed = true;
+  if (list.length === 0) return changed;
   // 余额、道具封顶：从最新的一笔往前分（和花的时候先扣最新的一致）
   let coinCap = Math.max(0, Math.floor(from.coins));
   const toolCap: Record<string, number> = {};

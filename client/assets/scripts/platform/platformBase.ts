@@ -143,9 +143,11 @@ export abstract class PlatformBase {
 
   /**
    * 把存档推到云端。progress 是进度（关卡），平台那头用它把关：云端已经是更大的进度时不覆盖，改成把云端那份交给 onData
-   * （重装后刚开局写的第 1 关不会冲掉云端的进度）。平台自己决定多久真的上传一次
+   * （重装后刚开局写的第 1 关不会冲掉云端的进度）。平台自己决定多久真的上传一次。
+   * replace：云端那份一字不差是这段原文时，比这份好也照样覆盖（脚本确认是坏档、本机已经另存了，services/save.ts 的 replaceBroken）；
+   * 云端那份是以后版本存的，无论如何不覆盖
    */
-  cloudSave(_text: string, _progress: number): void {}
+  cloudSave(_text: string, _progress: number, _replace?: string): void {}
 
   /** 调起普通分享（不发奖励：微信禁止诱导分享，docs/01）。true 表示平台报告分享完成 */
   async share(_payload: Record<string, unknown>): Promise<boolean> {

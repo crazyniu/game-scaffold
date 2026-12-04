@@ -11,7 +11,7 @@ final class GameCloud {
 
     static void load() {}
 
-    static void save(String data, long progress) {}
+    static void save(String data, long progress, String replace) {}
 
     static void flush() {}
 }

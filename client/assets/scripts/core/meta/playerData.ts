@@ -40,6 +40,7 @@ export function create(eco: EconomyConfig): SaveData {
     stars: {},
     noAds: false,
     iap: [],
+    iapAll: [],
     bought: {},
     paid: {},
     paidTools: {},
@@ -50,7 +51,7 @@ export function create(eco: EconomyConfig): SaveData {
 /** 键不固定、值是数量的表（别的表只看键在不在，值不管） */
 const COUNT_MAPS = new Set(['tools', 'cards', 'stars', 'tasks.prog', 'paid', 'paidTools']);
 /** 装字符串的数组（别的数组都装数字） */
-const TEXT_LISTS = new Set(['tasks.ids', 'iap']);
+const TEXT_LISTS = new Set(['tasks.ids', 'iap', 'iapAll']);
 /** 可有可无的文字字段：[表的路径, 字段] */
 const OPTIONAL_TEXT: [string, string][] = [['', 'avatar'], ['settings', 'lang']];
 

@@ -5,6 +5,7 @@
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { androidLabel, androidString, between, parseStrings, plistValue, stringsLine, xml } from './text.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const CLIENT = join(ROOT, 'client');
@@ -30,7 +31,6 @@ function edit(path, fn) {
 }
 
 const json = (v) => JSON.stringify(v, null, 2) + '\n';
-const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** 工程名：只留字母数字（Xcode / Gradle 工程名里有空格容易出问题） */
 const projectName = game.name.en.replace(/[^A-Za-z0-9]/g, '') || game.codeName;
 /**
@@ -96,7 +96,7 @@ if (firebaseWanted) console.log(stats ? '· Firebase 统计：收' : '· Firebas
 /** 换统计开关的值；找不到就停：清单改了格式、换不到的话，上架包会悄悄没有统计，发出去才看得出来 */
 function setStats(s, re) {
   if (!re.test(s)) throw new Error(`没找到统计开关（${re}）：上架包会没有统计`);
-  return s.replace(re, `$1${stats}$2`);
+  return between(s, re, String(stats));
 }
 const target = process.env.GAME_TARGET ?? '';
 function firebaseOn(platform) {
@@ -252,7 +252,6 @@ for (const platform of ['ios', 'android', 'wechatgame']) {
 // 3. iOS：Info.plist 的版本号、统计开关、广告那几项（AdMob 应用 ID、跟踪授权说明、SKAdNetwork）；各语言的应用名；链不链广告 SDK
 const ios = join(CLIENT, 'native/engine/ios');
 if (existsSync(ios)) {
-  const plistValue = (s, key, value) => s.replace(new RegExp(`(<key>${key}</key>\\s*<string>)[^<]*(</string>)`), `$1${xml(value)}$2`);
   // 广告那几项：开着广告时放在 ITSAppUsesNonExemptEncryption 前面；关掉时整段去掉
   // （没有跟踪授权弹窗却写了 NSUserTrackingUsageDescription，审核会问）
   const AD_KEYS = /\t<key>GADApplicationIdentifier<\/key>[\s\S]*?<key>SKAdNetworkItems<\/key>\s*<array>[\s\S]*?<\/array>\n/;
@@ -273,19 +272,26 @@ if (existsSync(ios)) {
   edit(join(ios, 'Info.plist'), (s) => {
     // 支持的语言：系统设成这些语言时，系统界面（应用名、权限弹窗）跟着用这种语言
     const locs = appLangs.map((l) => `\t\t<string>${LOCALES[l].ios}</string>`).join('\n');
-    s = s.replace(/(<key>CFBundleLocalizations<\/key>\s*<array>)[\s\S]*?(\s*<\/array>)/, `$1\n${locs}$2`);
+    s = between(s, /(<key>CFBundleLocalizations<\/key>\s*<array>)[\s\S]*?(\s*<\/array>)/, `\n${locs}`);
     s = plistValue(s, 'CFBundleDisplayName', game.name.en);
     s = plistValue(s, 'CFBundleShortVersionString', game.version);
     // iOS 的构建号单独记在 game.json 的 ios.build（两端各加各的，docs/06 第 4 节），没有就用全局的 build
     s = plistValue(s, 'CFBundleVersion', String(game.ios.build ?? game.build));
     s = setStats(s, /(<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED<\/key>\s*<)(?:true|false)(\/>)/);
     s = s.replace(AD_KEYS, '');
-    if (adsOn) s = s.replace('\t<key>ITSAppUsesNonExemptEncryption</key>', `${adKeys}\t<key>ITSAppUsesNonExemptEncryption</key>`);
+    // 用函数替换：授权说明里的 $& 之类不能被当成替换模式展开（issue #7）
+    const anchor = '\t<key>ITSAppUsesNonExemptEncryption</key>';
+    if (adsOn) s = s.replace(anchor, () => adKeys + anchor);
     return s;
   });
-  const strings = (lang) =>
-    `/* 由 tools/native/apply.mjs 按 game.json 生成 */\n"CFBundleDisplayName" = "${game.name[lang]}";\n` +
-    (adsOn ? `"NSUserTrackingUsageDescription" = "${game.ios.trackingText[lang]}";\n` : '');
+  // 双引号、反斜杠、换行按 .strings 的格式转义；写完读回来和原文对一遍，对不上就停（issue #7：原来不转义，带引号的译文会写出坏文件）
+  const strings = (lang) => {
+    const want = { CFBundleDisplayName: game.name[lang] };
+    if (adsOn) want.NSUserTrackingUsageDescription = game.ios.trackingText[lang];
+    const text = '/* 由 tools/native/apply.mjs 按 game.json 生成 */\n' + Object.entries(want).map(([k, v]) => stringsLine(k, v)).join('');
+    if (JSON.stringify(parseStrings(text)) !== JSON.stringify(want)) throw new Error(`${lang} 的 InfoPlist.strings 写出来读不回原文`);
+    return text;
+  };
   // 各语言的 InfoPlist.strings 由 CMakeLists 构建完拷进 .app（GAME_LPROJ 列目录；Cocos 的模板不带它们，不拷的话各语言的应用名进不了包）
   const lproj = ['Base', ...appLangs.map((l) => LOCALES[l].ios)].join(' ');
   // 工程名：Cocos 构建时也会这样改写，先写好免得每次构建都有改动；GAME_ADS：链不链广告 SDK；GAME_FIREBASE：链不链 Firebase；GAME_CLOUD：带不带 iCloud 云存档
@@ -311,7 +317,7 @@ if (existsSync(android)) {
   edit(join(android, 'app/build.gradle'), (s) =>
     s
       .replace(/versionCode \d+/, `versionCode ${game.build}`)
-      .replace(/versionName "[^"]*"/, `versionName "${game.version}"`)
+      .replace(/versionName "[^"]*"/, () => `versionName "${game.version}"`)
       .replace(/def GAME_ADS = (true|false)/, `def GAME_ADS = ${adsOn}`)
       .replace(/def GAME_FIREBASE = (true|false)/, `def GAME_FIREBASE = ${fbAndroid}`)
       .replace(/def GAME_CLOUD = (true|false)/, `def GAME_CLOUD = ${cloud.android}`),
@@ -328,7 +334,7 @@ if (existsSync(android)) {
   const AD_ID = /<uses-permission android:name="com\.google\.android\.gms\.permission\.AD_ID"[^>]*\/>/;
   edit(join(android, 'app/AndroidManifest.xml'), (s) =>
     setStats(s, /(android:name="firebase_analytics_collection_enabled"\s*android:value=")[^"]*(")/)
-      .replace(/(android:name="com\.google\.android\.gms\.ads\.APPLICATION_ID"\s*android:value=")[^"]*(")/, `$1${game.android.admobAppId}$2`)
+      .replace(/(android:name="com\.google\.android\.gms\.ads\.APPLICATION_ID"\s*android:value=")[^"]*(")/, (_m, a, b) => a + xml(game.android.admobAppId) + b)
       .replace(AD_ID, `<uses-permission android:name="com.google.android.gms.permission.AD_ID"${adsOn ? '' : ' tools:node="remove"'}/>`)
       .replace(
         /<meta-data\s+android:name="com\.google\.android\.gms\.games\.APP_ID"[^>]*\/>/,
@@ -342,10 +348,9 @@ if (existsSync(android)) {
           : '<activity\n            android:name="com.google.android.gms.ads.AdActivity"\n            tools:node="remove"/>',
       ),
   );
-  const label = (s, name) => s.replace(/(<string name="game_app_name">)[^<]*(<\/string>)/, `$1${xml(name)}$2`);
-  edit(join(android, 'res/values/strings.xml'), (s) => label(s, game.name.en));
+  edit(join(android, 'res/values/strings.xml'), (s) => androidLabel(s, game.name.en));
   const localeXml = (name) =>
-    `<resources>\n    <!-- 这种系统语言下的应用名（tools/native/apply.mjs 按 game.json 生成） -->\n    <string name="game_app_name">${xml(name).replace(/'/g, "\\'")}</string>\n</resources>\n`;
+    `<resources>\n    <!-- 这种系统语言下的应用名（tools/native/apply.mjs 按 game.json 生成） -->\n    <string name="game_app_name">${androidString(name)}</string>\n</resources>\n`;
   for (const l of appLangs) for (const q of LOCALES[l].android) write(join(android, `res/values-${q}/strings.xml`), localeXml(game.name[l]));
 }
 

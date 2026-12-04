@@ -68,8 +68,10 @@ export interface SaveData {
   stars: Record<string, number>;
   /** 买过去广告（core/meta/iap.ts）：不弹插屏、不出横幅 */
   noAds: boolean;
-  /** 充值发过货的单号 */
+  /** 充值发过货的单号（最近 60 笔，带明细；更早的只在 iapAll 里留指纹） */
   iap: string[];
+  /** 每一笔发过货的单号的指纹（Iap.mark），一直留着：明细裁掉以后，同一笔再交过来、旧存档里还记着它，都认得出（Iap.has） */
+  iapAll: string[];
   /** 单号 → 买的是哪件商品：两份存档只能留一份时，靠它把另一份里的充值带过来（Iap.carry） */
   bought: Record<string, string>;
   /** 单号 → 这笔充值的金币还剩多少没花（core/meta/wallet.ts；云存档合并时只带这一份） */

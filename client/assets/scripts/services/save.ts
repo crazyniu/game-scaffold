@@ -4,7 +4,7 @@
 import type { EconomyConfig } from '../core/config';
 import * as Iap from '../core/meta/iap';
 import * as PlayerData from '../core/meta/playerData';
-import { deepCopy } from '../core/util';
+import { deepCopy, isObject } from '../core/util';
 import type { SaveData } from '../core/meta/save';
 
 /** 存档用到的平台本地存储（PlatformBase 就是它）。写成结构类型，存档不连带引擎类型，单测能直接用替身（tests/save.test.ts） */
@@ -16,7 +16,11 @@ export interface SaveStore {
 /** 云存档（PlatformBase 就是它） */
 export interface CloudStore {
   cloudWatch(onData: (text: string) => void): void;
-  cloudSave(text: string, progress: number): void;
+  /**
+   * replace：原生那头云端那份比这份好、本来不覆盖；但云端那份正好是 replace 这段原文（脚本确认是坏档、已经在本机另存了）时照样覆盖。
+   * 只认一字不差的原文；云端那份是以后版本存的，原生那头无论如何不覆盖
+   */
+  cloudSave(text: string, progress: number, replace?: string): void;
 }
 
 /** 启动参数里存档要的两项（LaunchFlags 就是它） */
@@ -26,6 +30,10 @@ export interface SaveFlags {
 }
 
 const KEY = 'save';
+/** 云端那份是坏档、又挡着本机备份时，原文另存在这个键里（JSON 字符串数组，一份一条，不互相覆盖） */
+export const HOLD_KEY = 'cloud_hold';
+/** 最多另存几份不一样的：满了就不再换掉云端那份（宁可备份卡着，也不丢一份可能有充值的原文） */
+const HOLD_MAX = 8;
 /**
  * 试玩模式（网页试玩、手机试玩包）的存档另放一个键：加满的金币、技能，在试玩里打到的进度都只在这份里。
  * 原来和真存档共用一个键，装过试玩包的手机换成上架包，金币还是 99999
@@ -129,19 +137,31 @@ export class Save {
   /** 云端来了一份：好过本机的就换上（能换的时候），本机的更新就推上去 */
   offerCloud(text: string): void {
     if (!this.eco) return;
+    // 原生读不出正文的（读取失败）不会交过来；交过来的分三种（docs/04 第 6 节）：
+    // 以后版本存的不用也不碰（更新游戏以后能读，原生那头也不让这个客户端盖掉它）；
+    // 坏档（解析不了、没有版本号或版本更旧、有字段类型不对）不用，原文另存进本机再请原生换掉（不然它进度大就一直挡着本机的备份）；
+    // 其余照常挑
     let parsed: unknown = null;
     try {
       parsed = JSON.parse(text);
     } catch {
       console.warn('云存档损坏，不用');
+      this.replaceBroken(text);
+      return;
+    }
+    const v = isObject(parsed) ? parsed.version : null;
+    if (typeof v === 'number' && v > PlayerData.VERSION) {
+      console.warn('云存档是以后的版本存的，不用');
       return;
     }
     const cloudData = PlayerData.loadCloud(parsed, this.eco);
     if (!cloudData) {
-      // 版本不对（以后结构变了、旧客户端读到新存档）或者有字段类型不对
       console.warn('云存档的版本或字段不对，不用');
+      this.replaceBroken(text);
       return;
     }
+    // 云端那份能用了：不用再请原生换掉哪份
+    this.cloudBad = null;
     // 已经有一份等着换：先和它比，到得晚不等于存得晚（局内等着时，旧设备的旧档后到会把新的换掉）
     let merged = false;
     if (this.cloudPending) {
@@ -200,15 +220,54 @@ export class Save {
     }
     const local = this.data;
     this.data = PlayerData.adoptCloud(cloudData, local);
-    // 本机充过、云端那份不知道的钱带过去。改过了的要推回云端；没改过的只写本机：这份就是从云端来的
-    if (Iap.carry(this.data, local, this.eco) || this.pendingMerged) this.commit();
+    // 本机充过、云端那份不知道的钱带过去，本机记过的单号（只剩指纹的也算）一起记下。改过了的要推回云端；没改过的只写本机：这份就是从云端来的
+    if (Iap.carry(this.data, local, this.eco, true) || this.pendingMerged) this.commit();
     else this.writeLocal(this.data);
     this.onRestore?.();
     return true;
   }
 
   private pushCloud(d: SaveData): void {
-    this.cloud?.cloudSave(JSON.stringify(d), d.level);
+    this.cloud?.cloudSave(JSON.stringify(d), d.level, this.cloudBad ?? undefined);
+  }
+
+  /** 云端那份是坏档、本机另存好了的原文：推本机这份时请原生换掉它 */
+  private cloudBad: string | null = null;
+
+  /**
+   * 云端那份是坏档，它进度又大、原生那头不让本机这份覆盖：本机的备份就一直传不上去。
+   * 先把原文另存进本机（HOLD_KEY，里面可能有一笔充值，以后能读了还能拿回来），存好了再推本机这份、请原生换掉那一份。
+   * 另存不了（读不出、写不进、满了）就不换，宁可备份卡着
+   */
+  private replaceBroken(text: string): void {
+    if (!this.keepBroken(text)) {
+      console.warn('云端那份是坏档，本机也没另存下来：先不换掉它');
+      return;
+    }
+    this.cloudBad = text;
+    this.pushCloud(this.realData);
+  }
+
+  /** 另存一份坏的云端原文；已经存过的不再存。存好了（或本来就有）返回 true */
+  private keepBroken(text: string): boolean {
+    let list: unknown = [];
+    try {
+      const raw = this.platform.loadData(HOLD_KEY);
+      list = raw === '' ? [] : JSON.parse(raw);
+    } catch {
+      // 读不出来的不能盖掉：里面可能就是上一份
+      return false;
+    }
+    if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) return false;
+    if (list.includes(text)) return true;
+    if (list.length >= HOLD_MAX) return false;
+    try {
+      this.platform.saveData(HOLD_KEY, JSON.stringify([...list, text]));
+      return true;
+    } catch (e) {
+      console.error('另存云端那份失败', e);
+      return false;
+    }
   }
 
   /** 真存档有一次没写成、还欠着（写成功才清） */

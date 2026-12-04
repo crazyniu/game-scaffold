@@ -2,18 +2,22 @@
 // 平台存储、云端用替身（存储能设成写失败），计时器用 node:test 的假时钟。
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
-import { Save, type CloudStore, type SaveStore } from '../assets/scripts/services/save';
+import { HOLD_KEY, Save, type CloudStore, type SaveStore } from '../assets/scripts/services/save';
 import { eco } from './helpers';
 
 class FakeStore implements SaveStore {
   disk = '';
+  /** 另存的坏云档原文（HOLD_KEY） */
+  hold = '';
   broken = false;
-  loadData(): string {
+  loadData(key: string): string {
+    if (key === HOLD_KEY) return this.hold;
     return this.disk;
   }
-  saveData(_key: string, value: string): void {
+  saveData(key: string, value: string): void {
     if (this.broken) throw new Error('存储写不进去');
-    this.disk = value;
+    if (key === HOLD_KEY) this.hold = value;
+    else this.disk = value;
   }
 }
 
@@ -89,17 +93,21 @@ describe('存档写入：重试和临时存档', () => {
 /** 云端替身：pushed 记下推上去的每一份；send 模拟平台交来云端那份 */
 class FakeCloud implements CloudStore {
   pushed: { level: number; coins: number }[] = [];
+  /** 每次推上去带的 replace */
+  replaced: (string | undefined)[] = [];
   private onData: ((text: string) => void) | null = null;
   cloudWatch(onData: (text: string) => void): void {
     this.onData = onData;
   }
-  cloudSave(text: string, progress: number): void {
+  cloudSave(text: string, progress: number, replace?: string): void {
     const d = JSON.parse(text) as { level: number; coins: number };
     assert.equal(progress, d.level, '进度就是关卡');
     this.pushed.push(d);
+    this.replaced.push(replace);
   }
+  /** 字符串原样交（坏的正文），别的转成 JSON */
   send(d: unknown): void {
-    this.onData?.(JSON.stringify(d));
+    this.onData?.(typeof d === 'string' ? d : JSON.stringify(d));
   }
 }
 
@@ -204,6 +212,74 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
     save.leaveSandbox();
     assert.equal(save.tryRestore(), true);
     assert.equal(save.data.level, 20);
+  });
+
+  it('坏档（解析不了、版本更旧、字段不对）：不用，原文另存进本机，再推本机这份、请原生换掉那一份（issue #7）', () => {
+    const { store, save } = setup();
+    const cloud = new FakeCloud();
+    save.attachCloud(cloud);
+    const torn = '{"version":1,"level":40,';
+    cloud.send(torn);
+    assert.equal(save.data.level, 12, '没换上');
+    assert.deepEqual(JSON.parse(store.hold), [torn], '原文另存了');
+    assert.deepEqual([cloud.pushed[cloud.pushed.length - 1].level, cloud.replaced[cloud.replaced.length - 1]], [12, torn], '推本机这份，请换掉那一份');
+    assert.equal(onDisk(store).level, 12, '本机存档没被另存的盖掉');
+    cloud.send(torn);
+    assert.equal((JSON.parse(store.hold) as string[]).length, 1, '同一份不另存第二次');
+    const old = JSON.stringify({ ...(otherDevice(30, 0, 1) as object), version: 0 });
+    const typed = JSON.stringify({ ...(otherDevice(30, 0, 1) as object), coins: 'x' });
+    cloud.send(old);
+    cloud.send(typed);
+    assert.deepEqual(JSON.parse(store.hold), [torn, old, typed], '不一样的各存一份，不互相覆盖');
+    assert.equal(cloud.replaced[cloud.replaced.length - 1], typed);
+    // 云端那份能用了：以后推的不再带 replace
+    cloud.send(otherDevice(3, 0, 1));
+    save.data.coins += 1;
+    save.write();
+    assert.equal(cloud.replaced[cloud.replaced.length - 1], undefined);
+  });
+
+  it('以后版本存的（哪怕关卡比本机小）：不用、不另存、不推、不请换（issue #7）', () => {
+    const { store, save } = setup();
+    const cloud = new FakeCloud();
+    save.attachCloud(cloud);
+    cloud.send({ ...(otherDevice(8, 0, 1) as object), version: 999 });
+    cloud.send({ ...(otherDevice(99, 0, 1) as object), version: 999 });
+    assert.deepEqual([save.data.level, store.hold, cloud.pushed.length], [12, '', 0]);
+    // 有效的、进度大的照常换上
+    cloud.send(otherDevice(50, 0, 1));
+    assert.equal(save.data.level, 50);
+  });
+
+  it('另存不下来（写不进、另存的那份读不出、满了）就不请原生换掉，也不盖掉读不出的那份', () => {
+    const mk = (n: number) => `{"version":1,"level":${40 + n},`;
+    {
+      const { store, save } = setup();
+      const cloud = new FakeCloud();
+      save.attachCloud(cloud);
+      store.broken = true;
+      cloud.send(mk(0));
+      assert.ok(!cloud.replaced.some((r) => r !== undefined));
+    }
+    {
+      const { store, save } = setup();
+      const cloud = new FakeCloud();
+      save.attachCloud(cloud);
+      store.hold = '{oops';
+      cloud.send(mk(0));
+      assert.equal(store.hold, '{oops');
+      assert.ok(!cloud.replaced.some((r) => r !== undefined));
+    }
+    {
+      const { store, save } = setup();
+      const cloud = new FakeCloud();
+      save.attachCloud(cloud);
+      for (let i = 0; i < 8; i++) cloud.send(mk(i));
+      const n = cloud.replaced.length;
+      cloud.send(mk(8));
+      assert.equal((JSON.parse(store.hold) as string[]).length, 8);
+      assert.equal(cloud.replaced.length, n, '满了：没再推');
+    }
   });
 
   it('云端那份坏了或者版本不对：不用', () => {

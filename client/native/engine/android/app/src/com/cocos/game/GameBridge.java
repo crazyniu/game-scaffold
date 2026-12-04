@@ -62,7 +62,8 @@ public final class GameBridge {
             JSONObject o = parse(arg);
             String data = o.optString("data", "");
             long progress = o.optLong("progress", 0);
-            ui(() -> GameCloud.save(data, progress));
+            String replace = o.optString("replace", "");
+            ui(() -> GameCloud.save(data, progress, replace));
         });
     }
 

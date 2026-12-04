@@ -506,12 +506,21 @@ static void GameCloudLoad(void) {
 }
 
 /** 存档推到云端：云端那份更好时不覆盖，把它交给脚本（重装后刚开局写的第 1 关不会冲掉云端的进度；
- *  同一关时旧设备的旧档也不会冲掉后存的那份）。重装后 iCloud 第一次下载完之前，系统本来也会丢掉这时的写入（InitialSyncChange） */
+ *  同一关时旧设备的旧档也不会冲掉后存的那份）。先比存档版本：云端那份是以后版本存的，这个旧客户端无论如何不覆盖。
+ *  云端那份一字不差是 replace（脚本确认的坏档、本机已经另存了）时照样覆盖，不然它进度大就一直挡着本机的备份。
+ *  重装后 iCloud 第一次下载完之前，系统本来也会丢掉这时的写入（InitialSyncChange） */
 static void GameCloudSave(NSDictionary *msg) {
     NSString *data = msg[@"data"];
     if (![data isKindOfClass:[NSString class]] || data.length == 0 || data.length > GAME_CLOUD_MAX) return;
+    NSString *replace = msg[@"replace"];
     NSUbiquitousKeyValueStore *store = [NSUbiquitousKeyValueStore defaultStore];
-    if (GameCloudBetter([store stringForKey:GAME_CLOUD_KEY], data)) {
+    NSString *stored = [store stringForKey:GAME_CLOUD_KEY];
+    if (GameCloudNumber(stored, @"version") > GameCloudNumber(data, @"version")) {
+        GameCloudSendStored();
+        return;
+    }
+    BOOL isReplace = [replace isKindOfClass:[NSString class]] && replace.length > 0 && [stored isEqualToString:replace];
+    if (GameCloudBetter(stored, data) && !isReplace) {
         GameCloudSendStored();
         return;
     }

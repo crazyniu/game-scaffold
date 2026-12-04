@@ -25,7 +25,7 @@ class Store implements SaveStore {
 }
 
 class Cloud implements CloudStore {
-  pushed: { level: number; coins: number; noAds: boolean }[] = [];
+  pushed: { level: number; coins: number; noAds: boolean; iapAll: string[] }[] = [];
   send: (data: unknown) => void = () => undefined;
   cloudWatch(onData: (text: string) => void): void {
     this.send = (data) => onData(JSON.stringify(data));
@@ -186,5 +186,81 @@ describe('云存档：充过的钱不能被另一份盖掉', () => {
     save.attachCloud(cloud);
     cloud.send(other);
     assert.equal(save.data.tools.undo, 2);
+  });
+});
+
+describe('充值单号：明细只留最近 60 笔，发过的一直认得（issue #7）', () => {
+  const PAID = () => Iap.products(ECO).find((p) => (p.coins ?? 0) > 0 && !p.once && !p.noAds)!.id;
+
+  it('第 61 笔挤掉第 1 笔的明细以后：商店再交第 1 笔不再发；真正新的一笔照常到账', () => {
+    const { save } = device(12, 0);
+    const id = PAID();
+    buy(save, id, 'T1');
+    for (let i = 0; i < 60; i++) buy(save, id, `N${i}`);
+    assert.ok(!save.data.iap.includes('T1'), 'T1 的明细已经裁掉了');
+    const before = save.data.coins;
+    assert.equal(Iap.deliver(save.data, ECO, id, 'T1'), null);
+    assert.equal(save.data.coins, before);
+    buy(save, id, 'NEW');
+    assert.equal(save.data.coins, before + coinsOf(id));
+  });
+
+  it('重启以后还认得；旧快照里还记着 T1 的明细，合并时也不再带', () => {
+    const { store, save } = device(12, 0);
+    const id = PAID();
+    buy(save, id, 'T1');
+    const old = JSON.parse(JSON.stringify(save.data));
+    for (let i = 0; i < 60; i++) buy(save, id, `N${i}`);
+    const again = new Save(store);
+    again.load(ECO, { boost: false, level: 0 });
+    assert.ok(Iap.has(again.data, 'T1'));
+    assert.equal(Iap.deliver(again.data, ECO, id, 'T1'), null);
+    const before = again.data.coins;
+    old.level = 3;
+    assert.equal(Iap.carry(again.data, old, ECO), false);
+    assert.equal(again.data.coins, before);
+  });
+
+  it('换上云端那份：本机只剩指纹的旧单一起记下，之后带明细的旧快照、商店再交都不发，重启也认得', () => {
+    const { store, save } = device(12, 0);
+    const id = PAID();
+    buy(save, id, 'T1');
+    const early = JSON.parse(JSON.stringify(save.data));
+    early.level = 13;
+    for (let i = 0; i < 60; i++) buy(save, id, `N${i}`);
+    const cloud = new Cloud();
+    save.attachCloud(cloud);
+    const { save: high } = device(20, 2000, 1000);
+    cloud.send(high.data);
+    assert.equal(save.data.level, 20, '换上了云端那份');
+    const after = save.data.coins;
+    assert.ok(Iap.has(save.data, 'T1'));
+    cloud.send(early);
+    assert.equal(save.data.coins, after, '旧快照里的 T1 不再发');
+    assert.equal(Iap.deliver(save.data, ECO, id, 'T1'), null);
+    assert.ok(cloud.pushed.some((d) => d.iapAll.includes(Iap.mark('T1'))), '指纹推回了云端');
+    const again = new Save(store);
+    again.load(ECO, { boost: false, level: 0 });
+    assert.ok(Iap.has(again.data, 'T1'), '重启以后还认得');
+  });
+
+  it('云端来的那份只剩指纹的单不记成本机收过：有明细的那份到了补一次，只补一次', () => {
+    const { save } = device(30, 0);
+    const id = PAID();
+    const { save: other } = device(5, 0, 500);
+    buy(other, id, 'A');
+    const early = JSON.parse(JSON.stringify(other.data));
+    for (let i = 0; i < 60; i++) buy(other, id, `B${i}`);
+    other.data.coins = 0;
+    const cloud = new Cloud();
+    save.attachCloud(cloud);
+    cloud.send(other.data);
+    assert.equal(save.data.level, 30, '留本机');
+    assert.ok(!Iap.has(save.data, 'A'), '没收到 A 的钱，不能当成收过');
+    const before = save.data.coins;
+    cloud.send(early);
+    assert.equal(save.data.coins, before + coinsOf(id), 'A 补回来');
+    cloud.send(early);
+    assert.equal(save.data.coins, before + coinsOf(id), '只补一次');
   });
 });

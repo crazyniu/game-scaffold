@@ -13,7 +13,13 @@
     "pt": "My Game",
     "it": "My Game",
     "ru": "My Game",
-    "tr": "My Game"
+    "tr": "My Game",
+    "id": "My Game",
+    "bn": "My Game",
+    "vi": "My Game",
+    "th": "My Game",
+    "hi": "My Game",
+    "ar": "My Game"
   },
   "languages": {
     "_comment": "各端带哪些语言；第一个是认不出系统语言时的默认语言。加语言见 docs/10 第 8 节",
@@ -29,7 +35,13 @@
       "pt",
       "it",
       "ru",
-      "tr"
+      "tr",
+      "id",
+      "bn",
+      "vi",
+      "th",
+      "hi",
+      "ar"
     ],
     "wechat": [
       "zh_CN",
@@ -60,7 +72,13 @@
       "pt": "Assim podemos mostrar anúncios mais relevantes para você.",
       "it": "Così possiamo mostrarti annunci più adatti a te.",
       "ru": "Так мы сможем показывать вам более подходящую рекламу.",
-      "tr": "Böylece sana daha ilgi çekici reklamlar gösterebiliriz."
+      "tr": "Böylece sana daha ilgi çekici reklamlar gösterebiliriz.",
+      "id": "Dengan ini kami bisa menampilkan iklan yang lebih relevan untukmu.",
+      "bn": "এতে আমরা তোমাকে আরও মানানসই বিজ্ঞাপন দেখাতে পারি।",
+      "vi": "Điều này giúp chúng tôi hiển thị quảng cáo phù hợp hơn với bạn.",
+      "th": "ช่วยให้เราแสดงโฆษณาที่ตรงกับความสนใจของคุณมากขึ้น",
+      "hi": "इससे हम आपको ज़्यादा काम के विज्ञापन दिखा पाते हैं।",
+      "ar": "يتيح لنا ذلك عرض إعلانات أكثر ملاءمة لك."
     }
   },
   "android": {

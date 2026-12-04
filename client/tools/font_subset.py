@@ -9,7 +9,7 @@ client/assets/scripts 里字符串字面量中的汉字（core/ 除外；少数�
 字体放在本地 boot 包（client/assets/boot/game.ttf）而不是 resources：微信版的 resources 在网上，
 引擎适配层对下载来的 TTF 调 wx.loadFont 失败时会静默退回 Arial，界面就全成了系统字体。
 
-用法: ./run.sh font-subset [--src 原字体.ttf] [--out 输出.ttf]
+用法: ./run.sh font-subset [--src 原字体.ttf] [--out 输出.ttf] [--lang th（只重裁这一种语言的专用字体）]
 字体是荆南麦圆体（从五款里选的：资源圆体太像系统字体、没有游戏感，荆南波波黑看着像加粗的普通字）。不带 --src 时用 art/raw/fonts/KNMaiyuan-Regular.ttf（不进仓库；
 没有就从 https://github.com/maoken-fonts/KNMaiyuan/releases 下载 KNMaiyuan-Regular.ttf 放过去，OFL 许可）。
 这款字的字形偏小、偏低：裁完按比例放大到汉字高 0.93 个字号（和资源圆体一样大），
@@ -29,7 +29,7 @@ FONT = CLIENT / "assets/boot/game.ttf"
 FULL_FONT = ROOT / "art/raw/fonts/KNMaiyuan-Regular.ttf"
 FULL_FONT_URL = "https://github.com/maoken-fonts/KNMaiyuan/releases"
 # 游戏字体要的字：ASCII 以外的全部字符（中日文、拉丁字母的附加符号、西里尔字母），韩文除外——荆南麦圆体没有韩文，
-# 韩文另裁一份资源圆体韩文版（见 KO_*）。语言清单见 docs/10 第 8 节
+# 韩文等另裁专用字体（见 LANG_FONTS）。语言清单见 docs/10 第 8 节
 NON_ASCII = re.compile(r"[^\x00-\x7e]")
 HANGUL = re.compile(r"[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]")
 # 字符串字面量；行尾 // 注释（前面不是 : 免得切掉 https://）和整行 * 注释先去掉
@@ -44,10 +44,28 @@ COMPOSITES = {
     "Ş": ("S", "\u0327", "below"),
     "İ": ("I", "\u0307", "above"),
 }
-KO_FONT = CLIENT / "assets/resources/font/game_ko.ttf"
-KO_FULL_FONT = ROOT / "art/raw/fonts/ResourceHanRoundedKR-Bold.ttf"
-KO_FAMILY = "GameFontKO"
-KO_SAMPLE = "레벨코인설정상점도감출석시작"
+# 另带一套字体的语言（docs/10 第 8 节）：游戏字体（荆南麦圆体）没有这些文字。只给 App 用，裁到 resources/font/game_<语言>.ttf，
+# 选这种语言时 ui/res.ts 的 LANG_FONT 换上；微信不带这些语言，不占微信的主包。原字体都是 OFL，不进仓库，放 art/raw/fonts/：
+# - ko：资源圆体韩文版 Resource Han Rounded KR Bold（https://github.com/CyanoHao/Resource-Han-Rounded/releases）
+# - bn：Noto Sans Bengali（https://github.com/google/fonts/tree/main/ofl/notosansbengali，可变字体，取粗 700）
+# - hi、vi：Baloo 2（https://github.com/google/fonts/tree/main/ofl/baloo2，天城文 + 带越南文的拉丁字母；印地文取粗 700，越南文 600）
+# - ar：Baloo Bhaijaan 2（https://github.com/google/fonts/tree/main/ofl/baloobhaijaan2，阿拉伯文，取粗 700）
+# - th：Mitr SemiBold（https://github.com/google/fonts/tree/main/ofl/mitr，泰文不带圈的写法，游戏、App 常用）
+# sample / height：取样字的字形高按几个字号放、字形中心对准节点中心（normalize）。上下有附标的文字要放小一圈，免得附标顶出行
+# （一行 1.25 个字号，基线以上约 1.0、以下约 0.25 个字号）
+LATIN_SAMPLE = "HEBNMOXZ0123456789"
+LANG_FONTS: dict[str, dict] = {
+    "ko": {"src": "ResourceHanRoundedKR-Bold.ttf", "sample": "레벨코인설정상점도감출석시작", "height": 0.93},
+    # 取样用不带上下附标的辅音：带横线的辅音高 0.66 个字号（汉字是 0.93）
+    "bn": {"src": "NotoSansBengali[wdth,wght].ttf", "axes": {"wght": 700, "wdth": 100}, "sample": "কখগচজতদনপবমরলসহ", "height": 0.66},
+    "hi": {"src": "Baloo2[wght].ttf", "axes": {"wght": 700}, "sample": "कगजतदनपबमरलसह", "height": 0.66},
+    # 越南文：Baloo 2 比游戏字体宽、x 高大，越南文又长，按大写字母 0.70、粗 600，看着和游戏字体一样大
+    "vi": {"src": "Baloo2[wght].ttf", "axes": {"wght": 600}, "sample": LATIN_SAMPLE, "height": 0.70},
+    # 阿拉伯文下伸很深：字母平均高 0.71，连上下伸、附标约 1.2 个字号
+    "ar": {"src": "BalooBhaijaan2[wght].ttf", "axes": {"wght": 700}, "sample": "ابتثدذرزسشصطكلمنهوي", "height": 0.71},
+    # 泰文元音、声调符号会叠两层在辅音上：辅音高 0.59，连附标约 1.2 个字号
+    "th": {"src": "Mitr-SemiBold.ttf", "sample": "กขคงจฉชซญดตถทธนบปผฝพฟมยรลวสหอฮ", "height": 0.59},
+}
 
 
 def csv_columns() -> dict[str, str]:
@@ -64,10 +82,10 @@ def csv_columns() -> dict[str, str]:
 
 
 def used_chars() -> str:
-    """游戏字体：除韩文那一列以外的文案、配置、代码字面量里的非 ASCII 字符（韩文字母不要）"""
+    """游戏字体：除另带字体的语言（LANG_FONTS）以外的文案、配置、代码字面量里的非 ASCII 字符（韩文字母不要）"""
     chars: set[str] = set()
     for lang, text in csv_columns().items():
-        if lang != "ko":
+        if lang not in LANG_FONTS:
             chars.update(NON_ASCII.findall(text))
     for f in sorted((CLIENT / "assets/resources/config").glob("*.json")):
         chars.update(NON_ASCII.findall(f.read_text(encoding="utf-8")))
@@ -145,7 +163,7 @@ CJK_HEIGHT = 0.93
 SAMPLE = "签到商店收藏等级开始关生命设置选关第"
 
 
-def normalize(path: Path, sample: str = SAMPLE) -> None:
+def normalize(path: Path, sample: str = SAMPLE, height: float = CJK_HEIGHT) -> None:
     """
     字形大小、上下位置对齐到原来的资源圆体，界面代码里的字号和居中都不用改：
     1. 改 unitsPerEm 让字整体按比例放大缩小（字宽、字距跟着一起变）；
@@ -159,7 +177,7 @@ def normalize(path: Path, sample: str = SAMPLE) -> None:
     boxes = [glyf[cmap[ord(c)]] for c in sample if ord(c) in cmap]
     boxes = [g for g in boxes if g.numberOfContours]
     h = sum(g.yMax - g.yMin for g in boxes) / len(boxes)
-    upm = round(h / CJK_HEIGHT)
+    upm = round(h / height)
     if abs(upm - f["head"].unitsPerEm) > 2:
         print(f"字号单位 {f['head'].unitsPerEm} → {upm}（字放大 {f['head'].unitsPerEm / upm:.3f} 倍）")
         f["head"].unitsPerEm = upm
@@ -218,7 +236,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="")
     ap.add_argument("--out", default=str(FONT))
+    ap.add_argument("--lang", default="", help="只裁这一种语言的专用字体（LANG_FONTS 里的，如 th）；游戏字体不动")
     args = ap.parse_args()
+    if args.lang:
+        return lang_font(args.lang)
     if not args.src:
         if not FULL_FONT.exists():
             print(f"缺原字体 {FULL_FONT}：从 {FULL_FONT_URL} 下载 {FULL_FONT.name} 放到这个位置", file=sys.stderr)
@@ -230,17 +251,47 @@ def main() -> int:
     normalize(Path(args.out))
     rename(Path(args.out))
     print(f"游戏用字 {len(text)}，输出 {Path(args.out).stat().st_size} 字节")
-    # 韩文：只给 App 用，放 resources（ui/res.ts 的 LANG_FONT）
-    ko = csv_columns().get("ko", "")
-    if ko:
-        if not KO_FULL_FONT.exists():
-            print(f"缺韩文原字体 {KO_FULL_FONT}（资源圆体韩文版 Resource Han Rounded KR Bold，OFL）", file=sys.stderr)
-            return 1
-        ko_text = "".join(sorted(set(NON_ASCII.findall(ko))))
-        subset(str(KO_FULL_FONT), str(KO_FONT), ko_text)
-        normalize(KO_FONT, KO_SAMPLE)
-        rename(KO_FONT, KO_FAMILY)
-        print(f"韩文用字 {len(ko_text)}，输出 {KO_FONT.stat().st_size} 字节")
+    status = 0
+    for lang in LANG_FONTS:
+        status |= lang_font(lang)
+    return status
+
+
+def symbols() -> str:
+    """代码、配置里写死的符号（›、×、− 之类）：另带的字体也要有，不然这几个字由系统字体补、样子不一样"""
+    import unicodedata
+
+    return "".join(c for c in used_chars() if unicodedata.category(c)[0] in "PSN")
+
+
+def lang_font(lang: str) -> int:
+    """裁一种语言的专用字体（LANG_FONTS）：可变字体先定成要的粗细，再只留这一列用到的字；连写、附标的字形靠 --layout-features=* 一起留下"""
+    text = csv_columns().get(lang, "")
+    if not text:
+        return 0
+    cfg = LANG_FONTS[lang]
+    src = ROOT / "art/raw/fonts" / cfg["src"]
+    out = CLIENT / f"assets/resources/font/game_{lang}.ttf"
+    if not src.exists():
+        print(f"缺 {lang} 的原字体 {src}（下载地址见 font_subset.py 的 LANG_FONTS）", file=sys.stderr)
+        return 1
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+
+    tmp = ROOT / f".font_{lang}_static.ttf"
+    f = TTFont(str(src))
+    if "fvar" in f:
+        axes = cfg.get("axes", {})
+        f = instancer.instantiateVariableFont(f, {a.axisTag: axes.get(a.axisTag, a.defaultValue) for a in f["fvar"].axes})
+    f.save(str(tmp))
+    try:
+        chars = "".join(sorted(set(NON_ASCII.findall(text)) | set(symbols())))
+        subset(str(tmp), str(out), chars)
+    finally:
+        tmp.unlink(missing_ok=True)
+    normalize(out, cfg["sample"], cfg["height"])
+    rename(out, f"GameFont{lang.upper()}")
+    print(f"{lang} 用字 {len(chars)}，输出 {out.stat().st_size} 字节")
     return 0
 
 

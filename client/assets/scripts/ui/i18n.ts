@@ -23,6 +23,12 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   it: 'Italiano',
   ru: 'Русский',
   tr: 'Türkçe',
+  id: 'Bahasa Indonesia',
+  bn: 'বাংলা',
+  vi: 'Tiếng Việt',
+  th: 'ไทย',
+  hi: 'हिन्दी',
+  ar: 'العربية',
 };
 
 /**
@@ -32,7 +38,8 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 export function matchLanguage(system: string, supported: string[]): string {
   const s = system.toLowerCase().replace(/_/g, '-');
   const main = s.split('-')[0];
-  let want = main;
+  // 印尼文：老安卓、Java 报的是旧代码 in
+  let want = main === 'in' ? 'id' : main;
   if (main === 'zh') want = /hant|-tw|-hk|-mo/.test(s) ? 'zh_TW' : 'zh_CN';
   if (supported.includes(want)) return want;
   // 只带了简体的端（微信）遇到繁体系统：用简体

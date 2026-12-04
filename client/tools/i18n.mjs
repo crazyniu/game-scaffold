@@ -34,6 +34,24 @@ export function parseCsv(text) {
   return rows.filter((r) => r.length > 1 || r[0] !== '');
 }
 
+/**
+ * 泰文词和词之间不空格，Cocos 的换行认不出词在哪（docs/10 第 8 节）：用 Intl.Segmenter 切词，两个泰文词中间插一个零宽空格（U+200B），
+ * 引擎在那里断行（tools/cocos/patch-engine.mjs 把泰文字母连成词）。csv 里照常写，不手动插
+ */
+const THAI = /[\u0E00-\u0E7F]/;
+export function thaiBreaks(s) {
+  if (!THAI.test(s)) return s;
+  let out = '';
+  let prevThai = false;
+  for (const { segment } of new Intl.Segmenter('th', { granularity: 'word' }).segment(s.replace(/\u200B/g, ''))) {
+    const thai = THAI.test(segment);
+    if (thai && prevThai) out += '\u200B';
+    out += segment;
+    prevThai = thai;
+  }
+  return out;
+}
+
 const rows = parseCsv(readFileSync(SRC, 'utf8'));
 const [head, ...body] = rows;
 const langs = head.slice(1);
@@ -43,7 +61,7 @@ for (const r of body) {
   const key = r[0];
   if (seen.has(key)) throw new Error(`重复的 key：${key}`);
   seen.add(key);
-  langs.forEach((l, i) => (out[l][key] = r[i + 1] ?? ''));
+  langs.forEach((l, i) => (out[l][key] = l === 'th' ? thaiBreaks(r[i + 1] ?? '') : (r[i + 1] ?? '')));
 }
 const text = JSON.stringify(out, null, 1) + '\n';
 const boot = Object.fromEntries(langs.map((l) => [l, Object.fromEntries(Object.entries(out[l]).filter(([k]) => k.startsWith('BOOT_')))]));

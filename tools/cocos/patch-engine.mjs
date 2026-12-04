@@ -1,6 +1,9 @@
 // 构建完给打进包里的 Cocos 引擎（cocos-js/cc*.js）补换行规则：Cocos 3.8 的文字换行只把拉丁、西里尔等字母连成词，
-// 孟加拉文每个字都算一个词，长句在词中间断行，元音符号掉到下一行开头（显示成虚线圈），行宽也算不准、头尾被切（docs/10 第 8 节）。
-// 这里把孟加拉文（U+0980–U+09FF，连同零宽连字 / 不连字）加进「词」的字符表，句末号「।」加进不能放行首的符号表。
+// 孟加拉文、天城文（印地文）、泰文、阿拉伯文每个字都算一个词，长句在词中间断行，元音符号掉到下一行开头（显示成虚线圈）、
+// 阿拉伯文连写的字被拆开，行宽也算不准、头尾被切（docs/10 第 8 节）。
+// 这里把这几种文字（连同零宽连字 / 不连字）加进「词」的字符表，句末号「।」加进不能放行首的符号表。
+// 泰文词和词之间不空格：i18n.mjs 生成文案时在泰文的词之间插零宽空格（U+200B），引擎在那里断行。
+// 越南文的字母引擎本来就认（CHAR_SET 里有），不用补。
 // 用法：node tools/cocos/patch-engine.mjs <构建目录>（tools/cocos/creator.sh 的 cocos_build_once 构建成功后自动跑）
 // 换引擎版本后找不到要改的地方就报错退出，别悄悄打出断行坏掉的包。
 import fs from 'node:fs';
@@ -14,7 +17,9 @@ if (!dir || !fs.existsSync(dir)) {
 
 // 「词」字符表的开头：WORD_REG 和 CHAR_SET（LAST_WORD_REG、首尾英文词判断都用它）各出现一次
 const WORD = 'a-zA-Z0-9ÄÖÜäöüßéèçàùêâîôû';
-const WORD_NEW = 'a-zA-Z0-9\\u0980-\\u09FF\\u200C\\u200DÄÖÜäöüßéèçàùêâîôû';
+// 孟加拉 0980–09FF、天城 0900–097F、泰 0E00–0E7F、阿拉伯 0600–06FF / 0750–077F / 08A0–08FF 和表现形式 FB50–FDFF / FE70–FEFF
+const SCRIPTS = '\\u0900-\\u097F\\u0980-\\u09FF\\u0E00-\\u0E7F\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF\\u200C\\u200D';
+const WORD_NEW = `a-zA-Z0-9${SCRIPTS}ÄÖÜäöüßéèçàùêâîôû`;
 // 不能放在行首的符号表的结尾
 const SYMBOL = '》？。，！]/';
 const SYMBOL_NEW = '》？。，！।]/';
@@ -52,5 +57,5 @@ for (const f of files) {
   }
   s = s.split(WORD).join(WORD_NEW).replace(SYMBOL, SYMBOL_NEW);
   fs.writeFileSync(f, s);
-  console.log(`· 引擎换行规则补上孟加拉文：${path.relative(process.cwd(), f)}`);
+  console.log(`· 引擎换行规则补上孟加拉文、天城文、泰文、阿拉伯文：${path.relative(process.cwd(), f)}`);
 }

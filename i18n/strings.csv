@@ -1,240 +1,240 @@
-keys,zh_CN,en,zh_TW,ja,ko,de,fr,es,pt,it,ru,tr
-ADS_LEFT,剩 %d 次,%d left,剩 %d 次,残り %d 回,%d회 남음,Noch %d,Reste %d,Quedan %d,Restam %d,Ne restano %d,Осталось %d,%d hak kaldı
-ALBUM_CLAIMED,已领取,Claimed,已領取,受け取り済み,받음,Erhalten,Reçu,Recogido,Recebido,Preso,Получено,Alındı
-ALBUM_FINAL_PREVIEW,集齐全部册子可领,Complete every album,集齊全部冊子可領,全部の図鑑をコンプでもらえる,모든 도감을 채우면 받아요,Für alle vollen Alben,Complète tous les albums,Completa todos los álbumes,Complete todos os álbuns,Completa tutti gli album,Собери все альбомы,Tüm albümleri tamamla
-ALBUM_TAKE,领取,Claim,領取,受け取る,받기,Holen,Prendre,Recoger,Pegar,Prendi,Забрать,Al
-BOOT_FAIL,网络不太好，加载失败,Couldn't load. Check your connection,網路不太好，載入失敗,読み込めませんでした。通信を確認してね,불러오지 못했어요. 연결을 확인해 주세요,Laden fehlgeschlagen. Prüfe deine Verbindung,Échec du chargement. Vérifie ta connexion,No se pudo cargar. Revisa tu conexión,Falha ao carregar. Verifique sua conexão,Caricamento non riuscito. Controlla la connessione,Не удалось загрузить. Проверь интернет,Yüklenemedi. Bağlantını kontrol et
+keys,zh_CN,en,zh_TW,ja,ko,de,fr,es,pt,it,ru,tr,id,bn,vi,th,hi,ar
+ADS_LEFT,剩 %d 次,%d left,剩 %d 次,残り %d 回,%d회 남음,Noch %d,Reste %d,Quedan %d,Restam %d,Ne restano %d,Осталось %d,%d hak kaldı,Sisa %d,আর %d বার,Còn %d,เหลือ %d,%d बाकी,باقي %d
+ALBUM_CLAIMED,已领取,Claimed,已領取,受け取り済み,받음,Erhalten,Reçu,Recogido,Recebido,Preso,Получено,Alındı,Diklaim,নেওয়া হয়েছে,Đã nhận,รับแล้ว,ले लिया,تم الاستلام
+ALBUM_FINAL_PREVIEW,集齐全部册子可领,Complete every album,集齊全部冊子可領,全部の図鑑をコンプでもらえる,모든 도감을 채우면 받아요,Für alle vollen Alben,Complète tous les albums,Completa todos los álbumes,Complete todos os álbuns,Completa tutti gli album,Собери все альбомы,Tüm albümleri tamamla,Lengkapi semua album,সব অ্যালবাম পূর্ণ করো,Hoàn thành mọi album,สะสมครบทุกอัลบั้ม,सारे एल्बम पूरे करें,أكمل كل الألبومات
+ALBUM_TAKE,领取,Claim,領取,受け取る,받기,Holen,Prendre,Recoger,Pegar,Prendi,Забрать,Al,Klaim,নাও,Nhận,รับ,लें,استلم
+BOOT_FAIL,网络不太好，加载失败,Couldn't load. Check your connection,網路不太好，載入失敗,読み込めませんでした。通信を確認してね,불러오지 못했어요. 연결을 확인해 주세요,Laden fehlgeschlagen. Prüfe deine Verbindung,Échec du chargement. Vérifie ta connexion,No se pudo cargar. Revisa tu conexión,Falha ao carregar. Verifique sua conexão,Caricamento non riuscito. Controlla la connessione,Не удалось загрузить. Проверь интернет,Yüklenemedi. Bağlantını kontrol et,Gagal memuat. Cek koneksimu,লোড হয়নি। ইন্টারনেট সংযোগ দেখো,Tải thất bại. Hãy kiểm tra mạng,โหลดไม่สำเร็จ ตรวจสอบการเชื่อมต่อ,लोड नहीं हुआ। कनेक्शन जांचें,تعذّر التحميل. تحقق من اتصالك
 BOOT_HEALTH,"抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。
-适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。",,,,,,,,,,,
-BOOT_NAME,我的游戏,My Game,我的遊戲,マイゲーム,마이 게임,My Game,My Game,My Game,My Game,My Game,My Game,My Game
-BOOT_RETRY,重试,Retry,重試,もう一度,다시 시도,Nochmal,Réessayer,Reintentar,Tentar de novo,Riprova,Повторить,Tekrar dene
-BOOT_TIP_1,点没被压住的块,Tap tiles that aren’t covered,點沒被壓住的塊,上に何もないタイルをタップ,가려지지 않은 타일을 누르세요,Tippe freie Steine an,Touche les tuiles libres,Toca las fichas libres,Toque nas peças livres,Tocca le tessere libere,Нажимай на открытые фишки,Açık taşlara dokun
-BOOT_TIP_2,同样的三个会消掉,Three of a kind clear,同樣的三個會消掉,同じ3つで消える,같은 3개가 모이면 사라져요,Drei gleiche verschwinden,Trois identiques disparaissent,Tres iguales desaparecen,Três iguais somem,Tre uguali spariscono,Три одинаковые исчезают,Üç aynı taş kaybolur
-BOOT_TIP_3,卡住了试试洗牌,Stuck? Try Shuffle,卡住了試試洗牌,困ったらまぜまぜ,막히면 섞기를 써 보세요,Fest? Versuch’s mit Mischen,Bloqué ? Essaie Mélange,¿Atascado? Prueba a mezclar,Travou? Use Mexer,Bloccato? Prova Mescola,Застрял? Попробуй «Микс»,Takıldın mı? Karıştır’ı dene
-BOOT_TIP_4,走错一步可以撤销,Made a mistake? Undo it,走錯一步可以復原,まちがえたら「もどす」,실수했다면 되돌리기,Fehler? Mach ihn rückgängig,Une erreur ? Annule-la,¿Un error? Deshazlo,Errou? Desfaça,Errore? Annullalo,Ошибся? Отмени ход,Hata mı yaptın? Geri al
-BOOT_TIP_5,不知道点哪块就用提示,Not sure? Use a Hint,不知道點哪塊就用提示,迷ったらヒント,모르겠으면 힌트를 써 보세요,Unsicher? Nimm einen Tipp,Hésitant ? Prends un indice,¿Dudas? Usa una pista,Na dúvida? Use uma dica,Dubbi? Usa un aiuto,Не уверен? Возьми совет,Emin değil misin? İpucu al
-BOOT_TIP_6,连击越高金币越多,"Bigger combos, more coins",連擊越高金幣越多,コンボが長いほどコインが増える,콤보가 길수록 코인이 늘어나요,"Größere Combos, mehr Münzen","Plus de combo, plus de pièces","Más combo, más monedas","Mais combo, mais moedas","Più combo, più monete",Больше комбо — больше монет,Kombo büyüdükçe altın artar
-BOOT_TIP_7,每天来签到领奖励,Sign in daily for rewards,每天來簽到領獎勵,毎日ログインでボーナス,매일 출석하고 보상 받기,Hol dir jeden Tag deinen Bonus,Reviens chaque jour pour ton cadeau,Entra cada día por tu regalo,Volte todo dia para ganhar presentes,Torna ogni giorno per il regalo,Заходи каждый день за подарком,"Her gün gel, hediyeni al"
-BOOT_TIP_8,收集卡片能集齐整本收藏册,Collect cards to finish an album,收集卡片能集齊整本收藏冊,カードを集めて図鑑をコンプ,카드를 모아 도감을 완성해요,Sammle Karten für volle Alben,Collectionne les cartes pour finir un album,Colecciona cartas para completar álbumes,Junte cartas para completar álbuns,Raccogli carte per completare gli album,"Собирай карты, чтобы заполнить альбом","Kart topla, albümü tamamla"
-CARD_C01,示例卡 1,Card 1,範例卡 1,カード 1,카드 1,Karte 1,Carte 1,Carta 1,Carta 1,Carta 1,Карта 1,Kart 1
-CARD_C02,示例卡 2,Card 2,範例卡 2,カード 2,카드 2,Karte 2,Carte 2,Carta 2,Carta 2,Carta 2,Карта 2,Kart 2
-CARD_C03,示例卡 3,Card 3,範例卡 3,カード 3,카드 3,Karte 3,Carte 3,Carta 3,Carta 3,Carta 3,Карта 3,Kart 3
-CARD_C04,示例卡 4,Card 4,範例卡 4,カード 4,카드 4,Karte 4,Carte 4,Carta 4,Carta 4,Carta 4,Карта 4,Kart 4
-CARD_C05,示例卡 5,Card 5,範例卡 5,カード 5,카드 5,Karte 5,Carte 5,Carta 5,Carta 5,Carta 5,Карта 5,Kart 5
-CARD_C06,示例卡 6,Card 6,範例卡 6,カード 6,카드 6,Karte 6,Carte 6,Carta 6,Carta 6,Carta 6,Карта 6,Kart 6
-CARD_C07,示例卡 7,Card 7,範例卡 7,カード 7,카드 7,Karte 7,Carte 7,Carta 7,Carta 7,Carta 7,Карта 7,Kart 7
-CARD_C08,示例卡 8,Card 8,範例卡 8,カード 8,카드 8,Karte 8,Carte 8,Carta 8,Carta 8,Carta 8,Карта 8,Kart 8
-CARD_C09,示例卡 9,Card 9,範例卡 9,カード 9,카드 9,Karte 9,Carte 9,Carta 9,Carta 9,Carta 9,Карта 9,Kart 9
-CARD_C10,示例卡 10,Card 10,範例卡 10,カード 10,카드 10,Karte 10,Carte 10,Carta 10,Carta 10,Carta 10,Карта 10,Kart 10
-CARD_C11,示例卡 11,Card 11,範例卡 11,カード 11,카드 11,Karte 11,Carte 11,Carta 11,Carta 11,Carta 11,Карта 11,Kart 11
-CARD_C12,示例卡 12,Card 12,範例卡 12,カード 12,카드 12,Karte 12,Carte 12,Carta 12,Carta 12,Carta 12,Карта 12,Kart 12
-CARD_C13,示例卡 13,Card 13,範例卡 13,カード 13,카드 13,Karte 13,Carte 13,Carta 13,Carta 13,Carta 13,Карта 13,Kart 13
-CARD_C14,示例卡 14,Card 14,範例卡 14,カード 14,카드 14,Karte 14,Carte 14,Carta 14,Carta 14,Carta 14,Карта 14,Kart 14
-CARD_C15,示例卡 15,Card 15,範例卡 15,カード 15,카드 15,Karte 15,Carte 15,Carta 15,Carta 15,Carta 15,Карта 15,Kart 15
-CARD_C16,示例卡 16,Card 16,範例卡 16,カード 16,카드 16,Karte 16,Carte 16,Carta 16,Carta 16,Carta 16,Карта 16,Kart 16
-CARD_C17,示例卡 17,Card 17,範例卡 17,カード 17,카드 17,Karte 17,Carte 17,Carta 17,Carta 17,Carta 17,Карта 17,Kart 17
-CARD_C18,示例卡 18,Card 18,範例卡 18,カード 18,카드 18,Karte 18,Carte 18,Carta 18,Carta 18,Carta 18,Карта 18,Kart 18
-CARD_C19,示例卡 19,Card 19,範例卡 19,カード 19,카드 19,Karte 19,Carte 19,Carta 19,Carta 19,Carta 19,Карта 19,Kart 19
-CARD_C20,示例卡 20,Card 20,範例卡 20,カード 20,카드 20,Karte 20,Carte 20,Carta 20,Carta 20,Carta 20,Карта 20,Kart 20
-CARD_C21,示例卡 21,Card 21,範例卡 21,カード 21,카드 21,Karte 21,Carte 21,Carta 21,Carta 21,Carta 21,Карта 21,Kart 21
-CARD_C22,示例卡 22,Card 22,範例卡 22,カード 22,카드 22,Karte 22,Carte 22,Carta 22,Carta 22,Carta 22,Карта 22,Kart 22
-CARD_C23,示例卡 23,Card 23,範例卡 23,カード 23,카드 23,Karte 23,Carte 23,Carta 23,Carta 23,Carta 23,Карта 23,Kart 23
-CARD_C24,示例卡 24,Card 24,範例卡 24,カード 24,카드 24,Karte 24,Carte 24,Carta 24,Carta 24,Carta 24,Карта 24,Kart 24
-CARD_C25,示例卡 25,Card 25,範例卡 25,カード 25,카드 25,Karte 25,Carte 25,Carta 25,Carta 25,Carta 25,Карта 25,Kart 25
-CARD_C26,示例卡 26,Card 26,範例卡 26,カード 26,카드 26,Karte 26,Carte 26,Carta 26,Carta 26,Carta 26,Карта 26,Kart 26
-CARD_C27,示例卡 27,Card 27,範例卡 27,カード 27,카드 27,Karte 27,Carte 27,Carta 27,Carta 27,Carta 27,Карта 27,Kart 27
-CARD_C28,示例卡 28,Card 28,範例卡 28,カード 28,카드 28,Karte 28,Carte 28,Carta 28,Carta 28,Carta 28,Карта 28,Kart 28
-CARD_C29,示例卡 29,Card 29,範例卡 29,カード 29,카드 29,Karte 29,Carte 29,Carta 29,Carta 29,Carta 29,Карта 29,Kart 29
-CARD_C30,示例卡 30,Card 30,範例卡 30,カード 30,카드 30,Karte 30,Carte 30,Carta 30,Carta 30,Carta 30,Карта 30,Kart 30
-CARD_RARITY_NEW,新卡片！,New card!,新卡片！,NEW！,새 카드!,Neue Karte!,Nouvelle carte !,¡Carta nueva!,Carta nova!,Carta nuova!,Новая карта!,Yeni kart!
-CHAPTER_1,第 1 章,Chapter 1,第 1 章,第1章,1장,Kapitel 1,Chapitre 1,Capítulo 1,Capítulo 1,Capitolo 1,Глава 1,Bölüm 1
-CHAPTER_2,第 2 章,Chapter 2,第 2 章,第2章,2장,Kapitel 2,Chapitre 2,Capítulo 2,Capítulo 2,Capitolo 2,Глава 2,Bölüm 2
-CHAPTER_3,第 3 章,Chapter 3,第 3 章,第3章,3장,Kapitel 3,Chapitre 3,Capítulo 3,Capítulo 3,Capitolo 3,Глава 3,Bölüm 3
-CHAPTER_4,第 4 章,Chapter 4,第 4 章,第4章,4장,Kapitel 4,Chapitre 4,Capítulo 4,Capítulo 4,Capitolo 4,Глава 4,Bölüm 4
-CHAPTER_5,第 5 章,Chapter 5,第 5 章,第5章,5장,Kapitel 5,Chapitre 5,Capítulo 5,Capítulo 5,Capitolo 5,Глава 5,Bölüm 5
-CHAPTER_6,第 6 章,Chapter 6,第 6 章,第6章,6장,Kapitel 6,Chapitre 6,Capítulo 6,Capítulo 6,Capitolo 6,Глава 6,Bölüm 6
-DAILY_BIG_CHEST,七日大奖,Streak Prize,七日大獎,7日間ボーナス,7일 보상,Serienpreis,Prix de série,Premio de racha,Prêmio da sequência,Premio serie,Приз за серию,Seri ödülü
-DAILY_CHEST,通关奖励,Rewards,通關獎勵,クリア報酬,클리어 보상,Belohnung,Récompenses,Premios,Prêmios,Premi,Награды,Ödüller
-DAILY_DONE,已完成,Completed,已完成,クリア済み,완료,Geschafft,Terminé,Completado,Concluído,Completata,Пройдено,Tamamlandı
-DAILY_FREE,免费 1 次,1 free try,免費 1 次,無料 1回,무료 1회,1x gratis,1 essai gratuit,1 intento gratis,1 tentativa grátis,1 tentativo gratis,1 попытка даром,1 bedava hak
-DAILY_RETRY,重试,Retry,重試,もう一度,다시 하기,Nochmal,Rejouer,Reintentar,De novo,Riprova,Ещё раз,Tekrar
-DAILY_RETRY_HINT,看广告或用金币重试,Retry with an ad or coins,看廣告或用金幣重試,広告かコインでもう一度,광고나 코인으로 다시 도전,Nochmal mit Werbung oder Münzen,Rejoue avec une pub ou des pièces,Reintenta con un anuncio o monedas,Tente de novo com anúncio ou moedas,Riprova con un video o monete,Ещё раз за рекламу или монеты,Reklam ya da altınla tekrar dene
-DAILY_RETRY_HINT_COINS,用金币再试一次,Retry with coins,用金幣再試一次,コインでもう一度,코인으로 다시 도전,Nochmal mit Münzen,Rejoue avec des pièces,Reintenta con monedas,Tente de novo com moedas,Riprova con le monete,Ещё раз за монеты,Altınla tekrar dene
-DAILY_START,开始挑战,Play,開始挑戰,スタート,도전,Spielen,Jouer,Jugar,Jogar,Gioca,Играть,Oyna
-DAILY_STREAK,连胜 %d/%d 天,Streak %d/%d,連勝 %d/%d 天,連続 %d/%d日,연속 %d/%d일,Serie %d/%d,Série %d/%d,Racha %d/%d,Sequência %d/%d,Serie %d/%d,Серия %d/%d,Seri %d/%d
-DAILY_TITLE,每日挑战,Daily Puzzle,每日挑戰,デイリーパズル,데일리 퍼즐,Tagesrätsel,Défi du jour,Reto diario,Desafio diário,Sfida del giorno,Задача дня,Günün bulmacası
-DAILY_TOMORROW,明天再来,Back tomorrow,明天再來,また明日,내일 또 와요,Bis morgen,À demain,Vuelve mañana,Volte amanhã,A domani,До завтра,Yarın gel
-GIFT_LINE,从下一关起，道具要用库存或金币了,"From the next level, boosters use your stock or coins",從下一關起，道具要用庫存或金幣了,次のレベルからアイテムは手持ちかコインで使います,다음 레벨부터 아이템은 보유분이나 코인으로 써요,Ab dem nächsten Level kosten Booster Vorrat oder Münzen,"Dès le prochain niveau, les bonus utilisent ton stock ou des pièces","Desde el próximo nivel, los potenciadores usan tu reserva o monedas","A partir da próxima fase, os bônus usam seu estoque ou moedas",Dal prossimo livello i bonus usano la scorta o le monete,Со следующего уровня бустеры тратят запас или монеты,Sonraki bölümden itibaren güçlendiriciler stoktan veya altından gider
-GIFT_TITLE,道具礼包,Booster Pack,道具禮包,アイテムパック,아이템 선물,Booster-Paket,Pack de bonus,Paquete de potenciadores,Pacote de bônus,Pacchetto bonus,Набор бустеров,Güçlendirici Paketi
-GOT_IT,知道了,Got it,知道了,OK,알겠어요,Alles klar,Compris,Entendido,Entendi,Ok,Понятно,Anladım
-H_CONGRATS,恭喜获得,Rewards,恭喜獲得,ゲット！,획득!,Belohnung,Récompenses,Premios,Prêmios,Premi,Награды,Ödüller
-H_ENTRY_LOCKED,等级 %d,Level %d,等級 %d,Lv.%d,레벨 %d,Level %d,Niv. %d,Nivel %d,Nível %d,Liv. %d,Ур. %d,Sv. %d
-H_FEAT_COLLECTION,收藏,Album,收藏,図鑑,도감,Album,Album,Álbum,Álbum,Album,Альбом,Albüm
-H_FEAT_DAILY,每日挑战,Daily,每日挑戰,デイリー,데일리,Täglich,Défi,Diario,Diário,Sfida,Задача,Günlük
-H_FEAT_LEVELS,选关,Levels,選關,ステージ,레벨,Level,Niveaux,Niveles,Fases,Livelli,Уровни,Seviyeler
-H_FEAT_SIGNIN,签到,Check-in,簽到,ログボ,출석,Bonus,Cadeau,Regalo,Presente,Regalo,Подарок,Hediye
-H_FEAT_WHEEL,抽奖,Treasure,抽獎,宝箱,보물상자,Schatz,Trésor,Tesoro,Tesouro,Tesoro,Клад,Hazine
-H_GO_LOOK,去看看,Go,去看看,見てみる,보러 가기,Los,Voir,Ver,Ver,Vai,Глянуть,Git
-H_GRAND_PRIZE,大奖,Grand prize,大獎,大当たり,대상,Hauptpreis,Gros lot,Gran premio,Prêmio máximo,Super premio,Главный приз,Büyük ödül
-H_INF_LEFT,无限生命 %s,Unlimited %s,無限生命 %s,ライフ無限 %s,무한 하트 %s,Unendlich %s,Illimitées %s,Ilimitadas %s,Infinitas %s,Infinite %s,Безлимит %s,Sınırsız %s
-H_KEEP_PLAYING,继续玩,Keep Playing,繼續玩,つづける,계속하기,Weiterspielen,Continuer,Seguir,Continuar,Continua,Играть дальше,Devam et
-H_LANGUAGE,语言,Language,語言,言語,언어,Sprache,Langue,Idioma,Idioma,Lingua,Язык,Dil
-H_LEAVE,退出,Quit,退出,やめる,나가기,Aufhören,Quitter,Salir,Sair,Esci,Выйти,Çık
-H_LEAVE_LINE,现在退出会扣 1 条命,Quitting costs 1 life,現在退出會扣 1 條命,今やめるとライフが1減ります,지금 나가면 하트 1개가 줄어요,Aufhören kostet 1 Leben,Quitter coûte 1 vie,Salir te cuesta 1 vida,Sair custa 1 vida,Uscire costa 1 vita,Выход стоит 1 жизнь,Çıkarsan 1 can gider
-H_LEAVE_TITLE,退出关卡,Quit Level,退出關卡,やめる？,그만할까요?,Aufhören?,Quitter ?,¿Salir?,Sair?,Uscire?,Выйти?,Çıkılsın mı?
-H_LIVES_FULL,生命已满,Full,生命已滿,満タン,가득 참,Voll,Plein,Llenas,Cheio,Piene,Полно,Dolu
-H_LIVES_TITLE,生命,Lives,生命,ライフ,하트,Leben,Vies,Vidas,Vidas,Vite,Жизни,Canlar
-H_MUSIC,音乐,Music,音樂,BGM,음악,Musik,Musique,Música,Música,Musica,Музыка,Müzik
-H_NEED_COINS,金币不足,Out of Coins,金幣不足,コイン不足,코인 부족,Zu wenig Münzen,Plus de pièces,Faltan monedas,Sem moedas,Niente monete,Мало монет,Altın yetersiz
-H_NEED_COINS_LINE,还差 %d 金币,Need %d more coins,還差 %d 金幣,あと %d コイン必要,%d 코인이 더 필요해요,Dir fehlen %d Münzen,Il te manque %d pièces,Te faltan %d monedas,Faltam %d moedas,Ti mancano %d monete,Не хватает %d монет,%d altın daha lazım
-H_NEXT_LIFE,下一条 %s,Next in %s,下一條 %s,次まで %s,다음 %s,Nächstes in %s,Prochaine : %s,Siguiente en %s,Próxima em %s,Prossima tra %s,Ещё одна через %s,Sonraki %s
-H_PRIZE_FRAME,头像框,Avatar frame,頭像框,アイコン枠,프로필 테두리,Bilderrahmen,Cadre de profil,Marco de avatar,Moldura,Cornice avatar,Рамка аватара,Profil çerçevesi
-H_REFILL,补满,Refill,補滿,全回復,가득 채우기,Auffüllen,Tout remplir,Rellenar,Encher,Ricarica,Пополнить,Doldur
-H_RETRY,重试,Retry,重試,もう一度,다시 하기,Nochmal,Rejouer,Reintentar,De novo,Riprova,Ещё раз,Tekrar
-H_REVIVE_AD,复活,Revive,復活,復活,부활,Weiter,Reprendre,Revivir,Reviver,Riprova,Продолжить,Canlan
-H_REVIVE_LINE,复活后接着玩,Revive and keep going,復活後接著玩,復活してつづけよう,부활해서 계속해요,Wiederbeleben und weiter,Reprends la partie,Revive y sigue jugando,Reviva e continue,Torna in gioco e continua,Вернись в игру,Canlan ve devam et
-H_SKILL_HINT,提示,Hint,提示,ヒント,힌트,Tipp,Indice,Pista,Dica,Aiuto,Совет,İpucu
-H_SKILL_SHUFFLE,洗牌,Shuffle,洗牌,まぜまぜ,섞기,Mischen,Mélange,Mezclar,Mexer,Mescola,Микс,Karıştır
-H_SKILL_UNDO,撤销,Undo,復原,もどす,되돌리기,Zurück,Annuler,Deshacer,Desfazer,Annulla,Назад,Geri al
-H_SOUND,音效,Sound,音效,効果音,효과음,Sound,Sons,Sonido,Sons,Suoni,Звуки,Ses
-H_SPIN,开箱,Open,開箱,開ける,열기,Öffnen,Ouvrir,Abrir,Abrir,Apri,Открыть,Aç
-H_SPINS_LEFT,剩 %d 次,%d left,剩 %d 次,残り %d 回,%d회 남음,Noch %d,Reste %d,Quedan %d,Restam %d,Ne restano %d,Осталось %d,%d hak kaldı
-H_TEN_PULL,十连,Open ×10,十連,10回開ける,10회 열기,×10 öffnen,Ouvrir ×10,Abrir ×10,Abrir ×10,Apri ×10,Открыть ×10,×10 aç
-H_TO_HOME,主页,Home,首頁,ホーム,홈,Start,Accueil,Inicio,Início,Home,Меню,Ana sayfa
-H_UNLOCKS_AT,第 %d 关解锁,Level %d,第 %d 關解鎖,Lv.%dで解放,레벨 %d,Level %d,Niveau %d,Nivel %d,Nível %d,Livello %d,Уровень %d,Seviye %d
-H_UNLOCK_LINE,%s 已解锁,%s unlocked,%s 已解鎖,%sが解放されました,%s 열림,%s freigeschaltet,%s débloqué,%s desbloqueado,%s liberado,%s sbloccato,Открыто: %s,%s açıldı
-H_UNLOCK_TITLE,新功能,Unlocked!,新功能,新機能！,새 기능!,Neu!,Nouveau !,¡Nuevo!,Novidade!,Novità!,Новинка!,Yeni!
-H_VIBRATION,震动,Vibration,震動,バイブ,진동,Vibration,Vibrations,Vibración,Vibração,Vibrazione,Вибрация,Titreşim
-H_WATCH_COINS,+%d 金币,+%d coins,+%d 金幣,+%d コイン,+%d 코인,+%d Münzen,+%d pièces,+%d monedas,+%d moedas,+%d monete,+%d монет,+%d altın
-LIFE_MINUS,生命 −1,Life −1,生命 −1,ライフ −1,하트 −1,Leben −1,Vie −1,Vida −1,Vida −1,Vita −1,Жизнь −1,Can −1
-LOCK_PREVIEW,解锁奖励,Unlock rewards,解鎖獎勵,解放ボーナス,열림 보상,Belohnungen,Récompenses,Premios,Prêmios,Premi,Награды,Ödüller
-LV_CURRENT,当前,Now,目前,いまここ,현재,Jetzt,Ici,Aquí,Aqui,Qui,Сейчас,Şimdi
-LV_LOCKED,先过前面的关,Beat earlier levels first,先過前面的關,前のステージをクリアしよう,앞 레벨을 먼저 깨요,Erst frühere Level schaffen,Termine d’abord les niveaux d’avant,Supera antes los niveles anteriores,Passe as fases anteriores primeiro,Prima supera i livelli precedenti,Сначала пройди прошлые уровни,Önce önceki seviyeleri geç
-LV_REPLAY_LEFT,重玩奖励 %d/%d,Replay bonus %d/%d,重玩獎勵 %d/%d,再挑戦ボーナス %d/%d,재도전 보너스 %d/%d,Wiederholbonus %d/%d,Bonus rejeu %d/%d,Bonus de repetir %d/%d,Bônus de repetir %d/%d,Bonus rigioco %d/%d,Бонус за повтор %d/%d,Tekrar bonusu %d/%d
-MAP_RANGE,第 %d–%d 关,Levels %d–%d,第 %d–%d 關,ステージ %d–%d,레벨 %d–%d,Level %d–%d,Niveaux %d–%d,Niveles %d–%d,Fases %d–%d,Livelli %d–%d,Уровни %d–%d,Seviye %d–%d
-MAP_ROUND,第 %d 轮,Round %d,第 %d 輪,%d周目,%d회차,Runde %d,Tour %d,Ronda %d,Rodada %d,Giro %d,Круг %d,%d. Tur
-MAP_TITLE,地图,Map,地圖,マップ,지도,Karte,Carte,Mapa,Mapa,Mappa,Карта,Harita
-MECH_TITLE,新玩法,New!,新玩法,新ルール,새 규칙!,Neu!,Nouveau !,¡Nuevo!,Novidade!,Novità!,Новинка!,Yeni!
-NOADS_DONE,广告已去掉,Ads removed,廣告已移除,広告を非表示にしました,광고가 제거됐어요,Werbung entfernt,Publicités supprimées,Anuncios quitados,Anúncios removidos,Pubblicità rimossa,Реклама отключена,Reklamlar kaldırıldı
-NOADS_LINE1,插屏、横幅广告永久去掉,No more pop-up or banner ads,插頁、橫幅廣告永久移除,全画面広告とバナーが消える,전면·배너 광고가 사라져요,Keine Pop-ups und Banner mehr,Plus de pubs plein écran ni bannières,Sin anuncios emergentes ni banners,Sem anúncios em tela cheia nem banners,Niente più popup né banner,Без баннеров и полноэкранной рекламы,Tam ekran ve banner reklam yok
-NOADS_LINE2,看广告领奖励照旧,Reward ads stay optional,看廣告領獎勵照常,動画を見て報酬は今まで通り,보상형 광고는 그대로예요,Werbung für Belohnungen bleibt,Les pubs à récompense restent,Los anuncios con premio siguen,Anúncios com prêmio continuam,I video premio restano,Реклама за награды остаётся,Ödüllü reklamlar kalır
-NOADS_TITLE,去广告,Remove Ads,移除廣告,広告を非表示,광고 제거,Werbefrei,Sans pub,Quitar anuncios,Remover anúncios,Rimuovi pubblicità,Без рекламы,Reklamsız
-PAUSE_TITLE,暂停,Paused,暫停,ポーズ,일시 정지,Pause,Pause,Pausa,Pausa,Pausa,Пауза,Duraklat
-PRIZE_COINS,金币,Coins,金幣,コイン,코인,Münzen,Pièces,Monedas,Moedas,Monete,Монеты,Altın
-PRIZE_HOURS,%d 小时,%dh,%d 小時,%d時間,%d시간,%d Std.,%d h,%d h,%d h,%d h,%d ч,%d sa
-PROFILE_BEST_COMBO,最佳连击,Best combo,最佳連擊,最高コンボ,최고 콤보,Beste Combo,Meilleur combo,Mejor combo,Melhor combo,Miglior combo,Лучшее комбо,En iyi kombo
-PROFILE_CARDS,收藏,Album,收藏,図鑑,도감,Album,Album,Álbum,Álbum,Album,Альбом,Albüm
-PROFILE_CHANGE_AVATAR,换头像,Change,換頭像,変更,변경,Ändern,Changer,Cambiar,Trocar,Cambia,Сменить,Değiştir
-PROFILE_DEFAULT_AVATAR,默认,Default,預設,デフォルト,기본,Standard,Par défaut,Predeterminado,Padrão,Predefinito,Обычный,Varsayılan
-PROFILE_DEFAULT_NAME,玩家,Player,玩家,プレイヤー,플레이어,Spieler,Joueur,Jugador,Jogador,Giocatore,Игрок,Oyuncu
-PROFILE_LEVEL,关卡,Level,關卡,ステージ,레벨,Level,Niveau,Nivel,Fase,Livello,Уровень,Seviye
-PROFILE_PICK_AVATAR,选头像,Avatar,選頭像,アイコン,프로필 사진,Profilbild,Avatar,Avatar,Avatar,Avatar,Аватар,Avatar
-PROFILE_TITLE,个人资料,Profile,個人資料,プロフィール,프로필,Profil,Profil,Perfil,Perfil,Profilo,Профиль,Profil
-RANK_LEVELS,%d 关,Lv.%d,%d 關,Lv.%d,Lv.%d,Lv.%d,Niv.%d,Niv.%d,Nv.%d,Liv.%d,Ур.%d,Sv.%d
-RANK_ME,我,Me,我,自分,나,Ich,Moi,Yo,Eu,Io,Я,Ben
-RANK_RESET_IN,%d 天后重置,Resets in %dd,%d 天後重置,残り%d日,%d일 후 초기화,Neu in %d T.,Reset dans %d j,Reinicio en %d d,Reinicia em %d d,Reset tra %d g,Сброс через %d д.,%d gün kaldı
-RANK_TITLE,周排行,Leaderboard,週排行,ランキング,주간 순위,Rangliste,Classement,Clasificación,Ranking,Classifica,Рейтинг,Sıralama
-RESULT_PERFECT,完美！一个道具都没用,Perfect! No boosters used,完美！一個道具都沒用,パーフェクト！アイテムなし,퍼펙트! 아이템 없이 클리어,Perfekt! Ganz ohne Extras,Parfait ! Sans aucun bonus,¡Perfecto! Sin potenciadores,Perfeito! Sem reforços,Perfetto! Senza aiuti,Идеально! Без бонусов,Mükemmel! Güçlendiricisiz
-RESULT_TRY_3STAR,不用道具就能拿 3 星,Win without boosters for 3 stars,不用道具就能拿 3 星,アイテムなしで星3つ,아이템 없이 깨면 별 3개,Ohne Extras gibt es 3 Sterne,Gagne sans bonus pour 3 étoiles,Gana sin potenciadores: 3 estrellas,Vença sem reforços: 3 estrelas,Vinci senza aiuti: 3 stelle,Без бонусов — 3 звезды,Güçlendiricisiz kazan: 3 yıldız
-REVIVE_CLOCK,时间 +30 秒,+30s on the clock,時間 +30 秒,時間 +30秒,시간 +30초,+30 Sek.,+30 s au chrono,+30 s al reloj,+30 s no relógio,+30 s al timer,+30 с к таймеру,Süreye +30 sn
-REVIVE_TITLE,继续闯关？,Continue?,繼續闖關？,つづける？,계속할까요?,Weitermachen?,Continuer ?,¿Continuar?,Continuar?,Continuare?,Продолжить?,Devam mı?
-REVIVE_TRAY,撤回最后三块,Put back the last 3 tiles,撤回最後三塊,最後の3つを戻す,마지막 3개 되돌리기,Letzte 3 Steine zurück,Reposer les 3 dernières tuiles,Devolver las 3 últimas fichas,Devolver as 3 últimas peças,Rimetti le ultime 3 tessere,Вернуть 3 последние фишки,Son 3 taşı geri koy
-SAVE_FAIL,进度没存上，等下会自动重试,Save failed. Retrying soon,進度沒存上，等下會自動重試,セーブできませんでした。また試すね,저장하지 못했어요. 잠시 후 다시 시도할게요,Speichern fehlgeschlagen. Gleich nochmal,Sauvegarde échouée. On réessaie bientôt,No se pudo guardar. Reintentando pronto,Não deu para salvar. Tentando de novo,Salvataggio non riuscito. Riprovo a breve,Не удалось сохранить. Скоро повторим,Kaydedilemedi. Birazdan tekrar denenecek
-CLOUD_RESTORED,已从云端找回进度,Progress restored from the cloud,已從雲端找回進度,クラウドからデータを復元したよ,클라우드에서 진행 상황을 불러왔어요,Spielstand aus der Cloud geladen,Progression récupérée depuis le cloud,Progreso recuperado de la nube,Progresso recuperado da nuvem,Progressi recuperati dal cloud,Прогресс загружен из облака,İlerleme buluttan geri yüklendi
-SHOP_AD_DONE,今日已领完,Come back tomorrow,今日已領完,また明日,내일 또 와요,Morgen wieder,Reviens demain,Vuelve mañana,Volte amanhã,Torna domani,Приходи завтра,Yarın gel
-SHOP_AD_LEFT,今日 %d/%d,Today %d/%d,今日 %d/%d,今日 %d/%d,오늘 %d/%d,Heute %d/%d,Auj. %d/%d,Hoy %d/%d,Hoje %d/%d,Oggi %d/%d,Сегодня %d/%d,Bugün %d/%d
-SHOP_FREE_COINS,免费金币,Free Coins,免費金幣,無料コイン,무료 코인,Gratis-Münzen,Pièces gratuites,Monedas gratis,Moedas grátis,Monete gratis,Монеты даром,Bedava altın
-SIGNIN_BIG_CHEST,大宝箱,Big chest,大寶箱,大きな宝箱,큰 상자,Große Truhe,Gros coffre,Cofre grande,Baú grande,Forziere grande,Большой сундук,Büyük sandık
-SIGNIN_CHEST,宝箱,Chest,寶箱,宝箱,상자,Truhe,Coffre,Cofre,Baú,Forziere,Сундук,Sandık
-SKILL_AD,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1
-SKILL_BUY_TITLE,购买%s,Get %s,購買%s,%sを買う,%s 받기,%s holen,Obtenir : %s,Conseguir %s,Pegar %s,Ottieni %s,Получить: %s,%s al
-SKILL_LOCKED,第 %d 关解锁,Level %d,第 %d 關解鎖,Lv.%d,레벨 %d,Level %d,Niveau %d,Nivel %d,Nível %d,Livello %d,Ур. %d,Seviye %d
-STORE_BEST,最划算,Best value,最划算,いちばんお得,최고 혜택,Bestes Angebot,Meilleure offre,Mejor oferta,Melhor oferta,Più conveniente,Самое выгодное,En avantajlı
-STORE_BUNDLES,礼包,Bundles,禮包,セット,패키지,Pakete,Packs,Lotes,Pacotes,Pacchetti,Наборы,Paketler
-STORE_COINPACKS,金币,Coins,金幣,コイン,코인,Münzen,Pièces,Monedas,Moedas,Monete,Монеты,Jetonlar
-STORE_DONE,已到账,Purchase complete,已到帳,購入しました,구매 완료,Kauf abgeschlossen,Achat terminé,Compra completada,Compra concluída,Acquisto completato,Покупка завершена,Satın alındı
-STORE_FAIL,没买成，稍后再试,"Purchase failed, try again later",沒買成，稍後再試,購入できませんでした,구매하지 못했어요,Kauf fehlgeschlagen,"Achat impossible, réessaie",No se pudo comprar,Não foi possível comprar,Acquisto non riuscito,Не удалось купить,Satın alınamadı
-STORE_HOT,热卖,Popular,熱賣,人気,인기,Beliebt,Populaire,Popular,Popular,Popolare,Популярное,Popüler
-STORE_NONE,商店暂时无法使用，请稍后再试,The store is unavailable right now. Try again later.,商店暫時無法使用，請稍後再試,今はストアを利用できません。あとでもう一度お試しください。,지금은 스토어를 이용할 수 없어요. 나중에 다시 시도해 주세요.,Der Shop ist gerade nicht verfügbar. Versuch es später noch mal.,La boutique est indisponible pour le moment. Réessaie plus tard.,La tienda no está disponible ahora. Inténtalo más tarde.,A loja está indisponível no momento. Tente de novo mais tarde.,Il negozio non è disponibile al momento. Riprova più tardi.,Магазин пока недоступен. Попробуй позже.,Mağaza şu anda kullanılamıyor. Daha sonra tekrar dene.
-STORE_PENDING,付款处理中，成功后商品会自动到账,Payment pending. Your items will arrive once it goes through.,付款處理中，成功後商品會自動入帳,お支払いを確認中です。完了するとアイテムが届きます。,결제 처리 중이에요. 완료되면 아이템이 지급돼요.,"Zahlung ausstehend. Sobald sie bestätigt ist, erhältst du deine Artikel.",Paiement en attente. Tu recevras tes articles une fois le paiement validé.,Pago pendiente. Recibirás tus artículos cuando se confirme.,Pagamento pendente. Seus itens chegam assim que ele for confirmado.,Pagamento in sospeso. Riceverai gli oggetti quando sarà confermato.,Платёж в обработке. Покупки появятся после подтверждения.,Ödeme beklemede. Onaylanınca ürünlerin hesabına gelir.
-STORE_RESTORE,恢复购买,Restore purchases,回復購買,購入を復元,구매 복원,Käufe wiederherstellen,Restaurer les achats,Restaurar compras,Restaurar compras,Ripristina acquisti,Восстановить покупки,Satın alımları geri yükle
-STORE_RESTORED,已恢复购买,Purchases restored,已回復購買,購入を復元しました,구매를 복원했어요,Käufe wiederhergestellt,Achats restaurés,Compras restauradas,Compras restauradas,Acquisti ripristinati,Покупки восстановлены,Satın alımlar geri yüklendi
-STORE_RESTORE_FAIL,恢复失败，稍后再试,"Restore failed, try again later",回復失敗，稍後再試,復元できませんでした,복원하지 못했어요,Wiederherstellen fehlgeschlagen,"Restauration impossible, réessaie",No se pudo restaurar,Não foi possível restaurar,Ripristino non riuscito,Не удалось восстановить,Geri yüklenemedi
-STORE_RESTORE_NONE,没有可恢复的购买,No purchases to restore,沒有可回復的購買,復元できる購入はありません,복원할 구매가 없어요,Keine Käufe zum Wiederherstellen,Aucun achat à restaurer,No hay compras que restaurar,Nenhuma compra para restaurar,Nessun acquisto da ripristinare,Нечего восстанавливать,Geri yüklenecek satın alım yok
-STORE_TEST,试玩包：没有真的付款，已到账,"Test build: no real payment, items added",試玩包：沒有真的付款，已到帳,テスト版：支払いなしで追加しました,테스트 빌드: 결제 없이 지급됐어요,Testversion: ohne Zahlung gutgeschrieben,Version test : ajouté sans paiement,Versión de prueba: añadido sin pago,Versão de teste: adicionado sem pagamento,Versione di prova: aggiunto senza pagamento,Тестовая сборка: выдано без оплаты,Test sürümü: ödeme olmadan eklendi
-STORE_TITLE,充值,Store,儲值,ショップ,상점,Shop,Boutique,Tienda,Loja,Negozio,Магазин,Mağaza
-TAP_CONTINUE,继续,Continue,繼續,つづける,계속,Weiter,Continuer,Continuar,Continuar,Continua,Дальше,Devam
-TASK_CARD_MIN,%s以上,%s+,%s以上,%s以上,%s 이상,%s+,%s+,%s+,%s+,%s+,%s+,%s+
-TASK_CHEST_DAY,每日宝箱,Daily Chest,每日寶箱,デイリー宝箱,일일 상자,Tagestruhe,Coffre du jour,Cofre diario,Baú diário,Forziere giornaliero,Сундук дня,Günlük sandık
-TASK_CHEST_WEEK,每周宝箱,Weekly Chest,每週寶箱,ウィークリー宝箱,주간 상자,Wochentruhe,Coffre de la semaine,Cofre semanal,Baú semanal,Forziere settimanale,Сундук недели,Haftalık sandık
-TASK_GO,前往,Go,前往,GO,가기,Los,Go,Ir,Ir,Vai,Вперёд,Git
-TASK_NAME_AD,看广告 ×%d,Watch ads ×%d,看廣告 ×%d,広告を見る ×%d,광고 보기 ×%d,Werbung ×%d,Regarder %d pubs,Ver anuncios ×%d,Assista anúncios ×%d,Guarda video ×%d,Реклама ×%d,Reklam izle ×%d
-TASK_NAME_CLEAR,消除 %d 组,Clear %d sets,消除 %d 組,%d セット消す,%d세트 없애기,%d Sets abräumen,Élimine %d séries,Elimina %d grupos,Elimine %d grupos,Elimina %d gruppi,Убери %d наборов,%d set temizle
-TASK_NAME_COMBO,达成 %d 连击,Get a %d combo,達成 %d 連擊,%dコンボ達成,%d 콤보 달성,Combo ×%d schaffen,Faire un combo de %d,Haz un combo de %d,Faça um combo de %d,Fai una combo da %d,Комбо ×%d,%d kombo yap
-TASK_NAME_DAILY,每日挑战 ×%d,Play Daily ×%d,每日挑戰 ×%d,デイリー ×%d,데일리 ×%d,Tagesrätsel ×%d,Défi du jour ×%d,Reto diario ×%d,Desafio diário ×%d,Sfida del giorno ×%d,Задача дня ×%d,Günün bulmacası ×%d
-TASK_NAME_PLAY,玩 %d 局,Play %d games,玩 %d 局,%d回プレイ,%d판 플레이,%d Runden spielen,Jouer %d parties,Juega %d partidas,Jogue %d partidas,Gioca %d partite,Сыграй раз: %d,%d oyun oyna
-TASK_NAME_SKILL,用道具 ×%d,Use boosters ×%d,用道具 ×%d,アイテム ×%d,아이템 사용 ×%d,Extras ×%d,Utiliser %d bonus,Usa potenciadores ×%d,Use reforços ×%d,Usa aiuti ×%d,Бонусы ×%d,Güçlendirici ×%d
-TASK_NAME_WHEEL,抽奖 ×%d,Open chests ×%d,抽獎 ×%d,宝箱 ×%d,보물상자 ×%d,Truhen ×%d,Ouvrir %d coffres,Abre cofres ×%d,Abra baús ×%d,Apri forzieri ×%d,Сундуки ×%d,Sandık aç ×%d
-TASK_NAME_WIN,过 %d 关,Win %d levels,過 %d 關,%dステージクリア,레벨 %d개 클리어,%d Level schaffen,Réussir %d niveaux,Supera %d niveles,Passe %d fases,Supera %d livelli,Пройди уровни: %d,%d seviye geç
-TASK_TAB_DAY,每日,Daily,每日,毎日,일일,Tag,Jour,Día,Dia,Oggi,День,Günlük
-TASK_TAB_WEEK,每周,Weekly,每週,毎週,주간,Woche,Semaine,Semana,Semana,7 giorni,Неделя,Haftalık
-TASK_TITLE,任务,Tasks,任務,クエスト,미션,Aufgaben,Missions,Misiones,Missões,Missioni,Задания,Görevler
-TEN_REWARD,十连奖励,×10 Rewards,十連獎勵,10回分の報酬,10회 보상,×10 Belohnung,Récompenses ×10,Premios ×10,Prêmios ×10,Premi ×10,Награды ×10,×10 ödül
-TIP_RULE,点没被压住的块，同样的三个会消掉；暂存槽满了就输了,Tap tiles that aren’t covered. Three of a kind clear. Don’t let the tray fill up!,點沒被壓住的塊，同樣的三個會消掉；暫存槽滿了就輸了,上に何も乗っていないタイルをタップ。同じ3つで消えるよ。トレイがいっぱいになったら負け！,위에 가려지지 않은 타일을 누르세요. 같은 3개가 모이면 사라져요. 칸이 꽉 차면 실패!,Tippe freie Steine an. Drei gleiche verschwinden. Lass die Ablage nicht volllaufen!,Touche les tuiles libres. Trois identiques disparaissent. Ne remplis pas le plateau !,Toca las fichas libres. Tres iguales desaparecen. ¡No llenes la bandeja!,Toque nas peças livres. Três iguais somem. Não deixe a bandeja encher!,Tocca le tessere libere. Tre uguali spariscono. Non riempire il vassoio!,Нажимай на открытые фишки. Три одинаковые исчезают. Не дай лотку заполниться!,Açık taşlara dokun. Üç aynı taş kaybolur. Tepsiyi doldurma!
-UI_AD_TEST,广告测试,Ad test,廣告測試,広告テスト,광고 테스트,Werbetest,Test pub,Prueba de anuncios,Teste de anúncios,Test pubblicità,Тест рекламы,Reklam testi
-UI_AD_UNAVAILABLE,暂无广告,No ads right now,暫無廣告,広告を準備中です,지금은 광고가 없어요,Gerade keine Werbung,Pas de pub pour l’instant,Ahora no hay anuncios,Sem anúncios agora,Nessuna pubblicità ora,Сейчас нет рекламы,Şu an reklam yok
-UI_BANNER_COINS,过关得 %d 金币,Clear it for %d coins,過關得 %d 金幣,クリアで %d コイン,클리어 보상 %d 코인,Belohnung: %d Münzen,Récompense : %d pièces,Premio: %d monedas,Prêmio: %d moedas,Premio: %d monete,Награда: %d монет,Ödül: %d altın
-UI_BANNER_HARD,困难关卡！,Hard Level!,困難關卡！,ハードステージ！,어려운 레벨!,Schweres Level!,Niveau difficile !,¡Nivel difícil!,Fase difícil!,Livello difficile!,Сложный уровень!,Zor seviye!
-UI_BANNER_SUPER,超难关卡！,Super Hard Level!,超難關卡！,超ハードステージ！,매우 어려운 레벨!,Superschweres Level!,Niveau très difficile !,¡Nivel muy difícil!,Fase muito difícil!,Livello molto difficile!,Очень сложный уровень!,Çok zor seviye!
-UI_CARD_OWNED,重复卡，换成,Duplicate →,重複卡，換成,ダブり →,중복 →,Doppelt →,Doublon →,Repetida →,Repetida →,Doppione →,Повтор →,Tekrar kart →
-UI_CHALLENGE_TAG,困难,Hard,困難,ハード,어려움,Schwer,Difficile,Difícil,Difícil,Difficile,Сложно,Zor
-UI_CLAIM,领取,Claim,領取,受け取る,받기,Holen,Prendre,Recoger,Pegar,Prendi,Забрать,Al
-UI_CLAIMED,已领取,Claimed,已領取,受け取り済み,받음,Erhalten,Reçu,Recogido,Recebido,Preso,Получено,Alındı
-UI_CLAIM_DOUBLE,双倍,2x,雙倍,2倍,2배,2x,x2,x2,2x,x2,x2,2x
-UI_COMBO_CARD,连击送卡！,Combo card!,連擊送卡！,コンボでカード！,콤보 카드!,Combo-Karte!,Carte combo !,¡Carta combo!,Carta de combo!,Carta combo!,Карта за комбо!,Kombo kartı!
-UI_COMBO_T1,不错！,Good!,不錯！,いいね！,좋아요!,Gut!,Bien !,¡Bien!,Boa!,Bene!,Неплохо!,İyi!
-UI_COMBO_T2,漂亮！,Nice!,漂亮！,ナイス！,멋져요!,Klasse!,Joli !,¡Genial!,Show!,Grande!,Отлично!,Harika!
-UI_COMBO_T3,太强了！,Awesome!,太強了！,すごい！,대단해요!,Super!,Génial !,¡Increíble!,Incrível!,Fantastico!,Супер!,Muhteşem!
-UI_COMBO_T4,无敌！,Unstoppable!,無敵！,無敵！,무적!,Unschlagbar!,Inarrêtable !,¡Imparable!,Imparável!,Inarrestabile!,Не остановить!,Durdurulamaz!
-UI_COMBO_WORD,连击,COMBO,連擊,コンボ,콤보,COMBO,COMBO,COMBO,COMBO,COMBO,КОМБО,KOMBO
-UI_DUPE_RULE,抽到已有的卡片，换成金币,Cards you already own turn into coins.,抽到已有的卡片，換成金幣,入手済みのカードはコインに交換,이미 있는 카드는 코인으로 교환,Doppelte Karten gibt es als Münzen.,Une carte déjà à toi devient des pièces.,Las cartas repetidas se cambian por monedas.,Carta repetida vira moedas.,Le carte doppie diventano monete.,Повторная карта превращается в монеты.,Zaten olan kart altına dönüşür.
-UI_FULL,已满,Full,已滿,満タン,가득 참,Voll,Plein,Lleno,Cheio,Pieno,Полно,Dolu
-UI_HINT_EMPTY,现在没有能点的,No move to show,現在沒有能點的,今は取れるものがない,지금은 누를 게 없어요,Gerade kein Zug möglich,Aucun coup possible,No hay jugada posible,Sem jogada possível,Nessuna mossa possibile,Сейчас нет хода,Şu an hamle yok
-UI_LEVEL,第 %d 关,Level %d,第 %d 關,ステージ %d,레벨 %d,Level %d,Niveau %d,Nivel %d,Nível %d,Livello %d,Уровень %d,Seviye %d
-UI_LOSE,闯关失败,Level Failed,闖關失敗,失敗…,실패,Verloren,Perdu !,¡Fallaste!,Não deu!,Peccato!,Не вышло,Olmadı!
-UI_LOSE_TIMEOUT,时间到了,Time's up,時間到了,時間切れ,시간 초과,Zeit um,Temps écoulé,Se acabó el tiempo,Acabou o tempo,Tempo scaduto,Время вышло,Süre bitti
-UI_LOSE_TRAY,槽位满了,Slots full,槽位滿了,待機マスがいっぱい,대기 칸이 꽉 찼어요,Ablage voll,Cases pleines,Casillas llenas,Espaços cheios,Caselle piene,Ячейки заняты,Bölmeler dolu
-UI_MINUTES,%d 分钟,%d min,%d 分鐘,%d分,%d분,%d Min.,%d min,%d min,%d min,%d min,%d мин,%d dk
-UI_NEXT_LEVEL,下一关,Next,下一關,次へ,다음,Weiter,Suivant,Siguiente,Próximo,Avanti,Дальше,Sonraki
-UI_NO_COINS,金币不足,Out of Coins,金幣不足,コイン不足,코인 부족,Zu wenig Münzen,Plus de pièces,Faltan monedas,Sem moedas,Niente monete,Мало монет,Altın yetersiz
-UI_ODDS,概率,Odds,機率,確率,확률,Chancen,Chances,Probabilidad,Chances,Probabilità,Шансы,Olasılık
-UI_ODDS_CARD,收藏卡 · %s,Card · %s,收藏卡 · %s,カード · %s,카드 · %s,Karte · %s,Carte · %s,Carta · %s,Carta · %s,Carta · %s,Карта · %s,Kart · %s
-UI_OWNED,已有 %d,Owned %d,已有 %d,所持 %d,보유 %d,Hast %d,Tu as %d,Tienes %d,Tem %d,Ne hai %d,Есть %d,Sende %d
-UI_PITY,连续 %d 次没出%s及以上的卡，下一次必出,"After %d tries without %s or better, the next one is guaranteed.",連續 %d 次沒出%s以上的卡，下一次必出,%d回連続で%s以上が出なければ、次は確定！,%d번 연속 %s 이상이 안 나오면 다음은 확정!,Nach %d Mal ohne %s oder besser ist das nächste sicher.,"Après %d essais sans %s ou mieux, le suivant est garanti.","Tras %d intentos sin %s o superior, el siguiente es seguro.","Após %d tentativas sem %s ou melhor, a próxima é garantida.","Dopo %d volte senza %s o superiore, la prossima è sicura.",После %d попыток без «%s» и выше следующая гарантирована.,%d kez %s veya üstü çıkmazsa bir sonraki kesin.
-UI_PITY_ODDS,保底那次的概率：%s,Guaranteed open: %s,保底那次的機率：%s,確定の回の確率：%s,확정일 때 확률: %s,Garantierte Öffnung: %s,Ouverture garantie : %s,Apertura garantizada: %s,Abertura garantida: %s,Apertura garantita: %s,Гарантированное открытие: %s,Garanti açılış: %s
-UI_PLAY,开始,Play,開始,スタート,시작,Spielen,Jouer,Jugar,Jogar,Gioca,Играть,Oyna
-UI_PRIVACY_OPTIONS,隐私选项,Privacy Options,隱私選項,プライバシー設定,개인정보 설정,Datenschutz,Confidentialité,Privacidad,Privacidade,Privacy,Конфиденциальность,Gizlilik
-UI_PRIVACY_POLICY,隐私政策,Privacy Policy,隱私權政策,プライバシーポリシー,개인정보 처리방침,Datenschutzerklärung,Politique de confidentialité,Política de privacidad,Política de privacidade,Informativa privacy,Политика конфиденциальности,Gizlilik politikası
-UI_RARITY_COMMON,普通,Common,普通,コモン,일반,Normal,Commun,Común,Comum,Comune,Обычная,Sıradan
-UI_RARITY_EPIC,史诗,Epic,史詩,エピック,영웅,Episch,Épique,Épico,Épico,Epico,Эпическая,Destansı
-UI_RARITY_LEGEND,传说,Legend,傳說,レジェンド,전설,Legendär,Légendaire,Legendario,Lendário,Leggendario,Легенда,Efsanevi
-UI_RARITY_RARE,稀有,Rare,稀有,レア,희귀,Selten,Rare,Raro,Raro,Raro,Редкая,Nadir
-UI_RARITY_UNCOMMON,精良,Uncommon,精良,アンコモン,고급,Besonders,Peu commun,Poco común,Incomum,Non comune,Необычная,Seçkin
-UI_REPLAY_NO_REWARD,今日重玩奖励已领完,No rewards left today,今日重玩獎勵已領完,今日の再挑戦ボーナスは終了,오늘 재도전 보상은 끝났어요,Heute keine Belohnung mehr,Plus de récompense aujourd’hui,Hoy ya no hay premios,Sem prêmios por hoje,Niente premi per oggi,Награды на сегодня кончились,Bugünlük ödül kalmadı
-UI_SETTINGS,设置,Settings,設定,設定,설정,Optionen,Réglages,Ajustes,Ajustes,Impostazioni,Настройки,Ayarlar
-UI_SHUFFLE_EMPTY,现在不能洗牌,Can't shuffle now,現在不能洗牌,今はシャッフルできない,지금은 섞을 수 없어요,Mischen geht gerade nicht,Impossible de mélanger,Ahora no se puede mezclar,Não dá para embaralhar agora,Ora non puoi mescolare,Сейчас нельзя перемешать,Şu an karıştırılamaz
-UI_SIGNIN,签到,Daily Gift,簽到,ログボ,출석,Tagesbonus,Cadeau du jour,Regalo diario,Presente diário,Regalo del giorno,Подарок дня,Günlük hediye
-UI_SIGNIN_DAY,第 %d 天,Day %d,第 %d 天,%d日目,%d일차,Tag %d,Jour %d,Día %d,Dia %d,Giorno %d,День %d,%d. gün
-UI_SKILL_FREE,FREE,FREE,FREE,FREE,FREE,GRATIS,GRATUIT,GRATIS,GRÁTIS,GRATIS,FREE,BEDAVA
-UI_SKILL_TRY,新道具：%s,New booster: %s,新道具：%s,新アイテム：%s,새 아이템: %s,Neues Extra: %s,Nouveau bonus : %s,Nuevo potenciador: %s,Novo reforço: %s,Nuovo aiuto: %s,Новый бонус: %s,Yeni güçlendirici: %s
-UI_TAB_COLLECTION,收藏,Album,收藏,図鑑,도감,Album,Album,Álbum,Álbum,Album,Альбом,Albüm
-UI_TAB_DAILY,每日挑战,Daily,每日挑戰,デイリー,데일리,Täglich,Défi,Diario,Diário,Sfida,Задача,Günlük
-UI_TAB_SHOP,商店,Shop,商店,ショップ,상점,Shop,Boutique,Tienda,Loja,Negozio,Магазин,Mağaza
-UI_TAB_TASKS,任务,Tasks,任務,クエスト,미션,Aufgaben,Missions,Misiones,Missões,Missioni,Задания,Görevler
-UI_TAG_SUPER,超难,Super Hard,超難,超ハード,매우 어려움,Superschwer,Très difficile,Muy difícil,Muito difícil,Molto difficile,Очень сложно,Çok zor
-UI_TEN_RULE,连开 %d 个，至少一张%s及以上的卡,%d pulls give at least one %s card or better.,連開 %d 個，至少一張%s以上的卡,%d連で%s以上のカードが1枚確定,%d연속이면 %s 이상 카드 1장 확정,%d Züge: mindestens eine Karte „%s“ oder besser.,%d tirages : au moins une carte %s ou mieux.,%d tiradas: al menos una carta %s o superior.,%d aberturas: pelo menos uma carta %s ou melhor.,%d aperture: almeno una carta %s o superiore.,%d открытий: минимум одна карта «%s» или выше.,%d açılışta en az bir %s veya üstü kart.
-UI_TOOL_LIMIT,本关已用完,Used up this level,本關已用完,このステージでは使い切り,이 레벨에선 다 썼어요,In diesem Level aufgebraucht,Épuisé pour ce niveau,Agotado en este nivel,Esgotado nesta fase,Esaurito in questo livello,На этом уровне всё,Bu seviyede bitti
-UI_UNDO_EMPTY,没有能撤销的一步,Nothing to undo,沒有能復原的一步,もどせる手がない,되돌릴 수가 없어요,Nichts zum Zurücknehmen,Rien à annuler,Nada que deshacer,Nada para desfazer,Niente da annullare,Нечего отменять,Geri alınacak hamle yok
-UI_UNKNOWN,？？？,???,？？？,？？？,???,???,???,???,???,???,???,???
-WIN_DOUBLE,领双倍,Get x2,領雙倍,2倍GET,2배 받기,x2 holen,Prendre x2,Cobrar x2,Pegar x2,Prendi x2,Взять x2,2 kat al
-WIN_TITLE,通关成功,Level Clear!,通關成功,クリア！,클리어!,Geschafft!,Réussi !,¡Superado!,Passou!,Superato!,Пройдено!,Başardın!
+适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。",,,,,,,,,,,,,,,,,
+BOOT_NAME,我的游戏,My Game,我的遊戲,マイゲーム,마이 게임,My Game,My Game,My Game,My Game,My Game,My Game,My Game,My Game,My Game,My Game,My Game,My Game,My Game
+BOOT_RETRY,重试,Retry,重試,もう一度,다시 시도,Nochmal,Réessayer,Reintentar,Tentar de novo,Riprova,Повторить,Tekrar dene,Coba lagi,আবার চেষ্টা,Thử lại,ลองใหม่,दोबारा,أعد المحاولة
+BOOT_TIP_1,点没被压住的块,Tap tiles that aren’t covered,點沒被壓住的塊,上に何もないタイルをタップ,가려지지 않은 타일을 누르세요,Tippe freie Steine an,Touche les tuiles libres,Toca las fichas libres,Toque nas peças livres,Tocca le tessere libere,Нажимай на открытые фишки,Açık taşlara dokun,Ketuk ubin yang tidak tertutup,যে টাইল ঢাকা নেই সেটায় ট্যাপ করো,Chạm vào ô không bị che,แตะไทล์ที่ไม่ถูกทับ,"जो टाइल ढकी न हो, उस पर टैप करें",اضغط على البلاطات غير المغطاة
+BOOT_TIP_2,同样的三个会消掉,Three of a kind clear,同樣的三個會消掉,同じ3つで消える,같은 3개가 모이면 사라져요,Drei gleiche verschwinden,Trois identiques disparaissent,Tres iguales desaparecen,Três iguais somem,Tre uguali spariscono,Три одинаковые исчезают,Üç aynı taş kaybolur,Tiga ubin yang sama akan hilang,একই রকম তিনটা টাইল মিলে যায়,Ba ô giống nhau sẽ biến mất,ไทล์เหมือนกัน 3 อันจะหายไป,एक जैसी तीन टाइलें हट जाती हैं,ثلاث بلاطات متشابهة تختفي
+BOOT_TIP_3,卡住了试试洗牌,Stuck? Try Shuffle,卡住了試試洗牌,困ったらまぜまぜ,막히면 섞기를 써 보세요,Fest? Versuch’s mit Mischen,Bloqué ? Essaie Mélange,¿Atascado? Prueba a mezclar,Travou? Use Mexer,Bloccato? Prova Mescola,Застрял? Попробуй «Микс»,Takıldın mı? Karıştır’ı dene,Buntu? Coba Acak,আটকে গেছ? শাফল করে দেখো,Bí rồi? Thử Xáo trộn,ติดอยู่? ลองสับไทล์,अटक गए? शफ़ल आज़माएँ,علقت؟ جرّب الخلط
+BOOT_TIP_4,走错一步可以撤销,Made a mistake? Undo it,走錯一步可以復原,まちがえたら「もどす」,실수했다면 되돌리기,Fehler? Mach ihn rückgängig,Une erreur ? Annule-la,¿Un error? Deshazlo,Errou? Desfaça,Errore? Annullalo,Ошибся? Отмени ход,Hata mı yaptın? Geri al,Salah langkah? Urungkan saja,ভুল চাল? আনডু করো,Đi nhầm? Hãy Hoàn tác,พลาดไป? กดย้อนกลับได้,गलती हुई? अनडू करें,أخطأت؟ تراجع عنها
+BOOT_TIP_5,不知道点哪块就用提示,Not sure? Use a Hint,不知道點哪塊就用提示,迷ったらヒント,모르겠으면 힌트를 써 보세요,Unsicher? Nimm einen Tipp,Hésitant ? Prends un indice,¿Dudas? Usa una pista,Na dúvida? Use uma dica,Dubbi? Usa un aiuto,Не уверен? Возьми совет,Emin değil misin? İpucu al,Bingung? Pakai Petunjuk,বুঝতে পারছ না? হিন্ট নাও,Chưa biết chọn? Dùng Gợi ý,ไม่แน่ใจ? ใช้คำใบ้,समझ नहीं आ रहा? हिंट लें,محتار؟ استخدم تلميحًا
+BOOT_TIP_6,连击越高金币越多,"Bigger combos, more coins",連擊越高金幣越多,コンボが長いほどコインが増える,콤보가 길수록 코인이 늘어나요,"Größere Combos, mehr Münzen","Plus de combo, plus de pièces","Más combo, más monedas","Mais combo, mais moedas","Più combo, più monete",Больше комбо — больше монет,Kombo büyüdükçe altın artar,"Kombo makin tinggi, koin makin banyak","বড় কম্বো, বেশি কয়েন","Combo càng cao, xu càng nhiều",คอมโบยิ่งสูง เหรียญยิ่งเยอะ,"बड़ा कॉम्बो, ज़्यादा कॉइन",كومبو أكبر، عملات أكثر
+BOOT_TIP_7,每天来签到领奖励,Sign in daily for rewards,每天來簽到領獎勵,毎日ログインでボーナス,매일 출석하고 보상 받기,Hol dir jeden Tag deinen Bonus,Reviens chaque jour pour ton cadeau,Entra cada día por tu regalo,Volte todo dia para ganhar presentes,Torna ogni giorno per il regalo,Заходи каждый день за подарком,"Her gün gel, hediyeni al",Absen tiap hari untuk hadiah,রোজ চেক-ইন করে পুরস্কার নাও,Điểm danh mỗi ngày để nhận quà,เช็คอินทุกวันรับรางวัล,"रोज़ चेक-इन करें, इनाम पाएँ",سجّل حضورك يوميًا واربح جوائز
+BOOT_TIP_8,收集卡片能集齐整本收藏册,Collect cards to finish an album,收集卡片能集齊整本收藏冊,カードを集めて図鑑をコンプ,카드를 모아 도감을 완성해요,Sammle Karten für volle Alben,Collectionne les cartes pour finir un album,Colecciona cartas para completar álbumes,Junte cartas para completar álbuns,Raccogli carte per completare gli album,"Собирай карты, чтобы заполнить альбом","Kart topla, albümü tamamla",Kumpulkan kartu untuk melengkapi album,কার্ড জমিয়ে অ্যালবাম পূর্ণ করো,Sưu tầm thẻ để hoàn thành album,สะสมการ์ดให้ครบอัลบั้ม,कार्ड इकट्ठा कर एल्बम पूरा करें,اجمع البطاقات لإكمال الألبوم
+CARD_C01,示例卡 1,Card 1,範例卡 1,カード 1,카드 1,Karte 1,Carte 1,Carta 1,Carta 1,Carta 1,Карта 1,Kart 1,Kartu 1,কার্ড 1,Thẻ 1,การ์ด 1,कार्ड 1,بطاقة 1
+CARD_C02,示例卡 2,Card 2,範例卡 2,カード 2,카드 2,Karte 2,Carte 2,Carta 2,Carta 2,Carta 2,Карта 2,Kart 2,Kartu 2,কার্ড 2,Thẻ 2,การ์ด 2,कार्ड 2,بطاقة 2
+CARD_C03,示例卡 3,Card 3,範例卡 3,カード 3,카드 3,Karte 3,Carte 3,Carta 3,Carta 3,Carta 3,Карта 3,Kart 3,Kartu 3,কার্ড 3,Thẻ 3,การ์ด 3,कार्ड 3,بطاقة 3
+CARD_C04,示例卡 4,Card 4,範例卡 4,カード 4,카드 4,Karte 4,Carte 4,Carta 4,Carta 4,Carta 4,Карта 4,Kart 4,Kartu 4,কার্ড 4,Thẻ 4,การ์ด 4,कार्ड 4,بطاقة 4
+CARD_C05,示例卡 5,Card 5,範例卡 5,カード 5,카드 5,Karte 5,Carte 5,Carta 5,Carta 5,Carta 5,Карта 5,Kart 5,Kartu 5,কার্ড 5,Thẻ 5,การ์ด 5,कार्ड 5,بطاقة 5
+CARD_C06,示例卡 6,Card 6,範例卡 6,カード 6,카드 6,Karte 6,Carte 6,Carta 6,Carta 6,Carta 6,Карта 6,Kart 6,Kartu 6,কার্ড 6,Thẻ 6,การ์ด 6,कार्ड 6,بطاقة 6
+CARD_C07,示例卡 7,Card 7,範例卡 7,カード 7,카드 7,Karte 7,Carte 7,Carta 7,Carta 7,Carta 7,Карта 7,Kart 7,Kartu 7,কার্ড 7,Thẻ 7,การ์ด 7,कार्ड 7,بطاقة 7
+CARD_C08,示例卡 8,Card 8,範例卡 8,カード 8,카드 8,Karte 8,Carte 8,Carta 8,Carta 8,Carta 8,Карта 8,Kart 8,Kartu 8,কার্ড 8,Thẻ 8,การ์ด 8,कार्ड 8,بطاقة 8
+CARD_C09,示例卡 9,Card 9,範例卡 9,カード 9,카드 9,Karte 9,Carte 9,Carta 9,Carta 9,Carta 9,Карта 9,Kart 9,Kartu 9,কার্ড 9,Thẻ 9,การ์ด 9,कार्ड 9,بطاقة 9
+CARD_C10,示例卡 10,Card 10,範例卡 10,カード 10,카드 10,Karte 10,Carte 10,Carta 10,Carta 10,Carta 10,Карта 10,Kart 10,Kartu 10,কার্ড 10,Thẻ 10,การ์ด 10,कार्ड 10,بطاقة 10
+CARD_C11,示例卡 11,Card 11,範例卡 11,カード 11,카드 11,Karte 11,Carte 11,Carta 11,Carta 11,Carta 11,Карта 11,Kart 11,Kartu 11,কার্ড 11,Thẻ 11,การ์ด 11,कार्ड 11,بطاقة 11
+CARD_C12,示例卡 12,Card 12,範例卡 12,カード 12,카드 12,Karte 12,Carte 12,Carta 12,Carta 12,Carta 12,Карта 12,Kart 12,Kartu 12,কার্ড 12,Thẻ 12,การ์ด 12,कार्ड 12,بطاقة 12
+CARD_C13,示例卡 13,Card 13,範例卡 13,カード 13,카드 13,Karte 13,Carte 13,Carta 13,Carta 13,Carta 13,Карта 13,Kart 13,Kartu 13,কার্ড 13,Thẻ 13,การ์ด 13,कार्ड 13,بطاقة 13
+CARD_C14,示例卡 14,Card 14,範例卡 14,カード 14,카드 14,Karte 14,Carte 14,Carta 14,Carta 14,Carta 14,Карта 14,Kart 14,Kartu 14,কার্ড 14,Thẻ 14,การ์ด 14,कार्ड 14,بطاقة 14
+CARD_C15,示例卡 15,Card 15,範例卡 15,カード 15,카드 15,Karte 15,Carte 15,Carta 15,Carta 15,Carta 15,Карта 15,Kart 15,Kartu 15,কার্ড 15,Thẻ 15,การ์ด 15,कार्ड 15,بطاقة 15
+CARD_C16,示例卡 16,Card 16,範例卡 16,カード 16,카드 16,Karte 16,Carte 16,Carta 16,Carta 16,Carta 16,Карта 16,Kart 16,Kartu 16,কার্ড 16,Thẻ 16,การ์ด 16,कार्ड 16,بطاقة 16
+CARD_C17,示例卡 17,Card 17,範例卡 17,カード 17,카드 17,Karte 17,Carte 17,Carta 17,Carta 17,Carta 17,Карта 17,Kart 17,Kartu 17,কার্ড 17,Thẻ 17,การ์ด 17,कार्ड 17,بطاقة 17
+CARD_C18,示例卡 18,Card 18,範例卡 18,カード 18,카드 18,Karte 18,Carte 18,Carta 18,Carta 18,Carta 18,Карта 18,Kart 18,Kartu 18,কার্ড 18,Thẻ 18,การ์ด 18,कार्ड 18,بطاقة 18
+CARD_C19,示例卡 19,Card 19,範例卡 19,カード 19,카드 19,Karte 19,Carte 19,Carta 19,Carta 19,Carta 19,Карта 19,Kart 19,Kartu 19,কার্ড 19,Thẻ 19,การ์ด 19,कार्ड 19,بطاقة 19
+CARD_C20,示例卡 20,Card 20,範例卡 20,カード 20,카드 20,Karte 20,Carte 20,Carta 20,Carta 20,Carta 20,Карта 20,Kart 20,Kartu 20,কার্ড 20,Thẻ 20,การ์ด 20,कार्ड 20,بطاقة 20
+CARD_C21,示例卡 21,Card 21,範例卡 21,カード 21,카드 21,Karte 21,Carte 21,Carta 21,Carta 21,Carta 21,Карта 21,Kart 21,Kartu 21,কার্ড 21,Thẻ 21,การ์ด 21,कार्ड 21,بطاقة 21
+CARD_C22,示例卡 22,Card 22,範例卡 22,カード 22,카드 22,Karte 22,Carte 22,Carta 22,Carta 22,Carta 22,Карта 22,Kart 22,Kartu 22,কার্ড 22,Thẻ 22,การ์ด 22,कार्ड 22,بطاقة 22
+CARD_C23,示例卡 23,Card 23,範例卡 23,カード 23,카드 23,Karte 23,Carte 23,Carta 23,Carta 23,Carta 23,Карта 23,Kart 23,Kartu 23,কার্ড 23,Thẻ 23,การ์ด 23,कार्ड 23,بطاقة 23
+CARD_C24,示例卡 24,Card 24,範例卡 24,カード 24,카드 24,Karte 24,Carte 24,Carta 24,Carta 24,Carta 24,Карта 24,Kart 24,Kartu 24,কার্ড 24,Thẻ 24,การ์ด 24,कार्ड 24,بطاقة 24
+CARD_C25,示例卡 25,Card 25,範例卡 25,カード 25,카드 25,Karte 25,Carte 25,Carta 25,Carta 25,Carta 25,Карта 25,Kart 25,Kartu 25,কার্ড 25,Thẻ 25,การ์ด 25,कार्ड 25,بطاقة 25
+CARD_C26,示例卡 26,Card 26,範例卡 26,カード 26,카드 26,Karte 26,Carte 26,Carta 26,Carta 26,Carta 26,Карта 26,Kart 26,Kartu 26,কার্ড 26,Thẻ 26,การ์ด 26,कार्ड 26,بطاقة 26
+CARD_C27,示例卡 27,Card 27,範例卡 27,カード 27,카드 27,Karte 27,Carte 27,Carta 27,Carta 27,Carta 27,Карта 27,Kart 27,Kartu 27,কার্ড 27,Thẻ 27,การ์ด 27,कार्ड 27,بطاقة 27
+CARD_C28,示例卡 28,Card 28,範例卡 28,カード 28,카드 28,Karte 28,Carte 28,Carta 28,Carta 28,Carta 28,Карта 28,Kart 28,Kartu 28,কার্ড 28,Thẻ 28,การ์ด 28,कार्ड 28,بطاقة 28
+CARD_C29,示例卡 29,Card 29,範例卡 29,カード 29,카드 29,Karte 29,Carte 29,Carta 29,Carta 29,Carta 29,Карта 29,Kart 29,Kartu 29,কার্ড 29,Thẻ 29,การ์ด 29,कार्ड 29,بطاقة 29
+CARD_C30,示例卡 30,Card 30,範例卡 30,カード 30,카드 30,Karte 30,Carte 30,Carta 30,Carta 30,Carta 30,Карта 30,Kart 30,Kartu 30,কার্ড 30,Thẻ 30,การ์ด 30,कार्ड 30,بطاقة 30
+CARD_RARITY_NEW,新卡片！,New card!,新卡片！,NEW！,새 카드!,Neue Karte!,Nouvelle carte !,¡Carta nueva!,Carta nova!,Carta nuova!,Новая карта!,Yeni kart!,Kartu baru!,নতুন কার্ড!,Thẻ mới!,การ์ดใหม่!,नया कार्ड!,بطاقة جديدة!
+CHAPTER_1,第 1 章,Chapter 1,第 1 章,第1章,1장,Kapitel 1,Chapitre 1,Capítulo 1,Capítulo 1,Capitolo 1,Глава 1,Bölüm 1,Bab 1,অধ্যায় ১,Chương 1,บทที่ 1,अध्याय 1,الفصل 1
+CHAPTER_2,第 2 章,Chapter 2,第 2 章,第2章,2장,Kapitel 2,Chapitre 2,Capítulo 2,Capítulo 2,Capitolo 2,Глава 2,Bölüm 2,Bab 2,অধ্যায় ২,Chương 2,บทที่ 2,अध्याय 2,الفصل 2
+CHAPTER_3,第 3 章,Chapter 3,第 3 章,第3章,3장,Kapitel 3,Chapitre 3,Capítulo 3,Capítulo 3,Capitolo 3,Глава 3,Bölüm 3,Bab 3,অধ্যায় ৩,Chương 3,บทที่ 3,अध्याय 3,الفصل 3
+CHAPTER_4,第 4 章,Chapter 4,第 4 章,第4章,4장,Kapitel 4,Chapitre 4,Capítulo 4,Capítulo 4,Capitolo 4,Глава 4,Bölüm 4,Bab 4,অধ্যায় ৪,Chương 4,บทที่ 4,अध्याय 4,الفصل 4
+CHAPTER_5,第 5 章,Chapter 5,第 5 章,第5章,5장,Kapitel 5,Chapitre 5,Capítulo 5,Capítulo 5,Capitolo 5,Глава 5,Bölüm 5,Bab 5,অধ্যায় ৫,Chương 5,บทที่ 5,अध्याय 5,الفصل 5
+CHAPTER_6,第 6 章,Chapter 6,第 6 章,第6章,6장,Kapitel 6,Chapitre 6,Capítulo 6,Capítulo 6,Capitolo 6,Глава 6,Bölüm 6,Bab 6,অধ্যায় ৬,Chương 6,บทที่ 6,अध्याय 6,الفصل 6
+DAILY_BIG_CHEST,七日大奖,Streak Prize,七日大獎,7日間ボーナス,7일 보상,Serienpreis,Prix de série,Premio de racha,Prêmio da sequência,Premio serie,Приз за серию,Seri ödülü,Hadiah Beruntun,টানা খেলার পুরস্কার,Quà chuỗi ngày,รางวัลต่อเนื่อง,स्ट्रीक इनाम,جائزة السلسلة
+DAILY_CHEST,通关奖励,Rewards,通關獎勵,クリア報酬,클리어 보상,Belohnung,Récompenses,Premios,Prêmios,Premi,Награды,Ödüller,Hadiah,পুরস্কার,Phần thưởng,รางวัล,इनाम,المكافآت
+DAILY_DONE,已完成,Completed,已完成,クリア済み,완료,Geschafft,Terminé,Completado,Concluído,Completata,Пройдено,Tamamlandı,Selesai,শেষ হয়েছে,Đã xong,สำเร็จแล้ว,पूरा हुआ,مكتمل
+DAILY_FREE,免费 1 次,1 free try,免費 1 次,無料 1回,무료 1회,1x gratis,1 essai gratuit,1 intento gratis,1 tentativa grátis,1 tentativo gratis,1 попытка даром,1 bedava hak,1x gratis,১ বার ফ্রি,1 lượt miễn phí,ฟรี 1 ครั้ง,1 मुफ़्त मौका,1 محاولة مجانية
+DAILY_RETRY,重试,Retry,重試,もう一度,다시 하기,Nochmal,Rejouer,Reintentar,De novo,Riprova,Ещё раз,Tekrar,Coba lagi,আবার খেলো,Thử lại,ลองใหม่,दोबारा,أعد المحاولة
+DAILY_RETRY_HINT,看广告或用金币重试,Retry with an ad or coins,看廣告或用金幣重試,広告かコインでもう一度,광고나 코인으로 다시 도전,Nochmal mit Werbung oder Münzen,Rejoue avec une pub ou des pièces,Reintenta con un anuncio o monedas,Tente de novo com anúncio ou moedas,Riprova con un video o monete,Ещё раз за рекламу или монеты,Reklam ya da altınla tekrar dene,Coba lagi dengan iklan atau koin,বিজ্ঞাপন বা কয়েন দিয়ে আবার খেলো,Xem quảng cáo hoặc dùng xu để thử lại,ดูโฆษณาหรือใช้เหรียญเพื่อลองใหม่,विज्ञापन देखें या कॉइन से दोबारा खेलें,أعد المحاولة بإعلان أو بالعملات
+DAILY_RETRY_HINT_COINS,用金币再试一次,Retry with coins,用金幣再試一次,コインでもう一度,코인으로 다시 도전,Nochmal mit Münzen,Rejoue avec des pièces,Reintenta con monedas,Tente de novo com moedas,Riprova con le monete,Ещё раз за монеты,Altınla tekrar dene,Coba lagi dengan koin,কয়েন দিয়ে আবার খেলো,Dùng xu để thử lại,ใช้เหรียญเพื่อลองใหม่,कॉइन से दोबारा खेलें,أعد المحاولة بالعملات
+DAILY_START,开始挑战,Play,開始挑戰,スタート,도전,Spielen,Jouer,Jugar,Jogar,Gioca,Играть,Oyna,Main,খেলো,Chơi,เล่น,खेलें,العب
+DAILY_STREAK,连胜 %d/%d 天,Streak %d/%d,連勝 %d/%d 天,連続 %d/%d日,연속 %d/%d일,Serie %d/%d,Série %d/%d,Racha %d/%d,Sequência %d/%d,Serie %d/%d,Серия %d/%d,Seri %d/%d,Beruntun %d/%d,টানা %d/%d,Chuỗi %d/%d,ต่อเนื่อง %d/%d,स्ट्रीक %d/%d,السلسلة %d/%d
+DAILY_TITLE,每日挑战,Daily Puzzle,每日挑戰,デイリーパズル,데일리 퍼즐,Tagesrätsel,Défi du jour,Reto diario,Desafio diário,Sfida del giorno,Задача дня,Günün bulmacası,Puzzle Harian,আজকের ধাঁধা,Thử thách ngày,ปริศนาประจำวัน,डेली पज़ल,لغز اليوم
+DAILY_TOMORROW,明天再来,Back tomorrow,明天再來,また明日,내일 또 와요,Bis morgen,À demain,Vuelve mañana,Volte amanhã,A domani,До завтра,Yarın gel,Kembali besok,কাল আবার এসো,Mai quay lại nhé,กลับมาพรุ่งนี้,कल फिर आएँ,عد غدًا
+GIFT_LINE,从下一关起，道具要用库存或金币了,"From the next level, boosters use your stock or coins",從下一關起，道具要用庫存或金幣了,次のレベルからアイテムは手持ちかコインで使います,다음 레벨부터 아이템은 보유분이나 코인으로 써요,Ab dem nächsten Level kosten Booster Vorrat oder Münzen,"Dès le prochain niveau, les bonus utilisent ton stock ou des pièces","Desde el próximo nivel, los potenciadores usan tu reserva o monedas","A partir da próxima fase, os bônus usam seu estoque ou moedas",Dal prossimo livello i bonus usano la scorta o le monete,Со следующего уровня бустеры тратят запас или монеты,Sonraki bölümden itibaren güçlendiriciler stoktan veya altından gider,"Mulai level berikutnya, booster pakai stok atau koin",পরের লেভেল থেকে বুস্টারে তোমার জমা বা কয়েন লাগবে,"Từ màn sau, vật phẩm sẽ dùng kho hoặc xu",ตั้งแต่ด่านถัดไป ไอเทมจะใช้ของในคลังหรือเหรียญ,अगले लेवल से बूस्टर आपके स्टॉक या कॉइन से लगेंगे,من المرحلة التالية تُستخدم المعززات من مخزونك أو عملاتك
+GIFT_TITLE,道具礼包,Booster Pack,道具禮包,アイテムパック,아이템 선물,Booster-Paket,Pack de bonus,Paquete de potenciadores,Pacote de bônus,Pacchetto bonus,Набор бустеров,Güçlendirici Paketi,Paket Booster,বুস্টার প্যাক,Gói vật phẩm,แพ็กไอเทม,बूस्टर पैक,حزمة معززات
+GOT_IT,知道了,Got it,知道了,OK,알겠어요,Alles klar,Compris,Entendido,Entendi,Ok,Понятно,Anladım,Oke,বুঝেছি,Đã hiểu,เข้าใจแล้ว,ठीक है,فهمت
+H_CONGRATS,恭喜获得,Rewards,恭喜獲得,ゲット！,획득!,Belohnung,Récompenses,Premios,Prêmios,Premi,Награды,Ödüller,Hadiah,পুরস্কার,Nhận thưởng,ได้รับรางวัล,इनाम मिला,مكافآتك
+H_ENTRY_LOCKED,等级 %d,Level %d,等級 %d,Lv.%d,레벨 %d,Level %d,Niv. %d,Nivel %d,Nível %d,Liv. %d,Ур. %d,Sv. %d,Level %d,লেভেল %d,Màn %d,ด่าน %d,लेवल %d,المرحلة %d
+H_FEAT_COLLECTION,收藏,Album,收藏,図鑑,도감,Album,Album,Álbum,Álbum,Album,Альбом,Albüm,Album,অ্যালবাম,Album,อัลบั้ม,एल्बम,الألبوم
+H_FEAT_DAILY,每日挑战,Daily,每日挑戰,デイリー,데일리,Täglich,Défi,Diario,Diário,Sfida,Задача,Günlük,Harian,দৈনিক,Hằng ngày,รายวัน,डेली,يومي
+H_FEAT_LEVELS,选关,Levels,選關,ステージ,레벨,Level,Niveaux,Niveles,Fases,Livelli,Уровни,Seviyeler,Level,লেভেল,Chọn màn,เลือกด่าน,लेवल,المراحل
+H_FEAT_SIGNIN,签到,Check-in,簽到,ログボ,출석,Bonus,Cadeau,Regalo,Presente,Regalo,Подарок,Hediye,Absen,চেক-ইন,Điểm danh,เช็คอิน,चेक-इन,الحضور
+H_FEAT_WHEEL,抽奖,Treasure,抽獎,宝箱,보물상자,Schatz,Trésor,Tesoro,Tesouro,Tesoro,Клад,Hazine,Peti,গুপ্তধন,Kho báu,หีบสมบัติ,ख़ज़ाना,الكنز
+H_GO_LOOK,去看看,Go,去看看,見てみる,보러 가기,Los,Voir,Ver,Ver,Vai,Глянуть,Git,Ayo,চলো,Xem,ไปดู,देखें,اذهب
+H_GRAND_PRIZE,大奖,Grand prize,大獎,大当たり,대상,Hauptpreis,Gros lot,Gran premio,Prêmio máximo,Super premio,Главный приз,Büyük ödül,Hadiah utama,বড় পুরস্কার,Giải lớn,รางวัลใหญ่,बड़ा इनाम,الجائزة الكبرى
+H_INF_LEFT,无限生命 %s,Unlimited %s,無限生命 %s,ライフ無限 %s,무한 하트 %s,Unendlich %s,Illimitées %s,Ilimitadas %s,Infinitas %s,Infinite %s,Безлимит %s,Sınırsız %s,Tanpa batas %s,আনলিমিটেড %s,Vô hạn %s,ไม่จำกัด %s,अनलिमिटेड %s,بلا حدود %s
+H_KEEP_PLAYING,继续玩,Keep Playing,繼續玩,つづける,계속하기,Weiterspielen,Continuer,Seguir,Continuar,Continua,Играть дальше,Devam et,Lanjut Main,খেলা চালাও,Chơi tiếp,เล่นต่อ,खेलते रहें,تابع اللعب
+H_LANGUAGE,语言,Language,語言,言語,언어,Sprache,Langue,Idioma,Idioma,Lingua,Язык,Dil,Bahasa,ভাষা,Ngôn ngữ,ภาษา,भाषा,اللغة
+H_LEAVE,退出,Quit,退出,やめる,나가기,Aufhören,Quitter,Salir,Sair,Esci,Выйти,Çık,Keluar,বের হও,Thoát,ออก,छोड़ें,خروج
+H_LEAVE_LINE,现在退出会扣 1 条命,Quitting costs 1 life,現在退出會扣 1 條命,今やめるとライフが1減ります,지금 나가면 하트 1개가 줄어요,Aufhören kostet 1 Leben,Quitter coûte 1 vie,Salir te cuesta 1 vida,Sair custa 1 vida,Uscire costa 1 vita,Выход стоит 1 жизнь,Çıkarsan 1 can gider,Keluar sekarang mengurangi 1 nyawa,বের হলে ১টা লাইফ যাবে,Thoát bây giờ sẽ mất 1 mạng,ออกตอนนี้จะเสีย 1 ชีวิต,छोड़ने पर 1 जान जाएगी,الخروج يكلّفك حياة واحدة
+H_LEAVE_TITLE,退出关卡,Quit Level,退出關卡,やめる？,그만할까요?,Aufhören?,Quitter ?,¿Salir?,Sair?,Uscire?,Выйти?,Çıkılsın mı?,Keluar Level,লেভেল ছাড়বে?,Thoát màn,ออกจากด่าน,लेवल छोड़ें,مغادرة المرحلة
+H_LIVES_FULL,生命已满,Full,生命已滿,満タン,가득 참,Voll,Plein,Llenas,Cheio,Piene,Полно,Dolu,Penuh,পূর্ণ,Đầy,เต็ม,फ़ुल,ممتلئ
+H_LIVES_TITLE,生命,Lives,生命,ライフ,하트,Leben,Vies,Vidas,Vidas,Vite,Жизни,Canlar,Nyawa,লাইফ,Mạng,ชีวิต,जानें,الأرواح
+H_MUSIC,音乐,Music,音樂,BGM,음악,Musik,Musique,Música,Música,Musica,Музыка,Müzik,Musik,মিউজিক,Nhạc,เพลง,संगीत,الموسيقى
+H_NEED_COINS,金币不足,Out of Coins,金幣不足,コイン不足,코인 부족,Zu wenig Münzen,Plus de pièces,Faltan monedas,Sem moedas,Niente monete,Мало монет,Altın yetersiz,Koin Habis,কয়েন শেষ,Không đủ xu,เหรียญไม่พอ,कॉइन कम हैं,العملات لا تكفي
+H_NEED_COINS_LINE,还差 %d 金币,Need %d more coins,還差 %d 金幣,あと %d コイン必要,%d 코인이 더 필요해요,Dir fehlen %d Münzen,Il te manque %d pièces,Te faltan %d monedas,Faltam %d moedas,Ti mancano %d monete,Не хватает %d монет,%d altın daha lazım,Kurang %d koin lagi,আরও %d কয়েন লাগবে,Cần thêm %d xu,ขาดอีก %d เหรียญ,%d कॉइन और चाहिए,تحتاج %d عملة أخرى
+H_NEXT_LIFE,下一条 %s,Next in %s,下一條 %s,次まで %s,다음 %s,Nächstes in %s,Prochaine : %s,Siguiente en %s,Próxima em %s,Prossima tra %s,Ещё одна через %s,Sonraki %s,Berikutnya %s,পরেরটা %s পরে,Mạng tiếp: %s,ชีวิตถัดไป %s,अगली जान %s में,التالية بعد %s
+H_PRIZE_FRAME,头像框,Avatar frame,頭像框,アイコン枠,프로필 테두리,Bilderrahmen,Cadre de profil,Marco de avatar,Moldura,Cornice avatar,Рамка аватара,Profil çerçevesi,Bingkai avatar,অবতার ফ্রেম,Khung ảnh đại diện,กรอบรูปโปรไฟล์,अवतार फ़्रेम,إطار الصورة
+H_REFILL,补满,Refill,補滿,全回復,가득 채우기,Auffüllen,Tout remplir,Rellenar,Encher,Ricarica,Пополнить,Doldur,Isi penuh,পূর্ণ করো,Nạp đầy,เติมเต็ม,भरें,تعبئة
+H_RETRY,重试,Retry,重試,もう一度,다시 하기,Nochmal,Rejouer,Reintentar,De novo,Riprova,Ещё раз,Tekrar,Coba lagi,আবার খেলো,Thử lại,ลองใหม่,दोबारा,أعد المحاولة
+H_REVIVE_AD,复活,Revive,復活,復活,부활,Weiter,Reprendre,Revivir,Reviver,Riprova,Продолжить,Canlan,Hidup lagi,রিভাইভ,Hồi sinh,ชุบชีวิต,रिवाइव,إحياء
+H_REVIVE_LINE,复活后接着玩,Revive and keep going,復活後接著玩,復活してつづけよう,부활해서 계속해요,Wiederbeleben und weiter,Reprends la partie,Revive y sigue jugando,Reviva e continue,Torna in gioco e continua,Вернись в игру,Canlan ve devam et,Hidup lagi dan lanjut main,রিভাইভ করে খেলা চালিয়ে যাও,Hồi sinh và chơi tiếp,ชุบชีวิตแล้วเล่นต่อ,रिवाइव करें और खेलते रहें,عُد للحياة وتابع اللعب
+H_SKILL_HINT,提示,Hint,提示,ヒント,힌트,Tipp,Indice,Pista,Dica,Aiuto,Совет,İpucu,Petunjuk,হিন্ট,Gợi ý,คำใบ้,हिंट,تلميح
+H_SKILL_SHUFFLE,洗牌,Shuffle,洗牌,まぜまぜ,섞기,Mischen,Mélange,Mezclar,Mexer,Mescola,Микс,Karıştır,Acak,শাফল,Xáo trộn,สับไทล์,शफ़ल,خلط
+H_SKILL_UNDO,撤销,Undo,復原,もどす,되돌리기,Zurück,Annuler,Deshacer,Desfazer,Annulla,Назад,Geri al,Urungkan,আনডু,Hoàn tác,ย้อนกลับ,अनडू,تراجع
+H_SOUND,音效,Sound,音效,効果音,효과음,Sound,Sons,Sonido,Sons,Suoni,Звуки,Ses,Suara,সাউন্ড,Âm thanh,เสียง,साउंड,المؤثرات
+H_SPIN,开箱,Open,開箱,開ける,열기,Öffnen,Ouvrir,Abrir,Abrir,Apri,Открыть,Aç,Buka,খোলো,Mở,เปิด,खोलें,افتح
+H_SPINS_LEFT,剩 %d 次,%d left,剩 %d 次,残り %d 回,%d회 남음,Noch %d,Reste %d,Quedan %d,Restam %d,Ne restano %d,Осталось %d,%d hak kaldı,Sisa %d,আর %d বার,Còn %d,เหลือ %d,%d बाकी,باقي %d
+H_TEN_PULL,十连,Open ×10,十連,10回開ける,10회 열기,×10 öffnen,Ouvrir ×10,Abrir ×10,Abrir ×10,Apri ×10,Открыть ×10,×10 aç,Buka ×10,×১০ খোলো,Mở ×10,เปิด ×10,×10 खोलें,افتح ×10
+H_TO_HOME,主页,Home,首頁,ホーム,홈,Start,Accueil,Inicio,Início,Home,Меню,Ana sayfa,Beranda,হোম,Trang chủ,หน้าหลัก,होम,الرئيسية
+H_UNLOCKS_AT,第 %d 关解锁,Level %d,第 %d 關解鎖,Lv.%dで解放,레벨 %d,Level %d,Niveau %d,Nivel %d,Nível %d,Livello %d,Уровень %d,Seviye %d,Level %d,লেভেল %d,Mở ở màn %d,ปลดล็อกด่าน %d,लेवल %d पर,تُفتح في المرحلة %d
+H_UNLOCK_LINE,%s 已解锁,%s unlocked,%s 已解鎖,%sが解放されました,%s 열림,%s freigeschaltet,%s débloqué,%s desbloqueado,%s liberado,%s sbloccato,Открыто: %s,%s açıldı,%s terbuka,%s খুলে গেছে,Đã mở khóa %s,ปลดล็อก %s แล้ว,%s अनलॉक हुआ,تم فتح %s
+H_UNLOCK_TITLE,新功能,Unlocked!,新功能,新機能！,새 기능!,Neu!,Nouveau !,¡Nuevo!,Novidade!,Novità!,Новинка!,Yeni!,Terbuka!,খুলে গেছে!,Mở khóa!,ปลดล็อก!,अनलॉक!,تم الفتح!
+H_VIBRATION,震动,Vibration,震動,バイブ,진동,Vibration,Vibrations,Vibración,Vibração,Vibrazione,Вибрация,Titreşim,Getar,ভাইব্রেশন,Rung,การสั่น,वाइब्रेशन,الاهتزاز
+H_WATCH_COINS,+%d 金币,+%d coins,+%d 金幣,+%d コイン,+%d 코인,+%d Münzen,+%d pièces,+%d monedas,+%d moedas,+%d monete,+%d монет,+%d altın,+%d koin,+%d কয়েন,+%d xu,+%d เหรียญ,+%d कॉइन,+%d عملة
+LIFE_MINUS,生命 −1,Life −1,生命 −1,ライフ −1,하트 −1,Leben −1,Vie −1,Vida −1,Vida −1,Vita −1,Жизнь −1,Can −1,Nyawa −1,লাইফ −১,Mạng −1,ชีวิต −1,जान −1,حياة −1
+LOCK_PREVIEW,解锁奖励,Unlock rewards,解鎖獎勵,解放ボーナス,열림 보상,Belohnungen,Récompenses,Premios,Prêmios,Premi,Награды,Ödüller,Hadiah buka,পুরস্কার আনলক,Quà mở khóa,รางวัลปลดล็อก,अनलॉक इनाम,مكافآت الفتح
+LV_CURRENT,当前,Now,目前,いまここ,현재,Jetzt,Ici,Aquí,Aqui,Qui,Сейчас,Şimdi,Kini,এখন,Hiện tại,ปัจจุบัน,अभी,الحالية
+LV_LOCKED,先过前面的关,Beat earlier levels first,先過前面的關,前のステージをクリアしよう,앞 레벨을 먼저 깨요,Erst frühere Level schaffen,Termine d’abord les niveaux d’avant,Supera antes los niveles anteriores,Passe as fases anteriores primeiro,Prima supera i livelli precedenti,Сначала пройди прошлые уровни,Önce önceki seviyeleri geç,Selesaikan level sebelumnya dulu,আগের লেভেলগুলো আগে পার করো,Hãy qua các màn trước,ผ่านด่านก่อนหน้าก่อน,पहले पिछले लेवल पार करें,اجتز المراحل السابقة أولًا
+LV_REPLAY_LEFT,重玩奖励 %d/%d,Replay bonus %d/%d,重玩獎勵 %d/%d,再挑戦ボーナス %d/%d,재도전 보너스 %d/%d,Wiederholbonus %d/%d,Bonus rejeu %d/%d,Bonus de repetir %d/%d,Bônus de repetir %d/%d,Bonus rigioco %d/%d,Бонус за повтор %d/%d,Tekrar bonusu %d/%d,Bonus main ulang %d/%d,আবার খেলার বোনাস %d/%d,Thưởng chơi lại %d/%d,โบนัสเล่นซ้ำ %d/%d,रीप्ले बोनस %d/%d,مكافأة الإعادة %d/%d
+MAP_RANGE,第 %d–%d 关,Levels %d–%d,第 %d–%d 關,ステージ %d–%d,레벨 %d–%d,Level %d–%d,Niveaux %d–%d,Niveles %d–%d,Fases %d–%d,Livelli %d–%d,Уровни %d–%d,Seviye %d–%d,Level %d–%d,লেভেল %d–%d,Màn %d–%d,ด่าน %d–%d,लेवल %d–%d,المراحل %d–%d
+MAP_ROUND,第 %d 轮,Round %d,第 %d 輪,%d周目,%d회차,Runde %d,Tour %d,Ronda %d,Rodada %d,Giro %d,Круг %d,%d. Tur,Putaran %d,রাউন্ড %d,Vòng %d,รอบ %d,राउंड %d,الجولة %d
+MAP_TITLE,地图,Map,地圖,マップ,지도,Karte,Carte,Mapa,Mapa,Mappa,Карта,Harita,Peta,ম্যাপ,Bản đồ,แผนที่,मैप,الخريطة
+MECH_TITLE,新玩法,New!,新玩法,新ルール,새 규칙!,Neu!,Nouveau !,¡Nuevo!,Novidade!,Novità!,Новинка!,Yeni!,Baru!,নতুন!,Mới!,ใหม่!,नया!,جديد!
+NOADS_DONE,广告已去掉,Ads removed,廣告已移除,広告を非表示にしました,광고가 제거됐어요,Werbung entfernt,Publicités supprimées,Anuncios quitados,Anúncios removidos,Pubblicità rimossa,Реклама отключена,Reklamlar kaldırıldı,Iklan dihapus,বিজ্ঞাপন সরানো হয়েছে,Đã gỡ quảng cáo,ลบโฆษณาแล้ว,विज्ञापन हट गए,تمت إزالة الإعلانات
+NOADS_LINE1,插屏、横幅广告永久去掉,No more pop-up or banner ads,插頁、橫幅廣告永久移除,全画面広告とバナーが消える,전면·배너 광고가 사라져요,Keine Pop-ups und Banner mehr,Plus de pubs plein écran ni bannières,Sin anuncios emergentes ni banners,Sem anúncios em tela cheia nem banners,Niente più popup né banner,Без баннеров и полноэкранной рекламы,Tam ekran ve banner reklam yok,Tak ada lagi iklan pop-up dan banner,পপ-আপ আর ব্যানার বিজ্ঞাপন আর নেই,Không còn quảng cáo xen kẽ và biểu ngữ,ไม่มีโฆษณาคั่นและแบนเนอร์อีก,पॉप-अप और बैनर विज्ञापन बंद,لا مزيد من الإعلانات المنبثقة والشريطية
+NOADS_LINE2,看广告领奖励照旧,Reward ads stay optional,看廣告領獎勵照常,動画を見て報酬は今まで通り,보상형 광고는 그대로예요,Werbung für Belohnungen bleibt,Les pubs à récompense restent,Los anuncios con premio siguen,Anúncios com prêmio continuam,I video premio restano,Реклама за награды остаётся,Ödüllü reklamlar kalır,Iklan berhadiah tetap opsional,পুরস্কারের বিজ্ঞাপন দেখা তোমার ইচ্ছে,Quảng cáo nhận thưởng vẫn tùy bạn,โฆษณารับรางวัลยังดูได้ตามใจ,इनाम वाले विज्ञापन आपकी मर्ज़ी,إعلانات المكافآت تبقى اختيارية
+NOADS_TITLE,去广告,Remove Ads,移除廣告,広告を非表示,광고 제거,Werbefrei,Sans pub,Quitar anuncios,Remover anúncios,Rimuovi pubblicità,Без рекламы,Reklamsız,Hapus Iklan,বিজ্ঞাপন সরাও,Gỡ quảng cáo,ลบโฆษณา,विज्ञापन हटाएँ,إزالة الإعلانات
+PAUSE_TITLE,暂停,Paused,暫停,ポーズ,일시 정지,Pause,Pause,Pausa,Pausa,Pausa,Пауза,Duraklat,Jeda,বিরতি,Tạm dừng,พักเกม,रुका हुआ,إيقاف مؤقت
+PRIZE_COINS,金币,Coins,金幣,コイン,코인,Münzen,Pièces,Monedas,Moedas,Monete,Монеты,Altın,Koin,কয়েন,Xu,เหรียญ,कॉइन,عملات
+PRIZE_HOURS,%d 小时,%dh,%d 小時,%d時間,%d시간,%d Std.,%d h,%d h,%d h,%d h,%d ч,%d sa,%dj,%d ঘণ্টা,%d giờ,%d ชม.,%d घंटे,%d س
+PROFILE_BEST_COMBO,最佳连击,Best combo,最佳連擊,最高コンボ,최고 콤보,Beste Combo,Meilleur combo,Mejor combo,Melhor combo,Miglior combo,Лучшее комбо,En iyi kombo,Kombo terbaik,সেরা কম্বো,Combo cao nhất,คอมโบสูงสุด,बेस्ट कॉम्बो,أفضل كومبو
+PROFILE_CARDS,收藏,Album,收藏,図鑑,도감,Album,Album,Álbum,Álbum,Album,Альбом,Albüm,Album,অ্যালবাম,Album,อัลบั้ม,एल्बम,الألبوم
+PROFILE_CHANGE_AVATAR,换头像,Change,換頭像,変更,변경,Ändern,Changer,Cambiar,Trocar,Cambia,Сменить,Değiştir,Ganti,বদলাও,Đổi,เปลี่ยน,बदलें,تغيير
+PROFILE_DEFAULT_AVATAR,默认,Default,預設,デフォルト,기본,Standard,Par défaut,Predeterminado,Padrão,Predefinito,Обычный,Varsayılan,Bawaan,ডিফল্ট,Mặc định,ค่าเริ่มต้น,डिफ़ॉल्ट,افتراضي
+PROFILE_DEFAULT_NAME,玩家,Player,玩家,プレイヤー,플레이어,Spieler,Joueur,Jugador,Jogador,Giocatore,Игрок,Oyuncu,Pemain,খেলোয়াড়,Người chơi,ผู้เล่น,खिलाड़ी,لاعب
+PROFILE_LEVEL,关卡,Level,關卡,ステージ,레벨,Level,Niveau,Nivel,Fase,Livello,Уровень,Seviye,Level,লেভেল,Màn,ด่าน,लेवल,المرحلة
+PROFILE_PICK_AVATAR,选头像,Avatar,選頭像,アイコン,프로필 사진,Profilbild,Avatar,Avatar,Avatar,Avatar,Аватар,Avatar,Avatar,অবতার,Ảnh đại diện,รูปโปรไฟล์,अवतार,الصورة الرمزية
+PROFILE_TITLE,个人资料,Profile,個人資料,プロフィール,프로필,Profil,Profil,Perfil,Perfil,Profilo,Профиль,Profil,Profil,প্রোফাইল,Hồ sơ,โปรไฟล์,प्रोफ़ाइल,الملف الشخصي
+RANK_LEVELS,%d 关,Lv.%d,%d 關,Lv.%d,Lv.%d,Lv.%d,Niv.%d,Niv.%d,Nv.%d,Liv.%d,Ур.%d,Sv.%d,Lv.%d,লে.%d,Màn %d,ด่าน %d,लेवल %d,مرحلة %d
+RANK_ME,我,Me,我,自分,나,Ich,Moi,Yo,Eu,Io,Я,Ben,Aku,আমি,Tôi,ฉัน,मैं,أنا
+RANK_RESET_IN,%d 天后重置,Resets in %dd,%d 天後重置,残り%d日,%d일 후 초기화,Neu in %d T.,Reset dans %d j,Reinicio en %d d,Reinicia em %d d,Reset tra %d g,Сброс через %d д.,%d gün kaldı,Reset %d hari lagi,%d দিন পরে রিসেট,Làm mới sau %d ngày,รีเซ็ตใน %d วัน,%d दिन में रीसेट,يُعاد بعد %d يوم
+RANK_TITLE,周排行,Leaderboard,週排行,ランキング,주간 순위,Rangliste,Classement,Clasificación,Ranking,Classifica,Рейтинг,Sıralama,Peringkat,লিডারবোর্ড,Bảng xếp hạng,อันดับ,लीडरबोर्ड,المتصدرون
+RESULT_PERFECT,完美！一个道具都没用,Perfect! No boosters used,完美！一個道具都沒用,パーフェクト！アイテムなし,퍼펙트! 아이템 없이 클리어,Perfekt! Ganz ohne Extras,Parfait ! Sans aucun bonus,¡Perfecto! Sin potenciadores,Perfeito! Sem reforços,Perfetto! Senza aiuti,Идеально! Без бонусов,Mükemmel! Güçlendiricisiz,Sempurna! Tanpa booster,দারুণ! কোনো বুস্টার লাগেনি,Hoàn hảo! Không dùng vật phẩm,เพอร์เฟกต์! ไม่ใช้ไอเทมเลย,परफ़ेक्ट! कोई बूस्टर नहीं,رائع! بلا أي معزز
+RESULT_TRY_3STAR,不用道具就能拿 3 星,Win without boosters for 3 stars,不用道具就能拿 3 星,アイテムなしで星3つ,아이템 없이 깨면 별 3개,Ohne Extras gibt es 3 Sterne,Gagne sans bonus pour 3 étoiles,Gana sin potenciadores: 3 estrellas,Vença sem reforços: 3 estrelas,Vinci senza aiuti: 3 stelle,Без бонусов — 3 звезды,Güçlendiricisiz kazan: 3 yıldız,Menang tanpa booster untuk 3 bintang,বুস্টার ছাড়া জিতলে ৩ তারা,Thắng không dùng vật phẩm để được 3 sao,ผ่านโดยไม่ใช้ไอเทมรับ 3 ดาว,"बिना बूस्टर जीतें, 3 स्टार पाएँ",افز دون معززات لتنال 3 نجوم
+REVIVE_CLOCK,时间 +30 秒,+30s on the clock,時間 +30 秒,時間 +30秒,시간 +30초,+30 Sek.,+30 s au chrono,+30 s al reloj,+30 s no relógio,+30 s al timer,+30 с к таймеру,Süreye +30 sn,Waktu +30 detik,সময় +30 সেকেন্ড,Thêm 30 giây,เวลา +30 วินาที,+30 सेकंड,+30 ثانية
+REVIVE_TITLE,继续闯关？,Continue?,繼續闖關？,つづける？,계속할까요?,Weitermachen?,Continuer ?,¿Continuar?,Continuar?,Continuare?,Продолжить?,Devam mı?,Lanjutkan?,চালিয়ে যাবে?,Chơi tiếp?,เล่นต่อไหม?,जारी रखें?,هل تتابع؟
+REVIVE_TRAY,撤回最后三块,Put back the last 3 tiles,撤回最後三塊,最後の3つを戻す,마지막 3개 되돌리기,Letzte 3 Steine zurück,Reposer les 3 dernières tuiles,Devolver las 3 últimas fichas,Devolver as 3 últimas peças,Rimetti le ultime 3 tessere,Вернуть 3 последние фишки,Son 3 taşı geri koy,Kembalikan 3 ubin terakhir,শেষ 3টা টাইল ফেরত,Trả lại 3 ô cuối,คืนไทล์ 3 อันล่าสุด,आख़िरी 3 टाइलें वापस,أعد آخر 3 بلاطات
+SAVE_FAIL,进度没存上，等下会自动重试,Save failed. Retrying soon,進度沒存上，等下會自動重試,セーブできませんでした。また試すね,저장하지 못했어요. 잠시 후 다시 시도할게요,Speichern fehlgeschlagen. Gleich nochmal,Sauvegarde échouée. On réessaie bientôt,No se pudo guardar. Reintentando pronto,Não deu para salvar. Tentando de novo,Salvataggio non riuscito. Riprovo a breve,Не удалось сохранить. Скоро повторим,Kaydedilemedi. Birazdan tekrar denenecek,Gagal menyimpan. Segera dicoba lagi,সেভ হয়নি। একটু পরে আবার চেষ্টা হবে,"Chưa lưu được, sẽ tự thử lại",บันทึกไม่สำเร็จ จะลองใหม่เร็วๆ นี้,"सेव नहीं हुआ, जल्द दोबारा कोशिश होगी",فشل الحفظ. ستُعاد المحاولة قريبًا
+CLOUD_RESTORED,已从云端找回进度,Progress restored from the cloud,已從雲端找回進度,クラウドからデータを復元したよ,클라우드에서 진행 상황을 불러왔어요,Spielstand aus der Cloud geladen,Progression récupérée depuis le cloud,Progreso recuperado de la nube,Progresso recuperado da nuvem,Progressi recuperati dal cloud,Прогресс загружен из облака,İlerleme buluttan geri yüklendi,Progres dipulihkan dari cloud,ক্লাউড থেকে অগ্রগতি ফিরে এসেছে,Đã khôi phục tiến trình từ đám mây,กู้คืนความคืบหน้าจากคลาวด์แล้ว,क्लाउड से प्रोग्रेस वापस मिली,تمت استعادة تقدمك من السحابة
+SHOP_AD_DONE,今日已领完,Come back tomorrow,今日已領完,また明日,내일 또 와요,Morgen wieder,Reviens demain,Vuelve mañana,Volte amanhã,Torna domani,Приходи завтра,Yarın gel,Kembali besok,কাল আবার এসো,Mai quay lại nhé,กลับมาพรุ่งนี้,कल फिर आएँ,عد غدًا
+SHOP_AD_LEFT,今日 %d/%d,Today %d/%d,今日 %d/%d,今日 %d/%d,오늘 %d/%d,Heute %d/%d,Auj. %d/%d,Hoy %d/%d,Hoje %d/%d,Oggi %d/%d,Сегодня %d/%d,Bugün %d/%d,Hari ini %d/%d,আজ %d/%d,Hôm nay %d/%d,วันนี้ %d/%d,आज %d/%d,اليوم %d/%d
+SHOP_FREE_COINS,免费金币,Free Coins,免費金幣,無料コイン,무료 코인,Gratis-Münzen,Pièces gratuites,Monedas gratis,Moedas grátis,Monete gratis,Монеты даром,Bedava altın,Koin Gratis,ফ্রি কয়েন,Xu miễn phí,เหรียญฟรี,मुफ़्त कॉइन,عملات مجانية
+SIGNIN_BIG_CHEST,大宝箱,Big chest,大寶箱,大きな宝箱,큰 상자,Große Truhe,Gros coffre,Cofre grande,Baú grande,Forziere grande,Большой сундук,Büyük sandık,Peti besar,বড় সিন্দুক,Rương lớn,หีบใหญ่,बड़ा संदूक,صندوق كبير
+SIGNIN_CHEST,宝箱,Chest,寶箱,宝箱,상자,Truhe,Coffre,Cofre,Baú,Forziere,Сундук,Sandık,Peti,সিন্দুক,Rương,หีบ,संदूक,صندوق
+SKILL_AD,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+১,+1,+1,+1,+1
+SKILL_BUY_TITLE,购买%s,Get %s,購買%s,%sを買う,%s 받기,%s holen,Obtenir : %s,Conseguir %s,Pegar %s,Ottieni %s,Получить: %s,%s al,Beli %s,%s নাও,Mua %s,ซื้อ %s,%s लें,احصل على %s
+SKILL_LOCKED,第 %d 关解锁,Level %d,第 %d 關解鎖,Lv.%d,레벨 %d,Level %d,Niveau %d,Nivel %d,Nível %d,Livello %d,Ур. %d,Seviye %d,Level %d,লেভেল %d,Mở ở màn %d,ปลดล็อกด่าน %d,लेवल %d पर,تُفتح في المرحلة %d
+STORE_BEST,最划算,Best value,最划算,いちばんお得,최고 혜택,Bestes Angebot,Meilleure offre,Mejor oferta,Melhor oferta,Più conveniente,Самое выгодное,En avantajlı,Terhemat,সবচেয়ে লাভজনক,Lời nhất,คุ้มสุด,सबसे फ़ायदेमंद,الأوفر
+STORE_BUNDLES,礼包,Bundles,禮包,セット,패키지,Pakete,Packs,Lotes,Pacotes,Pacchetti,Наборы,Paketler,Paket,বান্ডেল,Gói quà,แพ็กสุดคุ้ม,बंडल,الحزم
+STORE_COINPACKS,金币,Coins,金幣,コイン,코인,Münzen,Pièces,Monedas,Moedas,Monete,Монеты,Jetonlar,Koin,কয়েন,Xu,เหรียญ,कॉइन,العملات
+STORE_DONE,已到账,Purchase complete,已到帳,購入しました,구매 완료,Kauf abgeschlossen,Achat terminé,Compra completada,Compra concluída,Acquisto completato,Покупка завершена,Satın alındı,Pembelian berhasil,কেনা হয়েছে,Mua thành công,ซื้อสำเร็จ,ख़रीदारी पूरी,تم الشراء
+STORE_FAIL,没买成，稍后再试,"Purchase failed, try again later",沒買成，稍後再試,購入できませんでした,구매하지 못했어요,Kauf fehlgeschlagen,"Achat impossible, réessaie",No se pudo comprar,Não foi possível comprar,Acquisto non riuscito,Не удалось купить,Satın alınamadı,"Pembelian gagal, coba lagi nanti","কেনা হয়নি, পরে আবার চেষ্টা করো","Mua thất bại, thử lại sau",ซื้อไม่สำเร็จ ลองใหม่ภายหลัง,"ख़रीदारी नहीं हुई, बाद में कोशिश करें",فشل الشراء، حاول لاحقًا
+STORE_HOT,热卖,Popular,熱賣,人気,인기,Beliebt,Populaire,Popular,Popular,Popolare,Популярное,Popüler,Laris,জনপ্রিয়,Bán chạy,ขายดี,लोकप्रिय,رائج
+STORE_NONE,商店暂时无法使用，请稍后再试,The store is unavailable right now. Try again later.,商店暫時無法使用，請稍後再試,今はストアを利用できません。あとでもう一度お試しください。,지금은 스토어를 이용할 수 없어요. 나중에 다시 시도해 주세요.,Der Shop ist gerade nicht verfügbar. Versuch es später noch mal.,La boutique est indisponible pour le moment. Réessaie plus tard.,La tienda no está disponible ahora. Inténtalo más tarde.,A loja está indisponível no momento. Tente de novo mais tarde.,Il negozio non è disponibile al momento. Riprova più tardi.,Магазин пока недоступен. Попробуй позже.,Mağaza şu anda kullanılamıyor. Daha sonra tekrar dene.,Toko sedang tidak tersedia. Coba lagi nanti.,স্টোর এখন পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করো।,Cửa hàng tạm thời không dùng được. Hãy thử lại sau.,ร้านค้าใช้งานไม่ได้ในขณะนี้ ลองใหม่ภายหลัง,स्टोर अभी उपलब्ध नहीं है। बाद में कोशिश करें।,المتجر غير متاح الآن. حاول لاحقًا.
+STORE_PENDING,付款处理中，成功后商品会自动到账,Payment pending. Your items will arrive once it goes through.,付款處理中，成功後商品會自動入帳,お支払いを確認中です。完了するとアイテムが届きます。,결제 처리 중이에요. 완료되면 아이템이 지급돼요.,"Zahlung ausstehend. Sobald sie bestätigt ist, erhältst du deine Artikel.",Paiement en attente. Tu recevras tes articles une fois le paiement validé.,Pago pendiente. Recibirás tus artículos cuando se confirme.,Pagamento pendente. Seus itens chegam assim que ele for confirmado.,Pagamento in sospeso. Riceverai gli oggetti quando sarà confermato.,Платёж в обработке. Покупки появятся после подтверждения.,Ödeme beklemede. Onaylanınca ürünlerin hesabına gelir.,Pembayaran diproses. Item akan masuk setelah berhasil.,পেমেন্ট বাকি আছে। হয়ে গেলে জিনিস চলে আসবে।,Đang xử lý thanh toán. Vật phẩm sẽ đến khi hoàn tất.,กำลังดำเนินการชำระเงิน ไอเทมจะเข้าเมื่อสำเร็จ,भुगतान प्रोसेस हो रहा है। पूरा होते ही आइटम मिल जाएँगे।,الدفع قيد المعالجة. ستصلك العناصر عند اكتماله.
+STORE_RESTORE,恢复购买,Restore purchases,回復購買,購入を復元,구매 복원,Käufe wiederherstellen,Restaurer les achats,Restaurar compras,Restaurar compras,Ripristina acquisti,Восстановить покупки,Satın alımları geri yükle,Pulihkan pembelian,কেনাকাটা ফিরিয়ে আনো,Khôi phục giao dịch,กู้คืนการซื้อ,ख़रीदारी वापस लाएँ,استعادة المشتريات
+STORE_RESTORED,已恢复购买,Purchases restored,已回復購買,購入を復元しました,구매를 복원했어요,Käufe wiederhergestellt,Achats restaurés,Compras restauradas,Compras restauradas,Acquisti ripristinati,Покупки восстановлены,Satın alımlar geri yüklendi,Pembelian dipulihkan,কেনাকাটা ফিরে এসেছে,Đã khôi phục giao dịch,กู้คืนการซื้อแล้ว,ख़रीदारी वापस आ गई,تمت استعادة المشتريات
+STORE_RESTORE_FAIL,恢复失败，稍后再试,"Restore failed, try again later",回復失敗，稍後再試,復元できませんでした,복원하지 못했어요,Wiederherstellen fehlgeschlagen,"Restauration impossible, réessaie",No se pudo restaurar,Não foi possível restaurar,Ripristino non riuscito,Не удалось восстановить,Geri yüklenemedi,"Gagal memulihkan, coba lagi nanti","ফেরানো যায়নি, পরে আবার চেষ্টা করো","Khôi phục thất bại, thử lại sau",กู้คืนไม่สำเร็จ ลองใหม่ภายหลัง,"वापस नहीं आई, बाद में कोशिश करें",فشلت الاستعادة، حاول لاحقًا
+STORE_RESTORE_NONE,没有可恢复的购买,No purchases to restore,沒有可回復的購買,復元できる購入はありません,복원할 구매가 없어요,Keine Käufe zum Wiederherstellen,Aucun achat à restaurer,No hay compras que restaurar,Nenhuma compra para restaurar,Nessun acquisto da ripristinare,Нечего восстанавливать,Geri yüklenecek satın alım yok,Tak ada pembelian untuk dipulihkan,ফেরানোর মতো কোনো কেনাকাটা নেই,Không có giao dịch để khôi phục,ไม่มีรายการซื้อให้กู้คืน,वापस लाने को कोई ख़रीदारी नहीं,لا توجد مشتريات لاستعادتها
+STORE_TEST,试玩包：没有真的付款，已到账,"Test build: no real payment, items added",試玩包：沒有真的付款，已到帳,テスト版：支払いなしで追加しました,테스트 빌드: 결제 없이 지급됐어요,Testversion: ohne Zahlung gutgeschrieben,Version test : ajouté sans paiement,Versión de prueba: añadido sin pago,Versão de teste: adicionado sem pagamento,Versione di prova: aggiunto senza pagamento,Тестовая сборка: выдано без оплаты,Test sürümü: ödeme olmadan eklendi,"Versi uji: tanpa pembayaran, item ditambahkan","টেস্ট বিল্ড: আসল পেমেন্ট নেই, জিনিস যোগ হলো","Bản thử: không trả tiền thật, đã nhận vật phẩm",รุ่นทดสอบ: ไม่ได้จ่ายเงินจริง ได้ไอเทมแล้ว,"टेस्ट बिल्ड: असली भुगतान नहीं, आइटम मिल गए",نسخة تجريبية: بلا دفع حقيقي، أُضيفت العناصر
+STORE_TITLE,充值,Store,儲值,ショップ,상점,Shop,Boutique,Tienda,Loja,Negozio,Магазин,Mağaza,Toko,স্টোর,Cửa hàng,ร้านค้า,स्टोर,المتجر
+TAP_CONTINUE,继续,Continue,繼續,つづける,계속,Weiter,Continuer,Continuar,Continuar,Continua,Дальше,Devam,Lanjut,এগিয়ে যাও,Tiếp tục,ต่อไป,आगे बढ़ें,متابعة
+TASK_CARD_MIN,%s以上,%s+,%s以上,%s以上,%s 이상,%s+,%s+,%s+,%s+,%s+,%s+,%s+,%s+,%s+,%s+,%s+,%s+,%s+
+TASK_CHEST_DAY,每日宝箱,Daily Chest,每日寶箱,デイリー宝箱,일일 상자,Tagestruhe,Coffre du jour,Cofre diario,Baú diário,Forziere giornaliero,Сундук дня,Günlük sandık,Peti Harian,দৈনিক সিন্দুক,Rương ngày,หีบรายวัน,डेली संदूक,صندوق يومي
+TASK_CHEST_WEEK,每周宝箱,Weekly Chest,每週寶箱,ウィークリー宝箱,주간 상자,Wochentruhe,Coffre de la semaine,Cofre semanal,Baú semanal,Forziere settimanale,Сундук недели,Haftalık sandık,Peti Mingguan,সাপ্তাহিক সিন্দুক,Rương tuần,หีบรายสัปดาห์,वीकली संदूक,صندوق أسبوعي
+TASK_GO,前往,Go,前往,GO,가기,Los,Go,Ir,Ir,Vai,Вперёд,Git,Ayo,চলো,Đi,ไป,जाएँ,اذهب
+TASK_NAME_AD,看广告 ×%d,Watch ads ×%d,看廣告 ×%d,広告を見る ×%d,광고 보기 ×%d,Werbung ×%d,Regarder %d pubs,Ver anuncios ×%d,Assista anúncios ×%d,Guarda video ×%d,Реклама ×%d,Reklam izle ×%d,Tonton iklan ×%d,বিজ্ঞাপন দেখো ×%d,Xem quảng cáo ×%d,ดูโฆษณา ×%d,विज्ञापन देखें ×%d,شاهد إعلانات ×%d
+TASK_NAME_CLEAR,消除 %d 组,Clear %d sets,消除 %d 組,%d セット消す,%d세트 없애기,%d Sets abräumen,Élimine %d séries,Elimina %d grupos,Elimine %d grupos,Elimina %d gruppi,Убери %d наборов,%d set temizle,Hapus %d set,%dটা সেট মেলাও,Xóa %d bộ,เคลียร์ %d ชุด,%d सेट हटाएँ,أزل %d مجموعات
+TASK_NAME_COMBO,达成 %d 连击,Get a %d combo,達成 %d 連擊,%dコンボ達成,%d 콤보 달성,Combo ×%d schaffen,Faire un combo de %d,Haz un combo de %d,Faça um combo de %d,Fai una combo da %d,Комбо ×%d,%d kombo yap,Raih kombo %d,%d কম্বো করো,Đạt combo %d,ทำคอมโบ %d,%d कॉम्बो बनाएँ,حقق كومبو %d
+TASK_NAME_DAILY,每日挑战 ×%d,Play Daily ×%d,每日挑戰 ×%d,デイリー ×%d,데일리 ×%d,Tagesrätsel ×%d,Défi du jour ×%d,Reto diario ×%d,Desafio diário ×%d,Sfida del giorno ×%d,Задача дня ×%d,Günün bulmacası ×%d,Main Harian ×%d,দৈনিক খেলো ×%d,Chơi thử thách ngày ×%d,เล่นปริศนาประจำวัน ×%d,डेली पज़ल खेलें ×%d,العب لغز اليوم ×%d
+TASK_NAME_PLAY,玩 %d 局,Play %d games,玩 %d 局,%d回プレイ,%d판 플레이,%d Runden spielen,Jouer %d parties,Juega %d partidas,Jogue %d partidas,Gioca %d partite,Сыграй раз: %d,%d oyun oyna,Main %d kali,%dটা গেম খেলো,Chơi %d ván,เล่น %d เกม,%d गेम खेलें,العب %d جولات
+TASK_NAME_SKILL,用道具 ×%d,Use boosters ×%d,用道具 ×%d,アイテム ×%d,아이템 사용 ×%d,Extras ×%d,Utiliser %d bonus,Usa potenciadores ×%d,Use reforços ×%d,Usa aiuti ×%d,Бонусы ×%d,Güçlendirici ×%d,Pakai booster ×%d,বুস্টার ব্যবহার করো ×%d,Dùng vật phẩm ×%d,ใช้ไอเทม ×%d,बूस्टर लगाएँ ×%d,استخدم المعززات ×%d
+TASK_NAME_WHEEL,抽奖 ×%d,Open chests ×%d,抽獎 ×%d,宝箱 ×%d,보물상자 ×%d,Truhen ×%d,Ouvrir %d coffres,Abre cofres ×%d,Abra baús ×%d,Apri forzieri ×%d,Сундуки ×%d,Sandık aç ×%d,Buka peti ×%d,সিন্দুক খোলো ×%d,Mở rương ×%d,เปิดหีบ ×%d,संदूक खोलें ×%d,افتح الصناديق ×%d
+TASK_NAME_WIN,过 %d 关,Win %d levels,過 %d 關,%dステージクリア,레벨 %d개 클리어,%d Level schaffen,Réussir %d niveaux,Supera %d niveles,Passe %d fases,Supera %d livelli,Пройди уровни: %d,%d seviye geç,Menang %d level,%dটা লেভেল জেতো,Qua %d màn,ผ่าน %d ด่าน,%d लेवल जीतें,اجتز %d مراحل
+TASK_TAB_DAY,每日,Daily,每日,毎日,일일,Tag,Jour,Día,Dia,Oggi,День,Günlük,Harian,দৈনিক,Ngày,รายวัน,डेली,يومية
+TASK_TAB_WEEK,每周,Weekly,每週,毎週,주간,Woche,Semaine,Semana,Semana,7 giorni,Неделя,Haftalık,Mingguan,সাপ্তাহিক,Tuần,สัปดาห์,वीकली,أسبوعية
+TASK_TITLE,任务,Tasks,任務,クエスト,미션,Aufgaben,Missions,Misiones,Missões,Missioni,Задания,Görevler,Tugas,টাস্ক,Nhiệm vụ,ภารกิจ,टास्क,المهام
+TEN_REWARD,十连奖励,×10 Rewards,十連獎勵,10回分の報酬,10회 보상,×10 Belohnung,Récompenses ×10,Premios ×10,Prêmios ×10,Premi ×10,Награды ×10,×10 ödül,Hadiah ×10,×১০ পুরস্কার,Quà ×10,รางวัล ×10,×10 इनाम,مكافآت ×10
+TIP_RULE,点没被压住的块，同样的三个会消掉；暂存槽满了就输了,Tap tiles that aren’t covered. Three of a kind clear. Don’t let the tray fill up!,點沒被壓住的塊，同樣的三個會消掉；暫存槽滿了就輸了,上に何も乗っていないタイルをタップ。同じ3つで消えるよ。トレイがいっぱいになったら負け！,위에 가려지지 않은 타일을 누르세요. 같은 3개가 모이면 사라져요. 칸이 꽉 차면 실패!,Tippe freie Steine an. Drei gleiche verschwinden. Lass die Ablage nicht volllaufen!,Touche les tuiles libres. Trois identiques disparaissent. Ne remplis pas le plateau !,Toca las fichas libres. Tres iguales desaparecen. ¡No llenes la bandeja!,Toque nas peças livres. Três iguais somem. Não deixe a bandeja encher!,Tocca le tessere libere. Tre uguali spariscono. Non riempire il vassoio!,Нажимай на открытые фишки. Три одинаковые исчезают. Не дай лотку заполниться!,Açık taşlara dokun. Üç aynı taş kaybolur. Tepsiyi doldurma!,Ketuk ubin yang tidak tertutup. Tiga ubin yang sama akan hilang. Jangan biarkan nampan penuh!,যে টাইল ঢাকা নেই সেটায় ট্যাপ করো। একই রকম তিনটা মিলে যায়। ট্রে ভরতে দিও না!,Chạm vào ô không bị che. Ba ô giống nhau sẽ biến mất. Đừng để khay đầy!,แตะไทล์ที่ไม่ถูกทับ ไทล์เหมือนกัน 3 อันจะหายไป อย่าให้ถาดเต็ม!,"जो टाइल ढकी न हो, उस पर टैप करें। एक जैसी तीन टाइलें हट जाती हैं। ट्रे भरने न दें!",اضغط على البلاطات غير المغطاة. ثلاث متشابهة تختفي. لا تدع الصينية تمتلئ!
+UI_AD_TEST,广告测试,Ad test,廣告測試,広告テスト,광고 테스트,Werbetest,Test pub,Prueba de anuncios,Teste de anúncios,Test pubblicità,Тест рекламы,Reklam testi,Tes iklan,বিজ্ঞাপন টেস্ট,Thử quảng cáo,ทดสอบโฆษณา,विज्ञापन टेस्ट,اختبار الإعلانات
+UI_AD_UNAVAILABLE,暂无广告,No ads right now,暫無廣告,広告を準備中です,지금은 광고가 없어요,Gerade keine Werbung,Pas de pub pour l’instant,Ahora no hay anuncios,Sem anúncios agora,Nessuna pubblicità ora,Сейчас нет рекламы,Şu an reklam yok,Belum ada iklan,এখন কোনো বিজ্ঞাপন নেই,Hiện chưa có quảng cáo,ยังไม่มีโฆษณาตอนนี้,अभी कोई विज्ञापन नहीं,لا إعلانات الآن
+UI_BANNER_COINS,过关得 %d 金币,Clear it for %d coins,過關得 %d 金幣,クリアで %d コイン,클리어 보상 %d 코인,Belohnung: %d Münzen,Récompense : %d pièces,Premio: %d monedas,Prêmio: %d moedas,Premio: %d monete,Награда: %d монет,Ödül: %d altın,Selesaikan untuk %d koin,পার করলে %d কয়েন,Qua màn được %d xu,ผ่านด่านรับ %d เหรียญ,"पार करें, %d कॉइन पाएँ",اجتزها واربح %d عملة
+UI_BANNER_HARD,困难关卡！,Hard Level!,困難關卡！,ハードステージ！,어려운 레벨!,Schweres Level!,Niveau difficile !,¡Nivel difícil!,Fase difícil!,Livello difficile!,Сложный уровень!,Zor seviye!,Level Sulit!,কঠিন লেভেল!,Màn khó!,ด่านยาก!,कठिन लेवल!,مرحلة صعبة!
+UI_BANNER_SUPER,超难关卡！,Super Hard Level!,超難關卡！,超ハードステージ！,매우 어려운 레벨!,Superschweres Level!,Niveau très difficile !,¡Nivel muy difícil!,Fase muito difícil!,Livello molto difficile!,Очень сложный уровень!,Çok zor seviye!,Level Super Sulit!,খুব কঠিন লেভেল!,Màn siêu khó!,ด่านยากมาก!,बहुत कठिन लेवल!,مرحلة صعبة جدًا!
+UI_CARD_OWNED,重复卡，换成,Duplicate →,重複卡，換成,ダブり →,중복 →,Doppelt →,Doublon →,Repetida →,Repetida →,Doppione →,Повтор →,Tekrar kart →,Duplikat →,আগেই আছে →,Thẻ trùng →,การ์ดซ้ำ →,डुप्लिकेट →,→ بطاقة مكررة
+UI_CHALLENGE_TAG,困难,Hard,困難,ハード,어려움,Schwer,Difficile,Difícil,Difícil,Difficile,Сложно,Zor,Sulit,কঠিন,Khó,ยาก,कठिन,صعب
+UI_CLAIM,领取,Claim,領取,受け取る,받기,Holen,Prendre,Recoger,Pegar,Prendi,Забрать,Al,Klaim,নাও,Nhận,รับ,लें,استلم
+UI_CLAIMED,已领取,Claimed,已領取,受け取り済み,받음,Erhalten,Reçu,Recogido,Recebido,Preso,Получено,Alındı,Diklaim,নেওয়া হয়েছে,Đã nhận,รับแล้ว,ले लिया,تم الاستلام
+UI_CLAIM_DOUBLE,双倍,2x,雙倍,2倍,2배,2x,x2,x2,2x,x2,x2,2x,2x,২x,x2,x2,2x,×2
+UI_COMBO_CARD,连击送卡！,Combo card!,連擊送卡！,コンボでカード！,콤보 카드!,Combo-Karte!,Carte combo !,¡Carta combo!,Carta de combo!,Carta combo!,Карта за комбо!,Kombo kartı!,Kartu kombo!,কম্বো কার্ড!,Thẻ combo!,การ์ดคอมโบ!,कॉम्बो कार्ड!,بطاقة كومبو!
+UI_COMBO_T1,不错！,Good!,不錯！,いいね！,좋아요!,Gut!,Bien !,¡Bien!,Boa!,Bene!,Неплохо!,İyi!,Bagus!,ভালো!,Tốt!,ดี!,बढ़िया!,جيد!
+UI_COMBO_T2,漂亮！,Nice!,漂亮！,ナイス！,멋져요!,Klasse!,Joli !,¡Genial!,Show!,Grande!,Отлично!,Harika!,Keren!,দারুণ!,Đẹp lắm!,เยี่ยม!,शानदार!,رائع!
+UI_COMBO_T3,太强了！,Awesome!,太強了！,すごい！,대단해요!,Super!,Génial !,¡Increíble!,Incrível!,Fantastico!,Супер!,Muhteşem!,Luar biasa!,অসাধারণ!,Tuyệt vời!,สุดยอด!,कमाल!,مذهل!
+UI_COMBO_T4,无敌！,Unstoppable!,無敵！,無敵！,무적!,Unschlagbar!,Inarrêtable !,¡Imparable!,Imparável!,Inarrestabile!,Не остановить!,Durdurulamaz!,Tak terbendung!,থামানো যাবে না!,Không thể cản!,หยุดไม่อยู่!,रुकना नहीं!,لا يُوقف!
+UI_COMBO_WORD,连击,COMBO,連擊,コンボ,콤보,COMBO,COMBO,COMBO,COMBO,COMBO,КОМБО,KOMBO,KOMBO,কম্বো,COMBO,คอมโบ,कॉम्बो,كومبو
+UI_DUPE_RULE,抽到已有的卡片，换成金币,Cards you already own turn into coins.,抽到已有的卡片，換成金幣,入手済みのカードはコインに交換,이미 있는 카드는 코인으로 교환,Doppelte Karten gibt es als Münzen.,Une carte déjà à toi devient des pièces.,Las cartas repetidas se cambian por monedas.,Carta repetida vira moedas.,Le carte doppie diventano monete.,Повторная карта превращается в монеты.,Zaten olan kart altına dönüşür.,Kartu yang sudah dimiliki jadi koin.,আগে থেকে থাকা কার্ড কয়েন হয়ে যায়।,Thẻ đã có sẽ đổi thành xu.,การ์ดที่มีอยู่แล้วจะกลายเป็นเหรียญ,पहले से मौजूद कार्ड कॉइन बन जाते हैं।,البطاقات المكررة تتحول إلى عملات.
+UI_FULL,已满,Full,已滿,満タン,가득 참,Voll,Plein,Lleno,Cheio,Pieno,Полно,Dolu,Penuh,পূর্ণ,Đầy,เต็ม,फ़ुल,ممتلئ
+UI_HINT_EMPTY,现在没有能点的,No move to show,現在沒有能點的,今は取れるものがない,지금은 누를 게 없어요,Gerade kein Zug möglich,Aucun coup possible,No hay jugada posible,Sem jogada possível,Nessuna mossa possibile,Сейчас нет хода,Şu an hamle yok,Belum ada langkah,এখন কোনো চাল নেই,Chưa có nước đi nào,ตอนนี้ไม่มีตาให้เดิน,अभी कोई चाल नहीं,لا توجد حركة الآن
+UI_LEVEL,第 %d 关,Level %d,第 %d 關,ステージ %d,레벨 %d,Level %d,Niveau %d,Nivel %d,Nível %d,Livello %d,Уровень %d,Seviye %d,Level %d,লেভেল %d,Màn %d,ด่าน %d,लेवल %d,المرحلة %d
+UI_LOSE,闯关失败,Level Failed,闖關失敗,失敗…,실패,Verloren,Perdu !,¡Fallaste!,Não deu!,Peccato!,Не вышло,Olmadı!,Level Gagal,লেভেল হয়নি,Thua rồi,ไม่ผ่านด่าน,लेवल फ़ेल,فشلت المرحلة
+UI_LOSE_TIMEOUT,时间到了,Time's up,時間到了,時間切れ,시간 초과,Zeit um,Temps écoulé,Se acabó el tiempo,Acabou o tempo,Tempo scaduto,Время вышло,Süre bitti,Waktu habis,সময় শেষ,Hết giờ,หมดเวลา,समय ख़त्म,انتهى الوقت
+UI_LOSE_TRAY,槽位满了,Slots full,槽位滿了,待機マスがいっぱい,대기 칸이 꽉 찼어요,Ablage voll,Cases pleines,Casillas llenas,Espaços cheios,Caselle piene,Ячейки заняты,Bölmeler dolu,Slot penuh,ঘর ভরে গেছে,Hết chỗ,ช่องเต็ม,खाने भर गए,الخانات ممتلئة
+UI_MINUTES,%d 分钟,%d min,%d 分鐘,%d分,%d분,%d Min.,%d min,%d min,%d min,%d min,%d мин,%d dk,%d mnt,%d মিনিট,%d phút,%d นาที,%d मिनट,%d دقيقة
+UI_NEXT_LEVEL,下一关,Next,下一關,次へ,다음,Weiter,Suivant,Siguiente,Próximo,Avanti,Дальше,Sonraki,Lanjut,পরেরটা,Màn sau,ด่านต่อไป,अगला,التالي
+UI_NO_COINS,金币不足,Out of Coins,金幣不足,コイン不足,코인 부족,Zu wenig Münzen,Plus de pièces,Faltan monedas,Sem moedas,Niente monete,Мало монет,Altın yetersiz,Koin Habis,কয়েন শেষ,Không đủ xu,เหรียญไม่พอ,कॉइन कम हैं,العملات لا تكفي
+UI_ODDS,概率,Odds,機率,確率,확률,Chancen,Chances,Probabilidad,Chances,Probabilità,Шансы,Olasılık,Peluang,সম্ভাবনা,Tỉ lệ,อัตรา,संभावना,الاحتمالات
+UI_ODDS_CARD,收藏卡 · %s,Card · %s,收藏卡 · %s,カード · %s,카드 · %s,Karte · %s,Carte · %s,Carta · %s,Carta · %s,Carta · %s,Карта · %s,Kart · %s,Kartu · %s,কার্ড · %s,Thẻ · %s,การ์ด · %s,कार्ड · %s,بطاقة · %s
+UI_OWNED,已有 %d,Owned %d,已有 %d,所持 %d,보유 %d,Hast %d,Tu as %d,Tienes %d,Tem %d,Ne hai %d,Есть %d,Sende %d,Punya %d,আছে %d,Có %d,มี %d,पास में %d,لديك %d
+UI_PITY,连续 %d 次没出%s及以上的卡，下一次必出,"After %d tries without %s or better, the next one is guaranteed.",連續 %d 次沒出%s以上的卡，下一次必出,%d回連続で%s以上が出なければ、次は確定！,%d번 연속 %s 이상이 안 나오면 다음은 확정!,Nach %d Mal ohne %s oder besser ist das nächste sicher.,"Après %d essais sans %s ou mieux, le suivant est garanti.","Tras %d intentos sin %s o superior, el siguiente es seguro.","Após %d tentativas sem %s ou melhor, a próxima é garantida.","Dopo %d volte senza %s o superiore, la prossima è sicura.",После %d попыток без «%s» и выше следующая гарантирована.,%d kez %s veya üstü çıkmazsa bir sonraki kesin.,%d kali tanpa %s atau lebih baik? Berikutnya pasti dapat.,%d বারে %s বা তার চেয়ে ভালো না পেলে পরেরবার নিশ্চিত।,"Sau %d lần không ra %s trở lên, lần tiếp theo chắc chắn có.",ถ้า %d ครั้งไม่ได้ %s ขึ้นไป ครั้งถัดไปได้แน่นอน,"%d बार %s या बेहतर न मिले, तो अगली बार पक्का मिलेगा।",بعد %d محاولات دون %s أو أفضل، تضمنها المرة التالية.
+UI_PITY_ODDS,保底那次的概率：%s,Guaranteed open: %s,保底那次的機率：%s,確定の回の確率：%s,확정일 때 확률: %s,Garantierte Öffnung: %s,Ouverture garantie : %s,Apertura garantizada: %s,Abertura garantida: %s,Apertura garantita: %s,Гарантированное открытие: %s,Garanti açılış: %s,Peluang saat dijamin: %s,নিশ্চিত বারের সম্ভাবনা: %s,Lần bảo đảm: %s,ครั้งการันตี: %s,पक्की बारी: %s,الفتح المضمون: %s
+UI_PLAY,开始,Play,開始,スタート,시작,Spielen,Jouer,Jugar,Jogar,Gioca,Играть,Oyna,Main,খেলো,Chơi,เล่น,खेलें,العب
+UI_PRIVACY_OPTIONS,隐私选项,Privacy Options,隱私選項,プライバシー設定,개인정보 설정,Datenschutz,Confidentialité,Privacidad,Privacidade,Privacy,Конфиденциальность,Gizlilik,Opsi Privasi,প্রাইভেসি অপশন,Tùy chọn quyền riêng tư,ตัวเลือกความเป็นส่วนตัว,प्राइवेसी विकल्प,خيارات الخصوصية
+UI_PRIVACY_POLICY,隐私政策,Privacy Policy,隱私權政策,プライバシーポリシー,개인정보 처리방침,Datenschutzerklärung,Politique de confidentialité,Política de privacidad,Política de privacidade,Informativa privacy,Политика конфиденциальности,Gizlilik politikası,Kebijakan Privasi,প্রাইভেসি নীতি,Chính sách quyền riêng tư,นโยบายความเป็นส่วนตัว,प्राइवेसी पॉलिसी,سياسة الخصوصية
+UI_RARITY_COMMON,普通,Common,普通,コモン,일반,Normal,Commun,Común,Comum,Comune,Обычная,Sıradan,Biasa,সাধারণ,Thường,ธรรมดา,कॉमन,عادية
+UI_RARITY_EPIC,史诗,Epic,史詩,エピック,영웅,Episch,Épique,Épico,Épico,Epico,Эпическая,Destansı,Epik,এপিক,Sử thi,มหากาพย์,एपिक,ملحمية
+UI_RARITY_LEGEND,传说,Legend,傳說,レジェンド,전설,Legendär,Légendaire,Legendario,Lendário,Leggendario,Легенда,Efsanevi,Legenda,কিংবদন্তি,Huyền thoại,ตำนาน,लेजेंड,أسطورية
+UI_RARITY_RARE,稀有,Rare,稀有,レア,희귀,Selten,Rare,Raro,Raro,Raro,Редкая,Nadir,Langka,বিরল,Hiếm,หายาก,रेयर,نادرة
+UI_RARITY_UNCOMMON,精良,Uncommon,精良,アンコモン,고급,Besonders,Peu commun,Poco común,Incomum,Non comune,Необычная,Seçkin,Lumayan,অসাধারণ,Tốt,ดี,अनकॉमन,مميزة
+UI_REPLAY_NO_REWARD,今日重玩奖励已领完,No rewards left today,今日重玩獎勵已領完,今日の再挑戦ボーナスは終了,오늘 재도전 보상은 끝났어요,Heute keine Belohnung mehr,Plus de récompense aujourd’hui,Hoy ya no hay premios,Sem prêmios por hoje,Niente premi per oggi,Награды на сегодня кончились,Bugünlük ödül kalmadı,Hadiah hari ini sudah habis,আজ আর পুরস্কার নেই,Hôm nay đã hết thưởng chơi lại,วันนี้รับรางวัลเล่นซ้ำครบแล้ว,आज के रीप्ले इनाम ख़त्म,انتهت مكافآت الإعادة اليوم
+UI_SETTINGS,设置,Settings,設定,設定,설정,Optionen,Réglages,Ajustes,Ajustes,Impostazioni,Настройки,Ayarlar,Pengaturan,সেটিংস,Cài đặt,ตั้งค่า,सेटिंग्स,الإعدادات
+UI_SHUFFLE_EMPTY,现在不能洗牌,Can't shuffle now,現在不能洗牌,今はシャッフルできない,지금은 섞을 수 없어요,Mischen geht gerade nicht,Impossible de mélanger,Ahora no se puede mezclar,Não dá para embaralhar agora,Ora non puoi mescolare,Сейчас нельзя перемешать,Şu an karıştırılamaz,Belum bisa diacak,এখন শাফল করা যাবে না,Giờ chưa xáo được,ตอนนี้สับไม่ได้,अभी शफ़ल नहीं हो सकता,لا يمكن الخلط الآن
+UI_SIGNIN,签到,Daily Gift,簽到,ログボ,출석,Tagesbonus,Cadeau du jour,Regalo diario,Presente diário,Regalo del giorno,Подарок дня,Günlük hediye,Hadiah Harian,দৈনিক উপহার,Quà mỗi ngày,ของขวัญรายวัน,डेली गिफ़्ट,هدية يومية
+UI_SIGNIN_DAY,第 %d 天,Day %d,第 %d 天,%d日目,%d일차,Tag %d,Jour %d,Día %d,Dia %d,Giorno %d,День %d,%d. gün,Hari %d,দিন %d,Ngày %d,วันที่ %d,दिन %d,اليوم %d
+UI_SKILL_FREE,FREE,FREE,FREE,FREE,FREE,GRATIS,GRATUIT,GRATIS,GRÁTIS,GRATIS,FREE,BEDAVA,GRATIS,ফ্রি,Miễn phí,ฟรี,फ़्री,مجانًا
+UI_SKILL_TRY,新道具：%s,New booster: %s,新道具：%s,新アイテム：%s,새 아이템: %s,Neues Extra: %s,Nouveau bonus : %s,Nuevo potenciador: %s,Novo reforço: %s,Nuovo aiuto: %s,Новый бонус: %s,Yeni güçlendirici: %s,Booster baru: %s,নতুন বুস্টার: %s,Vật phẩm mới: %s,ไอเทมใหม่: %s,नया बूस्टर: %s,معزز جديد: %s
+UI_TAB_COLLECTION,收藏,Album,收藏,図鑑,도감,Album,Album,Álbum,Álbum,Album,Альбом,Albüm,Album,অ্যালবাম,Album,อัลบั้ม,एल्बम,الألبوم
+UI_TAB_DAILY,每日挑战,Daily,每日挑戰,デイリー,데일리,Täglich,Défi,Diario,Diário,Sfida,Задача,Günlük,Harian,দৈনিক,Hằng ngày,รายวัน,डेली,يومي
+UI_TAB_SHOP,商店,Shop,商店,ショップ,상점,Shop,Boutique,Tienda,Loja,Negozio,Магазин,Mağaza,Toko,শপ,Cửa hàng,ร้านค้า,शॉप,المتجر
+UI_TAB_TASKS,任务,Tasks,任務,クエスト,미션,Aufgaben,Missions,Misiones,Missões,Missioni,Задания,Görevler,Tugas,টাস্ক,Nhiệm vụ,ภารกิจ,टास्क,المهام
+UI_TAG_SUPER,超难,Super Hard,超難,超ハード,매우 어려움,Superschwer,Très difficile,Muy difícil,Muito difícil,Molto difficile,Очень сложно,Çok zor,Super Sulit,খুব কঠিন,Siêu khó,ยากมาก,बहुत कठिन,صعب جدًا
+UI_TEN_RULE,连开 %d 个，至少一张%s及以上的卡,%d pulls give at least one %s card or better.,連開 %d 個，至少一張%s以上的卡,%d連で%s以上のカードが1枚確定,%d연속이면 %s 이상 카드 1장 확정,%d Züge: mindestens eine Karte „%s“ oder besser.,%d tirages : au moins une carte %s ou mieux.,%d tiradas: al menos una carta %s o superior.,%d aberturas: pelo menos uma carta %s ou melhor.,%d aperture: almeno una carta %s o superiore.,%d открытий: минимум одна карта «%s» или выше.,%d açılışta en az bir %s veya üstü kart.,Buka %d kali pasti dapat minimal satu kartu %s atau lebih baik.,%d বার খুললে অন্তত একটা %s বা তার চেয়ে ভালো কার্ড।,Mở %d lần chắc chắn có ít nhất một thẻ %s trở lên.,เปิด %d ครั้ง ได้การ์ด %s ขึ้นไปอย่างน้อย 1 ใบ,%d बार खोलने पर कम से कम एक %s या बेहतर कार्ड।,%d فتحات تمنحك بطاقة %s أو أفضل على الأقل.
+UI_TOOL_LIMIT,本关已用完,Used up this level,本關已用完,このステージでは使い切り,이 레벨에선 다 썼어요,In diesem Level aufgebraucht,Épuisé pour ce niveau,Agotado en este nivel,Esgotado nesta fase,Esaurito in questo livello,На этом уровне всё,Bu seviyede bitti,Sudah dipakai di level ini,এই লেভেলে শেষ,Đã dùng hết ở màn này,ใช้ครบแล้วในด่านนี้,इस लेवल में ख़त्म,نفدت في هذه المرحلة
+UI_UNDO_EMPTY,没有能撤销的一步,Nothing to undo,沒有能復原的一步,もどせる手がない,되돌릴 수가 없어요,Nichts zum Zurücknehmen,Rien à annuler,Nada que deshacer,Nada para desfazer,Niente da annullare,Нечего отменять,Geri alınacak hamle yok,Tak ada yang bisa diurungkan,আনডু করার মতো কিছু নেই,Không có gì để hoàn tác,ไม่มีอะไรให้ย้อน,अनडू करने को कुछ नहीं,لا شيء للتراجع عنه
+UI_UNKNOWN,？？？,???,？？？,？？？,???,???,???,???,???,???,???,???,???,???,???,???,???,؟؟؟
+WIN_DOUBLE,领双倍,Get x2,領雙倍,2倍GET,2배 받기,x2 holen,Prendre x2,Cobrar x2,Pegar x2,Prendi x2,Взять x2,2 kat al,Ambil x2,২x নাও,Nhận x2,รับ x2,x2 पाएँ,احصل على ×2
+WIN_TITLE,通关成功,Level Clear!,通關成功,クリア！,클리어!,Geschafft!,Réussi !,¡Superado!,Passou!,Superato!,Пройдено!,Başardın!,Level Selesai!,লেভেল পার!,Qua màn!,ผ่านด่าน!,लेवल पार!,اجتزت المرحلة!

@@ -53,6 +53,10 @@ const LOCALES = {
   // 印尼文：安卓的资源目录用老代码 in（新代码 id 老系统认不出）
   id: { ios: 'id', android: ['in'] },
   bn: { ios: 'bn', android: ['bn'] },
+  vi: { ios: 'vi', android: ['vi'] },
+  th: { ios: 'th', android: ['th'] },
+  hi: { ios: 'hi', android: ['hi'] },
+  ar: { ios: 'ar', android: ['ar'] },
 };
 const appLangs = game.languages.app;
 for (const l of appLangs) if (!LOCALES[l]) throw new Error(`game.json 的 languages.app 里有 ${l}，apply.mjs 的 LOCALES 里没有`);

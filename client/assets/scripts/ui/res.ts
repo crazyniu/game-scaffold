@@ -106,9 +106,9 @@ export function rewardFrames(): string[] {
 
 let fontLoading: Promise<Font> | null = null;
 let baseFont: Font | null = null;
-/** 另用一套字体的语言：游戏字体（荆南麦圆体）没有韩文，韩文用资源圆体的韩文版（client/tools/font_subset.py 裁出来）。
- * 放在 resources 而不是 boot 包：微信版不带韩文，不占微信的主包 */
-const LANG_FONT: Record<string, string> = { ko: 'font/game_ko' };
+/** 另用一套字体的语言：游戏字体（荆南麦圆体）没有这些文字（字体是哪款见 client/tools/font_subset.py 的 LANG_FONTS，docs/10 第 8 节）。
+ * 放在 resources 而不是 boot 包：微信版不带这些语言，不占微信的主包 */
+const LANG_FONT: Record<string, string> = Object.fromEntries(['ko', 'bn', 'hi', 'vi', 'ar', 'th'].map((l) => [l, `font/game_${l}`]));
 const langFonts = new Map<string, Font>();
 
 /** 读游戏字体（boot 包的 game.ttf）；加载页和启动步骤都会调，只读一次 */
@@ -134,7 +134,7 @@ function loadBaseFont(): Promise<Font> {
   return fontLoading;
 }
 
-/** 这种语言专用的字体（只有韩文有），不改界面字体；没有专用字体返回 null */
+/** 这种语言专用的字体（LANG_FONT 里的语言有），不改界面字体；没有专用字体返回 null */
 export async function langFont(lang: string): Promise<Font | null> {
   const path = LANG_FONT[lang];
   if (!path) return null;

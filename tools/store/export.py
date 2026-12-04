@@ -21,7 +21,7 @@ SIZES = {
     'wechat': (1080, 1920),
 }
 # App 的语言（docs/10 第 8 节）；置顶大图只有标题不同，标题和英文一样的语言（比如欧洲语言都用英文名）用英文那张
-LANGS = ['en', 'zh_CN', 'zh_TW', 'ja', 'ko', 'de', 'fr', 'es', 'pt', 'it', 'ru', 'tr']
+LANGS = ['en', 'zh_CN', 'zh_TW', 'ja', 'ko', 'de', 'fr', 'es', 'pt', 'it', 'ru', 'tr', 'id', 'bn', 'vi', 'th', 'hi', 'ar']
 
 
 def cover(im: Image.Image, w: int, h: int) -> Image.Image:

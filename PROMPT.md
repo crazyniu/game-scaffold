@@ -56,6 +56,6 @@
 | 换玩法代码、测试、关卡校验 | AI 直接做 | `./run.sh check`、`level-verify` 通过 |
 | 数值 | AI 讲方案、**你确认** | `economy.json`、`levels.json` |
 | 美术 | AI 写需求、Codex 出图、**你验收** | 占位图全部换掉 |
-| 文案 12 种语言 | AI 直接做 | `i18n/strings.csv` |
+| 文案 18 种语言 | AI 直接做 | `i18n/strings.csv` |
 | 试玩 | AI 打包装到安卓手机，**你测** | 手机上的测试包 |
 | 上架 | **你办资质**，AI 打包 | `./package.sh` 出 IPA / AAB / 微信包 |

@@ -1,7 +1,7 @@
 # 上架文案（三端）
 
 规矩见 `docs/06` 第 7 节。只写游戏里真有的东西，不提任何别的游戏；数字跟着配置改（关卡数 `levels.json` 的 `total`、收藏卡数 `cards.json`）。
-字数上限按各商店当时的规定，提交前在后台再核一次。App Store 的关键词上限是 100 **字节**（中日韩一个字 3 字节），`./run.sh check` 查每一行 `| Keywords |`。App 的每种语言一份（`game.json` 的 `languages.app`），按当地休闲游戏的说法写，不直译。
+字数上限按各商店当时的规定，提交前在后台再核一次。App Store 的关键词上限是 100 **字节**（中日韩一个字 3 字节），`./run.sh check` 查每一行 `| Keywords |`。App 的每种语言一份（`game.json` 的 `languages.app`），按当地休闲游戏的说法写，不直译。后台的语言名：印尼文 Google Play `id` / App Store Indonesian，孟加拉文 `bn-BD` / Bengali，越南文 `vi` / Vietnamese，泰文 `th` / Thai，印地文 `hi-IN` / Hindi，阿拉伯文 `ar` / Arabic。
 
 `store/app-ads.txt`：把 `pub-0000000000000000` 换成自己的 AdMob 发布商 ID，放到开发者网站根目录；两个商店后台的「开发者网站」填同一个网站。
 

@@ -398,7 +398,14 @@ final class GameAds {
             banner.setLayoutParams(lp);
         }
         boolean on = bannerShown && bannerLoaded && eligible();
-        banner.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        int vis = on ? View.VISIBLE : View.INVISIBLE;
+        if (banner.getVisibility() != vis) {
+            banner.setVisibility(vis);
+            // 游戏画面是 SurfaceView：窗口在它上面留了一块「透明区」，系统不合成这一块，下面的游戏才露得出来。
+            // 横幅盖在游戏上面，它占的那一条要从透明区里扣掉才看得见；透明区只在重新排版时重算，而 INVISIBLE ↔ VISIBLE 不触发排版。
+            // 不补这一下：藏着拉到的横幅放出来时那一条还算透明，横幅画了也看不见，要等它自己刷新（换了里面的网页视图、排了一次版）才露出来
+            banner.requestLayout();
+        }
         if (bannerLoaded) {
             if (on) banner.resume();
             else banner.pause();

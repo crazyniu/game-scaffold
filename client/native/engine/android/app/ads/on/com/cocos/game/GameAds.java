@@ -125,13 +125,15 @@ final class GameAds {
             send("game.ads", "{\"ready\":false,\"consent\":false}");
             return;
         }
-        MobileAds.initialize(activity, status -> {
+        // 在后台线程初始化（Google 接入说明的做法）：放在主线程时，低端机上初始化和系统 WebView 抢主线程，
+        // 点屏幕没响应超时（ANR）。完成回调切回主线程再拉广告：拉广告、读同意状态都要在主线程
+        new Thread(() -> MobileAds.initialize(activity, status -> main.post(() -> {
             // SDK 起来了：插屏、横幅从这时起就能请求，不用等激励视频加载好（激励一直拉不到时插屏、横幅原来也被挡着）
             // 隐私选项没打开成也会走到这里：激励视频可能早就拉好了，照实报，不然入口一直是灰的（拉好了就不会再拉、不会再报）
             send("game.ads", "{\"ready\":" + (rewarded != null) + ",\"started\":true}");
             loadRewarded();
             loadInterstitial();
-        });
+        })), "game-ads-init").start();
     }
 
     /** 拉广告失败：告诉脚本是哪种广告、错误码，脚本记一条埋点（ad_load_fail），查「为什么没有广告」用 */

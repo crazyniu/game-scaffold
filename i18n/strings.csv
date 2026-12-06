@@ -105,6 +105,7 @@ H_UNLOCKS_AT,第 %d 关解锁,Level %d,第 %d 關解鎖,Lv.%dで解放,레벨 %d
 H_UNLOCK_LINE,%s 已解锁,%s unlocked,%s 已解鎖,%sが解放されました,%s 열림,%s freigeschaltet,%s débloqué,%s desbloqueado,%s liberado,%s sbloccato,Открыто: %s,%s açıldı,%s terbuka,%s খুলে গেছে,Đã mở khóa %s,ปลดล็อก %s แล้ว,%s अनलॉक हुआ,تم فتح %s
 H_UNLOCK_TITLE,新功能,Unlocked!,新功能,新機能！,새 기능!,Neu!,Nouveau !,¡Nuevo!,Novidade!,Novità!,Новинка!,Yeni!,Terbuka!,খুলে গেছে!,Mở khóa!,ปลดล็อก!,अनलॉक!,تم الفتح!
 H_VIBRATION,震动,Vibration,震動,バイブ,진동,Vibration,Vibrations,Vibración,Vibração,Vibrazione,Вибрация,Titreşim,Getar,ভাইব্রেশন,Rung,การสั่น,वाइब्रेशन,الاهتزاز
+H_WATCH_AD,看广告,Watch,看廣告,広告を見る,광고 보기,Ansehen,Regarder,Ver,Assistir,Guarda,Смотреть,İzle,Tonton,দেখো,Xem,ดู,देखें,شاهد
 H_WATCH_COINS,+%d 金币,+%d coins,+%d 金幣,+%d コイン,+%d 코인,+%d Münzen,+%d pièces,+%d monedas,+%d moedas,+%d monete,+%d монет,+%d altın,+%d koin,+%d কয়েন,+%d xu,+%d เหรียญ,+%d कॉइन,+%d عملة
 LIFE_MINUS,生命 −1,Life −1,生命 −1,ライフ −1,하트 −1,Leben −1,Vie −1,Vida −1,Vida −1,Vita −1,Жизнь −1,Can −1,Nyawa −1,লাইফ −১,Mạng −1,ชีวิต −1,जान −1,حياة −1
 LOCK_PREVIEW,解锁奖励,Unlock rewards,解鎖獎勵,解放ボーナス,열림 보상,Belohnungen,Récompenses,Premios,Prêmios,Premi,Награды,Ödüller,Hadiah buka,পুরস্কার আনলক,Quà mở khóa,รางวัลปลดล็อก,अनलॉक इनाम,مكافآت الفتح

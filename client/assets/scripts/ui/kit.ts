@@ -513,6 +513,8 @@ export function text(parent: Node | null, s: string, fontSize: number, o: TextOp
 
 /** 这行字现在有多宽（设计单位） */
 export function textWidth(l: Label): number {
+  // 销毁了的字不量：对它调 updateRenderData 会在引擎里抛错（晚到的回调改已经换掉的页面，docs/12 第 8 节）
+  if (!l.isValid) return 0;
   l.updateRenderData(true);
   return (l.node.getComponent(UITransform) as UITransform).width * Math.abs(l.node.scale.x);
 }
@@ -522,6 +524,7 @@ export function textWidth(l: Label): number {
  * 内容会变的字（数量、倒计时）每次改完再调一次，base 传原来的字号
  */
 export function fit(l: Label, maxW: number, base = l.fontSize, min = 20): void {
+  if (!l.isValid) return;
   l.fontSize = base;
   const w = textWidth(l);
   if (w <= maxW) return;

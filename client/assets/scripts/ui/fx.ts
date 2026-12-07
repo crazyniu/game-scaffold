@@ -182,7 +182,11 @@ export function flyArc(n: Node, tx: number, ty: number, dur: number, arc = 120, 
         },
       },
     )
-    .call(() => done?.())
+    // 飞的东西已经没了（飞到一半页面被换掉）：落地的事不做。回调里多半要改这一页的字和图，
+    // 对销毁了的 Label 调 fit 会抛错，而缓动的回调一抛错这个动作永远结束不了，每帧再抛一次，画面从此不刷新（docs/12 第 8 节）
+    .call(() => {
+      if (n.isValid) done?.();
+    })
     .start();
 }
 

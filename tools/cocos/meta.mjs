@@ -80,7 +80,17 @@ function pngAlpha(abs) {
 }
 
 /**
- * 图片的 .meta：sprite-frame 类型，线性过滤 + mipmap（缩小显示不出锯齿），修透明边（去黑边），
+ * 透明边自己修过的 PNG（client/tools/art/compress.mjs 打的记号「名字:bleed-1」）：Cocos 不用再修。它修透明边会把图重新存成全彩 RGBA，
+ * 256 色压缩白做（docs/03 第 6 节、docs/12）
+ */
+function bled(abs) {
+  const b = readFileSync(abs).toString('latin1');
+  const k = b.indexOf('tEXtComment\0');
+  return k >= 0 && /^[a-z0-9-]+:bleed-1/.test(b.slice(k + 12, k + 80));
+}
+
+/**
+ * 图片的 .meta：sprite-frame 类型，线性过滤 + mipmap（缩小显示不出锯齿），修透明边（去黑边；自己修过的图不让 Cocos 修，见 bled），
  * 不裁透明边（尺寸要和设计一致），九宫格边距按 slices.json。见 docs/09。
  */
 function imageMeta(abs, rel) {
@@ -165,7 +175,7 @@ function imageMeta(abs, rel) {
         subMetas: {},
       },
     },
-    userData: { type: 'sprite-frame', redirect: `${uuid}@6c48a`, hasAlpha, fixAlphaTransparencyArtifacts: png },
+    userData: { type: 'sprite-frame', redirect: `${uuid}@6c48a`, hasAlpha, fixAlphaTransparencyArtifacts: png && !bled(abs) },
   };
 }
 

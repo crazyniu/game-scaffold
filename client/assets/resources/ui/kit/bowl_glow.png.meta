@@ -129,6 +129,6 @@
     "type": "sprite-frame",
     "redirect": "dc672c28-14ee-5fae-8160-69c40618c763@6c48a",
     "hasAlpha": true,
-    "fixAlphaTransparencyArtifacts": true
+    "fixAlphaTransparencyArtifacts": false
   }
 }

@@ -51,7 +51,7 @@ usage() {
   level-pick [起] [止]   挑候选：每关生成十几个候选、用机器人量，挑最接近目标的写进 config/level_seeds.json（--probe 只量现状，--dry 不写；docs/02 第 5.8 节）
   eco-sim [--from=130]  金币的账：按活跃玩家每天过几关跑若干天，看一天挣多少、要花多少、要看几次广告（参数见 tools/economy/sim.ts）
   meta                  给 client/assets 里缺 .meta 的资源补 .meta（结果要提交）
-  art-compress          包体压缩：PNG 调色板量化、背景音乐转 mp3（改了图后跑）
+  art-compress          包体压缩：PNG 修透明边、调色板量化，背景音乐转 mp3（改了图后跑）
   font-subset           重新裁剪字体（需要 python3 与 fonttools、brotli）
 
 试玩、serve、record、editor 运行前会先拉当前分支的最新代码（git pull --ff-only；Mac 上先还原 client/ 下
@@ -401,7 +401,7 @@ case "$cmd" in
     node tools/cocos/meta.mjs "$@"
     ;;
   art-compress)
-    # 包体：PNG 量化成调色板、背景音乐转 mp3；之后补 .meta
+    # 包体：PNG 修透明边、量化成调色板，背景音乐转 mp3；之后补 .meta（修过的图关掉 Cocos 的修透明边）
     need_node_modules
     (cd client && node tools/art/compress.mjs && node tools/audio/bgm_mp3.mjs)
     node tools/cocos/meta.mjs

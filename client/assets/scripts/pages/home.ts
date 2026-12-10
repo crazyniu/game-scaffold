@@ -1,5 +1,5 @@
 // 主页（docs/09 第 6 节；版式从 Animal Out 搬来，2026-12-10 起是底座的默认版式）：
-// 左上头像键（进个人资料页）、它右边金币条（点了进商城），右上设置键；金币条下面居中一条进度奖励（离下一个宝箱关还差几关）；
+// 左上头像键（进个人资料页）、它右边金币条（点了进商城），右上设置键；金币条下面居中一条进度拼图（当前那幅的小图和「n/20」，点了进图册，scaffold #28）；
 // 左边一列磨砂圆入口键（config/home.json 的 side：礼包、集市，底座的每日挑战、转盘、任务也能放）；
 // 中间是展示区（每个游戏自己的画面，game/homeShow.ts；Animal Out 是背景图里的牛棚和趴在栅栏上的动物）；
 // 下面写着关号的绿色开始键（呼吸），最底下是页签栏（pages/tabs.ts：商城 · 收藏 · 主页 · 选关 · 排行榜）。
@@ -23,11 +23,12 @@ import { today } from '../services/clock';
 import * as fx from '../ui/fx';
 import { coinBar, glassKey } from '../ui/glass';
 import { tr } from '../ui/i18n';
-import { at, box, Btn, button, Capsule, fit, fmtCoins, img, keyButton, lazyImg, onTap, progressBar, redDot, sizeOf, text } from '../ui/kit';
+import { at, box, Btn, button, Capsule, fit, fmtCoins, img, keyButton, lazyImg, redDot, sizeOf, text } from '../ui/kit';
 import { openPopup } from '../ui/popup';
 import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
+import { homeStrip, revealOnHome } from './pictures';
 import { arriveHome, openSide, sideState, SideId } from './side';
 import { barTop, hideTabs, pageTabs, refreshTabs, showTabs, TAB_ICON, TAB_PAGE, TabId, tabsOn } from './tabs';
 
@@ -43,11 +44,9 @@ const SIDE_CLEAR = 24;
 const PLAY_W = 460;
 const PLAY_H = 132;
 const PLAY_ABOVE = 140;
-/** 进度奖励条：离金币条那一行多远、条多宽多高、右头宝箱多大 */
+/** Progress picture strip (pages/pictures.ts, scaffold #28; replaced the milestone bar): how far below the coin bar row, how tall */
 const PRIZE_DY = 92;
-const PRIZE_W = 330;
-const PRIZE_H = 40;
-const PRIZE_CHEST = 92;
+const PRIZE_H = 90;
 
 /** 头像键的中心 x：和下面那列入口键对齐 */
 function faceX(): number {
@@ -86,9 +85,7 @@ export class HomePage extends Page {
   /** 开始键的壳（呼吸放在壳上，按钮自己按下时要缩放，两样动画不能抢同一个节点） */
   private playShell!: Node;
   private tag: Node | null = null;
-  private prize!: Node;
-  private prizeBar!: ReturnType<typeof progressBar>;
-  private prizeText!: ReturnType<typeof text>;
+  private prize!: { node: Node; refresh: () => void };
   private face: Node | null = null;
   private hudY = 0;
   private keys: SideKey[] = [];
@@ -108,17 +105,9 @@ export class HomePage extends Page {
     watchCoins(this.coins);
     at(keyButton(root, 'blue', 'kit/ic_gear', 76, () => settingsPopup('home')), Screen.right - 58, hudY);
 
-    // 进度奖励条：深色半透明的槽、绿色进度、中间「2/4」，右头一个宝箱；宝箱压在条的右头，条连宝箱一起居中
-    this.prize = box('prize', root, PRIZE_W + PRIZE_CHEST / 2, PRIZE_CHEST);
-    at(this.prize, 0, hudY - PRIZE_DY);
-    const bx = -PRIZE_CHEST / 4;
-    this.prizeBar = progressBar(this.prize, PRIZE_W, PRIZE_H, 'green');
-    at(this.prizeBar.node, bx, 0);
-    this.prizeText = text(this.prize, '', 28);
-    at(this.prizeText.node, bx - PRIZE_CHEST / 4, 1);
-    at(img(this.prize, 'icon/chest', PRIZE_CHEST, PRIZE_CHEST, 'chest'), bx + PRIZE_W / 2, 6);
-    onTap(this.prize, () => ui.go('levels'), { press: 0.95 });
-    this.prize.active = false;
+    // Progress picture strip: the current picture's thumbnail with its covered pieces and a bar "n/20"; tap opens the gallery
+    this.prize = homeStrip(root);
+    at(this.prize.node, 0, hudY - PRIZE_DY);
 
     // 开始键：栅栏（展示区下沿）和页签栏中间；键上直接写关号
     const shell = box('play', root);
@@ -127,7 +116,7 @@ export class HomePage extends Page {
     this.play = button(shell, { color: 'green', w: PLAY_W, h: PLAY_H, label: tr('UI_LEVEL', 1), fontSize: 60, onTap: () => Flow.startLevel(App.save.data.level) });
 
     // 展示区：进度条下面到开始键上面
-    const top = hudY - PRIZE_DY - PRIZE_CHEST / 2 - 10;
+    const top = hudY - PRIZE_DY - PRIZE_H / 2 - 10;
     const bottom = shell.position.y + PLAY_H / 2 + 20;
     this.showcase.build(root, { top, bottom, k: Math.max(0.84, Math.min(1.22, (top - bottom) / 732)) });
 
@@ -170,7 +159,7 @@ export class HomePage extends Page {
     // Newly opened keys play their unlock animation first; otherwise pop the daily gift if unclaimed (pages/side.ts)
     const fresh = Flow.takeUnlocks().map((f) => this.keys.find((k) => k.def.id === f)).filter((k): k is SideKey => !!k);
     if (fresh.length) fx.delay(this.node, App.config.ui.unlockGuide.delay, () => this.unlockGuide(fresh));
-    else void arriveHome(() => this.refresh());
+    else this.arrive();
   }
 
   override hide(): void {
@@ -192,7 +181,7 @@ export class HomePage extends Page {
       at(t, PLAY_W / 2 - 18 - (t.getComponent(UITransform) as UITransform).width / 2, PLAY_H / 2 - 4);
     }
     this.faceKey();
-    this.drawPrize();
+    this.prize.refresh();
     this.layoutKeys();
     for (const k of this.keys) {
       const st = this.state(k.def.id);
@@ -241,19 +230,10 @@ export class HomePage extends Page {
     this.face = k;
   }
 
-  /** 进度奖励条：上一个宝箱关到下一个宝箱关走到了哪；后面没有宝箱关了就收起 */
-  private drawPrize(): void {
-    const ms = App.config.home.milestones;
-    const done = App.save.data.level - 1;
-    const next = ms.find((m) => m > done);
-    this.prize.active = next !== undefined;
-    if (next === undefined) return;
-    const prev = ms.filter((m) => m <= done).pop() ?? 0;
-    const have = done - prev;
-    const need = next - prev;
-    this.prizeBar.set(have / need);
-    this.prizeText.string = `${have}/${need}`;
-    fit(this.prizeText, PRIZE_W - PRIZE_CHEST, 28, 20);
+  /** Home arrival: new picture pieces first (pages/pictures.ts), then the daily gift (pages/side.ts) */
+  private arrive(): void {
+    const next = (): void => void arriveHome(() => this.refresh());
+    if (!revealOnHome(next, () => this.refresh())) next();
   }
 
   /** 入口键从上往下挨着放；矮屏上最下面一个离开始键不到 SIDE_CLEAR 时，键距收小一点 */
@@ -272,7 +252,7 @@ export class HomePage extends Page {
   /** 入口到了关刚开放：播一次解锁动画并引导点进去 */
   private unlockGuide(list: SideKey[]): void {
     const [k, ...rest] = list;
-    const p = openPopup({ w: 600, h: 560, title: tr('H_UNLOCK_TITLE'), onClose: () => (rest.length ? this.unlockGuide(rest) : void arriveHome(() => this.refresh())) });
+    const p = openPopup({ w: 600, h: 560, title: tr('H_UNLOCK_TITLE'), onClose: () => (rest.length ? this.unlockGuide(rest) : this.arrive()) });
     at(img(p.body, k.def.icon, 200, 200, 'icon'), 0, 90);
     fx.rays(p.body, 320).setSiblingIndex(1);
     fx.sparkle(p.body, 0, 90, App.config.ui.unlockGuide.sparks, 200);

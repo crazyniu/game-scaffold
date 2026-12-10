@@ -137,6 +137,18 @@ All data lives on the platform (Play Games Services on Android, Game Center on i
 - **Avatars**: AI-drawn round avatars (`resources/ui/avatar/<id>.png`, 192 x 192, front-facing, looking at the player, solid background), picked on the profile page; the player's own row and what others see on real platform boards both use it (the avatar number travels with the score). The order of `avatars.list` is the avatar number; after launch only append. No custom nicknames (no server); names come from the platform account.
 - **Profile page**: via the avatar button top-left on home. Card (avatar, name, platform account and level, "Sign in" when signed out), stats (levels, total, this week, best combo, collection, achievements), avatar picker.
 
+### 4.15 Progress pictures (scaffold #28, meta loop #31, owner 2026-12-10)
+
+Every cleared level reveals one piece of a big picture; a finished picture gives a reward and the next one starts (idea from peer sort games; no layout or art copied). It gives every level a visible step towards something bigger and replaced the home milestone bar.
+
+- **Rules** (`core/meta/pictures.ts`, config `pictures` in `home.json`): `cols` x `rows` pieces per picture (4 x 5 = 20 = one chapter). Pieces follow the cleared level count (`level - 1`): replaying old levels adds nothing, cloud saves need no merge. `list` is the picture order (`ui/picture/<id>.jpg`, 4:5); after the last picture the list starts over. Pieces open in a fixed shuffled order per picture (spread over the picture, not row by row).
+- **Reward**: `reward` (default 100 coins + 2 random boosters; with 10 levels a day that is about 50 coins + 1 booster a day, `eco-sim` "picture") per finished picture, claimed on the reveal popup (coins x2 by ad in the reward popup like every coin source). Closed with X: the gallery shows a green Claim and home's strip a red dot until claimed.
+- **Home strip** (`pages/pictures.ts` `homeStrip`): centred under the coin bar where the milestone bar was: the current picture's thumbnail (72 wide, covered pieces dark) and a green bar "n/20"; tap opens the gallery. Both home layouts (#30).
+- **Reveal on the way home** (`revealOnHome`, before the daily gift): when levels were cleared since the last visit, a popup shows the current picture; the new pieces pop open one by one with stars and a sound, the bar counts up; then "Continue". A finished picture fills up, shows "Picture complete!" and a breathing green Claim.
+- **Gallery page** (`pictures`): "Finished x / N" with a bar (and Claim when a reward waits), then the pictures two per row on glass cards: finished in colour with a check, the current one with its covered pieces and "n%", later ones grey with a lock.
+- **Save** `home.pictures`: `seen` (cleared count home already revealed) and `claimed` (finished pictures rewarded); -1 = not started. On an old save the first home arrival starts from the current progress: no replay of past levels, no reward for pictures "finished" before the update.
+- **Art**: Codex Luna, one per chapter, brief `art/briefs/pictures.md`; the scaffold ships 6 samples (640 x 800 JPG, about 190 KB each). Each game draws its own world, same rules (full-bleed, details spread evenly, no text).
+
 ## 5. Meta system entry points
 
 | Entry | Where | Unlock |
@@ -144,7 +156,7 @@ All data lives on the platform (Play Games Services on Android, Game Center on i
 | Market (free gift, daily challenge, wheel, tasks also possible) | Frosted round buttons in the home left column (`side` in `home.json`; grey with a lock before unlock) | `open`, `features` in `home.json` |
 | Shop (coins, bundles, Remove Ads, Restore purchases), collection, level select, leaderboard | Bottom tab bar (`tabs` in `home.json`; no shop without IAP, no leaderboard without platform boards or the simulated board) | Shop from the start, others `features` / `open` |
 | Play | Below the home showcase, level number on the button | From the start |
-| Progress reward bar | Below the coin bar on home; tap opens level select | `milestones` in `home.json` |
+| Progress picture strip (replaced the milestone bar, #28) | Below the coin bar on home; tap opens the gallery | `pictures` in `home.json` (§4.15) |
 | Settings | Top right on home and in level | From the start |
 | Coins | Right of the avatar top-left on home (tap opens the shop); top right on sub-pages | From the start |
 | Profile | Avatar top-left on home | From the start |
@@ -157,7 +169,7 @@ Coins are "not enough without ads, doubled with ads": an active player earns eno
 
 **The loop** (meta loop decision 2026-12-10, scaffold #31): play levels -> get stuck -> use a booster -> boosters cost coins -> coins run short -> watch an ad (x2, ad coins, ad booster, daily gift) or buy. Meta features only make players play more levels (progress picture, achievements, leaderboard, daily tasks) or give coins / ads a reason (market, lives, skins). Rewards are mostly boosters, coin rewards stay small, one free daily handout (the daily gift, itself an ad). Free gift page, wheel, weekly task tiers and the card album are off by default; the level chest is only on hard / super hard levels.
 
-Sample numbers (`./run.sh eco-sim`, 10 wins a day, 2026-12-10): **without ads** ~260 coins a day (levels ~145, tasks ~57, daily challenge ~55), about 2.4 boosters at in-level prices, plus ~4 free boosters (hard-level chests 2.5, daily challenge 1.6); a player who wins half the time and uses two boosters per loss needs ~11 a day and gets ~6, so ads or purchases pay for the rest. **With ads** (16 a day: result x2 every win, 5 ad coins, the daily gift) ~1,040 coins and ~7.6 free boosters: a surplus, paid for in ads. The output lists coins and boosters per source; check that no single free source dominates.
+Sample numbers (`./run.sh eco-sim`, 10 wins a day, 2026-12-10): **without ads** ~305 coins a day (levels ~145, tasks ~57, daily challenge ~55, progress pictures ~50), about 2.9 boosters at in-level prices, plus ~5 free boosters (hard-level chests 2.5, daily challenge 1.5, pictures 1); a player who wins half the time and uses two boosters per loss needs ~11 a day and gets ~8, so ads or purchases pay for the rest. **With ads** (16 a day: result x2 every win, 5 ad coins, the daily gift) ~1,090 coins and ~8.5 free boosters: a surplus, paid for in ads. The output lists coins and boosters per source; check that no single free source dominates.
 
 ```bash
 ./run.sh eco-sim                 # daily earn, spend, ads watched

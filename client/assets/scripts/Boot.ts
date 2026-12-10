@@ -35,6 +35,7 @@ import { livesPopup, settingsPopup, switchLanguage } from './ui/popups';
 import { closeAllPopups } from './ui/popup';
 import { arriveHome, dailyGiftPopup } from './pages/side';
 import { AchievementsPage } from './pages/achievements';
+import { PicturesPage } from './pages/pictures';
 import { GiftPage, MarketPage, ProfilePage } from './pages/sidePages';
 import * as Flow from './game/flow';
 import { ensureResources, gameFrames, loadBootBundle, loadFont, loadFrames, rewardFrames, startupFrames } from './ui/res';
@@ -273,6 +274,7 @@ export class Boot extends Component {
     ui.register('market', () => new MarketPage());
     ui.register('profile', () => new ProfilePage());
     ui.register('achievements', () => new AchievementsPage());
+    ui.register('pictures', () => new PicturesPage());
     ui.register('rank', () => new RankPage());
     ui.register('levels', () => new LevelsPage());
     ui.register('map', () => new MapPage());

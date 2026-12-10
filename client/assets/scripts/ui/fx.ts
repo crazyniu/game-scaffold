@@ -374,7 +374,8 @@ export function delay(owner: Node, sec: number, fn: () => void): void {
     try {
       fn();
     } catch (e) {
-      console.error(e);
+      // 原生上只打 e 时只有一行消息，带上堆栈才查得到是哪一步
+      console.error(e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : e);
     }
   };
   // 计时用的空节点也复用（首页冒光点这些循环每隔零点几秒就要一个）：回调跑完摘下来放回池里

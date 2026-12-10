@@ -12,7 +12,7 @@
 //   本机已经另存了）时照样覆盖，不然它进度大就一直挡着本机的备份。
 // 每次写存档都会叫一次 save，这里攒 10 秒再传一次；切到后台（onPause）马上传。
 //
-// 没登上时不丢（Animal Out 的 issue #10 第 4 条；原来第一次没登上就清掉攒着的那份、这次运行再也不传）：
+// 没登上时不丢（issue #10 第 4 条；原来第一次没登上就清掉攒着的那份、这次运行再也不传）：
 // - 攒着的最新一份一直留着；回到前台（AppActivity.onResume）、网络通了、重试的钟点到了都再查一次登录；
 // - 分两种没登上：临时的（查登录的任务出错，或者当时没网）隔一会儿自己再查，这台手机以前登上过的、有网了还请
 //   Play 游戏再登一次（signIn，登过的人不出界面）；玩家自己没登、不想登的（有网、明确答没登上）不主动请它登，
@@ -53,6 +53,7 @@ final class GameCloud {
     private static final String SLOT = "save";
     private static final long DEBOUNCE_MS = 10_000;
     private static final long RETRY_MS = 60_000;
+    private static final long REFRESH_MS = 30_000;
     /** 一次开槽最多解几回冲突（解完又冒出新的冲突就再解，防止死循环） */
     private static final int MAX_RESOLVE = 5;
 
@@ -84,6 +85,8 @@ final class GameCloud {
     private static boolean watching;
     /** 登上以后还没读到云端那份：读到之前不上传 */
     private static boolean needRead;
+    /** 上次开始拉档的时间；回前台时不用为每次广告返回都开槽。 */
+    private static long lastRead = -REFRESH_MS;
     /** 正在开存档槽（读或写），同一时间只做一件 */
     private static boolean busy;
     /** 等着上传的最新一份（没登上时也留着，登上了再传） */
@@ -96,6 +99,7 @@ final class GameCloud {
     private static final Runnable flushTask = GameCloud::flush;
     private static final Runnable checkTask = GameCloud::check;
     private static final Runnable readTask = GameCloud::read;
+    private static final Runnable refreshTask = GameCloud::refresh;
 
     private GameCloud() {}
 
@@ -118,12 +122,24 @@ final class GameCloud {
         else check();
     }
 
-    /** 回到前台（AppActivity.onResume）、网络通了：没登上就再查一次登录；登上了就接着读、接着传 */
+    /** 回前台或网络恢复：拉取其他设备的进度，不依赖本机有待上传。 */
     static void resume() {
         if (!wanted) return;
-        if (!signedIn) recheck();
-        else if (needRead) read();
-        else flush();
+        if (!signedIn) {
+            recheck();
+            return;
+        }
+        handler.removeCallbacks(refreshTask);
+        long wait = lastRead + REFRESH_MS - SystemClock.elapsedRealtime();
+        if (wait > 0) handler.postDelayed(refreshTask, wait);
+        else refresh();
+    }
+
+    private static void refresh() {
+        if (!wanted || !signedIn) return;
+        needRead = true;
+        // 正在写则由 done() 接棒；正在读则已有最新的读取请求在途。
+        read();
     }
 
     /** 再查一次登录；离上一次不到 RECHECK_MS 就等够了再查（刚没登上、紧接着网络通了的那一次不能漏掉） */
@@ -241,8 +257,10 @@ final class GameCloud {
 
     /** 读云端那份交给脚本；读到了才放行上传。读不到（开不了槽、正文读不出）一分钟后再读 */
     private static void read() {
-        handler.removeCallbacks(readTask);
         if (!signedIn || busy || !needRead) return;
+        handler.removeCallbacks(readTask);
+        handler.removeCallbacks(refreshTask);
+        lastRead = SystemClock.elapsedRealtime();
         busy = true;
         openSlot(new Opened() {
             @Override
@@ -257,7 +275,8 @@ final class GameCloud {
                     return;
                 }
                 needRead = false;
-                send(stored);
+                if (stored.isEmpty()) GameBridge.send("game.cloud", "{\"empty\":true}");
+                else send(stored);
                 client().discardAndClose(snap).addOnCompleteListener(d -> done());
             }
 
@@ -312,6 +331,10 @@ final class GameCloud {
                     Log.w(TAG, "读云存档内容失败，先不覆盖", e);
                     client().discardAndClose(snap);
                     requeue(data, progress, replace);
+                    return;
+                }
+                if (stored.equals(data)) {
+                    client().discardAndClose(snap).addOnCompleteListener(d -> done());
                     return;
                 }
                 // 云端那份更好：不覆盖，交给脚本挑（脚本请换掉的那份除外；以后版本存的那份谁也不能换）
@@ -421,6 +444,10 @@ final class GameCloud {
     /** 一件做完：有攒着的就接着传 */
     private static void done() {
         busy = false;
+        if (needRead) {
+            read();
+            return;
+        }
         if (pending != null) {
             handler.removeCallbacks(flushTask);
             handler.postDelayed(flushTask, DEBOUNCE_MS);

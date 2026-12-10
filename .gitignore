@@ -30,3 +30,7 @@ client/build-config/.android.local.json
 
 # ./run.sh record 录的视频
 /recordings/
+
+# 上架图按商店尺寸导出的成品（python3 tools/store/export.py 生成，一套近百兆）；图标照常进仓库
+store/images/*
+!store/images/icon/

@@ -2,42 +2,31 @@
 // 最下面「恢复购买」（苹果审核要求卖买断商品的 App 带这个按钮）。
 // 价钱按钮写平台给的当地价钱（App.platform.iapPrice）；商店没查到价钱的商品不摆出来（没在后台建、这个地区不卖、还没查到），
 // 不先写 economy.json 的美元默认价——写了点下去也买不成，价钱也可能和当地的对不上。价钱后来才查到就重画（refresh）。
-// 只有试玩包里商店还没连上时（storeTest：不真付款）写默认价。
+// 只有试玩包、测试包里商店还没连上时（storeTest：不真付款、直接到账）写默认价。
 // 付款走平台层（iOS 苹果内购、Android Google Play 结算），发货只有一处：Boot 里 iapStart 的回调（core/meta/iap.ts 的 deliver）。
-import { Node, Sprite } from 'cc';
+// 样子是这款游戏自己的（docs/09；从 Animal Out 搬来，和礼包、集市、收藏几页一套）：背景是虚化的主页背景，
+// 卡片是深色磨砂面板，标题不垫标题牌；价钱按钮、角标、金币条是底座的。底下是页签栏（pages/tabs.ts），不放返回键。
+import { Node, Sprite, UITransform } from 'cc';
 import type { IapProduct } from '../core/meta/iap';
+import { glassCell, glassPanel, pageBg } from '../ui/glass';
 import { App } from '../services/app';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
-import { Capsule, at, box, button, fit, fmt, fmtCoins, hex, img, lazyImg, slice, text } from '../ui/kit';
+import { at, box, button, Capsule, fit, fmt, fmtCoins, hex, img, onTap, slice, text } from '../ui/kit';
 import { noAdsIcon } from '../ui/noAds';
 import { buyProduct, canRestorePurchases, coinsFly, onSale, priceOf, restorePurchases, skillIcon } from '../ui/popups';
 import { Screen } from '../ui/screen';
-import { Scroller } from '../ui/scroll';
-import { Page, enterStagger, headBottom, pageHead, ui } from '../ui/shell';
+import type { Scroller } from '../ui/scroll';
+import { Page, enterStagger, headBottom, pageHead, pageScroller, ui } from '../ui/shell';
+import { hideTabs, refreshTabs, showTabs, tabPad } from './tabs';
 
 const M = 20;
 const G = 16;
 const NOADS_H = 210;
 const PACK_H = 250;
 const COIN_H = 350;
-/** 各礼包的底色、里面放东西那块的颜色 */
-const PACK_FACE = [
-  { face: '#FF8A5C', inset: '#FFE9DC' },
-  { face: '#8E6BFF', inset: '#EDE6FF' },
-];
-/** 金币包：越贵越金 */
-const COIN_FACE = ['#FFF6DC', '#FFEDBE', '#FFE195', '#FFD15E'];
-/** 彩色底上的白字（COLOR.white 会按所在的面换成深色，这里要真白） */
-const PURE = hex('#FFFFFE');
-
-/** 一张染了色的卡 */
-function colorCard(parent: Node, w: number, h: number, face: string, name: string): Node {
-  const n = slice(parent, 'skin/f_card', w, h, name);
-  const sp = (n.getChildByName('skin') ?? n).getComponent(Sprite);
-  if (sp) sp.color = hex(face);
-  return n;
-}
+/** 滚动区的上沿（屏幕坐标）：标题下面 */
+const LIST_TOP = (): number => headBottom(true) - 8;
 
 export class StorePage extends Page {
   private coins!: Capsule;
@@ -46,22 +35,28 @@ export class StorePage extends Page {
   private drawn: string | null = null;
 
   build(root: Node): void {
-    const bgH = Math.max(Screen.H, Screen.W * 1.5);
-    lazyImg(root, 'bg/home', (bgH * 1024) / 1536, bgH);
-    this.coins = pageHead(root, tr('STORE_TITLE'), { coins: true }) as Capsule;
-    const top = headBottom(true) - 8;
-    const h = top - Screen.foot;
-    this.list = new Scroller(root, Screen.innerW, h);
-    at(this.list.node, 0, top - h / 2);
+    pageBg(root);
+    this.coins = pageHead(root, tr('STORE_TITLE'), { coins: true, plate: false, back: false }) as Capsule;
+    // 标题、金币条固定不动，只滑下面的商品，滑上去在标题下面裁掉（用户 2026-12-09 晚）；在标题那一截上拖也能滑（整页接拖动）。
+    // 卡片从屏幕底下滑出来，下面不留一截空（用户 2026-12-07）；滑到底时最后一样停在页签栏上面（draw 里垫的那一截）
+    this.list = pageScroller(root, Screen.innerW, [this.coins.node], LIST_TOP()).list;
   }
 
   override show(): void {
+    showTabs('store');
     this.draw();
     enterStagger(this.list.content.children.slice());
   }
 
+  override hide(): void {
+    hideTabs('store');
+    // 拖着的时候切走：抬起可能收不到，放掉记着的那根手指、停掉惯性
+    this.list.stop();
+  }
+
   override refresh(): void {
     this.coins.set(fmtCoins(App.save.data.coins));
+    refreshTabs();
     // 价钱后来才查到（进来时商店还没回话）、买掉了只卖一次的：重画（滚动位置留着）
     if (this.drawn !== null && this.drawn !== this.signature()) this.draw();
   }
@@ -83,14 +78,15 @@ export class StorePage extends Page {
     const packs = all.filter((p) => !p.noAds && p.skills);
     const coins = all.filter((p) => !p.noAds && !p.skills);
     const W = Screen.innerW - M * 2;
+    // 内容的原点在滚动区上沿（标题下面）正中，往下排
     let y = -4;
     if (noAds) {
       at(this.noAdsCard(noAds, W), 0, y - NOADS_H / 2);
       y -= NOADS_H + G;
     }
     y = this.section(tr('STORE_BUNDLES'), y, packs.length);
-    packs.forEach((p, i) => {
-      at(this.pack(p, W, i), 0, y - PACK_H / 2);
+    packs.forEach((p) => {
+      at(this.pack(p, W), 0, y - PACK_H / 2);
       y -= PACK_H + G;
     });
     y = this.section(tr('STORE_COINPACKS'), y, coins.length);
@@ -104,11 +100,15 @@ export class StorePage extends Page {
       y -= 220;
     }
     if (canRestorePurchases()) {
-      const b = button(list, { color: 'blue', w: 420, h: 88, label: tr('STORE_RESTORE'), fontSize: 32, onTap: () => void restorePurchases() });
-      at(b.node, 0, y - 56);
-      y -= 112;
+      // 只是一行字，不垫按钮（用户 2026-12-07：「改为文字按钮，不要背景色」）；点得到的地方比字大一圈
+      const b = box('restore', list, 460, 80);
+      const l = text(b, tr('STORE_RESTORE'), 32);
+      fit(l, 440, 32, 20);
+      onTap(b, () => void restorePurchases(), { press: 0.96 });
+      at(b, 0, y - 48);
+      y -= 96;
     }
-    this.list.setContentHeight(-y + 12);
+    this.list.setContentHeight(-y + 12 + tabPad());
   }
 
   private section(title: string, y: number, n: number): number {
@@ -120,16 +120,16 @@ export class StorePage extends Page {
 
   /** 去广告：左边图标，中间名字和一句说明，右边价钱 */
   private noAdsCard(p: IapProduct, w: number): Node {
-    const n = colorCard(this.list.content, w, NOADS_H, '#2F8CF0', `store_${p.id}`);
+    const n = glassPanel(this.list.content, w, NOADS_H, `store_${p.id}`);
     at(noAdsIcon(n, 112), -w / 2 + 84, 0);
     const room = w - 168 - 216;
     const x = -w / 2 + 160;
-    const name = text(n, tr('NOADS_TITLE'), 40, { align: 'left', color: PURE, outline: null, shadow: false });
+    const name = text(n, tr('NOADS_TITLE'), 40, { align: 'left' });
     at(name.node, x, 38);
     fit(name, room, 40, 22);
     // 一句话分两行写（NOADS_LINE1 / 2），放不下缩字
     ['NOADS_LINE1', 'NOADS_LINE2'].forEach((key, i) => {
-      const l = text(n, tr(key), 26, { align: 'left', color: PURE, outline: null, shadow: false });
+      const l = text(n, tr(key), 26, { align: 'left' });
       at(l.node, x, -14 - i * 38);
       fit(l, room, 26, 14);
     });
@@ -137,12 +137,11 @@ export class StorePage extends Page {
     return n;
   }
 
-  /** 礼包：彩色的底，左边浅色的一块里排着金币和道具各多少，右边价钱 */
-  private pack(p: IapProduct, w: number, i: number): Node {
-    const c = PACK_FACE[i % PACK_FACE.length];
-    const n = colorCard(this.list.content, w, PACK_H, c.face, `store_${p.id}`);
+  /** 礼包：磨砂的底，左边浅色的一块里排着金币和道具各多少，右边价钱 */
+  private pack(p: IapProduct, w: number): Node {
+    const n = glassPanel(this.list.content, w, PACK_H, `store_${p.id}`);
     const iw = w - 236;
-    const inset = colorCard(n, iw, PACK_H - 40, c.inset, 'inset');
+    const inset = glassCell(n, iw, PACK_H - 40, 'inset');
     at(inset, -w / 2 + 20 + iw / 2, 0);
     const skills = Object.entries(p.skills ?? {});
     const cells: [string, string, number][] = [...(p.coins ? [['icon/coin', fmt(p.coins), 104] as [string, string, number]] : []), ...skills.map(([id, k]): [string, string, number] => [skillIcon(id), `×${k}`, 88])];
@@ -159,7 +158,7 @@ export class StorePage extends Page {
 
   /** 金币包：上面一堆金币、中间多少、下面价钱 */
   private coinPack(p: IapProduct, w: number, i: number): Node {
-    const n = colorCard(this.list.content, w, COIN_H, COIN_FACE[Math.min(i, COIN_FACE.length - 1)], `store_${p.id}`);
+    const n = glassPanel(this.list.content, w, COIN_H, `store_${p.id}`);
     const glow = img(n, 'kit/fx_glow', 250, 250, 'glow');
     (glow.getComponent(Sprite) as Sprite).color = hex('#FFD34D');
     at(glow, 0, 76);
@@ -171,7 +170,7 @@ export class StorePage extends Page {
     rows.forEach((k, r) => {
       for (let c = 0; c < k; c++) at(img(pile, 'icon/coin', s, s, 'coin'), (c - (k - 1) / 2) * 52, r * 40 - (rows.length - 1) * 20);
     });
-    const l = text(n, fmt(p.coins ?? 0), 46, { color: hex('#8A4B00') });
+    const l = text(n, fmt(p.coins ?? 0), 46);
     at(l.node, 0, -42);
     fit(l, w - 40, 46, 28);
     this.tag(n, p, w, COIN_H);
@@ -182,9 +181,10 @@ export class StorePage extends Page {
   /** 角标：热卖、最划算（左上角一块小牌） */
   private tag(n: Node, p: IapProduct, w: number, h: number): void {
     if (!p.tag) return;
-    const t = colorCard(n, 156, 46, p.tag === 'hot' ? '#F0413E' : '#12A150', 'tag');
-    const l = text(t, tr(p.tag === 'hot' ? 'STORE_HOT' : 'STORE_BEST'), 26, { color: PURE, outline: null, shadow: false });
-    fit(l, 138, 26, 14);
+    const t = slice(n, p.tag === 'hot' ? 'kit/tag_red' : 'kit/btn_green', 156, 50, 'tag');
+    const l = text(t, tr(p.tag === 'hot' ? 'STORE_HOT' : 'STORE_BEST'), 26);
+    fit(l, 132, 26, 14);
+    at(l.node, 0, 2);
     at(t, -w / 2 + 92, h / 2 - 12);
     fx.breathe(t, 0.05, 1.2);
   }
@@ -196,9 +196,14 @@ export class StorePage extends Page {
 
   private async buy(p: IapProduct, card: Node): Promise<void> {
     const before = App.save.data.coins;
-    const from = card.position.clone();
     if (!(await buyProduct(p))) return;
-    if (App.save.data.coins > before) coinsFly([from.x, 0]);
+    // 金币从买的那张卡飞到页头的金币条（用户 2026-12-10：原来没给终点，飞到了屏幕中上方）；重画列表之前量，卡还在
+    if (App.save.data.coins > before && card.isValid) {
+      const tf = ui.fx.getComponent(UITransform) as UITransform;
+      const from = tf.convertToNodeSpaceAR(card.worldPosition.clone());
+      const to = tf.convertToNodeSpaceAR((this.coins.icon as Node).worldPosition.clone());
+      coinsFly([from.x, from.y], this.coins.label, [to.x, to.y]);
+    }
     this.draw();
     ui.refresh();
   }

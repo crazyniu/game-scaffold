@@ -12,11 +12,13 @@ import { sfx } from '../services/audio';
 import { now } from '../services/clock';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
-import { at, box, button, COLOR, fit, hex, img, lazyImg, onTap, opacity, progressBar, redDot, setInk, slice, text, textWidth, WHITE_INK } from '../ui/kit';
+import { at, box, button, COLOR, fit, hex, img, onTap, opacity, progressBar, redDot, setInk, slice, text, textWidth, WHITE_INK } from '../ui/kit';
 import { RARITY_GLOW, prizeItems, rewardPopup, cardName, prizeCoins } from '../ui/popups';
 import { Scroller } from '../ui/scroll';
 import { Screen } from '../ui/screen';
-import { PAGE_BOTTOM, Page, enterStagger, pageHead, ui } from '../ui/shell';
+import { Page, enterStagger, pageHead, ui } from '../ui/shell';
+import { pageBg } from '../ui/glass';
+import { barClear, hideTabs, showTabs } from './tabs';
 
 /** 册子卡片：两列，卡片之间的空，最高多高 */
 const CARD_GAP = 16;
@@ -42,15 +44,17 @@ export class CollectPage extends Page {
 
   build(root: Node): void {
     this.root = root;
-    const bgH = Math.max(Screen.H, Screen.W * 1.5);
-    lazyImg(root, 'bg/home', (bgH * 1024) / 1536, bgH);
+    // 和页签栏里别的几页同一个底（虚化的主页背景，ui/glass.ts）
+    pageBg(root);
   }
 
   override show(): void {
+    showTabs('collect');
     this.render(true);
   }
 
   override hide(): void {
+    hideTabs('collect');
     this.scroller?.stop();
   }
 
@@ -92,7 +96,8 @@ export class CollectPage extends Page {
     const s = App.save.data;
     const eco = App.config.eco;
     const top = Screen.headTop;
-    pageHead(v, tr('UI_TAB_COLLECTION'));
+    // 页签栏里的一页：不放返回键（pages/tabs.ts）
+    pageHead(v, tr('UI_TAB_COLLECTION'), { back: false, plate: false });
 
     // 总进度 + 终极大奖宝箱
     const books = Album.books(eco);
@@ -119,7 +124,8 @@ export class CollectPage extends Page {
     // 册子：两列卡片（原来是一行一行的列表，改成卡片）。册子多了一屏放不下，
     // 放进滚动区，卡片保持原来的大小；打开时滚到最后一本已开放的册子那一行
     const y0 = top - 310;
-    const y1 = Screen.bottom + PAGE_BOTTOM;
+    // 排到页签栏上面
+    const y1 = barClear() + 12;
     const cw = (690 - CARD_GAP) / 2;
     const ch = CARD_MAX_H;
     const sc = new Scroller(v, Screen.W, y0 - y1);
@@ -253,7 +259,7 @@ export class CollectPage extends Page {
 
     // 卡片网格
     const y0 = top - 310;
-    const y1 = Screen.bottom + PAGE_BOTTOM;
+    const y1 = barClear() + 12;
     const sc = new Scroller(v, Screen.W, y0 - y1);
     at(sc.node, 0, (y0 + y1) / 2);
     this.scroller = sc;

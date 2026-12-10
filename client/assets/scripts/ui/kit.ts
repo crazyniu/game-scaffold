@@ -16,10 +16,11 @@ import {
   Vec2,
   Vec3,
   VerticalTextAlignment,
+  isValid,
   tween,
 } from 'cc';
 import { DEBUG } from 'cc/env';
-import { frame, frameAsync, hasFrame, peek, uiFont } from './res';
+import { frame, frameAsync, hasFrame, peek, uiFont, usePreviewFrame } from './res';
 
 export const RES = 3;
 
@@ -267,19 +268,22 @@ export function lazyImg(parent: Node, path: string, w: number, h?: number): Node
   const n = box(path, parent, w, h ?? w);
   const sp = n.addComponent(Sprite);
   sp.sizeMode = Sprite.SizeMode.CUSTOM;
+  const scoped = path.startsWith('skins/') || path.startsWith('themes/');
   const load = (wait: number): void => {
-    if (!n.isValid) return; // 排队等重试的时候节点销毁了：不再去读
-    void frameAsync(path).then((f) => {
-      if (!n.isValid) return;
+    if (!isValid(n, true)) return;
+    const show = (f: SpriteFrame | null, retain?: () => () => void): void => {
+      if (!isValid(n, true)) return;
       if (f) {
+        if (retain) n.once(Node.EventType.NODE_DESTROYED, retain());
         sp.spriteFrame = f;
         if (h === undefined) size(n, w, (f.originalSize.height * w) / f.originalSize.width);
         return;
       }
-      // 包里有这张图但这次没读下来（微信断网）：节点还在就过一会儿再试，间隔逐次加倍、最长 60 秒。
-      // 页面是缓存着复用的，不重试的话网好了也一直是空的
+      // 包里有图但读失败（如微信断网）：还在用的占位节点继续重试。
       if (hasFrame(path)) setTimeout(() => load(Math.min(wait * 2, 60)), wait * 1000);
-    });
+    };
+    if (scoped) usePreviewFrame(path, show);
+    else void frameAsync(path).then((f) => show(f));
   };
   load(3);
   return n;

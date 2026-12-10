@@ -20,18 +20,29 @@
 //   game.userprop {name, value}（用户属性，记在这个用户身上；同上）
 //   game.error   {message, stack}（脚本里没接住的错误，记进 Firebase Crashlytics；同上）
 //   game.iapload {ids}（查当地价钱、补交没走完的付款；启动时发，回到前台再发）
-//                                          game.iap     {prices: {商品: 当地价钱}}（查成了就发，一件没有发空的、脚本清掉旧价钱；查失败不发。只卖查到价钱的那几件）
+//                                          game.iap     {prices: {商品: 当地价钱}}（查成了就发，一件没有发空的、脚本清掉旧价钱；临时失败发 {retry: true}。只卖查到价钱的那几件）
 //   game.buy     {id}（弹商店的付款窗）       game.buy     {result: ok | cancel | fail | pending, token: 付成的那一笔的单号}
 //                                          game.iapgot  {id, token}（有一笔付过款、没发货的：刚买的，或者上次没走完的）
 //   game.iapdone {token, keep}（发完货、存好档了，原生把这一笔走完；keep = 买断的商品，安卓只确认不消耗）
 //   game.restore {}（恢复购买）              game.restore {ok: 查成了没有}（查到的先走 game.iapgot）
 //   game.cloudload {}（开始读云存档）       game.cloud   {data: 云端那份存档}（读到了才发；别的设备改了、云端那份更好挡住了这次上传时再发）
+//   game.cloud 还可能带 switched: true（iOS 换了 iCloud 账号，data 是新账号云端那份，可能是空的；
+//   account、from 是新账号、本机存档原来那个账号的编号，切回原账号时脚本拿它找另存的那份）；脚本换好本机存档后发
+//   game.cloudclaim {}（本机存档归现在这个账号了，原生接着传）
 //   game.cloudsave {data, progress, replace?}（存档推到云端：iOS 是 iCloud 键值存储，Android 是 Play 游戏服务的云存档，docs/04 第 6 节；这一端没开云存档就不发。
 //                                          先比存档版本，云端那份是以后版本的不覆盖；再比关卡，云端更好时不覆盖，但它一字不差是 replace（脚本确认的坏档）时照样覆盖）
+//   game.rankload {req, id: 榜在平台后台的编号, span: all | week, top}（读排行榜，docs/01 第 4.14 节；只有上架包发）
+//                                          game.rank    {req, status: ok | signed_out | error, rows: [{rank, name, score, me, avatar}], me: 自己那一行或 null}（avatar 头像号，分数没带是 0）
+//   game.ranksubmit {id, score, until, avatar}（交分数；没登录、交不上原生先记着，until 毫秒 UTC 以后就扔，0 = 一直有效；avatar 头像号，0 = 不带）
+//   game.ranksignin {}（请平台登录游戏账号）   game.ranksignin {ok}
+//   game.achieve {id: 成就在平台后台的编号, percent}（报成就进度，100 = 达成）
+//   game.achieveshow {}（打开平台自带的成就界面）  game.achieveshow {ok: 打开了没有}
+//   game.player {}（个人资料页读平台游戏账号上的自己）  game.player {status: ok | signed_out | error, name, title, level}（title、level 只有 Play 游戏有）
 import { native, sys } from 'cc';
 import { DEBUG } from 'cc/env';
-import { AdResult, Capability, IapItem, InterstitialResult, PlatformBase, PurchaseResult, VibrateKind } from './platformBase';
-import { adUnits, loadPlatformConfig, PlatformConfig } from './platformConfig';
+import { AdResult, Capability, GamePlayer, IapItem, InterstitialResult, PlatformBase, PurchaseResult, RankEntry, RankList, VibrateKind } from './platformBase';
+import { adUnits, GamesIds, loadPlatformConfig, PlatformConfig } from './platformConfig';
+import { demoList, demoSubmit } from './rankDemo';
 
 const PREFIX = 'mygame.'; // 存档键前缀 = game.json 的 codeName + '.'（./run.sh check 会查两边一致）
 
@@ -61,6 +72,14 @@ const EV = {
   cloudload: 'game.cloudload',
   cloud: 'game.cloud',
   cloudsave: 'game.cloudsave',
+  cloudclaim: 'game.cloudclaim',
+  rankload: 'game.rankload',
+  rank: 'game.rank',
+  ranksubmit: 'game.ranksubmit',
+  ranksignin: 'game.ranksignin',
+  achieve: 'game.achieve',
+  achieveshow: 'game.achieveshow',
+  player: 'game.player',
 } as const;
 
 /** 一次启动最多报几个脚本错误：每帧都抛的错误不能把崩溃报告刷满（同一个错误只报一次） */
@@ -78,8 +97,14 @@ const SHARE_TIMEOUT = 300;
 /** 付款窗最多等多久（系统的付款窗，输密码、绑卡都在里面）；超时按没买成，真付了款的照样由 game.iapgot 发货 */
 const BUY_TIMEOUT = 600;
 
+/** 读排行榜最多等几秒（平台没回就按读不到）；登录、打开成就界面等多久（系统界面，玩家可能在里面待一会儿） */
+const RANK_TIMEOUT = 20;
+const RANK_UI_TIMEOUT = 300;
+
 /** 回到前台时重新查商店（game.iapload）最少隔几秒：查价钱、补交没走完的付款（安卓的待付款在后台付完不会自己交过来） */
 const IAP_REFRESH_GAP = 30;
+/** 商店临时失败时稍等再补查一次，永久失败或成功查无商品都不补查 */
+const IAP_RETRY_MS = 5000;
 
 export class PlatformNative extends PlatformBase {
   readonly id: string;
@@ -109,6 +134,8 @@ export class PlatformNative extends PlatformBase {
   /** 充值的商品编号（iapStart 给的），回到前台重新查时用；上次查的时间（秒，performance.now） */
   private iapIds: string[] = [];
   private iapAskedAt = 0;
+  private iapRetry: ReturnType<typeof setTimeout> | null = null;
+  private iapCanRetry = true;
   /** 这次启动里发了货、写进本机了的付款单号：付款结果回 ok 时对上了才算到账 */
   private paidSaved = new Set<string>();
   /** 正等着原生回复的请求：事件名 → 收到回复怎么办 */
@@ -117,8 +144,13 @@ export class PlatformNative extends PlatformBase {
   private late = new Map<string, (reply: Record<string, unknown>) => void>();
   private errorsSent = new Set<string>();
   /** 云存档：存档服务接上之前到的那份先留着，接上时交过去 */
-  private cloudText = '';
-  private onCloud: ((text: string) => void) | null = null;
+  private cloudText: string | null = null;
+  private cloudSwitched = false;
+  private cloudAccounts: { from: string; to: string } | undefined;
+  private onCloud: ((text: string, switched?: boolean, accounts?: { from: string; to: string }) => void) | null = null;
+  /** 正等着的读榜请求：编号 → 收到结果怎么办（几个页签可以同时在读） */
+  private rankWaiting = new Map<number, (r: RankList) => void>();
+  private rankReq = 0;
 
   constructor() {
     super();
@@ -191,12 +223,25 @@ export class PlatformNative extends PlatformBase {
       this.track('ad_load_fail', { format, code: String(code) });
     });
     bridge.addNativeEventListener(EV.cloud, (arg: string) => {
-      const data = parse(arg).data;
-      if (typeof data !== 'string' || data === '') return;
+      const r = parse(arg);
+      const data = typeof r.data === 'string' ? r.data : '';
+      const switched = r.switched === true;
+      if (!switched && data === '' && r.empty !== true) return;
       this.cloudText = data;
-      this.onCloud?.(data);
+      this.cloudSwitched = switched;
+      this.cloudAccounts = switched
+        ? { from: typeof r.from === 'string' ? r.from : '', to: typeof r.account === 'string' ? r.account : '' }
+        : undefined;
+      this.onCloud?.(data, switched, this.cloudAccounts);
     });
-    for (const ev of [EV.rewarded, EV.interstitial, EV.share, EV.buy, EV.restore]) {
+    bridge.addNativeEventListener(EV.rank, (arg: string) => {
+      const r = parse(arg);
+      const req = typeof r.req === 'number' ? r.req : -1;
+      const done = this.rankWaiting.get(req);
+      this.rankWaiting.delete(req);
+      done?.(rankList(r));
+    });
+    for (const ev of [EV.rewarded, EV.interstitial, EV.share, EV.buy, EV.restore, EV.ranksignin, EV.achieveshow, EV.player]) {
       bridge.addNativeEventListener(ev, (arg: string) => {
         const done = this.waiting.get(ev) ?? this.late.get(ev);
         this.waiting.delete(ev);
@@ -279,16 +324,42 @@ export class PlatformNative extends PlatformBase {
     native.jsbBridgeWrapper.dispatchEventToNative(EV.banner, JSON.stringify({ show: false }));
   }
 
+  /** 商店里的商品编号 = 前缀 + 游戏里的编号（App Store 的编号整个开发者账号不能重复，game.json 的 ios.iapPrefix） */
+  private get iapPre(): string {
+    return this.cfg?.iapPrefix?.[this.id] ?? '';
+  }
+
+  private toStoreId(id: string): string {
+    return this.iapPre + id;
+  }
+
+  private fromStoreId(sid: string): string {
+    const pre = this.iapPre;
+    return pre && sid.startsWith(pre) ? sid.slice(pre.length) : sid;
+  }
+
   override iapStart(items: readonly IapItem[], got: (id: string, token: string) => boolean): void {
     const bridge = native.jsbBridgeWrapper;
     this.iapIds = items.map((p) => p.id);
     // 买断的商品：走完这一笔时告诉原生别消耗掉（安卓消耗掉就没有记录、恢复不回来）
     const keep = new Set(items.filter((p) => p.keep).map((p) => p.id));
     bridge.addNativeEventListener(EV.iap, (arg: string) => {
-      const p = parse(arg).prices;
+      const reply = parse(arg);
+      if (reply.retry === true) {
+        if (!this.iapCanRetry) return;
+        this.iapCanRetry = false;
+        this.iapRetry = setTimeout(() => {
+          this.iapRetry = null;
+          this.askIap();
+        }, IAP_RETRY_MS);
+        return;
+      }
+      const p = reply.prices;
       if (typeof p !== 'object' || p === null) return;
+      this.clearIapRetry();
+      this.iapCanRetry = false;
       const next: Record<string, string> = {};
-      for (const [id, v] of Object.entries(p as Record<string, unknown>)) if (typeof v === 'string' && v !== '') next[id] = v;
+      for (const [sid, v] of Object.entries(p as Record<string, unknown>)) if (typeof v === 'string' && v !== '') next[this.fromStoreId(sid)] = v;
       const changed = JSON.stringify(next) !== JSON.stringify(this.prices);
       this.prices = next;
       // 价钱到得比主页晚（主页启动时就建好了）：通知界面补上充值入口、重画价钱
@@ -299,7 +370,7 @@ export class PlatformNative extends PlatformBase {
     bridge.addNativeEventListener(EV.iapgot, (arg: string) => {
       const r = parse(arg);
       const token = String(r.token ?? '');
-      const id = String(r.id ?? '');
+      const id = this.fromStoreId(String(r.id ?? ''));
       if (!token || !got(id, token)) return;
       this.paidSaved.add(token);
       native.jsbBridgeWrapper.dispatchEventToNative(EV.iapdone, JSON.stringify({ token, keep: keep.has(id) }));
@@ -311,11 +382,18 @@ export class PlatformNative extends PlatformBase {
   private askIap(): void {
     if (this.iapIds.length === 0) return;
     this.iapAskedAt = (globalThis.performance?.now() ?? Date.now()) / 1000;
-    native.jsbBridgeWrapper.dispatchEventToNative(EV.iapload, JSON.stringify({ ids: this.iapIds }));
+    native.jsbBridgeWrapper.dispatchEventToNative(EV.iapload, JSON.stringify({ ids: this.iapIds.map((id) => this.toStoreId(id)) }));
+  }
+
+  private clearIapRetry(): void {
+    if (this.iapRetry !== null) clearTimeout(this.iapRetry);
+    this.iapRetry = null;
   }
 
   override iapRefresh(): void {
     if ((globalThis.performance?.now() ?? Date.now()) / 1000 - this.iapAskedAt < IAP_REFRESH_GAP) return;
+    this.clearIapRetry();
+    this.iapCanRetry = true;
     this.askIap();
   }
 
@@ -325,7 +403,7 @@ export class PlatformNative extends PlatformBase {
 
   override async purchase(id: string): Promise<PurchaseResult> {
     if (!this.prices[id]) return 'fail';
-    const r = await this.ask(EV.buy, { id }, BUY_TIMEOUT);
+    const r = await this.ask(EV.buy, { id: this.toStoreId(id) }, BUY_TIMEOUT);
     const what = r.result;
     // 付成了：原生先交货（game.iapgot）再回结果。这一笔没写进本机（写存档失败）就按处理中说，下次启动、回到前台再交
     if (what === 'ok') return this.paidSaved.has(String(r.token ?? '')) ? 'ok' : 'pending';
@@ -400,19 +478,108 @@ export class PlatformNative extends PlatformBase {
     return this.cfg?.release === true && this.cfg?.cloudSave?.[this.id] === true;
   }
 
-  override cloudWatch(onData: (text: string) => void): void {
+  override cloudWatch(onData: (text: string, switched?: boolean, accounts?: { from: string; to: string }) => void): void {
     if (!this.hasCloud) return;
     this.onCloud = onData;
-    if (this.cloudText) onData(this.cloudText);
+    if (this.cloudText !== null) onData(this.cloudText, this.cloudSwitched, this.cloudAccounts);
     native.jsbBridgeWrapper.dispatchEventToNative(EV.cloudload, '{}');
+  }
+
+  override cloudClaim(): void {
+    this.cloudSwitched = false;
+    this.cloudAccounts = undefined;
+    if (this.hasCloud) native.jsbBridgeWrapper.dispatchEventToNative(EV.cloudclaim, '{}');
   }
 
   override cloudSave(text: string, progress: number, replace?: string): void {
     if (this.hasCloud) native.jsbBridgeWrapper.dispatchEventToNative(EV.cloudsave, JSON.stringify({ data: text, progress, replace }));
   }
 
+  /** 这一端的排行榜、成就在平台后台的编号（没配是空的） */
+  private get games(): GamesIds {
+    return this.cfg?.games?.[this.id] ?? { leaderboards: {}, achievements: {} };
+  }
+
+  /**
+   * 连不连平台的真榜：只有上架包连（和云存档一个道理：测试包和上架包同一个包名，作弊键、跳关改的分数不能进正式的榜），
+   * 而且后台的编号配了。别的包用示例数据（rankDemo）
+   */
+  private get rankLive(): boolean {
+    return this.cfg?.release === true && Object.keys(this.games.leaderboards).length > 0;
+  }
+
+  override rankDemo(): boolean {
+    return this.cfg?.release !== true;
+  }
+
+  override async getRankList(board: string, top: number): Promise<RankList> {
+    if (this.rankDemo()) return demoList(board, top, 'Player');
+    const id = this.games.leaderboards[board];
+    if (!this.rankLive || !id) return { status: 'error', rows: [], me: null };
+    const req = ++this.rankReq;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.rankWaiting.delete(req);
+        resolve({ status: 'error', rows: [], me: null });
+      }, RANK_TIMEOUT * 1000);
+      this.rankWaiting.set(req, (r) => {
+        clearTimeout(timer);
+        resolve(r);
+      });
+      native.jsbBridgeWrapper.dispatchEventToNative(EV.rankload, JSON.stringify({ req, id, span: board === 'week' ? 'week' : 'all', top }));
+    });
+  }
+
+  override submitScore(board: string, value: number, until = 0, avatar = 0): void {
+    if (!(value > 0)) return;
+    if (this.rankDemo()) {
+      demoSubmit(board, value);
+      return;
+    }
+    const id = this.games.leaderboards[board];
+    if (this.rankLive && id) native.jsbBridgeWrapper.dispatchEventToNative(EV.ranksubmit, JSON.stringify({ id, score: Math.floor(value), until: Math.floor(until), avatar: Math.max(0, Math.floor(avatar)) }));
+  }
+
+  override async rankSignIn(): Promise<boolean> {
+    if (this.rankDemo()) return true;
+    if (!this.rankLive) return false;
+    const r = await this.ask(EV.ranksignin, {}, RANK_UI_TIMEOUT);
+    return r.ok === true;
+  }
+
+  override reportAchievement(id: string, percent = 100): void {
+    const sid = this.games.achievements[id];
+    if (!this.rankLive || !sid) return;
+    native.jsbBridgeWrapper.dispatchEventToNative(EV.achieve, JSON.stringify({ id: sid, percent: Math.max(0, Math.min(100, percent)) }));
+  }
+
+  override async showAchievements(): Promise<boolean> {
+    if (!this.rankLive) return false;
+    const r = await this.ask(EV.achieveshow, {}, RANK_UI_TIMEOUT);
+    return r.ok === true;
+  }
+
+  override async gamePlayer(): Promise<GamePlayer> {
+    const service = this.id === 'ios' ? 'gamecenter' : 'play';
+    // 测试包不碰平台的游戏账号（和榜一样看示例）
+    if (this.rankDemo()) return { status: 'ok', service, name: '', title: '', level: 0, demo: true };
+    if (!this.rankLive) return { status: 'error', service, name: '', title: '', level: 0, demo: false };
+    const r = await this.ask(EV.player, {}, RANK_TIMEOUT);
+    const st = r.status === 'ok' || r.status === 'signed_out' ? r.status : 'error';
+    return {
+      status: st,
+      service,
+      name: typeof r.name === 'string' ? r.name : '',
+      title: typeof r.title === 'string' ? r.title : '',
+      level: typeof r.level === 'number' ? r.level : 0,
+      demo: false,
+    };
+  }
+
   override hasCapability(cap: Capability): boolean {
     if (cap === 'ads') return this.hasAds();
+    // 排行榜和成就：上架包要后台的编号配了才有；别的包一直有（示例数据，看页面用）
+    if (cap === 'leaderboard') return this.rankDemo() || this.rankLive;
     // 隐私选项入口：有广告、而且 UMP 说这个用户需要（欧洲等地）才出；有广告就出的话，台湾等地的玩家看到一个点了没反应的按钮
     if (cap === 'privacy_options') return this.hasAds() && this.privacyRequired;
     // 广告测试页：入口只在测试模式里出（devtools/testMode.ts；上架包没有测试模式），测试包里能看原生广告状态
@@ -420,6 +587,7 @@ export class PlatformNative extends PlatformBase {
     // 隐私政策和有没有广告无关，一直要有（苹果 5.1.1、Google Play 用户数据政策）
     if (cap === 'privacy_policy') return !!this.cfg?.privacyPolicy;
     // 充值：商店查到价钱了才算能用
+    if (cap === 'iap_restore') return true;
     if (cap === 'iap') return Object.keys(this.prices).length > 0;
     return cap === 'share' || cap === 'vibrate';
   }
@@ -468,6 +636,25 @@ export function analyticsEvent(event: string, params: Record<string, unknown>): 
     n++;
   }
   return { name: event, params: out };
+}
+
+/** 原生回的榜（game.rank）整理成 RankList：行里字段不对的丢掉 */
+function rankList(r: Record<string, unknown>): RankList {
+  const row = (v: unknown): RankEntry | null => {
+    if (typeof v !== 'object' || v === null) return null;
+    const o = v as Record<string, unknown>;
+    const rank = Number(o.rank);
+    const score = Number(o.score);
+    if (!Number.isFinite(rank) || !Number.isFinite(score) || rank < 1) return null;
+    const avatar = Number(o.avatar);
+    const e: RankEntry = { rank, score, name: typeof o.name === 'string' ? o.name : '', me: o.me === true };
+    if (Number.isInteger(avatar) && avatar > 0) e.avatar = avatar;
+    return e;
+  };
+  const status = r.status === 'ok' || r.status === 'signed_out' ? r.status : 'error';
+  const rows = Array.isArray(r.rows) ? r.rows.map(row).filter((x): x is RankEntry => x !== null) : [];
+  const me = row(r.me);
+  return { status, rows, me: me ? { ...me, me: true } : null };
 }
 
 function parse(arg: string): Record<string, unknown> {

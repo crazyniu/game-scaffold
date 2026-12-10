@@ -27,6 +27,7 @@ import { COLOR, at, button, img, text } from '../ui/kit';
 import { closeAllPopups, openPopup, popupCount } from '../ui/popup';
 import { PAUSE_H, confirmLeave, giftPopup, livesPopup, offerAd, revealCards, settingsPopup, skillName, spend, trackAd, watchAd } from '../ui/popups';
 import { ui } from '../ui/shell';
+import * as Honors from './honors';
 import * as TestMode from '../devtools/testMode';
 import type { GamePage } from './gameView';
 import { levelKind } from './levelKind';
@@ -230,6 +231,8 @@ export function useSkill(g: GamePage, id: string, tutorial = false): void {
     return;
   }
   g.used[id] = used + 1;
+  // 用道具的成就（教学里送的那一次不算）
+  if (!tutorial) Honors.toolUsed();
   App.save.write();
   g.refreshSkills();
   sfx(id);
@@ -570,6 +573,14 @@ export function settleWin(g: GamePage): () => void {
   if (stars.first3?.card) pendingCards.push(stars.first3.card);
   // 过关宝箱
   const chest = result.chest_ok ? LevelChest.open(s, eco, App.config.cards, g.arg.level, g.lv.kind !== 'normal', rng) : null;
+  // 排行榜、成就（game/honors.ts，docs/01 第 4.14 节）：released 是这一局的主计数（示例玩法是消了几个；不给金币的重玩传 0），
+  // mistakes 是这一局的失误（示例玩法把用了几次道具当失误，「一次没失误就过关」= 没用道具过关；换玩法时传自己的，Animal Out 是撞了几次）
+  Honors.afterWin({
+    level: g.arg.level,
+    released: result.replay ? 0 : g.cleared,
+    mistakes: Object.values(g.used).reduce((a, b) => a + b, 0),
+    combo: g.combo.best,
+  });
   App.save.write();
   App.reportMaxLevel();
   const cards = [...pendingCards];

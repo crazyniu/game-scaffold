@@ -75,7 +75,7 @@ export function keysIn(dir: string): string[] {
 const LATER = /^(skin\/j_(?!btn_|orb$)|icon\/(chest|card_back))/;
 
 function uiFrames(): string[] {
-  return [...keysIn('ui/kit'), ...keysIn('ui/skin'), ...keysIn('ui/icon')];
+  return [...keysIn('ui/kit'), ...keysIn('ui/skin'), ...keysIn('ui/icon'), ...keysIn('ui/clay')];
 }
 
 /**
@@ -108,7 +108,11 @@ let fontLoading: Promise<Font> | null = null;
 let baseFont: Font | null = null;
 /** 另用一套字体的语言：游戏字体（荆南麦圆体）没有这些文字（字体是哪款见 client/tools/font_subset.py 的 LANG_FONTS，docs/10 第 8 节）。
  * 放在 resources 而不是 boot 包：微信版不带这些语言，不占微信的主包 */
-const LANG_FONT: Record<string, string> = Object.fromEntries(['ko', 'bn', 'hi', 'vi', 'ar', 'th'].map((l) => [l, `font/game_${l}`]));
+const LANG_FONT: Record<string, string> = {
+  ...Object.fromEntries(['ko', 'bn', 'hi', 'ar', 'th', 'ru'].map((l) => [l, `font/game_${l}`])),
+  // 拉丁字母的几种语言共用一套粗圆体（Baloo 2 ExtraBold）：设计图的字是又宽又粗的圆体，游戏字体的拉丁字母太细
+  ...Object.fromEntries(['en', 'de', 'fr', 'es', 'pt', 'it', 'tr', 'id', 'vi'].map((l) => [l, 'font/game_latin'])),
+};
 const langFonts = new Map<string, Font>();
 
 /** 读游戏字体（boot 包的 game.ttf）；加载页和启动步骤都会调，只读一次 */
@@ -211,6 +215,57 @@ export function frameAsync(path: string): Promise<SpriteFrame | null> {
     pending.set(path, p);
   }
   return p;
+}
+
+// 皮肤 / 农场的预览图占显存，由仍在用的预览节点持有，不放进全局界面缓存。
+const previewLoads = new Map<string, Promise<SpriteFrame | null>>();
+const previews = new Map<string, { frame: SpriteFrame; users: number }>();
+
+/** 同图并发只读一次；回传释放函数给节点，最后一个节点销毁时还给引擎。 */
+export function usePreviewFrame(
+  key: string,
+  use: (frame: SpriteFrame | null, retain: () => () => void) => void,
+): void {
+  const deliver = (f: SpriteFrame | null): void => {
+    use(f, () => {
+      if (!f) return () => {};
+      const live = previews.get(key) ?? { frame: f, users: 0 };
+      if (live.users++ === 0) {
+        f.addRef();
+        previews.set(key, live);
+      }
+      return () => {
+        if (--live.users !== 0) return;
+        previews.delete(key);
+        f.decRef();
+      };
+    });
+  };
+  const hit = previews.get(key);
+  if (hit) {
+    deliver(hit.frame);
+    return;
+  }
+  let pending = previewLoads.get(key);
+  if (!pending) {
+    let finish!: (frame: SpriteFrame | null) => void;
+    pending = new Promise((resolve) => { finish = resolve; });
+    previewLoads.set(key, pending);
+    void pending.then(deliver);
+    resources.load(assetPath(key), SpriteFrame, (err: Error | null, f: SpriteFrame) => {
+      previewLoads.delete(key);
+      if (err || !f) {
+        finish(null);
+        return;
+      }
+      // 读完时所有请求节点可能已经销毁；也要把这一份还给引擎。
+      f.addRef();
+      finish(f);
+      void Promise.resolve().then(() => f.decRef());
+    });
+    return;
+  }
+  void pending.then(deliver);
 }
 
 export function loadJson<T>(path: string): Promise<T> {

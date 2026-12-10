@@ -48,6 +48,8 @@ public class AppActivity extends CocosActivity {
         GameBridge.setup(this);
         // 云存档：Play 游戏服务（没配时是空实现，GameCloud.java）
         GameCloud.init(this);
+        // 排行榜和成就：同一个 Play 游戏项目（GameRank.java）
+        GameRank.init(this);
 
     }
 
@@ -59,6 +61,8 @@ public class AppActivity extends CocosActivity {
         GameIap.check();
         // 云存档：打开时没登上 Play 游戏的再查一次，攒着没传的接着传
         GameCloud.resume();
+        // 排行榜、成就：没交上的分数和成就再交一次
+        GameRank.resume();
     }
 
     @Override

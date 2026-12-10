@@ -118,6 +118,10 @@ final class GameAds {
             });
     }
 
+    /** SDK 初始化过了 / 正在初始化（一个进程只初始化一次，issue #2） */
+    private static boolean sdkStarted;
+    private static boolean sdkStarting;
+
     private static void startSdk(ConsentInformation info) {
         if (!info.canRequestAds()) {
             // 用户没同意：这次请求不了广告，入口变灰；设置里的「隐私选项」还能改。
@@ -125,15 +129,34 @@ final class GameAds {
             send("game.ads", "{\"ready\":false,\"consent\":false}");
             return;
         }
-        // 在后台线程初始化（Google 接入说明的做法）：放在主线程时，低端机上初始化和系统 WebView 抢主线程，
-        // 点屏幕没响应超时（ANR）。完成回调切回主线程再拉广告：拉广告、读同意状态都要在主线程
-        new Thread(() -> MobileAds.initialize(activity, status -> main.post(() -> {
-            // SDK 起来了：插屏、横幅从这时起就能请求，不用等激励视频加载好（激励一直拉不到时插屏、横幅原来也被挡着）
-            // 隐私选项没打开成也会走到这里：激励视频可能早就拉好了，照实报，不然入口一直是灰的（拉好了就不会再拉、不会再报）
-            send("game.ads", "{\"ready\":" + (rewarded != null) + ",\"started\":true}");
-            loadRewarded();
-            loadInterstitial();
-        })), "game-ads-init").start();
+        if (sdkStarted) {
+            announceStarted();
+            return;
+        }
+        // 正在初始化：回来时 announceStarted 按那时的同意报，这里不再发第二次
+        if (sdkStarting) return;
+        sdkStarting = true;
+        MobileAds.initialize(activity, status -> main.post(() -> {
+            sdkStarting = false;
+            sdkStarted = true;
+            announceStarted();
+        }));
+    }
+
+    /**
+     * SDK 起来了：插屏、横幅从这时起就能请求，不用等激励视频加载好（激励一直拉不到时插屏、横幅原来也被挡着）。
+     * 隐私选项没打开成也会走到这里：激励视频可能早就拉好了，照实报，不然入口一直是灰的（拉好了就不会再拉、不会再报）。
+     * 先按「现在」的同意再判断一次：初始化回来得晚，这中间用户在隐私选项里收回了同意的，不报 started（不然脚本会解除
+     * consent:false、入口又亮起来），照旧报 consent:false；之后再同意，openPrivacyOptions 走 startSdk 直接报（issue #2）
+     */
+    private static void announceStarted() {
+        if (!eligible()) {
+            send("game.ads", "{\"ready\":false,\"consent\":false}");
+            return;
+        }
+        send("game.ads", "{\"ready\":" + (rewarded != null) + ",\"started\":true}");
+        loadRewarded();
+        loadInterstitial();
     }
 
     /** 拉广告失败：告诉脚本是哪种广告、错误码，脚本记一条埋点（ad_load_fail），查「为什么没有广告」用 */

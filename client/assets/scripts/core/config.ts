@@ -1,3 +1,7 @@
+import type { AchievementsConfig } from './meta/achievements';
+import type { AvatarConfig } from './meta/avatar';
+import type { SideConfig } from './meta/home';
+import type { RankConfig } from './meta/rank';
 // 配置表的类型。数值只在 assets/resources/config/*.json 里，代码不写死（CLAUDE.md 硬性约束 5）。
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legend';
@@ -68,14 +72,6 @@ export interface WheelPrize {
   weight: number;
 }
 
-export interface SignInDay {
-  coins?: number;
-  wheel?: number;
-  skill?: number;
-  chest?: { skill: number; card: number };
-  bigChest?: { minRarity: Rarity; coins: number; unlimitedSeconds: number };
-}
-
 /** 一项每日任务。mode 为 max 时进度取单次最大值（最高连击），否则累加 */
 export interface TaskDef {
   id: string;
@@ -142,7 +138,13 @@ export interface EconomyConfig {
   toolMaxFree: number;
   dupeCoins: Record<Rarity, number>;
   /** 充值的商品（core/meta/iap.ts）：金币、道具和去广告 */
-  iap?: { products: import('./meta/iap').IapProduct[] };
+  iap?: {
+    products: import('./meta/iap').IapProduct[];
+    /** 礼包能发哪些道具（存档 tools 的键）；不写 = 底座的技能（skills.order） */
+    tools?: string[];
+    /** 旧礼包发错的库存键 → 对应的现用键；只转有订单记录、尚未花掉的数量。 */
+    legacyPaidTools?: Record<string, string>;
+  };
   freeCoin: { amount: number; daily: number };
   easeAfterFails: number[];
   combo: ComboConfig;
@@ -199,7 +201,6 @@ export interface EconomyConfig {
     unlimitedSeconds: number;
     prizes: WheelPrize[];
   };
-  signInDays: SignInDay[];
   replay: { rewardedPerDay: number };
 }
 
@@ -309,8 +310,6 @@ export interface GameUiConfig {
   /** 第几关开局弹哪几条说明（文案键，逗号隔开） */
   tips: Record<string, string>;
   tutorial: { delay: number };
-  /** 回到主页过多久自动弹签到（今天没领、一天一次） */
-  signIn: { autoDelay: number };
   unlockGuide: { delay: number; lockSeconds: number; sparks: number };
   /**
    * 过关的演出时间（秒）：celebrate 局内庆祝多久后进结算页；其余是结算页上的时间点和时长：
@@ -321,4 +320,17 @@ export interface GameUiConfig {
   badgeCap: number;
   /** 主页中间的展示：[收藏卡 id, x, y, 尺寸]（换成自己的吉祥物、主角） */
   homeDeco: { hero: [string, number, number, number][] };
+}
+
+/** config/home.json：主页、页签栏、签到 / 礼包 / 集市、排行榜、头像、成就（docs/01 第 3.1、4.14 节，docs/09） */
+export interface HomeConfig extends SideConfig {
+  /** 主页左边一列从上往下放哪几样（signin、gift、market，底座的 daily、wheel、tasks） */
+  side: string[];
+  /** 底部页签栏从左到右（store、collect、home、levels、rank） */
+  tabs: string[];
+  /** 主页进度奖励条的宝箱关 */
+  milestones: number[];
+  rank: RankConfig;
+  avatars: AvatarConfig;
+  achievements: AchievementsConfig;
 }

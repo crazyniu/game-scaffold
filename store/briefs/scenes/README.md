@@ -1,0 +1,15 @@
+# Store screenshot briefs (scene first, headline second)
+
+How Animal Out made its store images (2026-12-08/09) and how every game does it now. Rules in `docs/10` section 6.
+
+1. **Scenes without text.** `./store/gen.sh [name…]` asks Codex (top tier `gpt-6.2-astra`, effort `ultra`; store images are the one exception to "Luna low" in the global rules) to paint one spectacular in-game moment per file. It judges and redraws its own output (up to 4 tries) and returns the best. Raw output goes to `art/raw/store/scenes/` (not committed); the chosen picture is saved as JPEG in `store/scenes/` (committed). Files that already exist are skipped; delete one to redraw it.
+2. **Headlines drawn by AI.** `./store/caption.sh en` paints the English headline from `store/captions.csv` onto each scene. Once the owner approves the English set, `./store/caption.sh <lang>` does every other language using the English picture as a second reference, so only the words change. Output: `store/captioned/<lang>/<pos>.jpg`. Check every picture by eye; AI misspells foreign scripts, so delete and rerun the bad ones.
+3. **Export.** `python3 tools/store/export.py` crops and scales to each store size into `store/images/` (not committed).
+
+Files here:
+- `common.txt`: added to every brief. What the game looks like (rough layout only), the only characters and props allowed, the art style (push it flashy), and **no text anywhere**.
+- `shot_1.txt` … `shot_6.txt`: one portrait screenshot each. One selling point per picture: the core tap, a special mechanic, a big combo or reward moment, collection or skins, a satisfying win.
+- `feature.txt`: the Google Play feature graphic (2:1 landscape, no text).
+
+Reference image: only our own `store/refs/ref_game.jpg` (a phone screenshot of a level). Never give Codex another game's picture; peers' screenshots are for ideas only (hard rule 1).
+Lessons from Animal Out: text-free scenes plus AI-drawn headlines beat screenshots and hand-placed text; keep the headline below the top 10% (status bar and camera cutout) and inside the central 88%; the first screenshot is the one that explains the game best, not necessarily `shot_1`.

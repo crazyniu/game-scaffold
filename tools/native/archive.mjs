@@ -2,7 +2,7 @@
 //
 //   node tools/native/archive.mjs <app.xcarchive> [--privacy <文件>]
 //
-// 查：Bundle ID、版本、构建号、Team 和 game.json 一致；每种语言的 InfoPlist.strings 有应用名和跟踪授权说明（不能空、undefined、null）；
+// 查：Bundle ID、版本、构建号、Team 和 game.json 一致；编包的 Xcode、iOS SDK 不低于苹果的上传门槛；每种语言的 InfoPlist.strings 有应用名和跟踪授权说明（不能空、undefined、null）；
 // 隐私清单；开了的 AdMob、Firebase、iCloud 真在包里；打进去的游戏配置是上架配置（不是试玩包、不是测试广告位）。
 // 过了：按 key=value 打到标准输出（package.sh 记进 release/archive.txt，上传前重读一遍比）；--privacy 把包里所有隐私清单汇总成一份。
 // 不过：问题打到标准错误，退出码 1。GAME_ALLOW_INCOMPLETE=1（只打出来自己验证、不传商店）时「不是上架配置」的几项只提醒
@@ -64,6 +64,16 @@ const expect = [
 ];
 for (const [what, have, want] of expect) if (have !== want) problems.push(`${what}：包里是 ${have || '（没有）'}，game.json 是 ${want}`);
 
+// 苹果的上传门槛（2026-04-28 起）：Xcode 26、iOS 26 SDK 或更新（https://developer.apple.com/support/upcoming-requirements/）。
+// 说的是编包用的 SDK，不是最低系统版本。读归档里 App 自己记的 DTSDKName（iphoneos26.0）和 DTXcode（2600 = Xcode 26.0）：
+// 缺了或低了就不放行（GAME_ALLOW_INCOMPLETE 也不放：这样的包传上去直接被退）。苹果再抬门槛时改这两个数
+const MIN_IOS_SDK = 26;
+const MIN_XCODE = 26;
+const sdkMajor = Number(/^iphoneos(\d+)/.exec(String(info.DTSDKName ?? ''))?.[1] ?? 0);
+const xcodeMajor = Math.floor(Number(/^\d+$/.test(String(info.DTXcode ?? '')) ? info.DTXcode : 0) / 100);
+if (sdkMajor < MIN_IOS_SDK) problems.push(`编包的 SDK：包里是 ${info.DTSDKName || '（没记）'}，苹果要 iOS ${MIN_IOS_SDK} SDK 或更新`);
+if (xcodeMajor < MIN_XCODE) problems.push(`编包的 Xcode：包里是 ${info.DTXcode || '（没记）'}，苹果要 Xcode ${MIN_XCODE} 或更新`);
+
 // ---------------------------------------------------------------- 语言
 
 const ads = game.ads?.enabled === true;
@@ -102,6 +112,11 @@ if (firebase) {
 if (game.ios.cloudSave === true) {
   const rights = spawnSync('codesign', ['-d', '--entitlements', '-', '--xml', app], { encoding: 'utf8' }).stdout ?? '';
   if (!rights.includes('com.apple.developer.ubiquity-kvstore-identifier')) problems.push('开着 iCloud 云存档，签名的权限里没有它');
+}
+// 排行榜和成就：填了 Game Center 的榜，签名的权限里要有 Game Center（没有的话登录、读榜全部失败）
+if (['level', 'week'].every((b) => String(game.ios.gameCenter?.leaderboards?.[b] ?? '').trim() !== '')) {
+  const rights = spawnSync('codesign', ['-d', '--entitlements', '-', '--xml', app], { encoding: 'utf8' }).stdout ?? '';
+  if (!rights.includes('com.apple.developer.game-center')) problems.push('填了 Game Center 的排行榜，签名的权限里没有 Game Center');
 }
 
 // ---------------------------------------------------------------- 打进去的游戏配置

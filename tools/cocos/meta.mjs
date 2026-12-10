@@ -39,6 +39,9 @@ const SLICES = existsSync(slicesPath) ? JSON.parse(readFileSync(slicesPath, 'utf
 // Codex 位图部件（ui/skin）的边距：tools/art/skin.py 切图时写的
 const skinSlicesPath = join(root, 'tools/art/slices_skin.json');
 if (existsSync(skinSlicesPath)) Object.assign(SLICES, JSON.parse(readFileSync(skinSlicesPath, 'utf8')));
+// 脚本算的磨砂面板（ui/clay）的边距：tools/clay_shapes.py 写的
+const claySlicesPath = join(root, 'tools/art/slices_clay.json');
+if (existsSync(claySlicesPath)) Object.assign(SLICES, JSON.parse(readFileSync(claySlicesPath, 'utf8')));
 
 /** 读 PNG / JPEG 的宽高（只看文件头） */
 function imageSize(abs) {
@@ -188,6 +191,8 @@ const IMPORTERS = {
   '.ttf': (name) => ({ ver: '1.0.1', importer: 'ttf-font', files: ['.json', name] }),
   '.wav': () => ({ ver: '1.0.0', importer: 'audio-clip', files: ['.json', '.wav'], userData: { downloadMode: 0 } }),
   '.mp3': () => ({ ver: '1.0.0', importer: 'audio-clip', files: ['.json', '.mp3'], userData: { downloadMode: 0 } }),
+  // 模型：只写外层，里面的网格、材质、贴图（subMetas）Cocos 导入时自己补；Mac 上构建后补出来的不提交
+  '.glb': () => ({ ver: '2.3.14', importer: 'gltf', files: [] }),
 };
 
 // assets/resources 是 Cocos 的内置资源包，编辑器会给它写上这几项；先写好，免得 Mac 上构建后出现改动

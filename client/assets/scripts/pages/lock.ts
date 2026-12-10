@@ -17,7 +17,6 @@ const NAME: Record<string, string> = {
   tasks: 'TASK_TITLE',
   daily: 'H_FEAT_DAILY',
   wheel: 'H_FEAT_WHEEL',
-  signin: 'H_FEAT_SIGNIN',
   levelSelect: 'H_FEAT_LEVELS',
 };
 const ART: Record<string, string> = {
@@ -25,7 +24,6 @@ const ART: Record<string, string> = {
   tasks: 'icon/tab_tasks',
   daily: 'icon/chest_daily',
   wheel: 'icon/entry_wheel',
-  signin: 'icon/entry_signin',
   levelSelect: 'icon/entry_levels',
 };
 
@@ -61,10 +59,6 @@ export function lockPrizes(feature: string): PrizeItem[] {
               ? { icon: 'icon/heart_inf', amount: tr('UI_MINUTES', Math.round((p.amount ?? 0) / 60)) }
               : { icon: 'icon/card_back', amount: tr('UI_RARITY_LEGEND') },
         );
-    case 'signin': {
-      const coins = eco.signInDays.reduce((a, d) => a + (d.coins ?? 0) + (d.bigChest?.coins ?? 0), 0);
-      return [{ icon: 'icon/coin', amount: fmt(coins) }, { icon: 'icon/chest_daily', amount: '×2' }];
-    }
     default:
       return [];
   }

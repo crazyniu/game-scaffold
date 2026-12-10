@@ -61,20 +61,6 @@ usage() {
 EOF
 }
 
-# 丢掉 client/ 下已跟踪文件的改动之前，先把改动存成补丁（.git/scaffold-discarded/，留最近 20 份）：
-# 多半是编辑器写的 .meta，但万一有人在 Mac 上手改了，还能 git apply 找回来
-discard_changes() {
-  local path="$1" dir patch
-  [ -n "$(git status --porcelain --untracked-files=no -- "$path")" ] || return 0
-  dir="$(git rev-parse --git-dir)/scaffold-discarded"
-  mkdir -p "$dir"
-  patch="${dir}/$(date +%Y%m%d-%H%M%S)-$$.patch"
-  git diff --binary -- "$path" > "$patch"
-  echo "  改动先存了一份：${patch}（要找回：git apply ${patch}）"
-  ls -1t "$dir"/*.patch 2>/dev/null | tail -n +21 | while IFS= read -r old; do rm -f "$old"; done
-  git checkout -- "$path"
-}
-
 cocos_build() {
   local platform="$1" code=0 try
   need_cocos
@@ -82,7 +68,11 @@ cocos_build() {
     code=0
     cocos_build_once "$platform" || code=$?
     if [ "$code" -eq 36 ] && ! import_broken; then break; fi
-    if import_broken; then
+    if [ "$code" -eq 35 ]; then
+      # 构建说成功了，产物里却缺场景组件的注册（tools/cocos/check-build.mjs）：和导入坏了一样，还原 .meta、清缓存重来
+      echo "! 第 $try 次构建的脚本包不全，还原 .meta 后清缓存重来"
+      discard_changes "$CLIENT/assets"
+    elif import_broken; then
       echo "! 第 $try 次构建资源导入坏了（importer \"*\"），还原 .meta 后清缓存重来"
       discard_changes "$CLIENT/assets"
       code=1
@@ -377,8 +367,8 @@ case "$cmd" in
       die "上面几个文件的存档前缀 PREFIX 不是 '${code}.'（game.json 的 codeName），改成一致"
     fi
     (cd client && npx tsc -p tsconfig.core.json && npx tsc -p tsconfig.tools.json)
-    # 用到 cc 的脚本要 Cocos 的类型声明（client/.cc-types，从 Mac 的 Cocos 取，不进仓库）；没有就跳过
-    if [ -f client/.cc-types/cc.d.ts ]; then (cd client && npx tsc -p tsconfig.client.json); else echo "（没有 client/.cc-types，跳过界面层类型检查）"; fi
+    # Cocos 类型和其他依赖一起安装（@cocos/creator-types，锁定 3.8.8）；缺了就报错，不静默跳过（从 Animal Out 回推）
+    (cd client && npx tsc -p tsconfig.client.json)
     (cd client && npx tsx --test tests/*.test.ts)
     ;;
   test)

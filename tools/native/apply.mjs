@@ -205,6 +205,33 @@ const gamesId = String(game.android.playGamesProjectId ?? '').trim();
 if (gamesId && !/^\d+$/.test(gamesId)) throw new Error(`game.json 的 android.playGamesProjectId 应该是一串数字（Play 管理中心 → Play 游戏服务 → 设置与管理 → 配置），现在是 ${gamesId}`);
 const cloud = { ios: game.ios.cloudSave === true, android: gamesId !== '' };
 
+/**
+ * 排行榜和成就（docs/01 第 4.14 节，docs/10 第 5.4 节）：iOS 是 Game Center（ios.gameCenter），Android 是 Play 游戏服务（android.playGames，
+ * 和云存档同一个项目）。各填平台后台建好的排行榜、成就的编号；两个榜的编号都填了这一端才有排行榜，空着就没有入口。
+ * 成就的编号可以只填一部分：没填的那几个只在游戏里弹提示，不报给平台
+ */
+const RANK_BOARDS = ['level', 'week'];
+const filled = (o) =>
+  Object.fromEntries(
+    Object.entries(o ?? {})
+      .filter(([k, v]) => !k.startsWith('_') && typeof v === 'string' && v.trim() !== '')
+      .map(([k, v]) => [k, v.trim()]),
+  );
+function gamesOf(where, v) {
+  const out = { leaderboards: filled(v?.leaderboards), achievements: filled(v?.achievements) };
+  const have = RANK_BOARDS.filter((b) => out.leaderboards[b]);
+  if (have.length > 0 && have.length < RANK_BOARDS.length) throw new Error(`game.json 的 ${where}.leaderboards 只填了 ${have.join('、')}：${RANK_BOARDS.join('、')} 要一起填（榜单页两个页签都要有）`);
+  const known = JSON.parse(readFileSync(join(CLIENT, 'assets/resources/config/home.json'), 'utf8')).achievements.list.map((d) => d.id);
+  const stray = Object.keys(out.achievements).filter((k) => !known.includes(k));
+  if (stray.length) throw new Error(`game.json 的 ${where}.achievements 里有 home.json 没有的成就：${stray.join('、')}`);
+  // 榜没配：成就也不报（脚本那头按「有没有榜」决定连不连平台）
+  return have.length === RANK_BOARDS.length ? out : { leaderboards: {}, achievements: {} };
+}
+const games = { ios: gamesOf('ios.gameCenter', game.ios.gameCenter), android: gamesOf('android.playGames', game.android.playGames) };
+const rank = { ios: Object.keys(games.ios.leaderboards).length > 0, android: Object.keys(games.android.leaderboards).length > 0 };
+if (rank.android && !cloud.android) throw new Error('game.json 填了 android.playGames 的排行榜，但 android.playGamesProjectId 空着（排行榜和云存档用同一个 Play 游戏项目）');
+if (release && (target === 'android' || target === 'ios') && !rank[target]) console.log(`! 这个上架包没有排行榜和成就：game.json 的 ${target === 'ios' ? 'ios.gameCenter' : 'android.playGames'} 还没填（docs/10 第 5.4 节）`);
+
 // 1. 游戏运行时读的平台配置（platform/platformConfig.ts）
 write(
   join(CLIENT, 'assets/resources/config/platform.json'),
@@ -225,6 +252,10 @@ write(
     ads: { ios: units('ios'), android: units('android'), wechat: game.ads.wechat },
     // 哪几端开了云存档：没开的不用每次写存档都把整份传给原生
     cloudSave: cloud,
+    // 排行榜、成就在各平台后台的编号（没配的那一端是空的：没有排行榜入口）
+    games,
+    // 商店里内购商品编号的前缀（ios.iapPrefix）：App Store 的编号整个开发者账号不能重复，同一账号的游戏各加各的前缀
+    iapPrefix: { ios: String(game.ios.iapPrefix ?? ''), android: String(game.android.iapPrefix ?? '') },
   }),
 );
 
@@ -294,7 +325,7 @@ if (existsSync(ios)) {
   };
   // 各语言的 InfoPlist.strings 由 CMakeLists 构建完拷进 .app（GAME_LPROJ 列目录；Cocos 的模板不带它们，不拷的话各语言的应用名进不了包）
   const lproj = ['Base', ...appLangs.map((l) => LOCALES[l].ios)].join(' ');
-  // 工程名：Cocos 构建时也会这样改写，先写好免得每次构建都有改动；GAME_ADS：链不链广告 SDK；GAME_FIREBASE：链不链 Firebase；GAME_CLOUD：带不带 iCloud 云存档
+  // 工程名：Cocos 构建时也会这样改写，先写好免得每次构建都有改动；GAME_ADS：链不链广告 SDK；GAME_FIREBASE：链不链 Firebase；GAME_CLOUD：带不带 iCloud 云存档；GAME_CENTER：带不带 Game Center（排行榜和成就）
   const fbIos = firebaseOn('ios');
   placeFirebase('ios', fbIos);
   edit(join(ios, 'CMakeLists.txt'), (s) =>
@@ -303,7 +334,27 @@ if (existsSync(ios)) {
       .replace(/set\(GAME_ADS (ON|OFF)\)/, `set(GAME_ADS ${adsOn ? 'ON' : 'OFF'})`)
       .replace(/set\(GAME_FIREBASE (ON|OFF)\)/, `set(GAME_FIREBASE ${fbIos ? 'ON' : 'OFF'})`)
       .replace(/set\(GAME_CLOUD (ON|OFF)\)/, `set(GAME_CLOUD ${cloud.ios ? 'ON' : 'OFF'})`)
+      .replace(/set\(GAME_CENTER (ON|OFF)\)/, `set(GAME_CENTER ${rank.ios ? 'ON' : 'OFF'})`)
       .replace(/set\(GAME_LPROJ [^)]*\)/, `set(GAME_LPROJ ${lproj})`),
+  );
+  // App 的权限（签名时用，CMakeLists 的 CODE_SIGN_ENTITLEMENTS）：开了哪样带哪样
+  const rights = [
+    cloud.ios ? '\t<key>com.apple.developer.ubiquity-kvstore-identifier</key>\n\t<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>\n' : '',
+    rank.ios ? '\t<key>com.apple.developer.game-center</key>\n\t<true/>\n' : '',
+  ].join('');
+  write(
+    join(ios, 'app.entitlements'),
+    `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- App 的权限，tools/native/apply.mjs 按 game.json 生成（别手改）；开了云存档或 Game Center 时由 CMakeLists 的 CODE_SIGN_ENTITLEMENTS 接上。
+     iCloud 键值存储：云存档（ios.cloudSave，game/GameBridge.mm，docs/04 第 6 节）。
+     Game Center：排行榜和成就（ios.gameCenter，game/GameRank.mm，docs/01 第 4.14 节）。
+     自动签名（./package.sh 的真机版、IPA，带 -allowProvisioningUpdates）时 Xcode 按这里给 App ID 打开对应的能力 -->
+<plist version="1.0">
+<dict>
+${rights}</dict>
+</plist>
+`,
   );
   write(join(ios, 'Base.lproj/InfoPlist.strings'), strings('en'));
   for (const l of appLangs) write(join(ios, `${LOCALES[l].ios}.lproj/InfoPlist.strings`), strings(l));

@@ -23,11 +23,23 @@ list(APPEND CC_PROJ_SOURCES
     ${CC_PROJECT_DIR}/game/GameBridge.mm
     ${CC_PROJECT_DIR}/game/GameIap.h
     ${CC_PROJECT_DIR}/game/GameIap.mm
+    ${CC_PROJECT_DIR}/game/GameRank.h
+    ${CC_PROJECT_DIR}/game/GameRank.mm
 )
 
 cc_ios_before_target(${EXECUTABLE_NAME})
 add_executable(${EXECUTABLE_NAME} ${CC_ALL_SOURCES})
 cc_ios_after_target(${EXECUTABLE_NAME})
+
+# 我们自己的 Objective-C 代码按 ARC 写（不手写 retain / release），Cocos 生成的工程默认不开 ARC：不开的话存进全局变量、
+# 成员变量的自动释放对象过一会儿就被释放，读到野指针就崩（2026-12-07 iOS 1.0.1 (2) 启动后第一次存档就崩在 GameCloudPendingIndex，
+# docs/12 第 3 节）。引擎模板带的 main.mm、AppDelegate.mm 是按手动管理写的，不动
+set_source_files_properties(
+    ${CC_PROJECT_DIR}/SceneDelegate.mm
+    ${CC_PROJECT_DIR}/game/GameBridge.mm
+    ${CC_PROJECT_DIR}/game/GameIap.mm
+    ${CC_PROJECT_DIR}/game/GameRank.mm
+    PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 
 # 各语言的应用名（<语言>.lproj/InfoPlist.strings，tools/native/apply.mjs 按 game.json 生成）。
 # Cocos 的模板只把 Base.lproj 里的启动屏和 Localizable.strings 打进包；列进资源表又会被摊平到包根目录、同名文件互相覆盖，
@@ -38,7 +50,7 @@ function(game_copy_into_app src rel)
     add_custom_command(TARGET ${EXECUTABLE_NAME} POST_BUILD
         COMMAND /bin/sh "${CC_PROJECT_DIR}/copy-into-app.sh" "$<TARGET_BUNDLE_DIR:${EXECUTABLE_NAME}>" "${src}" "${rel}")
 endfunction()
-set(GAME_LPROJ Base en zh-Hans zh-Hant ja ko de fr es pt-BR it ru tr)
+set(GAME_LPROJ Base en zh-Hans zh-Hant ja ko de fr es pt-BR it ru tr id bn vi th hi ar)
 foreach(d ${GAME_LPROJ})
     game_copy_into_app("${CC_PROJECT_DIR}/${d}.lproj/InfoPlist.strings" "${d}.lproj/InfoPlist.strings")
 endforeach()
@@ -65,8 +77,18 @@ set_target_properties(${EXECUTABLE_NAME} PROPERTIES XCODE_ATTRIBUTE_TARGETED_DEV
 # 开着时带上权限 app.entitlements（签名时用；不签名的照样能编译、只是不同步），关着时桥里按没有它编译，App ID 不用带 iCloud 能力
 set(GAME_CLOUD ON)
 if(GAME_CLOUD)
-    set_target_properties(${EXECUTABLE_NAME} PROPERTIES XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CC_PROJECT_DIR}/app.entitlements")
     target_compile_definitions(${EXECUTABLE_NAME} PRIVATE GAME_CLOUD=1)
+endif()
+# 排行榜和成就（Game Center，game/GameRank.mm，docs/04 第 6.1 节）：apply.mjs 按 game.json 的 ios.gameCenter 改写（填了榜的编号才开）。
+# GameKit 系统自带；开着时 app.entitlements 里带 Game Center 的权限，关着时 GameRank.mm 编成空的、桥里不调它
+set(GAME_CENTER OFF)
+if(GAME_CENTER)
+    target_compile_definitions(${EXECUTABLE_NAME} PRIVATE GAME_CENTER=1)
+    target_link_libraries(${EXECUTABLE_NAME} "-framework GameKit")
+endif()
+# 两样里开了哪样，app.entitlements 里就有哪样的权限（apply.mjs 生成）；都没开就不带权限文件
+if(GAME_CLOUD OR GAME_CENTER)
+    set_target_properties(${EXECUTABLE_NAME} PROPERTIES XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CC_PROJECT_DIR}/app.entitlements")
 endif()
 
 # 在应用里打开网页（隐私政策）用的 Safari 视图，系统自带

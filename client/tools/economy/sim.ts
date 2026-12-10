@@ -7,14 +7,14 @@
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import type { CardDef, EconomyConfig, LevelsConfig } from '../../assets/scripts/core/config';
+import type { CardDef, EconomyConfig, LevelsConfig, HomeConfig } from '../../assets/scripts/core/config';
 import { kindOf } from '../../assets/scripts/core/demo/level';
 import * as DailyChallenge from '../../assets/scripts/core/meta/dailyChallenge';
 import * as LevelChest from '../../assets/scripts/core/meta/levelChest';
 import * as Meta from '../../assets/scripts/core/meta/meta';
 import * as PlayerData from '../../assets/scripts/core/meta/playerData';
 import * as Settle from '../../assets/scripts/core/meta/settle';
-import * as SignIn from '../../assets/scripts/core/meta/signIn';
+import * as Home from '../../assets/scripts/core/meta/home';
 import * as Skills from '../../assets/scripts/core/meta/skills';
 import * as Tasks from '../../assets/scripts/core/meta/tasks';
 import * as Wheel from '../../assets/scripts/core/meta/wheel';
@@ -27,6 +27,7 @@ const ecoPath = arg('eco', join(CONFIG, 'economy.json'));
 const eco = JSON.parse(readFileSync(resolve(ecoPath), 'utf8')) as EconomyConfig;
 const levels = JSON.parse(readFileSync(join(CONFIG, 'levels.json'), 'utf8')) as LevelsConfig;
 const cards = (JSON.parse(readFileSync(join(CONFIG, 'cards.json'), 'utf8')) as { cards: CardDef[] }).cards;
+const home = JSON.parse(readFileSync(join(CONFIG, 'home.json'), 'utf8')) as HomeConfig;
 const DAYS = Number(arg('days', '30'));
 const PER_DAY = Number(arg('levels', '10'));
 const WIN = Number(arg('win', '0.7'));
@@ -53,7 +54,8 @@ function run(seed: number): Tally {
   for (let d = 0; d < DAYS; d++) {
     const day = 1000 + d;
     const now = day * 86400;
-    if (SignIn.canClaim(save, day)) earn(() => SignIn.claim(save, eco, cards, rng, day, now));
+    // 签到（config/home.json 的 signin）：开了就签，不看广告翻倍（ADS 时按翻倍算）
+    if (Home.isOpen(home, save, 'signin') && Home.signinReady(save, day)) earn(() => Home.claimSignin(save, home, day, ADS));
     if (ADS) for (let i = 0; i < eco.freeCoin.daily; i++) if (Meta.takeFreeCoin(save, eco, day)) t.ads++;
     let played = 0;
     let won = 0;

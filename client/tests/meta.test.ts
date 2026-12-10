@@ -11,7 +11,6 @@ import * as Lives from '../assets/scripts/core/meta/lives';
 import * as Meta from '../assets/scripts/core/meta/meta';
 import * as PlayerData from '../assets/scripts/core/meta/playerData';
 import * as Settle from '../assets/scripts/core/meta/settle';
-import * as SignIn from '../assets/scripts/core/meta/signIn';
 import * as Skills from '../assets/scripts/core/meta/skills';
 import * as Stars from '../assets/scripts/core/meta/stars';
 import * as Tasks from '../assets/scripts/core/meta/tasks';
@@ -200,14 +199,9 @@ describe('手机日期往回调', () => {
     assert.ok(Meta.takeFreeCoin(s, ECO, MON + 1), '往后走照常换天');
   });
 
-  it('签到、每日任务、赢过的每日挑战同理', () => {
+  it('每日任务、赢过的每日挑战同理', () => {
     const s = fresh(ECO, 30);
     const rng = new Rng(5);
-    assert.ok(SignIn.claim(s, ECO, CARDS, rng, MON, NOW));
-    assert.equal(SignIn.claim(s, ECO, CARDS, rng, MON - 1, NOW), null);
-    assert.equal(SignIn.claim(s, ECO, CARDS, rng, MON, NOW), null);
-    assert.ok(SignIn.claim(s, ECO, CARDS, rng, MON + 1, NOW));
-
     const ids = Tasks.list(s, ECO, MON).map((t) => t.id);
     Tasks.add(s, ECO, MON, ids[0], 1);
     const done = Tasks.progress(s, ECO, ids[0], MON);
@@ -222,16 +216,7 @@ describe('手机日期往回调', () => {
   });
 });
 
-describe('签到、转盘、任务、宝箱、星级、收藏、每日挑战', () => {
-  it('签到一天一次', () => {
-    const s = fresh(ECO, 30);
-    const rng = new Rng(2);
-    assert.ok(SignIn.canClaim(s, DAY));
-    SignIn.claim(s, ECO, CARDS, rng, DAY, NOW);
-    assert.equal(SignIn.canClaim(s, DAY), false);
-    assert.ok(SignIn.canClaim(s, DAY + 1));
-  });
-
+describe('转盘、任务、宝箱、星级、收藏、每日挑战', () => {
   it('转盘：每天的免费次用完就没有了', () => {
     const s = fresh(ECO, 30);
     const rng = new Rng(3);

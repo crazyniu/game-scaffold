@@ -2,15 +2,19 @@
 // 广告在 GameAds：开着广告时是 app/ads/on 里的 AdMob 实现，关掉时是 app/ads/off 里的空实现（app/build.gradle 的 GAME_ADS）。
 // 统计和崩溃报告在 GameFirebase：同样分 app/firebase/on 和 app/firebase/off（GAME_FIREBASE）。
 // 充值在 GameIap（Google Play 结算）。
+// 排行榜和成就在 GameRank（和 GameCloud 一起开关）。
 // 云存档在 GameCloud：配了 Play 游戏服务时是 app/cloud/on 里的实现，没配时是 app/cloud/off 里的空实现（GAME_CLOUD）。
 package com.cocos.game;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
@@ -29,6 +33,7 @@ public final class GameBridge {
     public static void setup(Activity act) {
         activity = act;
         GameFirebase.start(act);
+        crashTest(act);
         JsbBridgeWrapper bridge = JsbBridgeWrapper.getInstance();
         bridge.addScriptEventListener("game.init", arg -> ui(() -> GameAds.start(activity, parse(arg).optJSONObject("ads"))));
         bridge.addScriptEventListener("game.rewarded", arg -> ui(GameAds::showRewarded));
@@ -65,6 +70,40 @@ public final class GameBridge {
             String replace = o.optString("replace", "");
             ui(() -> GameCloud.save(data, progress, replace));
         });
+        // 排行榜和成就（GameRank：Play 游戏服务，和云存档同一个项目；docs/01 第 4.14 节）
+        bridge.addScriptEventListener("game.rankload", arg -> {
+            JSONObject o = parse(arg);
+            ui(() -> GameRank.load(o.optInt("req", -1), o.optString("id", ""), o.optString("span", "all"), o.optInt("top", 25)));
+        });
+        bridge.addScriptEventListener("game.ranksubmit", arg -> {
+            JSONObject o = parse(arg);
+            ui(() -> GameRank.submit(o.optString("id", ""), o.optLong("score", 0), o.optLong("until", 0), o.optInt("avatar", 0)));
+        });
+        bridge.addScriptEventListener("game.achieve", arg -> {
+            JSONObject o = parse(arg);
+            ui(() -> GameRank.achieve(o.optString("id", ""), o.optDouble("percent", 100)));
+        });
+        bridge.addScriptEventListener("game.ranksignin", arg -> ui(GameRank::signIn));
+        bridge.addScriptEventListener("game.achieveshow", arg -> ui(GameRank::showAchievements));
+        bridge.addScriptEventListener("game.player", arg -> ui(GameRank::player));
+    }
+
+    /**
+     * 测试崩溃报告（docs/10 第 5.1 节）：只有能调试的包（测试 APK）认，上架包不认。先关掉游戏，再带参数启动：
+     * adb shell am start -n <包名>/com.cocos.game.AppActivity --es game_crash java（或 native）
+     * 启动 5 秒后崩一次（等 Crashlytics 起来）：java 抛一个没人接的异常；native 给自己发 SIGSEGV，
+     * 由 Crashlytics 的 NDK 部分收，和引擎 C++ 崩溃走同一条路。下次打开游戏时报告才传上去
+     */
+    private static void crashTest(Activity act) {
+        if ((act.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
+        Intent intent = act.getIntent();
+        final String kind = intent == null ? null : intent.getStringExtra("game_crash");
+        if (kind == null) return;
+        intent.removeExtra("game_crash");
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if ("native".equals(kind)) android.os.Process.sendSignal(android.os.Process.myPid(), 11);
+            else throw new RuntimeException("Test crash (game_crash=" + kind + ")");
+        }, 5000);
     }
 
     // ---------------------------------------------------------------- 震动、分享、网页
@@ -72,7 +111,8 @@ public final class GameBridge {
     private static void vibrate(String kind) {
         Vibrator v = (Vibrator) activity.getSystemService(Activity.VIBRATOR_SERVICE);
         if (v == null || !v.hasVibrator()) return;
-        int ms = "light".equals(kind) ? 12 : "heavy".equals(kind) ? 45 : 25;
+        // 太短的震不出来（12 毫秒在华为上基本感觉不到，用户 2026-12-09）：轻 20、中 40、重 90
+        int ms = "light".equals(kind) ? 20 : "heavy".equals(kind) ? 90 : 40;
         if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
         else v.vibrate(ms);
     }

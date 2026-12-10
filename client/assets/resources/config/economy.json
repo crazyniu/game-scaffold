@@ -335,7 +335,6 @@
   ]
  },
  "features": {
-  "signin": 3,
   "skill_undo": 2,
   "skill_hint": 4,
   "skill_shuffle": 6,
@@ -437,36 +436,6 @@
    }
   ]
  },
- "signInDays": [
-  {
-   "coins": 40
-  },
-  {
-   "coins": 60
-  },
-  {
-   "chest": {
-    "skill": 30,
-    "card": 70
-   }
-  },
-  {
-   "coins": 100
-  },
-  {
-   "wheel": 1
-  },
-  {
-   "skill": 1
-  },
-  {
-   "bigChest": {
-    "minRarity": "rare",
-    "coins": 200,
-    "unlimitedSeconds": 1800
-   }
-  }
- ],
  "replay": {
   "rewardedPerDay": 5
  },

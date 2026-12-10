@@ -58,6 +58,24 @@
     "minVersion": "15.0",
     "cloudSave": true,
     "_cloudSaveComment": "云存档（iCloud 键值存储，docs/10 第 5.2 节）：每个游戏都带，App ID 要有 iCloud 能力（自动签名时 Xcode 自己打开）",
+    "iapPrefix": "mygame.",
+    "_iapPrefixComment": "TODO：换成这款游戏的代号加点。App Store Connect 里内购商品的编号在整个开发者账号里不能重复（Animal Out 2026-12-07 建商品时撞上同账号 Hungry Birds 的 coins_s），iOS 上的编号是前缀 + economy.json 的 iap.products 编号（如 mygame.coins_s）。游戏里照样用不带前缀的编号，platformNative 收发时加、去（docs/06 第 3 节）。Android 的编号只在这个应用里唯一，不用前缀",
+    "gameCenter": {
+      "_comment": "排行榜和成就（Game Center，docs/01 第 4.14 节、docs/10 第 5.4 节）：填 App Store Connect 里建的排行榜、成就的编号（leaderboards 的 level = 通关榜，week = 本周榜，建成每 7 天一期的周期性排行榜；achievements 的键是 config/home.json 里成就的编号）。两个榜的编号都填了才带 Game Center（CMakeLists 的 GAME_CENTER、app.entitlements 的权限），空着就没有平台排行榜（home.json 的 rank.source 是 demo 时画模拟榜）。建法和要填的文字、图标见 store/game-services.md",
+      "leaderboards": { "level": "", "week": "" },
+      "achievements": {
+        "level_10": "",
+        "level_50": "",
+        "level_100": "",
+        "clear_500": "",
+        "clear_5000": "",
+        "clean_win": "",
+        "combo_20": "",
+        "collect_10": "",
+        "signin_7": "",
+        "first_tool": ""
+      }
+    },
     "admobAppId": "ca-app-pub-3940256099942544~1458002511",
     "_admobComment": "TODO：上架前换成 AdMob 后台建的 iOS 应用 ID（现在是 Google 官方的示例应用 ID）",
     "trackingText": {
@@ -85,6 +103,22 @@
     "packageName": "com.example.mygame",
     "minSdk": 24,
     "targetSdk": 36,
+    "playGames": {
+      "_comment": "排行榜和成就（Play 游戏服务，和云存档同一个项目，docs/01 第 4.14 节、docs/10 第 5.4 节）：填 Play 管理中心 → Play 游戏服务 → 排行榜 / 成就 里建好后给的编号（CgkI 开头的一串）。键和 ios.gameCenter 的一样。空着就没有平台排行榜。建法见 store/game-services.md",
+      "leaderboards": { "level": "", "week": "" },
+      "achievements": {
+        "level_10": "",
+        "level_50": "",
+        "level_100": "",
+        "clear_500": "",
+        "clear_5000": "",
+        "clean_win": "",
+        "combo_20": "",
+        "collect_10": "",
+        "signin_7": "",
+        "first_tool": ""
+      }
+    },
     "admobAppId": "ca-app-pub-3940256099942544~3347511713",
     "_admobComment": "TODO：上架前换成 AdMob 后台建的 Android 应用 ID（现在是 Google 官方的示例应用 ID）",
     "playGamesProjectId": "",

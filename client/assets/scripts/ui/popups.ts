@@ -21,7 +21,7 @@ const SEG_DIM = hex('#5E86C0');
 import { openPopup, Popup } from './popup';
 import { fontFor, uiFont, useFont } from './res';
 import { Screen } from './screen';
-import { ui } from './shell';
+import { headCoinsAt, ui } from './shell';
 import { hideBanner } from './banner';
 import { lab } from '../devtools/levelLab';
 import * as TestMode from '../devtools/testMode';
@@ -161,6 +161,8 @@ export interface PrizeItem {
   name?: string;
   /** 收藏卡：稀有度框 */
   rarity?: string;
+  /** 横的图：按宽放、高跟着比例，不压成方的 */
+  wide?: boolean;
 }
 
 /** 卡名走多语言（cards.json 里的 name 只是中文备注）：文案键 CARD_<id> */
@@ -249,7 +251,7 @@ export function prizeCell(parent: Node, it: PrizeItem, s = 110): Node {
     return n;
   }
   const n = box('prize', parent, s, s + 40);
-  const icon = img(n, it.icon, s * 0.86, s * 0.86, 'icon');
+  const icon = img(n, it.icon, s * 0.86, it.wide ? undefined : s * 0.86, 'icon');
   at(icon, 0, 16);
   const l = text(n, it.amount, Math.max(28, Math.round(s * 0.28)));
   at(l.node, 0, -s / 2 - 8);
@@ -263,7 +265,8 @@ export function rewardPopup(
   // 没看完、广告失败时弹窗留着，可以再点（先关弹窗再看广告的话，失败了当天就没处翻倍了）
   // coins：这次发了多少金币。大于 0、这一版有广告、又没有自己的 double 时自动带「双倍」：看完广告再发一份同样多的金币
   // （所有得金币的地方都要有双倍，docs/01）
-  o: { title?: string; onClose?: () => void; double?: { label: string; onTap: () => Promise<boolean>; after?: () => void }; coins?: number } = {},
+  // fly：这次给了金币（已经发了），关弹窗时金币飞到金币条，但不带自动的「双倍」（自己另有双倍入口的，比如签到）
+  o: { title?: string; onClose?: () => void; double?: { label: string; onTap: () => Promise<boolean>; after?: () => void }; coins?: number; fly?: boolean } = {},
 ): Popup {
   const bonus = o.coins ?? 0;
   if (!o.double && bonus > 0 && offerAd('rv_double_coin')) {
@@ -286,13 +289,24 @@ export function rewardPopup(
   const rows = Math.ceil(items.length / cols);
   // 标题放在弹窗统一的标题栏里；内容区自上而下：奖品 → 名称数量 → 按钮
   const h = many ? 64 + rows * 196 + 32 + 110 + 32 : 480;
-  const p = openPopup({ w: 640, h, title: o.title ?? tr('H_CONGRATS'), noClose: true, onClose: o.onClose });
+  // 发了金币的：关弹窗时金币从弹窗中间飞到页头的金币条（翻倍了也是关的时候飞一次）
+  const onClose = o.onClose;
+  const p = openPopup({
+    w: 640,
+    h,
+    title: o.title ?? tr('H_CONGRATS'),
+    noClose: true,
+    onClose: () => {
+      if (bonus > 0 || o.fly) coinsFly([0, 0]);
+      onClose?.();
+    },
+  });
   if (!many && items[0]) {
     const iy = h / 2 - 32 - 110;
     const glow = fx.rays(p.body, 360);
     at(glow, 0, iy);
     const it = items[0];
-    const icon = it.rarity ? prizeCell(p.body, it, 220) : img(p.body, it.icon, 220, 220, 'icon');
+    const icon = it.rarity ? prizeCell(p.body, it, 220) : img(p.body, it.icon, 220, it.wide ? undefined : 220, 'icon');
     at(icon, 0, iy);
     fx.popIn(icon, 0.15, 0.35);
     fx.sparkle(p.body, 0, iy, 10, 160, COLOR.yellow);
@@ -341,14 +355,19 @@ export function rewardPopup(
 
 // ---------------------------------------------------------------- 充值和去广告
 
-/** 这一版能不能充值：平台接了付款（商店查到价钱了），或者是试玩包（不真付款，直接到账，看流程用） */
+/** 平台有商店接口就能进充值页和恢复购买；真正能买哪些仍按各商品的当地价格决定。 */
 export function storeOpen(): boolean {
-  return Iap.products(App.config.eco).length > 0 && (App.platform.hasCapability('iap') || App.config.ui.playtest === true);
+  return Iap.products(App.config.eco).length > 0 && (App.platform.hasCapability('iap_restore') || App.platform.hasCapability('iap') || App.config.ui.playtest === true);
 }
 
-/** 试玩包里商店还没连上（后台没建商品）：不真付款，直接到账 */
+/**
+ * 商店还没连上（后台没建商品）的试玩包、测试包：照样摆出来卖，写默认价，点了不真付款、直接到账，好先验充值页和发货。
+ * 两种：网页试玩包（没有商店接口）；带作弊键的测试包（package.sh 打的测试 APK、装到手机的测试 IPA）里商店一件价钱都没回。
+ * 商店回了价钱（后台建好了商品）就走真的；上架包没有作弊键，永远走真的
+ */
 export function storeTest(): boolean {
-  return App.config.ui.playtest === true && !App.platform.hasCapability('iap');
+  if (App.config.ui.playtest === true && !App.platform.hasCapability('iap')) return true;
+  return App.platform.testCheats() && !Iap.products(App.config.eco).some((p) => App.platform.iapPrice(p.id) !== '');
 }
 
 /** 这件写什么价钱：商店查到的当地价钱；试玩包里商店还没连上写默认价；都没有是空（不摆出来卖） */
@@ -441,8 +460,10 @@ export async function restorePurchases(): Promise<void> {
   ui.busy(false);
   paying = false;
   const has = App.save.data.noAds;
-  App.platform.track('iap_restore', { ok, found: has });
-  ui.toast(tr(has ? 'STORE_RESTORED' : ok ? 'STORE_RESTORE_NONE' : 'STORE_RESTORE_FAIL'));
+  // 找回来了但存档没写进去（写失败、正等重试）：不说成功，说没存上（原生那头这一笔也还没结束，下次启动、回前台再交）
+  const unsaved = has && App.save.unsaved;
+  App.platform.track('iap_restore', { ok, found: has, saved: !unsaved });
+  ui.toast(tr(unsaved ? 'SAVE_FAIL' : !ok ? 'STORE_RESTORE_FAIL' : has ? 'STORE_RESTORED' : 'STORE_RESTORE_NONE'));
   ui.refresh();
 }
 
@@ -452,7 +473,8 @@ export async function restorePurchases(): Promise<void> {
 export function needCoins(short: number, after?: () => void, item?: AdItem): void {
   const eco = App.config.eco;
   const p = openPopup({ w: 600, h: 520, title: tr('H_NEED_COINS'), mascot: null });
-  const coins = img(p.body, item ? item.icon : 'icon/coin', 180, 180, 'coins');
+  // 只给高度，宽度跟图的比例：要领的那样东西的图不一定是方的，硬塞成方的会压扁
+  const coins = img(p.body, item ? item.icon : 'icon/coin', undefined, 180, 'coins');
   at(coins, 0, 90);
   fx.rays(p.body, 300).setSiblingIndex(0);
   const l = text(p.body, tr('H_NEED_COINS_LINE', short), 40);
@@ -474,6 +496,8 @@ export function needCoins(short: number, after?: () => void, item?: AdItem): voi
       },
     });
     at(b.node, 0, -160);
+    // 看广告送东西的按钮一直在喘气（用户 2026-12-07：这类按钮要突出）
+    fx.breathe(b.node, 0.04, 1.2);
     return;
   }
   const left = item ? 0 : Meta.freeCoinLeft(App.save.data, eco, today());
@@ -496,6 +520,8 @@ export function needCoins(short: number, after?: () => void, item?: AdItem): voi
       },
     });
     at(b.node, 0, -160);
+    // 看广告送东西的按钮一直在喘气（用户 2026-12-07：这类按钮要突出）
+    fx.breathe(b.node, 0.04, 1.2);
   } else {
     const t = text(p.body, tr('UI_NO_COINS'), 32);
     at(t.node, 0, -160);
@@ -767,10 +793,14 @@ function languagePopup(): void {
   });
 }
 
-/** 暂停弹窗的高（不算标题牌） */
+/** 暂停弹窗的高（不算标题牌）；给了 onGuide（玩法说明）再高 PAUSE_GUIDE_H */
 export const PAUSE_H = 528;
+export const PAUSE_GUIDE_H = 112;
 
-export function settingsPopup(mode: 'home' | 'pause', o: { onHome?: () => void; onRetry?: () => void; onClose?: () => void } = {}): void {
+export function settingsPopup(
+  mode: 'home' | 'pause',
+  o: { onHome?: () => void; onRetry?: () => void; onClose?: () => void; /** 暂停时多一个「玩法说明」键（游戏给了才有） */ onGuide?: () => void } = {},
+): void {
   const s = App.save.data;
   // 测试用的按钮（广告测试、难度调试 · 机器人代打）只在测试模式里出（devtools/testMode.ts：设置标题 10 秒内连点 10 下，上架包没有）
   const test = mode === 'home' && TestMode.isOn();
@@ -778,7 +808,7 @@ export function settingsPopup(mode: 'home' | 'pause', o: { onHome?: () => void; 
   const labOn = test && lab.enabled;
   const restore = mode === 'home' && canRestorePurchases();
   const extra = (restore ? 112 : 0) + (adTest ? 112 : 0) + (App.platform.hasCapability('privacy_options') ? 112 : 0) + (App.platform.hasCapability('privacy_policy') ? 112 : 0) + (labOn ? 112 : 0);
-  const h = mode === 'pause' ? PAUSE_H : 512 + extra;
+  const h = mode === 'pause' ? PAUSE_H + (o.onGuide ? PAUSE_GUIDE_H : 0) : 512 + extra;
   const p = openPopup({ w: 620, h, title: tr(mode === 'pause' ? 'PAUSE_TITLE' : 'UI_SETTINGS'), onClose: o.onClose });
   // 隐藏入口：标题「设置」10 秒内连点 10 下打开测试模式（再连点 10 下关上），重开设置就出（或收起）测试按钮，不弹任何字。点着没声音、不缩放，看不出能点
   const titleBar = mode === 'home' ? p.body.getChildByName('title') : null;
@@ -890,6 +920,11 @@ export function settingsPopup(mode: 'home' | 'pause', o: { onHome?: () => void; 
       at(b.node, 0, y - 8);
     }
   } else {
+    if (o.onGuide) {
+      const g = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('GUIDE_TITLE'), fontSize: 32, onTap: () => (p.close(), o.onGuide?.()) });
+      at(g.node, 0, y - 8);
+      y -= PAUSE_GUIDE_H;
+    }
     const home = button(p.body, { color: 'blue', w: 270, h: 112, label: tr('H_TO_HOME'), fontSize: 40, onTap: () => (p.close(), o.onHome?.()) });
     at(home.node, -143, y - 24);
     const retry = button(p.body, { color: 'green', w: 270, h: 112, label: tr('H_RETRY'), fontSize: 40, onTap: () => (p.close(), o.onRetry?.()) });
@@ -1003,7 +1038,13 @@ export function revealCards(cards: CardResult[], done?: () => void): void {
 }
 
 /** 金币从 from 飞向 to（默认顶栏金币，ui.fx 坐标） */
-export function coinsFly(from: [number, number], label?: Label, to: [number, number] = [-60, Screen.headY + 12]): void {
+export function coinsFly(from: [number, number], label?: Label, to?: [number, number]): void {
+  // 没给终点：飞到现在页头的金币条（用户 2026-12-10：免费礼包领了金币没动画、充值的金币飞到屏幕中上方）
+  if (!to) {
+    const head = headCoinsAt();
+    to = head?.to ?? [-60, Screen.headY + 12];
+    label ??= head?.label;
+  }
   for (let i = 0; i < 8; i++) {
     const c = img(ui.fx, 'icon/coin', 48, 48, 'coin');
     at(c, from[0] + (Math.random() - 0.5) * 60, from[1] + (Math.random() - 0.5) * 60);

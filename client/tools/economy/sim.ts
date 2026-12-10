@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { CardDef, EconomyConfig, LevelsConfig, HomeConfig } from '../../assets/scripts/core/config';
 import { kindOf } from '../../assets/scripts/core/demo/level';
+import * as Features from '../../assets/scripts/core/meta/features';
 import * as DailyChallenge from '../../assets/scripts/core/meta/dailyChallenge';
 import * as LevelChest from '../../assets/scripts/core/meta/levelChest';
 import * as Meta from '../../assets/scripts/core/meta/meta';
@@ -40,23 +41,35 @@ interface Tally {
   spent: number;
   ads: number;
   levels: number;
+  /** coins earned per source */
+  by: Record<string, number>;
+  /** boosters earned per source (bought ones not counted) */
+  boost: Record<string, number>;
+  /** boosters used in levels */
+  used: number;
 }
 
 function run(seed: number): Tally {
   const rng = new Rng(seed);
   const save = PlayerData.create(eco);
-  const t: Tally = { earned: 0, spent: 0, ads: 0, levels: 0 };
-  const earn = (f: () => unknown): void => {
+  const t: Tally = { earned: 0, spent: 0, ads: 0, levels: 0, by: {}, boost: {}, used: 0 };
+  const tools = (): number => Object.values(save.tools).reduce((a, b) => a + b, 0);
+  const earn = (src: string, f: () => unknown): void => {
     const before = save.coins;
+    const tb = tools();
     f();
-    t.earned += Math.max(0, save.coins - before);
+    const got = Math.max(0, save.coins - before);
+    t.earned += got;
+    t.by[src] = (t.by[src] ?? 0) + got;
+    const gb = Math.max(0, tools() - tb);
+    if (gb > 0) t.boost[src] = (t.boost[src] ?? 0) + gb;
   };
   for (let d = 0; d < DAYS; d++) {
     const day = 1000 + d;
     const now = day * 86400;
     // Daily gift (config/home.json dailyGift): needs a rewarded ad, so only players who watch ads get it. Counted once a day; players who restart the app claim again (every-launch mode), each claim one more ad
-    if (ADS && Home.dailyGiftAsk(save, home, day)) earn(() => Home.claimDailyGift(save, home, day) && t.ads++);
-    if (ADS) for (let i = 0; i < eco.freeCoin.daily; i++) if (Meta.takeFreeCoin(save, eco, day)) t.ads++;
+    if (ADS && Home.dailyGiftAsk(save, home, day)) earn('dailyGift', () => Home.claimDailyGift(save, home, day) && t.ads++);
+    if (ADS) for (let i = 0; i < eco.freeCoin.daily; i++) earn('adCoins', () => Meta.takeFreeCoin(save, eco, day) && t.ads++);
     let played = 0;
     let won = 0;
     while (won < PER_DAY && played < PER_DAY * 3) {
@@ -69,6 +82,7 @@ function run(seed: number): Tally {
         const id = Skills.unlockedIds(eco, save.level)[0];
         if (!id) break;
         const r = Skills.tryUse(save, eco, id, 0, day, level, k);
+        t.used++;
         if (!r.ok) {
           const price = Skills.price(eco, id);
           if (save.coins >= price) {
@@ -86,30 +100,42 @@ function run(seed: number): Tally {
       }
       won++;
       t.levels++;
-      earn(() => {
-        const res = Settle.win(save, eco, { level, challenge: kind !== 'normal', boss: kind === 'boss', day, now });
-        if (res.chest_ok) LevelChest.open(save, eco, cards, level, kind !== 'normal', rng);
+      let res: ReturnType<typeof Settle.win> | null = null;
+      earn('levels', () => {
+        res = Settle.win(save, eco, { level, challenge: kind !== 'normal', boss: kind === 'boss', day, now });
       });
+      const won1 = res as ReturnType<typeof Settle.win> | null;
+      // the result screen's x2 is an ad: players who watch ads take it
+      if (ADS && won1 && won1.coins > 0) earn('levelsX2', () => Settle.doubleCoins(save, eco, won1) > 0 && t.ads++);
+      if (won1?.chest_ok) earn('chest', () => LevelChest.open(save, eco, cards, level, kind !== 'normal', rng));
       Tasks.add(save, eco, day, 'clear', 10);
     }
     if (DailyChallenge.canStartFree(save, day) && DailyChallenge.enter(save, eco, day, 'free') && rng.randf() < WIN)
-      earn(() => DailyChallenge.win(save, eco, cards, day, now, rng, 4, day));
+      earn('daily', () => DailyChallenge.win(save, eco, cards, day, now, rng, 4, day));
     let guard = 0;
-    while (Wheel.spinsLeft(save, eco, day) > 0 && guard++ < 20) earn(() => Wheel.spin(save, eco, cards, rng, day, now, 'spin'));
+    while (!Features.isOff(eco, 'wheel') && Wheel.spinsLeft(save, eco, day) > 0 && guard++ < 20) earn('wheel', () => Wheel.spin(save, eco, cards, rng, day, now, 'spin'));
     for (const scope of ['day', 'week'] as const)
-      for (let i = 0; i < Tasks.tiers(eco, scope).length; i++) if (Tasks.canClaim(save, eco, scope, i, day)) earn(() => Tasks.claim(save, eco, cards, scope, i, day, now, rng));
+      for (let i = 0; i < Tasks.tiers(eco, scope).length; i++) if (Tasks.canClaim(save, eco, scope, i, day)) earn('tasks', () => Tasks.claim(save, eco, cards, scope, i, day, now, rng));
   }
   return t;
 }
 
-const sum: Tally = { earned: 0, spent: 0, ads: 0, levels: 0 };
+const sum: Tally = { earned: 0, spent: 0, ads: 0, levels: 0, by: {}, boost: {}, used: 0 };
 for (let r = 0; r < RUNS; r++) {
   const t = run(r + 1);
   sum.earned += t.earned;
   sum.spent += t.spent;
   sum.ads += t.ads;
   sum.levels += t.levels;
+  for (const [k, v] of Object.entries(t.by)) sum.by[k] = (sum.by[k] ?? 0) + v;
+  for (const [k, v] of Object.entries(t.boost)) sum.boost[k] = (sum.boost[k] ?? 0) + v;
+  sum.used += t.used;
 }
 const per = (v: number): string => (v / RUNS / DAYS).toFixed(1);
 console.log(`${DAYS} 天 × ${RUNS} 遍，每天目标 ${PER_DAY} 关，不用道具过关率 ${WIN}${ADS ? '' : '，没有广告'}`);
 console.log(`一天：过 ${per(sum.levels)} 关 · 挣 ${per(sum.earned)} 金币 · 花 ${per(sum.spent)} 金币 · 看 ${per(sum.ads)} 次广告`);
+console.log(`Earned per source a day: ${Object.entries(sum.by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${per(v)}`).join(' · ')}`);
+const boosts = Object.values(sum.boost).reduce((a, b) => a + b, 0);
+console.log(`Boosters a day: earned ${per(boosts)} (${Object.entries(sum.boost).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${per(v)}`).join(' · ')}) · used ${per(sum.used)}`);
+const price = Math.round(eco.skills.order.reduce((a, id) => a + Skills.price(eco, id), 0) / eco.skills.order.length);
+console.log(`Earned coins buy ${(sum.earned / RUNS / DAYS / price).toFixed(1)} boosters a day (average price ${price})`);

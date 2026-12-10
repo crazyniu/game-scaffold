@@ -148,7 +148,7 @@ function draw(): void {
 async function updateDots(): Promise<void> {
   for (const [id, dot] of dots) {
     if (!dot.isValid) continue;
-    if (id === 'home') dot.active = (['gift', 'market'] as const).some((s) => sideState(s).dot);
+    if (id === 'home') dot.active = App.config.home.side.some((s) => (s === 'gift' || s === 'market') && sideState(s).dot);
   }
 }
 

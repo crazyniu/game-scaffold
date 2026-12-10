@@ -62,7 +62,7 @@ Per `docs/02` §3: pure logic + tests -> level parameters -> board -> the places
 
 ## Step 4: meta numbers (explain the plan first, change after the owner confirms)
 
-`economy.json`: feature unlock levels `features`, booster prices, lives, chests, wheel, tasks, daily challenge, combo tiers, collection album. `config/home.json`: tab bar, home side buttons, daily gift combos, free gift, market, leaderboard, avatars, achievements. `levels.json`: level count, hard-level interval, difficulty curve. `ads.json`: interstitial caps. Then run `./run.sh eco-sim` (with ads and with `--no-ads`) and explain to the owner how much is earned, spent and how many ads are watched per day.
+`economy.json`: feature unlock levels `features`, booster prices, lives, chests, wheel, tasks, daily challenge, combo tiers, collection album. `config/home.json`: tab bar, home side buttons, daily gift combos, free gift, market, leaderboard, avatars, achievements. `levels.json`: level count, hard-level interval, difficulty curve. `ads.json`: interstitial caps. Then run `./run.sh eco-sim` (with ads and with `--no-ads`) and explain to the owner how much is earned, spent and how many ads are watched per day. Defaults follow the meta loop (`docs/01` §6: free gift page, wheel, weekly task tiers and card album off, level chest only on hard levels); turn one back on only when the game has a reason, and re-run the sim.
 
 ## Step 5: art (briefs for Codex, owner accepts)
 

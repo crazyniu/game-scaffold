@@ -185,6 +185,8 @@ export interface EconomyConfig {
   chest: {
     normal: { coins: number; skill: number; card: number; coinMin: number; coinMax: number };
     challengeRareBoost: number;
+    /** Level kinds that give a chest on a win ('normal' | 'hard' | 'boss'); missing = all */
+    kinds?: ('normal' | 'hard' | 'boss')[];
     cardRates: Partial<Record<Rarity, number>>;
     pityAfter: number;
   };

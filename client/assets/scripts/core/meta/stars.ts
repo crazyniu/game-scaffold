@@ -35,7 +35,7 @@ export interface StarResult {
   first3: First3 | null;
 }
 
-/** 过关时记星：存最好的；第一次三星发奖励。pool = 已开放册子里的卡，albumOpen = 收藏开放了没有（没开放给卡换成金币里不给卡） */
+/** 过关时记星：存最好的；第一次三星发奖励。pool = 已开放册子里的卡，albumOpen = 收藏开放了没有（没开放时该给的卡换成一个道具） */
 export function record(save: SaveData, eco: EconomyConfig, levelId: number, kind: Kind, items: number, pool: CardDef[], rng: Rng, albumOpen: boolean): StarResult {
   const stars = starsFor(eco, kind, items);
   const before = best(save, levelId);
@@ -47,7 +47,9 @@ export function record(save: SaveData, eco: EconomyConfig, levelId: number, kind
   save.coins += coins;
   const card = r.card && albumOpen && pool.length > 0 ? Cards.give(save, eco, Cards.pick(save, pool, r.card, rng, true)) : null;
   const skills: string[] = [];
-  for (let i = 0; i < (r.skill ?? 0); i++) {
+  // album off: the card becomes one more booster
+  const extra = r.card && !albumOpen ? 1 : 0;
+  for (let i = 0; i < (r.skill ?? 0) + extra; i++) {
     const id = Skills.grantRandom(save, eco, rng);
     if (id) skills.push(id);
   }

@@ -95,16 +95,21 @@ describe('manifest rules', () => {
     assert.equal(parseManifest('nonsense', 'demo', 1), null);
   });
 
-  it('a pack only holds levels of its own range', () => {
+  it('a pack holds every level of its range (variants optional) and nothing else', () => {
     assert.ok(parsePack(JSON.parse(packBody(1, 50, 'x')), { from: 1, to: 50 }));
     assert.equal(parsePack(JSON.parse(packBody(1, 51, 'x')), { from: 1, to: 50 }), null);
     assert.equal(parsePack({ files: {} }, { from: 1, to: 50 }), null);
+    // #219: a pack that lacks a base level is not complete
+    assert.equal(parsePack(JSON.parse(packBody(1, 49, 'x')), { from: 1, to: 50 }), null);
+    const withVariant = JSON.parse(packBody(51, 60, 'x')) as { files: Record<string, unknown> };
+    withVariant.files[name(55, '_t3')] = {};
+    assert.ok(parsePack(withVariant, { from: 51, to: 60 }));
   });
 
-  it('only changed packs are fetched, the one with the current level first', () => {
+  it('only packs not stored yet are fetched, the one with the current level first', () => {
     const m = manifest(200, 3, 200, { 1: 1, 51: 3, 101: 3, 151: 2 });
-    const cached = new Map([[1, packFile(1, 1)], [151, packFile(1, 151)]]);
-    const order = packsToFetch(m, (f) => cached.get(f) ?? null, 130).map((p) => p.from);
+    const stored = new Set([packFile(1, 1), packFile(1, 151)]);
+    const order = packsToFetch(m, (r) => stored.has(r.file), 130).map((p) => p.from);
     assert.deepEqual(order, [101, 51, 151]);
   });
 });
@@ -181,6 +186,62 @@ describe('device cache', () => {
     assert.deepEqual(await store.level(name(4)), { lv: 4, tag: 'bundled' });
     assert.equal(await store.refresh(), false);
     assert.deepEqual(host.gets, []);
+  });
+
+  it('#219: a new version that only half downloads never mixes with the old one after a restart', async () => {
+    const host = new Fake();
+    host.publish(manifest(100), 'v1');
+    await new LevelStore(host, CFG, bundled).refresh();
+    host.publish(manifest(100, 2), 'v2');
+    host.server.delete(`${CFG.url}/demo/r1/v2/p0051.json`);
+    const store = new LevelStore(host, CFG, bundled);
+    await store.refresh(1);
+    // this session: the new pack it got is used, the missing one falls back to the stored old pack
+    assert.deepEqual(await store.level(name(20)), { lv: 20, tag: 'v2' });
+    assert.deepEqual(await store.level(name(60)), { lv: 60, tag: 'v1' });
+    // restart offline: the device's manifest is still v1 and so is every level
+    host.offline = true;
+    const again = new LevelStore(host, CFG, bundled);
+    assert.equal(again.version, 1);
+    assert.deepEqual(await again.level(name(20)), { lv: 20, tag: 'v1' });
+    assert.deepEqual(await again.level(name(60)), { lv: 60, tag: 'v1' });
+    // back online with the pack there: v2 is committed and the v1 packs are gone from the device
+    host.offline = false;
+    host.publish(manifest(100, 2), 'v2');
+    await again.refresh();
+    const third = new LevelStore(host, CFG, bundled);
+    assert.equal(third.version, 2);
+    assert.deepEqual(await third.level(name(60)), { lv: 60, tag: 'v2' });
+    assert.deepEqual(
+      Array.from(host.disk.keys()).sort(),
+      ['levels.demo.r1.manifest', 'levels.demo.r1.v2_p0001', 'levels.demo.r1.v2_p0051'],
+    );
+  });
+
+  it('#219: a pack missing a level is not cached as complete and is fetched again once fixed', async () => {
+    const host = new Fake();
+    const m = manifest(60);
+    host.server.set(`${CFG.url}/demo/r1/manifest.json`, JSON.stringify(m));
+    host.server.set(`${CFG.url}/demo/r1/v1/p0001.json`, packBody(1, 50, 'v1'));
+    host.server.set(`${CFG.url}/demo/r1/v1/p0051.json`, packBody(51, 51, 'v1'));
+    const store = new LevelStore(host, CFG, bundled);
+    await store.refresh();
+    assert.equal(await store.level(name(55)), null);
+    assert.equal(new LevelStore(host, CFG, bundled).version, 0);
+    host.server.set(`${CFG.url}/demo/r1/v1/p0051.json`, packBody(51, 60, 'v1'));
+    const again = new LevelStore(host, CFG, bundled);
+    assert.deepEqual(await again.level(name(55)), { lv: 55, tag: 'v1' });
+  });
+
+  it('#218: an app update that bumps rules never reads the old rules cache', async () => {
+    const host = new Fake();
+    host.publish(manifest(60), 'v1');
+    await new LevelStore(host, CFG, bundled).refresh();
+    host.offline = true;
+    const r2 = new LevelStore(host, { ...CFG, rules: 2 }, bundled);
+    assert.equal(r2.total(999), 10);
+    assert.deepEqual(await r2.level(name(3)), { lv: 3, tag: 'bundled' });
+    assert.equal(await r2.level(name(40)), null);
   });
 
   it('storage that throws: still works for the session', async () => {

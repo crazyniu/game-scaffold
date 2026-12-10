@@ -103,17 +103,24 @@ export function parseManifest(raw: unknown, game: string, rules: number): Manife
   return manifestProblem(m) ? null : m;
 }
 
-/** Parse a pack; null unless every file in it is a level of the pack's range */
+/** Base file name of a level ("level_0012"); variants add a suffix ("level_0012_t3") */
+export function levelName(level: number): string {
+  return `level_${String(level).padStart(4, '0')}`;
+}
+
+/**
+ * Parse a pack; null unless every file in it is a level of the pack's range and every level of the range has its base
+ * file (variants are optional). A pack missing a level would otherwise be cached as complete and never fetched again (#219)
+ */
 export function parsePack(raw: unknown, ref: Pick<PackRef, 'from' | 'to'>): Pack | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const files = (raw as Pack).files;
   if (typeof files !== 'object' || files === null || Array.isArray(files)) return null;
-  const names = Object.keys(files);
-  if (!names.length) return null;
-  for (const n of names) {
+  for (const n of Object.keys(files)) {
     const lv = levelOf(n);
     if (lv === null || lv < ref.from || lv > ref.to) return null;
   }
+  for (let lv = ref.from; lv <= ref.to; lv++) if (!Object.prototype.hasOwnProperty.call(files, levelName(lv))) return null;
   return { files };
 }
 
@@ -122,11 +129,11 @@ export function packFor(m: Manifest | null, level: number): PackRef | null {
 }
 
 /**
- * Packs to download for a new manifest: those whose file differs from what is cached under the same start level.
+ * Packs to download for a new manifest: those not stored yet (`stored` says whether this exact pack file is on the device).
  * The pack holding `current` (the level the player is on) goes first, then the rest in order
  */
-export function packsToFetch(m: Manifest, cachedFile: (from: number) => string | null, current = 1): PackRef[] {
-  const need = m.packs.filter((p) => cachedFile(p.from) !== p.file);
+export function packsToFetch(m: Manifest, stored: (ref: PackRef) => boolean, current = 1): PackRef[] {
+  const need = m.packs.filter((p) => !stored(p));
   const first = need.findIndex((p) => current >= p.from && current <= p.to);
   if (first > 0) need.unshift(...need.splice(first, 1));
   return need;

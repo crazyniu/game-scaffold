@@ -5,9 +5,7 @@ import {
   levelOf,
   levelTotal,
   manifestUrl,
-  PACK_SIZE,
   packFor,
-  packStart,
   packsToFetch,
   packUrl,
   parseManifest,
@@ -31,17 +29,27 @@ interface CachedPack {
   files: Record<string, unknown>;
 }
 
-const MANIFEST_KEY = 'levels.manifest';
-const packKey = (from: number): string => `levels.p${from}`;
 /** Waiting for a level the player is about to play: shorter than the background download */
 const PLAY_TIMEOUT = 6000;
 /** Asking the server again when the player is past the total: at most this often */
 const RETRY_MS = 60_000;
 
+/**
+ * Device cache, one space per game and rules version (an app update that bumps `rules` never reads the old space, #218):
+ * - `levels.<game>.r<rules>.manifest`: the committed manifest. Every pack it names is on the device.
+ * - `levels.<game>.r<rules>.<v>_<p>`: one pack, keyed by its immutable R2 path ("v3/p0051.json" -> "v3_p0051"). A new
+ *   version of a pack goes under a new key, so the old one stays readable until the new manifest is committed.
+ * A refresh stores the new packs first, then the manifest, then removes packs the new manifest no longer names.
+ * A refresh that stops half way leaves the old manifest and all its packs, so a restart never mixes versions (#219).
+ * In the session that downloaded it, a newer pack is used as soon as it is there.
+ */
 export class LevelStore {
-  /** Manifest in use: the cached one, replaced by a fresh one once it has been downloaded this session */
+  /** Manifest in use: the committed one, replaced by a fresh one once it has been downloaded this session */
   private manifest: Manifest | null = null;
-  private packs = new Map<number, CachedPack | null>();
+  /** Manifest on the device (all its packs stored) */
+  private committed: Manifest | null = null;
+  /** Packs read or downloaded this session, by R2 path; null = not on the device */
+  private packs = new Map<string, CachedPack | null>();
   private running: Promise<boolean> | null = null;
   private lastTry = -Infinity;
   private listeners: (() => void)[] = [];
@@ -52,7 +60,7 @@ export class LevelStore {
     private readonly bundled: BundledLoader,
     private readonly now: () => number = () => Date.now(),
   ) {
-    if (cfg) this.manifest = parseManifest(this.readJson(MANIFEST_KEY), cfg.game, cfg.rules);
+    if (cfg) this.committed = this.manifest = parseManifest(this.readJson(this.manifestKey), cfg.game, cfg.rules);
   }
 
   /** This game reads its levels online (game.json onlineLevels) */
@@ -73,13 +81,13 @@ export class LevelStore {
     return this.cfg ? levelTotal(this.manifest, this.cfg.bundled) : fallback;
   }
 
-  /** Called when the total or level contents changed (a new manifest arrived) */
+  /** Called when the total or level contents changed (a new manifest arrived, its packs finished downloading) */
   onChange(cb: () => void): void {
     this.listeners.push(cb);
   }
 
   /**
-   * One level file by name ("level_0012", "level_0012_t3"): newest cached pack, else the package, else download its pack
+   * One level file by name ("level_0012", "level_0012_t3"): newest stored pack, else the package, else download its pack
    * now. Null = not available (offline and never downloaded); the game then treats the level as not there yet
    */
   async level<T>(name: string): Promise<T | null> {
@@ -108,7 +116,7 @@ export class LevelStore {
   }
 
   /**
-   * Download the manifest and every changed pack (the one holding `current` first), then cache the manifest.
+   * Download the manifest and every pack not stored yet (the one holding `current` first), then commit the manifest.
    * Runs once at a time; resolves to whether a manifest is in use afterwards. Never throws
    */
   refresh(current = 1, timeoutMs = 15000): Promise<boolean> {
@@ -127,48 +135,80 @@ export class LevelStore {
     const changed = !this.manifest || this.manifest.version !== m.version || this.manifest.total !== m.total;
     this.manifest = m;
     if (changed) this.emit();
-    let all = true;
-    for (const ref of packsToFetch(m, (from) => this.readPack(from)?.file ?? null, current)) {
-      if (!(await this.download(ref, timeoutMs))) all = false;
+    let saved = true;
+    let got = 0;
+    for (const ref of packsToFetch(m, (r) => this.stored(r) !== null, current)) {
+      const r = await this.fetchPack(ref, timeoutMs);
+      if (r !== 'saved') saved = false;
+      if (r !== 'failed') got++;
     }
-    // Packs first, manifest last: a cached manifest always has its packs cached too (one failed = try again next launch)
-    if (all) {
-      for (const from of this.storedStarts()) if (!m.packs.some((p) => p.from === from)) this.write(packKey(from), '');
-      this.write(MANIFEST_KEY, JSON.stringify(m));
-    }
+    if (saved) this.commit(m);
+    // Newer level contents are in now: pages holding level files drop them (again, if the manifest change already told them)
+    if (got > 0) this.emit();
     return true;
   }
 
+  /** Every pack of `m` is stored: write it as the device's manifest, then drop the packs only the old one named */
+  private commit(m: Manifest): void {
+    if (!this.write(this.manifestKey, JSON.stringify(m))) return;
+    const keep = new Set(m.packs.map((p) => p.file));
+    for (const p of this.committed?.packs ?? []) {
+      if (keep.has(p.file)) continue;
+      this.write(this.packKey(p.file), '');
+      this.packs.delete(p.file);
+    }
+    this.committed = m;
+  }
+
+  /** A pack the player needs now: stored already, or downloaded (kept for this session even if storage fails) */
   private async download(ref: PackRef, timeoutMs: number): Promise<boolean> {
-    if (this.readPack(ref.from)?.file === ref.file) return true;
+    return this.stored(ref) !== null || (await this.fetchPack(ref, timeoutMs)) !== 'failed';
+  }
+
+  /** Download one pack: saved on the device, only in memory (storage failed), or failed */
+  private async fetchPack(ref: PackRef, timeoutMs: number): Promise<'saved' | 'memory' | 'failed'> {
     const text = await this.host.httpGet(packUrl(this.cfg!, ref), timeoutMs);
     const pack = text === null ? null : parsePack(safeParse(text), ref);
-    if (!pack) return false;
+    if (!pack) return 'failed';
     const entry: CachedPack = { file: ref.file, files: pack.files };
-    this.packs.set(ref.from, entry);
-    this.write(packKey(ref.from), JSON.stringify(entry));
-    return true;
+    this.packs.set(ref.file, entry);
+    return this.write(this.packKey(ref.file), JSON.stringify(entry)) ? 'saved' : 'memory';
   }
 
-  /** A level file from the cached pack that holds it (even an older pack than the manifest names); undefined = none */
+  /**
+   * A level file from the newest pack on hand that holds its level: the manifest in use first, then the committed one
+   * (an older pack, while the newer one is not downloaded yet). undefined = none
+   */
   private cachedFile(level: number, name: string): unknown {
-    const p = this.readPack(packStart(level));
-    return p && Object.prototype.hasOwnProperty.call(p.files, name) ? p.files[name] : undefined;
-  }
-
-  private readPack(from: number): CachedPack | null {
-    if (!this.packs.has(from)) {
-      this.packs.set(from, asCachedPack(this.readJson(packKey(from)), from));
+    for (const m of [this.manifest, this.committed]) {
+      const ref = packFor(m, level);
+      const p = ref ? this.stored(ref) : null;
+      if (p) return Object.prototype.hasOwnProperty.call(p.files, name) ? p.files[name] : undefined;
     }
-    return this.packs.get(from) ?? null;
+    return undefined;
   }
 
-  /** Pack starts that may be on disk: the cached manifest's plus whatever was read this session */
-  private storedStarts(): number[] {
-    const starts = new Set<number>(this.packs.keys());
-    const m = parseManifest(this.readJson(MANIFEST_KEY), this.cfg!.game, this.cfg!.rules);
-    for (const p of m?.packs ?? []) starts.add(p.from);
-    return Array.from(starts);
+  /** This exact pack (by R2 path), complete, from memory or the device; null = not stored */
+  private stored(ref: PackRef): CachedPack | null {
+    if (!this.packs.has(ref.file)) {
+      const raw = this.readJson(this.packKey(ref.file));
+      const ok = typeof raw === 'object' && raw !== null && (raw as CachedPack).file === ref.file && parsePack(raw, ref) !== null;
+      this.packs.set(ref.file, ok ? (raw as CachedPack) : null);
+    }
+    return this.packs.get(ref.file) ?? null;
+  }
+
+  private get space(): string {
+    return `levels.${this.cfg!.game}.r${this.cfg!.rules}`;
+  }
+
+  private get manifestKey(): string {
+    return `${this.space}.manifest`;
+  }
+
+  /** "v3/p0051.json" -> "levels.<game>.r<rules>.v3_p0051" */
+  private packKey(file: string): string {
+    return `${this.space}.${file.replace(/\.json$/, '').replace('/', '_')}`;
   }
 
   private readJson(key: string): unknown {
@@ -180,12 +220,13 @@ export class LevelStore {
     }
   }
 
-  /** Storage full or broken: keep it in memory for this session only */
-  private write(key: string, value: string): void {
+  /** false = storage full or broken (the caller keeps it in memory for this session only) */
+  private write(key: string, value: string): boolean {
     try {
       this.host.saveData(key, value);
+      return true;
     } catch {
-      /* memory only */
+      return false;
     }
   }
 
@@ -203,11 +244,6 @@ export class LevelStore {
 /** A level file's JSON as the game's type (the game knows its own format); null/undefined = not there */
 function orNull<T>(v: unknown): T | null {
   return v === null || v === undefined ? null : (v as T);
-}
-
-function asCachedPack(raw: unknown, from: number): CachedPack | null {
-  if (typeof raw !== 'object' || raw === null || typeof (raw as CachedPack).file !== 'string') return null;
-  return parsePack(raw, { from, to: from + PACK_SIZE - 1 }) ? (raw as CachedPack) : null;
 }
 
 function safeParse(s: string): unknown {

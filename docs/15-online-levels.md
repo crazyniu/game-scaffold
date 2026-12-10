@@ -48,18 +48,22 @@ Manifest:
 
 `App.levels` (`services/levels.ts`, a `LevelStore`), created in `App.start()`:
 
-- **Startup.** The cached manifest is read from local storage (`levels.manifest`; packs under `levels.p<from>`, through `platform.saveData`). After the save loads, `refresh()` runs in the background:
+- **Device cache, one space per game and rules version** (`levels.<game>.r<rules>.*` through `platform.saveData`; an app update that bumps `rules` never reads the old space, #218):
+  - `…manifest`: the committed manifest. Every pack it names is on the device.
+  - `….v<n>_p<from>`: one pack, keyed by its immutable R2 path. A new version of a pack goes under a new key; the old one stays until the new manifest is committed.
+  - A pack counts as stored only if every level of its range has its base file (`level_NNNN`; variants optional). A broken pack is fetched again, never kept as complete (#219).
+- **Startup.** The committed manifest is read from the device. After the save loads, `refresh()` runs in the background:
   1. Download the manifest.
-  2. Download every pack whose path differs from the cached one, the pack holding the player's current level first.
-  3. Cache the manifest **last**, only when every pack came down. A cached manifest always has its packs cached too; a failure retries on the next launch. The new manifest is still used for the rest of this session.
+  2. Download every pack not stored yet, the pack holding the player's current level first.
+  3. Commit the manifest **last**, only when every pack was stored, then remove the packs only the old manifest named. A refresh that stops half way keeps the old manifest and all its packs, so a restart never mixes versions (#219); it retries on the next launch. In this session the new manifest (total) and every new pack that came down are used right away.
 - **`App.levels.total(own)`** is the level total: the manifest's, else `bundled` (10). `own` is returned only when the game doesn't read levels online. Use it everywhere the game used its config's level count: map, level select, "all cleared", loops.
 - **`App.levels.level<T>(name)`** returns one level file, trying these in order:
-  1. The cached pack.
+  1. The stored pack: the one the manifest in use names, else the committed manifest's (older) one.
   2. The file shipped in the package.
   3. Download its pack now (6 s timeout).
   4. `null`: not available yet. The game handles it like the level past the total.
 - **`App.levels.ensure(level, own)`**: call it when the player goes to a level past the total. It asks the server again (at most once a minute) and resolves to the total afterwards.
-- **`App.levels.onChange(cb)`**: fires when a new manifest arrives (new total, changed levels). Pages showing the total refresh on their next open; nothing else needs it.
+- **`App.levels.onChange(cb)`**: fires when a new manifest arrives (new total) and again when new packs came down (changed levels). Pages showing the total refresh on their next open; nothing else needs it.
 - **Past the total** is each game's own rule, written in its `docs/01`: an "all cleared / more levels soon" state, or replaying earlier levels in a loop. It must work offline. It must not dead-end: the next launch with network brings new levels.
 - **HTTP**: `platform.httpGet(url)`: XMLHttpRequest on web and native, `wx.request` on WeChat. WeChat additionally needs `levels.littlejoy.dev` in the mini game's request domain list.
 - **Storage**: about 1.5 KB per level minified (500 levels ≈ 750 KB). Native storage has no practical limit. If a web build's storage is full, the levels stay in memory for the session.

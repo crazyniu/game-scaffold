@@ -21,7 +21,8 @@ Game
 
 Read first, in this order: CLAUDE.md, docs/00 (new-game checklist), docs/12 (pitfalls AND sections 10-11:
 product/design and collaboration rules decided by the owner), docs/02, docs/09, docs/01. Read the others when you
-touch their area. Docs are the single source of truth: change the doc first, then the code, in the same commit.
+touch their area; before any store image or store text read docs/13 (store images + ASO), and before any recording
+or promo video read docs/14 (recording, social videos, Zernio publishing, store videos; scripts in tools/promo/). Docs are the single source of truth: change the doc first, then the code, in the same commit.
 
 How to work
 1. Clone, set the new remote, run `cd client && npm ci && cd .. && ./run.sh check` to confirm the scaffold is green.
@@ -50,22 +51,33 @@ How to work
    prompt 2-3 times and pick. One icon per 1024x1024 image, then downscale. Write briefs in art/briefs/, outputs go
    to art/raw/. Replace every placeholder listed in docs/00 step 5. Original art only; never use another game's
    screenshots as reference. Characters must be clearly distinct species/shapes; a mascot looks at the player.
-8. Store images (docs/10 §6, store/briefs/scenes/README.md): text-free AI scenes drawn with model
+8. Store images and ASO (docs/13, store/briefs/scenes/README.md): text-free AI scenes drawn with model
    `gpt-6.2-astra`, reasoning effort ultra (let it compose and redo after looking), one set shared by all languages;
    headlines are drawn into the image by AI per language, kept below the top 10%. English first; once approved, the
    other languages use the English final as reference and change only the headline. Store keywords come from what
-   peer games in the same genre use in each market (docs/06 §7, tools/store/check_listing.py); never peer game names. Not
-   available in mainland China; ignore China-only store prompts.
+   peer games in the same genre use in each market (docs/13 §4: collect peers' localized names/subtitles, keep the
+   shared genre words, confirm each with store search hints, record peers + words in store/listing.md; App Store
+   keyword field = 100 characters, CJK counts 1; tools/store/check_listing.py); never peer game names, never words for
+   features the game lacks. Not available in mainland China; ignore China-only store prompts.
+   Store videos are pure animation from AI art + English voice-over, no gameplay recording (docs/14 §8).
 9. Copy: every player-visible string goes through tr('KEY'); 18 languages written the way local casual games say
    it, not literal translations; never shrink fonts, shorten instead. Re-run `node client/tools/i18n.mjs` and
    `./run.sh font-subset` after copy changes.
-10. Testing: run `./run.sh check` after every step. UI testing ONLY on the Android phone attached to the Mac
+10. Promo videos (docs/14): made on request only, normally by the Orca bot "推广视频". Social clips are 9:16
+    1080x1920, 15-20 s, English, cut from robot-played recordings (`./run.sh record`, tools/promo/rec_web.sh); every
+    clip uses a different edit style (platforms down-rank near-duplicates); show skins and power-up effects, never the
+    tap; no ad placeholders or error overlays in frame. One file goes to TikTok, Instagram, YouTube and Facebook via
+    Zernio (tools/promo/zernio/zn.py, keys only on the Mac drive). Links are littlejoy.dev short links
+    (/tk /ig /yt /fb, /yt/<video>), never store URLs; TikTok/IG text says "👉 Link in profile! 🎮".
+    The game must support the recording URL params (autoplay, level, lang, real, fast, play) and, if it has
+    cosmetics, params that put them on for recording.
+11. Testing: run `./run.sh check` after every step. UI testing ONLY on the Android phone attached to the Mac
     (test APK via ./package.sh, adb tap/screencap; docs/05 §9). Never use the web build, LAN preview, headless or
     Chrome debugging as a substitute. If the phone is not connected, stop and tell me. The phone is shared: only
     install/uninstall/clear our own test package. Do not robot-play levels on the phone; code checks cover levels.
-11. Git: never switch branches in a shared main checkout; do new work in its own worktree. Never `git stash` in a
+12. Git: never switch branches in a shared main checkout; do new work in its own worktree. Never `git stash` in a
     shared repo. Commit and push by path, not `git add -A`. Finished features go to main once check + CI pass.
-12. Reply in Chinese. End every report with what is still not done.
+13. Reply in Chinese. End every report with what is still not done.
 ```
 
 ---

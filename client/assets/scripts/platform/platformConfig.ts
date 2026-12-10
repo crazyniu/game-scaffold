@@ -1,6 +1,7 @@
 // 平台配置：config/platform.json（由仓库根目录的 game.json 生成，tools/native/apply.mjs），平台实现启动时自己读。
 // 只放平台层要的东西：广告总开关、各平台的广告位 ID。
 import { JsonAsset, resources } from 'cc';
+import type { OnlineLevelsConfig } from '../core/levels/online';
 
 export interface AdUnits {
   rewarded: string;
@@ -38,6 +39,8 @@ export interface PlatformConfig {
   games?: Record<string, GamesIds>;
   /** 商店里内购商品编号的前缀（game.json 的 ios.iapPrefix）：商店编号 = 前缀 + economy.json 的编号；没写 = 不加 */
   iapPrefix?: Record<string, string>;
+  /** Online levels (game.json onlineLevels, docs/15): absent = every level ships in the package */
+  onlineLevels?: OnlineLevelsConfig;
 }
 
 const EMPTY: PlatformConfig = { name: {}, version: '', adsEnabled: false, ads: {} };

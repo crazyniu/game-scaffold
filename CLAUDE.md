@@ -29,6 +29,7 @@ Portrait casual mobile game. One repo, one trunk, three targets: **WeChat mini g
 | `docs/12-pitfalls.md` | **Pitfalls**: level design, builds, store review, ads, IAP and saves, analytics and UA, UI flow, collaboration; §10-11 are the owner's product, design and collaboration rules (from Animal Out). Read before kickoff, builds, submission, ad campaigns and UI changes |
 | `docs/13-store-images-and-aso.md` | **Store images and ASO**: AI (Astra ultra) draws text-free scenes + per-language headlines, English approved first, sizes and files; name and keywords from peer games, search-suggestion checks, how to write each field |
 | `docs/14-promo-videos.md` | **Promo videos**: recording (`./run.sh record`, `tools/promo/rec_web.sh`), social short cut styles and duplicate avoidance, copy and short links, R2 upload, Zernio scheduling (`tools/promo/zernio/zn.py`), batches, store videos (pure animation); the promo bot "推广视频" |
+| `docs/15-online-levels.md` | **Online levels** (puzzle games with level files): the package ships levels 1–10, every level and the total come from R2 and are cached; format, client flow, `./run.sh level-publish` |
 | `PROMPT.md` | English prompts to give the AI for a new game, a reskin, scaffold changes, backports |
 | `store/` | Store image briefs and scripts (`briefs/scenes/`, `gen.sh`, `caption.sh`), store copy (`listing.md`), achievement and leaderboard lists (`achievements.csv`, `leaderboards.csv`, `game-services.md`), `app-ads.txt` |
 
@@ -49,7 +50,7 @@ The docs are the single source of truth: when rules or numbers change, update th
 4. **Platform isolation**: `wx`, native bridges and other platform calls appear only in `client/assets/scripts/platform/`; other code goes through `App.platform` and branches on capabilities (`hasCapability`), never on platform id.
 5. **No numbers in code**: levels, economy, ad caps, UI feel all live in JSON under `client/assets/resources/config/`.
 6. **No copy in code**: all player-visible text goes through `tr('KEY')`; translations in `i18n/strings.csv` (one column per language), `node client/tools/i18n.mjs` generates `strings.json`; after copy changes run `./run.sh font-subset`.
-7. **Levels must be solvable**: every shipped level passes `./run.sh level-verify`.
+7. **Levels must be solvable**: every shipped or published level passes `./run.sh level-verify`. Puzzle games with level files launch with levels 1–10 in the package and read every level and the total from R2 (`docs/15`).
 8. **No own servers**: local saves + platform cloud save (**on for every game**, `docs/10` §5.2); leaderboards use platform services.
 9. **Every game ships ads, IAP (incl. paid Remove Ads and Restore purchases), analytics and cloud save** (`docs/00` "What every game ships with"): release builds stop if any is missing; skipping one needs the owner's okay and a reason in `optOut` in `game.json`. Spending coins and using items always goes through `core/meta/wallet.ts`. Master ad switch: `ads.enabled` in `game.json`. iOS and Android use AdMob (real ad units only in release IPA / AAB; all other builds use Google test units); WeChat uses only WeChat's own ad platform. UI shows ad entries by `hasCapability('ads')`; in builds with ads the entries stay lit, and if no ad is loaded a tap shows a spinner and waits (`docs/01` §7). Coins are designed as "not enough without ads, doubled with ads"; **every coin reward can be doubled by watching an ad**.
 10. **Languages**: the app ships 18 (English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, Portuguese (Brazil), Italian, Russian, Turkish, Indonesian, Bengali, Vietnamese, Thai, Hindi, Arabic), WeChat ships Simplified Chinese and English; see `languages` in `game.json`. Default from the system language, switchable in settings. **Each language is written the way local casual games say it, not word for word**; never shrink the font size; shorten when it doesn't fit (`docs/10` §8).
@@ -89,6 +90,7 @@ tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build lev
 ./run.sh check                 # type check + .meta / image compression / save prefix checks + unit tests (same as CI)
 ./run.sh test                  # unit tests only
 ./run.sh level-verify          # every level passes by its reference solution
+./run.sh level-publish         # online levels: level checks, then upload changed packs + manifest to R2 (--dry-run, --status, --live V; docs/15)
 ./run.sh level-pick [from] [to] # pick candidates: a dozen per level in the per-level range and per template of the 5 difficulty tiers, measured by the robot, closest to target wins (docs/02 5.8, 5.9; --probe only measures the current state)
 ./run.sh eco-sim               # coin accounting: daily earn, spend, ads watched (--no-ads, --win=0.5 ...)
 ./run.sh native-apply          # rewrite platform build configs and native projects from game.json (runs automatically when building)

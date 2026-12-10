@@ -32,7 +32,8 @@ Each item says where to change it and which doc to follow. All items must be tic
 
 - [ ] **B1** Gameplay written in `docs/01` sections 1-3 and **confirmed by the owner**
 - [ ] **B2** Gameplay code + unit tests; the scaffold sample gameplay (tile match) fully removed
-- [ ] **B3** Levels: plan for the first 50, generated, `./run.sh level-verify` passes (`docs/02`, `docs/11`)
+- [ ] **B3** Levels: plan for the first 50, levels 1-10 generated for launch (the rest published after launch, `docs/15`), `./run.sh level-verify` passes (`docs/02`, `docs/11`)
+- [ ] **B6** Online levels (games with level files, `docs/15`): `game.json` `onlineLevels` on (`rules` 1, `bundled` 10), level files loaded through `App.levels`, total from `App.levels.total()`, past-the-total behaviour in `docs/01`; levels published with `./run.sh level-publish` and the live manifest checked (`--status`); web build on a fresh profile shows the published total
 - [ ] **B4** Recording URL params work (`autoplay`, `level`, `lang`, `real`, `fast`, `play`), the robot reaches late levels; games with skins/themes have params to put them on (`docs/14` §2.1)
 - [ ] **B5** Numbers proposed with `./run.sh eco-sim` and **confirmed by the owner**: `economy.json`, `config/home.json`, `levels.json`, `ads.json`
 

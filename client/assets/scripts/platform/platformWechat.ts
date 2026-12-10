@@ -276,6 +276,21 @@ export class PlatformWechat extends PlatformBase {
       return {};
     }
   }
+
+  override httpGet(url: string, timeoutMs = 10000): Promise<string | null> {
+    return new Promise((resolve) => {
+      wx.request({
+        url,
+        method: 'GET',
+        dataType: '其他', // any value but 'json': keep the body as text
+        responseType: 'text',
+        timeout: timeoutMs,
+        success: (r: { statusCode: number; data: unknown }) =>
+          resolve(r.statusCode >= 200 && r.statusCode < 300 && typeof r.data === 'string' ? r.data : null),
+        fail: () => resolve(null),
+      });
+    });
+  }
 }
 
 interface WindowInfo {

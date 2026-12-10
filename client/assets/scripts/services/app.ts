@@ -4,7 +4,9 @@ import { createPlatform } from '../platform/index';
 import * as Features from '../core/meta/features';
 import * as Pictures from '../core/meta/pictures';
 import * as TestMode from '../devtools/testMode';
-import { Config } from './config';
+import { Config, loadBundledJson } from './config';
+import { loadPlatformConfig } from '../platform/platformConfig';
+import { LevelStore } from './levels';
 import { LaunchFlags, parseLaunch } from './launch';
 import { reportMaxLevel } from './maxLevel';
 import { Save } from './save';
@@ -17,6 +19,8 @@ export class App {
   static config: Config;
   static save: Save;
   static flags: LaunchFlags;
+  /** Level files and the level total (online levels, docs/15; pass-through to the package when the game has none) */
+  static levels: LevelStore;
 
   /**
    * 能点开的最高一关：平时是存档进度；试玩模式（./run.sh 不带 real）所有关都能点开，进度本身不改
@@ -57,6 +61,7 @@ export class App {
     App.flags = parseLaunch(App.platform.launchQuery());
     App.config = new Config();
     await App.config.load();
+    App.levels = new LevelStore(App.platform, (await loadPlatformConfig()).onlineLevels, (name) => loadBundledJson(`config/levels/${name}`));
     // 试玩包（game_ui.json 的 playtest，给主人真机测关卡用）：和网页试玩一样金币、技能加满、所有关都能点；上架包不许开（tools/native/apply.mjs 会拦）
     if (App.config.ui.playtest) App.flags = { ...App.flags, boost: true };
     // 每日任务：平台没有对应能力的不进池子（如分享；cap 为 ads 的「看广告」在这一版没有广告时不进，docs/01）
@@ -69,5 +74,7 @@ export class App {
     Pictures.init(App.save.data, App.config.home.pictures);
     // 云存档（docs/04 第 6 节）：试玩模式不接，加满的金币、技能不能推到云端。放在最后：前面哪步失败了整个重来，不会接两遍
     if (!App.flags.boost) App.save.attachCloud(App.platform);
+    // Online levels: fetch the manifest and changed packs in the background, the player's current level first (docs/15)
+    void App.levels.refresh(App.save.data.level);
   }
 }

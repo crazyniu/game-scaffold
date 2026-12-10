@@ -232,6 +232,17 @@ const rank = { ios: Object.keys(games.ios.leaderboards).length > 0, android: Obj
 if (rank.android && !cloud.android) throw new Error('game.json 填了 android.playGames 的排行榜，但 android.playGamesProjectId 空着（排行榜和云存档用同一个 Play 游戏项目）');
 if (release && (target === 'android' || target === 'ios') && !rank[target]) console.log(`! 这个上架包没有排行榜和成就：game.json 的 ${target === 'ios' ? 'ios.gameCenter' : 'android.playGames'} 还没填（docs/10 第 5.4 节）`);
 
+// Online levels (docs/15): on = the game reads all levels and the total from R2, the package ships levels 1..bundled
+function onlineLevels() {
+  const o = game.onlineLevels;
+  if (!o?.enabled) return undefined;
+  const int = (v) => Number.isInteger(v) && v > 0;
+  if (!/^[a-z][a-z0-9-]{1,31}$/.test(game.codeName)) throw new Error(`game.json codeName "${game.codeName}" can't be an online-levels game id (a-z, 0-9, -)`);
+  if (!int(o.rules) || !int(o.bundled)) throw new Error('game.json onlineLevels.rules and .bundled must be positive integers');
+  if (!/^https:\/\/[^/]+$/.test(o.url ?? '')) throw new Error('game.json onlineLevels.url must be https://host with no trailing slash');
+  return { url: o.url, game: game.codeName, rules: o.rules, bundled: o.bundled };
+}
+
 // 1. 游戏运行时读的平台配置（platform/platformConfig.ts）
 write(
   join(CLIENT, 'assets/resources/config/platform.json'),
@@ -256,6 +267,8 @@ write(
     games,
     // 商店里内购商品编号的前缀（ios.iapPrefix）：App Store 的编号整个开发者账号不能重复，同一账号的游戏各加各的前缀
     iapPrefix: { ios: String(game.ios.iapPrefix ?? ''), android: String(game.android.iapPrefix ?? '') },
+    // Online levels (docs/15); absent = every level ships in the package
+    onlineLevels: onlineLevels(),
   }),
 );
 

@@ -1,0 +1,196 @@
+// Online levels (core/levels/online.ts, services/levels.ts, docs/15): manifest rules and the device cache.
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  levelOf,
+  manifestProblem,
+  PACK_SIZE,
+  packFile,
+  packsToFetch,
+  packStart,
+  parseManifest,
+  parsePack,
+  type Manifest,
+  type OnlineLevelsConfig,
+  type PackRef,
+} from '../assets/scripts/core/levels/online';
+import { LevelStore, type LevelsHost } from '../assets/scripts/services/levels';
+
+const CFG: OnlineLevelsConfig = { url: 'https://levels.example', game: 'demo', rules: 1, bundled: 10 };
+const SHA = 'a'.repeat(64);
+const name = (lv: number, v = ''): string => `level_${String(lv).padStart(4, '0')}${v}`;
+
+function ref(from: number, to: number, version = 1): PackRef {
+  return { from, to, file: packFile(version, from), sha256: SHA, bytes: 10 };
+}
+
+function manifest(top: number, version = 1, total = top, versions: Record<number, number> = {}): Manifest {
+  const packs: PackRef[] = [];
+  for (let from = 1; from <= top; from += PACK_SIZE) packs.push(ref(from, Math.min(top, from + PACK_SIZE - 1), versions[from] ?? version));
+  return { game: 'demo', rules: 1, version, total, published: '2026-12-10T00:00:00Z', packs };
+}
+
+function packBody(from: number, to: number, tag: string): string {
+  const files: Record<string, unknown> = {};
+  for (let lv = from; lv <= to; lv++) files[name(lv)] = { lv, tag };
+  return JSON.stringify({ files });
+}
+
+/** A server (url -> body) and device storage */
+class Fake implements LevelsHost {
+  server = new Map<string, string>();
+  disk = new Map<string, string>();
+  gets: string[] = [];
+  offline = false;
+  async httpGet(url: string): Promise<string | null> {
+    this.gets.push(url);
+    return this.offline ? null : (this.server.get(url) ?? null);
+  }
+  loadData(key: string): string {
+    return this.disk.get(key) ?? '';
+  }
+  saveData(key: string, value: string): void {
+    if (value) this.disk.set(key, value);
+    else this.disk.delete(key);
+  }
+  publish(m: Manifest, tag: string): void {
+    this.server.set(`${CFG.url}/demo/r1/manifest.json`, JSON.stringify(m));
+    for (const p of m.packs) {
+      const url = `${CFG.url}/demo/r1/${p.file}`;
+      if (!this.server.has(url)) this.server.set(url, packBody(p.from, p.to, tag));
+    }
+  }
+}
+
+/** The package ships levels 1..10 tagged "bundled" */
+const bundled = async (n: string): Promise<unknown> => {
+  const lv = levelOf(n);
+  return lv !== null && lv <= 10 ? { lv, tag: 'bundled' } : null;
+};
+
+describe('manifest rules', () => {
+  it('level names: number from the file name, variants included, other files not levels', () => {
+    assert.equal(levelOf('level_0012'), 12);
+    assert.equal(levelOf('level_0012_t3'), 12);
+    assert.equal(levelOf('level_0012_sun'), 12);
+    assert.equal(levelOf('level_12345'), 12345);
+    assert.equal(levelOf('showcase'), null);
+    assert.equal(levelOf('level_12'), null);
+    assert.equal(packStart(1), 1);
+    assert.equal(packStart(50), 1);
+    assert.equal(packStart(51), 51);
+  });
+
+  it('a manifest must cover 1..n in full packs, total within it, for this game and rules', () => {
+    assert.equal(manifestProblem(manifest(120)), '');
+    assert.match(manifestProblem(manifest(120, 1, 121)), /total/);
+    const gap = manifest(120);
+    gap.packs.splice(1, 1);
+    assert.match(manifestProblem(gap), /out of order/);
+    const short = manifest(120);
+    short.packs[0] = { ...short.packs[0], to: 40 };
+    assert.notEqual(manifestProblem(short), '');
+    assert.equal(parseManifest(manifest(60), 'demo', 2), null);
+    assert.equal(parseManifest(manifest(60), 'other', 1), null);
+    assert.equal(parseManifest('nonsense', 'demo', 1), null);
+  });
+
+  it('a pack only holds levels of its own range', () => {
+    assert.ok(parsePack(JSON.parse(packBody(1, 50, 'x')), { from: 1, to: 50 }));
+    assert.equal(parsePack(JSON.parse(packBody(1, 51, 'x')), { from: 1, to: 50 }), null);
+    assert.equal(parsePack({ files: {} }, { from: 1, to: 50 }), null);
+  });
+
+  it('only changed packs are fetched, the one with the current level first', () => {
+    const m = manifest(200, 3, 200, { 1: 1, 51: 3, 101: 3, 151: 2 });
+    const cached = new Map([[1, packFile(1, 1)], [151, packFile(1, 151)]]);
+    const order = packsToFetch(m, (f) => cached.get(f) ?? null, 130).map((p) => p.from);
+    assert.deepEqual(order, [101, 51, 151]);
+  });
+});
+
+describe('device cache', () => {
+  it('no network on first launch: the bundled levels and their count', async () => {
+    const host = new Fake();
+    host.offline = true;
+    const store = new LevelStore(host, CFG, bundled);
+    assert.equal(await store.refresh(), false);
+    assert.equal(store.total(999), 10);
+    assert.deepEqual(await store.level(name(3)), { lv: 3, tag: 'bundled' });
+    assert.equal(await store.level(name(11)), null);
+  });
+
+  it('online: total and every level (1..10 too) come from R2, then from the cache without network', async () => {
+    const host = new Fake();
+    host.publish(manifest(120), 'v1');
+    const store = new LevelStore(host, CFG, bundled);
+    assert.equal(await store.refresh(), true);
+    assert.equal(store.total(999), 120);
+    assert.deepEqual(await store.level(name(3)), { lv: 3, tag: 'v1' });
+    assert.deepEqual(await store.level(name(120)), { lv: 120, tag: 'v1' });
+    host.offline = true;
+    const again = new LevelStore(host, CFG, bundled);
+    assert.equal(again.total(999), 120);
+    assert.deepEqual(await again.level(name(77)), { lv: 77, tag: 'v1' });
+  });
+
+  it('a fixed level reaches the device; unchanged packs are not downloaded again', async () => {
+    const host = new Fake();
+    host.publish(manifest(120), 'v1');
+    await new LevelStore(host, CFG, bundled).refresh();
+    host.gets = [];
+    host.publish(manifest(120, 2, 120, { 1: 2, 51: 1, 101: 1 }), 'v2');
+    const store = new LevelStore(host, CFG, bundled);
+    await store.refresh();
+    assert.deepEqual(host.gets, [`${CFG.url}/demo/r1/manifest.json`, `${CFG.url}/demo/r1/v2/p0001.json`]);
+    assert.deepEqual(await store.level(name(5)), { lv: 5, tag: 'v2' });
+    assert.deepEqual(await store.level(name(60)), { lv: 60, tag: 'v1' });
+  });
+
+  it('a pack that fails keeps the old manifest cached (retried next launch) but this session uses the new one', async () => {
+    const host = new Fake();
+    host.publish(manifest(50), 'v1');
+    await new LevelStore(host, CFG, bundled).refresh();
+    host.publish(manifest(150, 2, 150, { 1: 1 }), 'v2');
+    host.server.delete(`${CFG.url}/demo/r1/v2/p0101.json`);
+    const store = new LevelStore(host, CFG, bundled);
+    await store.refresh();
+    assert.equal(store.total(999), 150);
+    assert.equal(new LevelStore(host, CFG, bundled).total(999), 50);
+    assert.deepEqual(await store.level(name(70)), { lv: 70, tag: 'v2' });
+    assert.equal(await store.level(name(120)), null);
+  });
+
+  it('a level not downloaded yet is fetched when played; past the total asks again at most once a minute', async () => {
+    const host = new Fake();
+    host.publish(manifest(60), 'v1');
+    let now = 0;
+    const store = new LevelStore(host, CFG, bundled, () => now);
+    assert.deepEqual(await store.level(name(55)), { lv: 55, tag: 'v1' });
+    host.publish(manifest(100, 2, 100, { 1: 1 }), 'v2');
+    now = 30_000;
+    assert.equal(await store.ensure(61, 999), 60);
+    now = 61_000;
+    assert.equal(await store.ensure(61, 999), 100);
+  });
+
+  it('a game without online levels reads only the package and keeps its own count', async () => {
+    const host = new Fake();
+    const store = new LevelStore(host, undefined, bundled);
+    assert.equal(store.total(500), 500);
+    assert.deepEqual(await store.level(name(4)), { lv: 4, tag: 'bundled' });
+    assert.equal(await store.refresh(), false);
+    assert.deepEqual(host.gets, []);
+  });
+
+  it('storage that throws: still works for the session', async () => {
+    const host = new Fake();
+    host.publish(manifest(60), 'v1');
+    host.saveData = () => {
+      throw new Error('quota');
+    };
+    const store = new LevelStore(host, CFG, bundled);
+    await store.refresh();
+    assert.deepEqual(await store.level(name(42)), { lv: 42, tag: 'v1' });
+  });
+});

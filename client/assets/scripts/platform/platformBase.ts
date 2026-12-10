@@ -302,6 +302,26 @@ export abstract class PlatformBase {
     return '';
   }
 
+  /**
+   * GET a text file (online levels, docs/15): the body, or null on any failure (offline, non-2xx, timeout).
+   * Web and native both have XMLHttpRequest; WeChat overrides with wx.request
+   */
+  httpGet(url: string, timeoutMs = 10000): Promise<string | null> {
+    return new Promise((resolve) => {
+      if (typeof XMLHttpRequest === 'undefined') return resolve(null);
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.timeout = timeoutMs;
+      xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300 ? xhr.responseText : null);
+      xhr.onerror = xhr.ontimeout = xhr.onabort = () => resolve(null);
+      try {
+        xhr.send();
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
   /** 启动参数：网页是地址栏的 ?level=65&autoplay=1，小游戏是启动 query */
   launchQuery(): Record<string, string> {
     return {};

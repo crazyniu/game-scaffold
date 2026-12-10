@@ -22,6 +22,12 @@ export function loadJson<T>(path: string): Promise<T> {
   });
 }
 
+/** A JSON file shipped in the package, or null when there is none (no error logged: online levels ask for files that may not ship) */
+export function loadBundledJson(path: string): Promise<unknown> {
+  if (!resources.getInfoWithPath(path, JsonAsset)) return Promise.resolve(null);
+  return loadJson<unknown>(path).catch(() => null);
+}
+
 export class Config {
   eco!: EconomyConfig;
   ads!: AdsConfig;

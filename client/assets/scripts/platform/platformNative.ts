@@ -94,6 +94,8 @@ export class PlatformNative extends PlatformBase {
   private inter = false;
   /** 横幅拉好了，占屏幕高的几分之几（bannerSpace） */
   private bannerPart = 0;
+  /** 脚本要过横幅（loadBanner）：SDK 还没起来时先记着，起来了补拉 */
+  private wantBanner = false;
   /** 原生说这一版没有广告（game.json 关了广告、包里没有广告 SDK） */
   private off = false;
   /** UMP 说这个用户要有「隐私选项」入口（欧洲等地）；没说之前不出入口 */
@@ -140,6 +142,7 @@ export class PlatformNative extends PlatformBase {
     bridge.addNativeEventListener(EV.ads, (arg: string) => {
       const r = parse(arg);
       const was = this.ready;
+      const wasStarted = this.started;
       if (r.off === true) this.off = true;
       if (r.consent === false) {
         // 没同意（或在隐私选项里改成不同意）：插屏、横幅也停，已显示的横幅收掉。之后只有新的 started（原生重新确认同意、SDK 启动）能恢复；
@@ -157,6 +160,9 @@ export class PlatformNative extends PlatformBase {
           if (this.ready || r.started === true) this.started = true;
         }
       }
+      // 冷启动直接进关时，开局那一下 loadBanner SDK 还没起来、发不出去：这会儿补上，
+      // 不然要等第一次暂停、过关才开始拉，那一次横幅就没有
+      if (!wasStarted && this.canAsk && this.wantBanner) bridge.dispatchEventToNative(EV.banner, JSON.stringify({ load: true }));
       if (was !== this.ready) this.onAdsChange();
     });
     bridge.addNativeEventListener(EV.inter, (arg: string) => {
@@ -257,6 +263,7 @@ export class PlatformNative extends PlatformBase {
   }
 
   override loadBanner(): void {
+    this.wantBanner = true;
     if (this.canAsk) native.jsbBridgeWrapper.dispatchEventToNative(EV.banner, JSON.stringify({ load: true }));
   }
 

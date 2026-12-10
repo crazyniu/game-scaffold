@@ -1,60 +1,60 @@
-# 工作室启动画面（Littlejoy Games）
+# Studio splash (Littlejoy Games)
 
-从底座开出来的每个游戏，冷启动时都先出同一个工作室画面：深色底，像素笑脸 + 字标「littlejoy games」淡入 → 停住（笑脸眨一次眼）→ 整页淡出，露出游戏的加载页。底座已经接好，新游戏不用另做（只有下面第 1 步的 Cocos 登记要确认）。
+Every game made from the scaffold shows the same studio screen on cold start: dark background, pixel smiley + wordmark "littlejoy games" fade in -> hold (the smiley blinks once) -> the whole screen fades out to the game's loading page. The scaffold has it wired; a new game does nothing (except confirming the Cocos registration in step 1 below).
 
-分两段，看着是一段：**淡入是 Cocos 的引擎插屏**（项目设置 → 插屏设置，换掉了默认的 COCOS logo；引擎只会把 logo 淡入），**停住、眨眼、淡出是游戏代码**（`splash.ts`）接着画同一个画面，位置大小一模一样。微信小游戏 Cocos 不出插屏，代码自己淡入。**所有游戏要一模一样：这个目录和下面列的文件不按游戏改。**
+Two parts that look like one: **the fade-in is Cocos's engine splash** (Project Settings -> Splash Setting, default COCOS logo replaced; the engine can only fade a logo in), **hold, blink and fade-out are game code** (`splash.ts`) drawing the same screen at exactly the same position and size. On WeChat Cocos shows no splash, so the code fades in itself. **All games are identical: never change this folder or the files listed below per game.**
 
-![定稿](approved.png)
+![Final](approved.png)
 
-## 定稿（主人 2026-12-03 选方案 1）
+## Final design (owner picked option 1, 2026-12-03)
 
-| 项 | 值 | 出处（官网仓库 littlejoy，https://littlejoy.dev） |
+| Item | Value | Source (website repo littlejoy, https://littlejoy.dev) |
 |---|---|---|
-| 名称 | Littlejoy Games | `README.md`、`public/manifest.webmanifest`、页头 |
-| 底色 | `#0b0817` | `app/site.css` 的 `--bg` |
-| logo | 11×10 像素笑脸，两帧（平时、眨眼） | `lib/sprites.js` 的 `logo`（和 `public/icon-512.png` 同一个） |
-| 字标 | `littlejoy` 白 `#f6f1ff` + `games` 黄 `#ffd54b`，Silkscreen，字距 −0.04em，两词间 0.3em | 页头 `.wordmark`（`app/SiteHeader.jsx`、`app/site.css`） |
-| 字体 | Silkscreen（OFL，`silkscreen.woff2`、`Silkscreen-OFL.txt`） | `public/fonts/silkscreen.woff2` |
-| 尺寸 | 在 360×640 的屏上：笑脸每格 9（99×90），下面空 22，字标字号 25，整组比正中高 12；再整体乘 0.85（引擎插屏按屏幕高度放 logo，长屏手机上不缩一点字标会顶到两边） | 定稿图 `approved.png`（1080×1920） |
-| 动画 | 引擎插屏 1 秒（logo 淡入）→ 进游戏后停 0.6 秒（0.15 秒时闭眼 0.24 秒）→ 整页淡出 0.4 秒。微信：淡入 0.35 秒 → 停 1.0 秒（0.4 秒时闭眼）→ 淡出 0.4 秒 | 官网笑脸 4 秒一轮、闭眼 6% |
+| Name | Littlejoy Games | `README.md`, `public/manifest.webmanifest`, header |
+| Background | `#0b0817` | `--bg` in `app/site.css` |
+| Logo | 11x10 pixel smiley, two frames (normal, blink) | `logo` in `lib/sprites.js` (same as `public/icon-512.png`) |
+| Wordmark | `littlejoy` white `#f6f1ff` + `games` yellow `#ffd54b`, Silkscreen, letter spacing -0.04em, 0.3em between words | header `.wordmark` (`app/SiteHeader.jsx`, `app/site.css`) |
+| Font | Silkscreen (OFL, `silkscreen.woff2`, `Silkscreen-OFL.txt`) | `public/fonts/silkscreen.woff2` |
+| Size | On a 360x640 screen: smiley cell 9 (99x90), 22 gap below, wordmark size 25, group 12 above centre; then everything x0.85 (the engine splash scales the logo by screen height; on tall phones the wordmark would touch the edges otherwise) | final image `approved.png` (1080x1920) |
+| Animation | Engine splash 1 s (logo fades in) -> in game hold 0.6 s (eyes close at 0.15 s for 0.24 s) -> whole screen fades out 0.4 s. WeChat: fade in 0.35 s -> hold 1.0 s (blink at 0.4 s) -> fade out 0.4 s | website smiley: 4 s loop, eyes closed 6% |
 
-全部参数在 `studio.json`，是唯一来源。游戏里按可见区域的高度等比放大（和引擎插屏一样），整组居中、不变形；安全区不用管（东西都在正中）。
+All parameters live in `studio.json`, the single source. In game everything scales with the visible area's height (like the engine splash), centred, undistorted; safe areas don't matter (everything is in the centre).
 
-## 文件
+## Files
 
-| 文件 | 是什么 |
+| File | What |
 |---|---|
-| `studio/studio.json` | 参数（颜色、笑脸两帧、版式、时长） |
-| `studio/make.py` | 按 `studio.json` 生成下面标「生成」的文件（`python3 studio/make.py`，要 Chrome 和 Pillow）。字标用 Chrome 照定稿写法渲染后拆成方块，游戏里和插屏图都按这套方块画 |
-| `studio/silkscreen.woff2`、`Silkscreen-OFL.txt` | 字标的字体和许可（只在生成字标时用，不进包） |
-| `studio/approved.png` | 定稿效果图，对照用 |
-| `client/assets/scripts/studio/splash.ts` | 画面和动画（Cocos，只依赖 `cc`；全用 Graphics 画，不读图） |
-| `client/assets/scripts/studio/spec.ts` | 生成：运行时参数（含字标的 50 个方块） |
-| `client/settings/splash-logo.png` | 生成：引擎插屏的图（笑脸 + 字标，上面补一段透明让它和游戏里画的对齐，16 色调色板，约 3 KB） |
-| `client/settings/v2/packages/builder.json` 的 `splash-setting` | 生成：引擎插屏的底色、图、显示比例、时长。别在编辑器里改，改了下次生成会盖掉 |
-| `client/native/engine/ios/LaunchScreenBackground*.png`、`Base.lproj/LaunchScreen.storyboard` 的底色 | 生成：iOS 启动屏铺纯色 |
-| `client/native/engine/android/res/values/studio_splash.xml` | 生成：颜色 `studio_splash_bg` |
-| `client/build-templates/wechatgame/first-screen.js` 的 `BG` | 生成：微信首屏底色 |
+| `studio/studio.json` | Parameters (colours, two smiley frames, layout, timing) |
+| `studio/make.py` | Generates the files marked "generated" below from `studio.json` (`python3 studio/make.py`, needs Chrome and Pillow). The wordmark is rendered by Chrome exactly as the final design, then split into blocks; the game and the splash image both draw these blocks |
+| `studio/silkscreen.woff2`, `Silkscreen-OFL.txt` | Wordmark font and licence (only used when generating; not shipped) |
+| `studio/approved.png` | Final design image, for comparison |
+| `client/assets/scripts/studio/splash.ts` | Screen and animation (Cocos, depends only on `cc`; all Graphics, no images) |
+| `client/assets/scripts/studio/spec.ts` | Generated: runtime parameters (incl. the wordmark's 50 blocks) |
+| `client/settings/splash-logo.png` | Generated: engine splash image (smiley + wordmark, transparent padding on top so it lines up with the in-game drawing, 16-colour palette, ~3 KB) |
+| `splash-setting` in `client/settings/v2/packages/builder.json` | Generated: engine splash background, image, display ratio, duration. Don't edit in the editor; the next generation overwrites it |
+| `client/native/engine/ios/LaunchScreenBackground*.png`, background of `Base.lproj/LaunchScreen.storyboard` | Generated: iOS launch screen solid colour |
+| `client/native/engine/android/res/values/studio_splash.xml` | Generated: colour `studio_splash_bg` |
+| `BG` in `client/build-templates/wechatgame/first-screen.js` | Generated: WeChat first-screen background |
 
-## 怎么接
+## Wiring
 
-底座里都接好了，新游戏只做第 1 步。给不是从底座开出来的工程接，照 2–7 步。
+The scaffold has it all; a new game only does step 1. For a project not made from the scaffold, follow steps 2-7.
 
-1. **Cocos 登记**（每个新游戏确认一次）：Cocos Creator 打开项目 → 项目设置 → 插屏设置 → 「启用自定义插屏」，填登记表（行业 游戏 / 品类 休闲 / 商业项目 / 公司 Littlejoy Games / 渠道 Google Play、App Store、微信小游戏）。登记按 Cocos 账号算：`client/settings/v2/packages/information.json` 里的 sid 是登记过的那个账号的，`customSplash.complete` 是 `true` 就行；换了账号要重新填。没登记的话构建时自定义插屏不生效，还是 COCOS logo。
-2. 复制整个 `studio/` 目录和 `client/assets/scripts/studio/`（`splash.ts`；`spec.ts` 跑完第 3 步会重新生成）。
-3. 仓库根目录跑 `python3 studio/make.py`（要 Chrome 和 Pillow），生成的都提交。
-4. 平台层加判断 `hasEngineSplash()`（`platform/index.ts`）：原生、网页 true，微信小游戏 false（Cocos 在微信不出插屏）。启动时平台实例还没建好，所以是单独一个函数。
-5. `Boot.ts`：建好加载页之后调 `showStudioSplash(canvas, hasEngineSplash(), reveal)`，`reveal` 里放开加载页的进度条；开始时 `loading.hold()`、`reveal` 里 `loading.release()`。它自己一直待在 canvas 的最上层，挡住点击，淡出后销毁。只在 `onLoad` 调，所以每次冷启动一次，从后台切回来不出。
-   **加载页要配合**（`ui/loading.ts`）：`hold()` 以后进度条不走、不收尾，`release()` 以后追上真实进度。不然启动画面一淡出，玩家看到的进度条已经是一半或满的，加载页一闪就没。
-6. Android 主题（`res/values*/styles.xml` 里游戏页面用的那个，底座叫 `GameGameTheme`）：
-   - `values`、`values-v28`：加 `<item name="android:windowBackground">@color/studio_splash_bg</item>`
-   - `values-v31/styles.xml`：同一个主题再加 `android:windowSplashScreenBackground` = `@color/studio_splash_bg`、`android:windowSplashScreenAnimatedIcon` = `@android:color/transparent`（Android 12 起系统启动屏只铺底色、不放图标）。v28 里有的其它条目（刘海模式）要抄进 v31，不然 12 以上就丢了。
-7. iOS 的 storyboard 要有那个铺满的 `LaunchScreenBackground.png` 图（Cocos 模板自带）；`make.py` 只换图和底色。打包脚本构建时要保住这三张图（Cocos 会按模板覆盖，`package.sh` 已处理）。别的生成脚本不要再画 iOS 启动图，不然一跑又盖回去。构建选项里「启用插屏」保持勾上。
+1. **Cocos registration** (confirm once per new game): open the project in Cocos Creator -> Project Settings -> Splash Setting -> "Enable custom splash", fill the form (industry Games / genre Casual / commercial project / company Littlejoy Games / channels Google Play, App Store, WeChat mini game). Registration is per Cocos account: the sid in `client/settings/v2/packages/information.json` belongs to the registered account, and `customSplash.complete` must be `true`; a different account must fill it again. Without registration the custom splash doesn't apply at build time and the COCOS logo shows.
+2. Copy the whole `studio/` folder and `client/assets/scripts/studio/` (`splash.ts`; `spec.ts` is regenerated in step 3).
+3. Run `python3 studio/make.py` at the repo root (needs Chrome and Pillow); commit everything generated.
+4. Add `hasEngineSplash()` to the platform layer (`platform/index.ts`): native and web true, WeChat false (Cocos shows no splash on WeChat). It is a standalone function because the platform instance doesn't exist yet at startup.
+5. `Boot.ts`: after creating the loading page, call `showStudioSplash(canvas, hasEngineSplash(), reveal)`; `reveal` releases the loading page's progress bar; call `loading.hold()` at the start and `loading.release()` in `reveal`. The splash stays on top of the canvas, blocks taps, and destroys itself after fading out. Called only in `onLoad`, so once per cold start, not when returning from background.
+   **The loading page must cooperate** (`ui/loading.ts`): after `hold()` the bar neither moves nor finishes; after `release()` it catches up with real progress. Otherwise the bar is already half or full when the splash fades out and the loading page flashes by.
+6. Android theme (the one the game activity uses in `res/values*/styles.xml`, `GameGameTheme` in the scaffold):
+   - `values`, `values-v28`: add `<item name="android:windowBackground">@color/studio_splash_bg</item>`
+   - `values-v31/styles.xml`: the same theme also gets `android:windowSplashScreenBackground` = `@color/studio_splash_bg` and `android:windowSplashScreenAnimatedIcon` = `@android:color/transparent` (from Android 12 the system splash shows only the colour, no icon). Copy other v28 entries (notch mode) into v31 too, or they are lost on 12+.
+7. The iOS storyboard needs the full-screen `LaunchScreenBackground.png` image (in the Cocos template); `make.py` only swaps the image and colour. The build script must keep these three images (Cocos overwrites them from the template; `package.sh` handles it). No other generator may draw iOS launch images, or it overwrites them again. Keep "Enable splash" ticked in build options.
 
-## 引擎的几个坑
+## Engine pitfalls
 
-- 引擎插屏的 logo 中心在屏高 7/12 处，高 = 屏高 × 0.185 × `displayRatio`；代码里接着画要照这个算。
-- 插屏跑完才开始加载首场景。
-- `Graphics` 不吃 `UIOpacity`，淡入淡出要把透明度画进颜色。
+- The engine splash logo centre is at 7/12 of the screen height, height = screen height x 0.185 x `displayRatio`; the code continuing the drawing must use the same maths.
+- The first scene starts loading only after the splash finishes.
+- `Graphics` ignores `UIOpacity`; fades must put alpha into the colour.
 
-改设计只改 `studio.json`，跑 `make.py`，底座和各游戏仓库各提交一次，保持一致。
+Design changes go only into `studio.json`; run `make.py`, commit once in the scaffold and once in each game repo, keep them identical.

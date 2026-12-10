@@ -1,106 +1,108 @@
-# 游戏开发底座（game-scaffold）
+# Game development scaffold (game-scaffold)
 
-> 这是所有新游戏的起点。**做新游戏时先读 `docs/00-新游戏开工清单.md`**（「每个游戏都要带的」一样不能少）和 `docs/12-常见问题.md`，按步骤走；**做上架图、商店文案前读 `docs/13`，做推广视频、录屏前读 `docs/14`**；开新仓库后把这一节改成新游戏的名字和一句话玩法（`docs/00` 第 1 步）。
+> This is the starting point for every new game. **For a new game first read `docs/00-new-game-checklist.md`** (nothing in "What every game ships with" may be missing) and `docs/12-pitfalls.md`, then follow the steps; **read `docs/13` before store images or store copy, and `docs/14` before promo videos or recording**. In a new repo, replace this section with the game's name and one-line gameplay (`docs/00` step 1).
 >
-> - 游戏名：TODO（底座的示例：三消取块）
-> - 代号：`game.json` 的 `codeName`（底座是 `mygame`）
-> - 一句话玩法：TODO
+> - Game name: TODO (scaffold sample: match-3 tile pick)
+> - Codename: `codeName` in `game.json` (scaffold: `mygame`)
+> - One-line gameplay: TODO
 
-竖屏休闲手游。一个仓库、一个主干出三端：**微信小游戏**（中国大陆）、**Google Play** 和 **iOS**（只上海外）。界面、外围系统、平台层、打包、文档都已定版，新游戏照用，只换玩法、美术、数值和文案。
+Portrait casual mobile game. One repo, one trunk, three targets: **WeChat mini game** (mainland China), **Google Play** and **iOS** (outside mainland China only). UI, meta systems, platform layer, builds and docs are final; new games reuse them and swap only gameplay, art, numbers and copy.
 
-## 文档索引（动手前先读对应文档）
+**Language**: docs, issues, prompts, code comments and script messages are in English (fewer tokens). Replies to the owner are in Chinese.
 
-| 文档 | 内容 |
+## Doc index (read the matching doc before working)
+
+| Doc | Content |
 |---|---|
-| `docs/00-新游戏开工清单.md` | **每个游戏都要带的清单**和**做新游戏的步骤**：开仓库、改身份、换玩法、调数值、美术、文案、试玩、上架；底座里要换的占位图清单 |
-| `docs/01-玩法与外围系统.md` | 新游戏的玩法写在前三节（模板）；后面是底座自带的外围系统：金币、生命、技能、星级、宝箱、签到、任务、转盘、收藏、每日挑战、连击、关卡类型、广告位 |
-| `docs/02-玩法接入与关卡.md` | 示例玩法由哪几个文件组成、换成新玩法要遵守的接口和步骤、关卡可解；**关卡节奏与难度曲线**（前 20 关出完玩法、第 41 关起持平、新鲜感靠收集、关卡分批生成）、难度怎么量 |
-| `docs/03-美术规范.md` | 原创要求、资源规格、Codex 出图流程、清晰度 |
-| `docs/04-技术架构.md` | 目录、分层、启动流程、平台层、存档、包体与加载 |
-| `docs/05-开发规范.md` | 代码、测试、CI、Git、性能、完成标准、Linux 开发机和 Mac 测试机的分工 |
-| `docs/06-平台发布.md` | 三端资质、包体、合规、提审前检查 |
-| `docs/07-里程碑.md` | 新游戏的开发顺序和验收（模板） |
-| `docs/08-界面规格流程.md` | 新界面先写规格、后写代码；审查清单 |
-| `docs/09-界面设计系统.md` | **界面定版**：配色、字体、部件（`ui/kit.ts`、`ui/glass.ts`）、外壳；主页和底部页签栏（商城 / 主页 / 选关 / 排行）、签到 / 礼包 / 集市 / 个人资料（2026-12-10 起换成 Animal Out 真机验收过的磨砂面板版式），任务 / 每日挑战 / 转盘 / 收藏 / 局内 / 结算 / 设置 / 弹窗的版式 |
-| `docs/10-开发底座.md` | 底座和游戏内容的分界、三端打包、`game.json`、广告开关、云存档、排行榜和成就、**上架图的做法**（第 6 节）、多语言、难度调试页 |
-| `docs/11-关卡量产手法.md` | **关卡怎么量产**：拆成能单独取用的手法（底图 + 换皮、机制覆盖层、按参考解放机制、生成 / 运行参数分开、难点放中段、不换布局的降档、目标现挑……）、组合方案、不照搬的做法 |
-| `docs/12-常见问题.md` | **踩过的坑**：关卡设计方法、打包、商店审核、广告、内购和存档、统计和投放、界面流程、协作；第 10、11 节是用户定下的产品、设计、协作规矩（从 Animal Out 整理）。开工、打包、送审、投放、改界面前看 |
-| `docs/13-上架图与ASO.md` | **上架图和 ASO 的规矩**：AI（Astra ultra）画无字场景 + 各语言标题、英文先定稿、尺寸和文件；名称、关键词照同行定、查搜索联想、各字段怎么写 |
-| `docs/14-推广视频.md` | **推广视频**：录屏（`./run.sh record`、`tools/promo/rec_web.sh`）、社媒短视频的剪法和防查重、文案和短网址、传 R2、Zernio 定时发布（`tools/promo/zernio/zn.py`）、成批做、商店视频（纯动画）；推广机器人「推广视频」 |
-| `PROMPT.md` | 开新游戏、换皮、改底座、回推底座时复制给 AI 的英文提示词 |
-| `store/` | 上架图需求和脚本（`briefs/scenes/`、`gen.sh`、`caption.sh`）、成就和排行榜清单（`achievements.csv`、`leaderboards.csv`、`game-services.md`）、`app-ads.txt` |
+| `docs/00-new-game-checklist.md` | **What every game ships with** and **the steps for a new game**: repo, identity, gameplay, numbers, art, copy, playtest, release; the list of scaffold placeholders to replace |
+| `docs/01-gameplay-and-meta-systems.md` | The new game's gameplay goes in the first three sections (template); then the scaffold's meta systems: coins, lives, boosters, stars, chests, sign-in, tasks, wheel, collection, daily challenge, combos, level types, ad placements, leaderboards and achievements |
+| `docs/02-gameplay-integration-and-levels.md` | Files of the sample gameplay, the interfaces and steps for a new gameplay, solvable levels; **level pacing and difficulty curve** (all mechanics introduced by level 20, flat from level 41, freshness from collecting, levels generated in batches), measuring difficulty |
+| `docs/03-art-guidelines.md` | Originality, asset specs, Codex image flow, 3D models, sharpness |
+| `docs/04-architecture.md` | Folders, layers, boot flow, platform layer, saves, package size and loading |
+| `docs/05-development-rules.md` | Code, tests, CI, Git, performance, definition of done, Linux dev machine vs Mac test machine |
+| `docs/06-platform-release.md` | Paperwork per platform, package size, compliance, pre-submission checks |
+| `docs/07-milestones.md` | Development order and acceptance for a new game (template) |
+| `docs/08-ui-spec-process.md` | New screens: spec first, code later; review checklist |
+| `docs/09-ui-design-system.md` | **Final UI**: colours, fonts, widgets (`ui/kit.ts`, `ui/glass.ts`), shell; home and bottom tab bar (shop / home / levels / leaderboard), sign-in / gifts / market / profile (since 2026-12-10 the frosted-panel layouts Animal Out accepted on a device), tasks / daily challenge / wheel / collection / level shell / result / settings / popup layouts |
+| `docs/10-scaffold.md` | Scaffold vs game content, builds for all platforms, `game.json`, ad switch, cloud save, leaderboards and achievements, store image tooling (§6), languages, difficulty lab |
+| `docs/11-level-production.md` | **Mass-producing levels**: independent methods (base layout + reskin, mechanic overlays, freeing mechanics by the reference solution, separate generation / runtime parameters, difficulty mid-level, downgrades without layout change, targets picked on the fly...), combined plans, what not to copy |
+| `docs/12-pitfalls.md` | **Pitfalls**: level design, builds, store review, ads, IAP and saves, analytics and UA, UI flow, collaboration; §10-11 are the owner's product, design and collaboration rules (from Animal Out). Read before kickoff, builds, submission, ad campaigns and UI changes |
+| `docs/13-store-images-and-aso.md` | **Store images and ASO**: AI (Astra ultra) draws text-free scenes + per-language headlines, English approved first, sizes and files; name and keywords from peer games, search-suggestion checks, how to write each field |
+| `docs/14-promo-videos.md` | **Promo videos**: recording (`./run.sh record`, `tools/promo/rec_web.sh`), social short cut styles and duplicate avoidance, copy and short links, R2 upload, Zernio scheduling (`tools/promo/zernio/zn.py`), batches, store videos (pure animation); the promo bot "推广视频" |
+| `PROMPT.md` | English prompts to give the AI for a new game, a reskin, scaffold changes, backports |
+| `store/` | Store image briefs and scripts (`briefs/scenes/`, `gen.sh`, `caption.sh`), store copy (`listing.md`), achievement and leaderboard lists (`achievements.csv`, `leaderboards.csv`, `game-services.md`), `app-ads.txt` |
 
-文档是唯一事实来源：改规则或数值时，先改文档再改代码，同一次提交里完成。
+The docs are the single source of truth: when rules or numbers change, update the doc first, then the code, in the same commit.
 
-## 分工
+## Roles
 
-- **AI（Claude）**：全部代码、配置表、关卡工具、文档；写出图需求。游戏用 3D 时模型也是 Claude 在 Mac 上跑 Blender 脚本做（`docs/03` 第 5.1 节）。
-- **Codex**：全部位图美术（角色、卡面、图标、场景、上架图）。**出图一律用 Luna**（`gpt-5.6-luna`，思考档 low，提示词把版式、构图、颜色写死，跑两三次挑）；**上架图用 `gpt-6.2-astra`、ultra**（`store/gen.sh`）。AI 在 `art/briefs/` 写需求，Codex 产出到 `art/raw/`（流程 `docs/03` 第 5 节）。
-- **推广机器人「推广视频」**（Orca 机器人）：社媒短视频、商店视频、Zernio 定时发布，用户开口才做；流程 `docs/14`。
-- **用户**：玩法和美术方向、界面验收、平台账号与资质、上架提交。
+- **AI (Claude)**: all code, config tables, level tools, docs; art briefs. When a game uses 3D, Claude also makes the models by running Blender scripts on the Mac (`docs/03` §5.1).
+- **Codex**: all bitmap art (characters, cards, icons, scenes, store images). **All images use Luna** (`gpt-5.6-luna`, reasoning low; the prompt fixes layout, framing and colours; run two or three times and pick); **store images use `gpt-6.2-astra`, ultra** (`store/gen.sh`). The AI writes briefs in `art/briefs/`, Codex outputs to `art/raw/` (flow in `docs/03` §5).
+- **Promo bot "推广视频"** (an Orca bot): social shorts, store videos, Zernio scheduling, only on the owner's request; flow in `docs/14`.
+- **Owner**: gameplay and art direction, UI acceptance, platform accounts and paperwork, store submission.
 
-## 硬性约束
+## Hard rules
 
-1. **原创**：只借鉴品类玩法。名称、角色、图标、界面画面、场景一律原创，不照任何现有游戏的截图做、不拿它们当 Codex 的参考图。
-2. **引擎**：Cocos Creator 3.8.8 + TypeScript 严格模式，工程在 `client/`。界面全部由代码生成（`ui/kit.ts`），不拖 prefab。
-3. **分层**：`client/assets/scripts/core/` 是纯逻辑：不 import `cc`，不碰节点、存储、时间、`Math.random`（时间由调用方传入，随机用传入种子的 `Rng`）。依赖只能向下：`pages / game → ui → services → core`，`services → platform`。
-4. **平台隔离**：`wx`、原生桥等平台调用只允许出现在 `client/assets/scripts/platform/`；其它代码走 `App.platform`，按能力（`hasCapability`）而不是按平台 id 分支。
-5. **数值不进代码**：关卡、经济、广告频控、界面手感全部放 `client/assets/resources/config/` 的 JSON。
-6. **文案不进代码**：玩家可见的文字都走 `tr('KEY')`；翻译在 `i18n/strings.csv`（每种语言一列），`node client/tools/i18n.mjs` 生成 `strings.json`；改了文案跑 `./run.sh font-subset`。
-7. **关卡必须可解**：进包的关卡都要过 `./run.sh level-verify`。
-8. **无自建服务器**：存档本地 + 平台云存档（**每个游戏都开**，`docs/10` 第 5.2 节），排行榜用平台能力。
-9. **每个游戏都带广告、内购（含付费去广告和恢复购买）、统计、云存档**（`docs/00`「每个游戏都要带的」）：上架包缺了打包就停，不做某一项要用户同意、理由写进 `game.json` 的 `optOut`。花金币、用道具一律走 `core/meta/wallet.ts`。广告总开关 `game.json` 的 `ads.enabled`。iOS、Android 接 AdMob（真实广告位只有上架包 IPA、AAB 用，其它包用 Google 测试广告位）；微信只用微信官方的流量主。界面按 `hasCapability('ads')` 决定入口在不在；有广告的版本入口一直亮着，没拉到点了先转圈等（`docs/01` 第 7 节）。金币按「不看广告不够用，看广告加倍」设计，**所有给金币的地方都能看广告翻倍**。
-10. **语言**：App 带 18 种（英、简中、繁中、日、韩、德、法、西、葡（巴西）、意、俄、土耳其、印尼、孟加拉、越南、泰、印地、阿拉伯），微信带简中和英文，见 `game.json` 的 `languages`。按系统语言选默认，设置里可换。**每种语言按当地休闲游戏的说法写，不直译**；字号不缩，放不下就改短（`docs/10` 第 8 节）。
-11. **界面不重新设计**：主页、页签栏、商城、选关、排行、签到 / 礼包 / 集市、局内、设置等的版式和组件照 `docs/09` 做，只换背景、图标插画、主题色和文案；要改版式先出效果图、用户说「定版」再写代码。新界面过 `docs/08` 的审查清单（功能做成整页不做弹窗、看广告的按钮最显眼、标题不做弯的、列表铺到底边……）。
-12. **测试与 CI 从简**：只给 `core/` 的规则、关卡生成、外围系统和配置对齐写测试（`client/tests/`）；界面、服务、平台层不写单测。CI 只有一条 PR 流水线，三分钟内（`docs/05` 第 3、4 节），不加构建矩阵、覆盖率、界面自动化。
-13. **包体**：界面能用代码画的就不用图片；进包的 PNG 一律压成 256 色调色板（`./run.sh art-compress`，`check` 会查）。
-14. **三端一个仓库、一个主干**：不为平台开分支、不复制工程；平台差异只放 `platform/`、`client/native/engine/`、`game.json`（`docs/10` 第 1 节）。
-15. **测试只用安卓真机，禁止用网页端测试**：试玩、截图、界面验收、改完回归都在接着 Mac 的安卓手机上做（打测试 APK，`docs/05` 第 9 节）。不用网页试玩、`./run.sh lan`、Chrome 调试口、无头浏览器代打顶替。**手机没连上就停下来提醒用户**；没在真机上验过的照实说没验。
-16. **New game = checklist issue first**: right after creating a new game's repo, run `./run.sh setup-issue` (template `.github/ISSUE_TEMPLATE/new-game.md`). It lists every scaffold placeholder to replace and every release must-do: identity, ad units and AdMob app ids, logo/icons/art, store images, ASO, analytics, cloud save, leaderboards/achievements, IAP, privacy. Tick each item as soon as it is done (`./run.sh setup-tick <issue> <codes>`; not done only with the owner's OK: `--na "<reason>"`). Every progress report states how many are left (`./run.sh setup-left <issue>`). No release build or store submission while any item is open. Issues, docs and prompts are written in English.
+1. **Original**: borrow only genre mechanics. Names, characters, icons, UI visuals and scenes are all original; never built from any existing game's screenshots, never used as Codex references.
+2. **Engine**: Cocos Creator 3.8.8 + strict TypeScript, project in `client/`. All UI generated in code (`ui/kit.ts`), no dragged prefabs.
+3. **Layers**: `client/assets/scripts/core/` is pure logic: no `cc` import, no nodes, storage, time or `Math.random` (time passed in by callers, randomness from a seeded `Rng`). Dependencies only point down: `pages / game → ui → services → core`, `services → platform`.
+4. **Platform isolation**: `wx`, native bridges and other platform calls appear only in `client/assets/scripts/platform/`; other code goes through `App.platform` and branches on capabilities (`hasCapability`), never on platform id.
+5. **No numbers in code**: levels, economy, ad caps, UI feel all live in JSON under `client/assets/resources/config/`.
+6. **No copy in code**: all player-visible text goes through `tr('KEY')`; translations in `i18n/strings.csv` (one column per language), `node client/tools/i18n.mjs` generates `strings.json`; after copy changes run `./run.sh font-subset`.
+7. **Levels must be solvable**: every shipped level passes `./run.sh level-verify`.
+8. **No own servers**: local saves + platform cloud save (**on for every game**, `docs/10` §5.2); leaderboards use platform services.
+9. **Every game ships ads, IAP (incl. paid Remove Ads and Restore purchases), analytics and cloud save** (`docs/00` "What every game ships with"): release builds stop if any is missing; skipping one needs the owner's okay and a reason in `optOut` in `game.json`. Spending coins and using items always goes through `core/meta/wallet.ts`. Master ad switch: `ads.enabled` in `game.json`. iOS and Android use AdMob (real ad units only in release IPA / AAB; all other builds use Google test units); WeChat uses only WeChat's own ad platform. UI shows ad entries by `hasCapability('ads')`; in builds with ads the entries stay lit, and if no ad is loaded a tap shows a spinner and waits (`docs/01` §7). Coins are designed as "not enough without ads, doubled with ads"; **every coin reward can be doubled by watching an ad**.
+10. **Languages**: the app ships 18 (English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, Portuguese (Brazil), Italian, Russian, Turkish, Indonesian, Bengali, Vietnamese, Thai, Hindi, Arabic), WeChat ships Simplified Chinese and English; see `languages` in `game.json`. Default from the system language, switchable in settings. **Each language is written the way local casual games say it, not word for word**; never shrink the font size; shorten when it doesn't fit (`docs/10` §8).
+11. **No UI redesign**: layouts and widgets of home, tab bar, shop, level select, leaderboard, sign-in / gifts / market, level shell, settings etc. follow `docs/09`; swap only backgrounds, icon art, theme colour and copy. Layout changes need a mockup first and the owner's "定版" (final) before code. New screens pass the `docs/08` checklist (features are full pages, not popups; the watch-ad button is the most prominent; no curved titles; lists run to the bottom edge...).
+12. **Minimal tests and CI**: tests only for `core/` rules, level generation, meta systems and config consistency (`client/tests/`); no unit tests for UI, services or the platform layer. One PR pipeline under three minutes (`docs/05` §3-4); no build matrix, coverage or UI automation.
+13. **Package size**: draw in code whatever UI can be drawn in code; all shipped PNGs are 256-colour palette (`./run.sh art-compress`, checked by `check`).
+14. **One repo, one trunk for all platforms**: no per-platform branches or project copies; platform differences only in `platform/`, `client/native/engine/`, `game.json` (`docs/10` §1).
+15. **Test only on the Android phone, never the web build**: playtests, screenshots, UI acceptance and regression happen on the Android phone attached to the Mac (test APK, `docs/05` §9). No web playtesting, `./run.sh lan`, Chrome debug port or headless robot play as a substitute. **If the phone isn't connected, stop and tell the owner**; anything not verified on the phone is reported as not verified.
+16. **New game = checklist issue first**: right after creating a new game's repo, run `./run.sh setup-issue` (template `.github/ISSUE_TEMPLATE/new-game.md`). It lists every scaffold placeholder to replace and every release must-do: identity, ad units and AdMob app ids, logo/icons/art, store images, ASO, analytics, cloud save, leaderboards/achievements, IAP, privacy. Tick each item as soon as it is done (`./run.sh setup-tick <issue> <codes>`; not done only with the owner's OK: `--na "<reason>"`). Every progress report states how many are left (`./run.sh setup-left <issue>`). No release build or store submission while any item is open.
 
-## 开发流程
+## Development flow
 
-玩法先写进 `docs/01`、经用户确认 → 写纯逻辑和测试 → 接局内外壳 → 数值（先讲方案）→ 美术 → 文案 → 安卓真机试玩、截图审查 → 用户验收 → 打包上架。新界面先写 `docs/ux/` 规格（`docs/08`）。
+Gameplay written into `docs/01` and confirmed by the owner -> pure logic and tests -> level shell wiring -> numbers (plan explained first) -> art -> copy -> Android phone playtest and screenshot review -> owner acceptance -> build and release. New screens get a `docs/ux/` spec first (`docs/08`).
 
-大改（难度、经济、核心规则）自己想清楚并核对合理，讲给用户，用户确认后才动手；关卡生成、校验、工具这类实现细节自己定、直接做。打包、送审前过一遍 `docs/12`；新踩到的通用坑修完回推底座、记进 `docs/12`。
+Big changes (difficulty, economy, core rules): think them through, check they make sense, explain to the owner, act only after confirmation. Implementation details such as level generation, verification and tools: decide and do directly. Go through `docs/12` before builds and submission; new generic pitfalls get fixed, backported to the scaffold and recorded in `docs/12`.
 
-## 常用命令
+## Common commands
 
 ```bash
-# Mac 上（需要 Cocos Creator 3.8.8）
-# 下面网页版的命令不能用来测试（硬性约束 15）；测试走 ./package.sh 打 APK 装安卓真机（docs/05 第 9 节）
-./run.sh                       # 拉最新代码 → 构建网页版 → 起本地服务 → 用独立 Chrome 窗口打开（试玩模式：金币、生命、技能加满，所有关都能点开）
-./run.sh level 12              # 同上，直接进第 12 关
-./run.sh auto [起] [止]        # 机器人代打：过关自动下一关、输了重打（测试模式的调试页里也有「机器人代打（从这关起）」，docs/10 9.1）
-./run.sh record 12 60 es       # 录推广素材：另开一个 Chrome 从第 12 关起机器人代打（点得比平时快、不出广告），录 60 秒西语画面和声音，存 recordings/（只出素材，不算测试；docs/14 第 2 节）
-tools/promo/rec_web.sh <构建> <输出> "<关卡>" <秒>   # 对一份网页构建逐关录（几款游戏、道具镜头 ACTIONS），docs/14 第 2.3 节
-./run.sh page shop             # 启动后直接打开某一页（shop、map、levels、tasks、daily、wheel、collect、lab…）
-./run.sh real                  # 按真实存档进度（可与上面连用：./run.sh real level 3）
-./run.sh serve                 # 不重新构建，打开上次的构建（后面同样可跟参数）
-./run.sh lan                   # 构建后服务开在内网（8080 被别的游戏占着就自动换下一个空端口）
-./run.sh editor                # 打开 Cocos Creator
-./run.sh cdp logs | eval '<表达式>' | shot <文件> | burst <目录> <张数> <间隔毫秒> | watch   # 读控制台、求值、截图、连拍、盯卡死
-./package.sh                   # 打包：1 微信小游戏 · 2 iOS（Xcode 工程 / 模拟器 / 真机 / IPA / 装到手机 / 上传）· 3 Android（APK / AAB / 工程）· 4 网页版（docs/10 第 4 节）
+# On the Mac (needs Cocos Creator 3.8.8)
+# The web-build commands below must not be used for testing (hard rule 15); testing = ./package.sh APK on the Android phone (docs/05 §9)
+./run.sh                       # pull latest -> build web -> local server -> open in a separate Chrome window (playtest mode: coins, lives, boosters maxed, all levels open)
+./run.sh level 12              # same, straight into level 12
+./run.sh auto [from] [to]      # robot play: next level after a win, retry after a loss (also "Robot play (from this level)" on the test-mode debug page, docs/10 9.1)
+./run.sh record 12 60 es       # promo footage: separate Chrome, robot plays from level 12 (faster taps, no ads), records 60 s of Spanish picture and sound to recordings/ (footage only, not testing; docs/14 §2)
+tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build level by level (several games, booster shots via ACTIONS), docs/14 §2.3
+./run.sh page shop             # open a page directly after start (shop, map, levels, tasks, daily, wheel, collect, lab...)
+./run.sh real                  # use the real save progress (combinable: ./run.sh real level 3)
+./run.sh serve                 # no rebuild, open the last build (same arguments)
+./run.sh lan                   # build and serve on the LAN (if 8080 is taken by another game, picks the next free port)
+./run.sh editor                # open Cocos Creator
+./run.sh cdp logs | eval '<expr>' | shot <file> | burst <dir> <count> <interval ms> | watch   # console, eval, screenshot, burst, freeze watch
+./package.sh                   # builds: 1 WeChat mini game · 2 iOS (Xcode project / simulator / device / IPA / install on phone / upload) · 3 Android (APK / AAB / project) · 4 web (docs/10 §4)
 
-# Linux 上也能跑（Node 22+）
+# Also on Linux (Node 22+)
 ./run.sh setup-issue           # new game: create the checklist issue first (hard rule 16); setup-tick <issue> <codes> / setup-left <issue>
-./run.sh check                 # 类型检查 + .meta / 图片压缩 / 存档前缀检查 + 单测（和 CI 相同）
-./run.sh test                  # 只跑单测
-./run.sh level-verify          # 全部关卡按参考解能过
-./run.sh level-pick [起] [止]   # 挑候选：逐关的那段每关、5 档难度的每个模板各生成十几个，机器人量，挑最接近目标的（docs/02 5.8、5.9；--probe 只量现状）
-./run.sh eco-sim               # 金币的账：一天挣多少、花多少、看几次广告（--no-ads、--win=0.5 …）
-./run.sh native-apply          # 按 game.json 改写各平台构建配置和原生工程（打包时自动跑）
-./run.sh native-icons          # 从 art/approved/logo/logo_1024.png 生成各平台应用图标、商店图标和纯色的 iOS 启动屏
-python3 studio/make.py         # 重新生成工作室启动画面（studio/README.md）
-./run.sh meta                  # 给新资源补 .meta（结果要提交）
-./run.sh art-compress          # PNG 修透明边、量化，背景音乐转 mp3
-./run.sh font-subset           # 按文案重新裁字体（要原字体，见 client/tools/font_subset.py）
-node client/tools/i18n.mjs     # strings.csv → strings.json
+./run.sh check                 # type check + .meta / image compression / save prefix checks + unit tests (same as CI)
+./run.sh test                  # unit tests only
+./run.sh level-verify          # every level passes by its reference solution
+./run.sh level-pick [from] [to] # pick candidates: a dozen per level in the per-level range and per template of the 5 difficulty tiers, measured by the robot, closest to target wins (docs/02 5.8, 5.9; --probe only measures the current state)
+./run.sh eco-sim               # coin accounting: daily earn, spend, ads watched (--no-ads, --win=0.5 ...)
+./run.sh native-apply          # rewrite platform build configs and native projects from game.json (runs automatically when building)
+./run.sh native-icons          # app icons, store icons and the solid iOS launch screen from art/approved/logo/logo_1024.png
+python3 studio/make.py         # regenerate the studio splash (studio/README.md)
+./run.sh meta                  # add .meta for new assets (commit the result)
+./run.sh art-compress          # PNG edge fix and quantisation, background music to mp3
+./run.sh font-subset           # re-subset fonts from the copy (needs the source fonts, see client/tools/font_subset.py)
+node client/tools/i18n.mjs     # strings.csv -> strings.json
 ```
 
-## 测试环境分工
+## Test environment roles
 
-- **Linux 开发机只写代码**：构建、试玩、截图、界面验收、打包一律去 Mac 上做（Node 的检查、单测、关卡校验、金币模拟在 Linux 上跑）。用户的 Mac 是 Orca 环境 `Mac-Image-Worker`，AI 用 `orca` CLI 驱动，不需要用户手动操作（`docs/05` 第 9 节）。
-- **代码同步只走 git**：Linux 上提交并推送，Mac 上 `git checkout -- client && git pull --ff-only`（`./run.sh` 会自动做）。Mac 上除 git 同步、`./run.sh`、`./package.sh`、`adb`（见下）外不改文件、不装软件、不碰别的项目。
-- **测试只用安卓真机**（硬性约束 15）：Mac 上打测试 APK、装到手机、`adb` 操作和截图，做法见 `docs/05` 第 9 节。Mac 上除上面几样外，只用 `adb` 装、开、截图、点按自己这款游戏的测试包。
-- **交给用户测试**：把测试 APK 装到手机上交给用户玩。测完关掉自己开的终端和进程。
+- **The Linux dev machine only writes code**: building, playtesting, screenshots, UI acceptance and packaging all happen on the Mac (Node checks, unit tests, level verify and coin simulation run on Linux). The owner's Mac is the Orca environment `Mac-Image-Worker`, driven by the AI with the `orca` CLI, no manual steps for the owner (`docs/05` §9).
+- **Code moves only through git**: commit and push on Linux; on the Mac `git checkout -- client && git pull --ff-only` (`./run.sh` does it). On the Mac, apart from git sync, `./run.sh`, `./package.sh` and `adb` (below), don't change files, install software or touch other projects.
+- **Test only on the Android phone** (hard rule 15): build the test APK on the Mac, install it, operate and screenshot with `adb` (`docs/05` §9). Apart from the above, on the Mac use `adb` only to install, launch, screenshot and tap this game's own test package.
+- **Handing over for testing**: install the test APK on the phone and give it to the owner. Afterwards close the terminals and processes you opened.

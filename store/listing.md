@@ -1,59 +1,65 @@
-# 上架文案（三端）
+# Store listing (all platforms)
 
-规矩见 `docs/06` 第 7 节。只写游戏里真有的东西，不提任何别的游戏；数字跟着配置改（关卡数 `levels.json` 的 `total`、收藏卡数 `cards.json`）。
-字数上限按各商店当时的规定，提交前在后台再核一次。App Store 的关键词上限是 100 **字节**（中日韩一个字 3 字节），`./run.sh check` 查每一行 `| Keywords |`。App 的每种语言一份（`game.json` 的 `languages.app`），按当地休闲游戏的说法写，不直译。后台的语言名：印尼文 Google Play `id` / App Store Indonesian，孟加拉文 `bn-BD` / Bengali，越南文 `vi` / Vietnamese，泰文 `th` / Thai，印地文 `hi-IN` / Hindi，阿拉伯文 `ar` / Arabic。
+Rules: `docs/06` §7 and `docs/13` (ASO). Write only what the game really has, never mention other games; numbers follow the config (level count = `total` in `levels.json`, card count from `cards.json`).
+Field limits follow each store's current rules; re-check in the console before submitting. The App Store keyword limit is 100 **characters** (a CJK character counts as one). `python3 tools/store/check_listing.py` checks every field (limits, spaces after commas, keywords repeating the name / subtitle, emoji). One section per app language (`languages.app` in `game.json`), written the way local casual games say it, not translated word for word. Console language names: Indonesian Google Play `id` / App Store Indonesian, Bengali `bn-BD` / Bengali, Vietnamese `vi` / Vietnamese, Thai `th` / Thai, Hindi `hi-IN` / Hindi, Arabic `ar` / Arabic.
 
-`store/app-ads.txt`：把 `pub-0000000000000000` 换成自己的 AdMob 发布商 ID，放到开发者网站根目录；两个商店后台的「开发者网站」填同一个网站。
+`store/app-ads.txt`: replace `pub-0000000000000000` with your AdMob publisher ID and put it at the root of the developer website; both store consoles' "developer website" point to that same site.
+
+Format notes for the checker / exporter: each App Store section heading ends with `` · `<lang>` ``; Google Play rows are `| <lang> | <title> | <short description> |`, full descriptions are `**<lang>**（N / 4000）` followed by a code block (keep the full-width brackets, the parser matches them).
 
 ---
 
-## App Store（只上海外，不选中国大陆）
+## App Store (outside mainland China only)
 
-### English (U.S.) — 主语言
+### English (U.S.) · `en`
 
-| 字段 | 内容 | 上限 |
+| Field | Content | Limit |
 |---|---|---|
 | Name | TODO | 30 |
 | Subtitle | TODO | 30 |
-| Keywords | TODO（逗号分隔，不加空格） | 100 |
+| Keywords | TODO (comma separated, no spaces) | 100 |
 | Promotional Text | TODO | 170 |
 
-**Description**（上限 4000）
+**Description** (limit 4000)
 
 ```
-TODO：第一段一句话卖点；HOW TO PLAY 三四条；FEATURES 四五条（关卡数、收藏、每日挑战……）；写明有广告和应用内购买（含去广告）
+TODO: first paragraph = one-sentence hook; HOW TO PLAY 3-4 lines; FEATURES 4-5 lines (level count, collection, daily challenge...); state that the game has ads and in-app purchases (including Remove Ads)
 ```
 
-（其余语言照这个格式各一份）
+(Other languages: one section each in the same format)
 
 ---
 
-### 应用内购买（每件商品在两个商店各建一次，编号和 `config/economy.json` 的 `iap.products` 一样）
+### In-app purchases (create each product once in each store; IDs equal `iap.products` in `config/economy.json`)
 
-| 编号 | 类型 | 价钱（美元） | 名称（每种语言一个） | 说明（每种语言一句） | 审核截图 |
+| ID | Type | Price (USD) | Name (per language) | Description (one sentence per language) | Review screenshot |
 |---|---|---|---|---|---|
-| TODO（照 `iap.products` 一行一件） | 金币包、礼包：消耗型；`remove_ads`：非消耗型 | | | | 充值页 |
+| TODO (one row per `iap.products` entry) | Coin packs, bundles: consumable; `remove_ads`: non-consumable | | | | Shop page |
 
-### 审核备注（App Review → Notes）
+### Review notes (App Review -> Notes)
 
-英文写清：不用账号登录；怎么打开充值页、有哪几件内购、「恢复购买」在哪；随机奖励的入口和「概率」按钮在哪、附截图；广告什么时候出；隐私政策和隐私选项在哪；存档同步用 iCloud。
+In English: no account login needed; how to open the shop, which purchases exist, where "Restore purchases" is; where random rewards are and where the "Odds" button is, with screenshots; when ads appear; where the privacy policy and privacy options are; saves sync via iCloud.
 
 ---
 
 ## Google Play
 
-| 字段 | 内容 | 上限 |
+| Language | App name (30) | Short description (80) |
 |---|---|---|
-| 应用名称 | TODO | 30 |
-| 简短说明 | TODO | 80 |
-| 完整说明 | 同 App Store 的 Description | 4000 |
+| en | TODO | TODO |
+
+**en**（0 / 4000）
+
+```
+Same as the App Store Description
+```
 
 ---
 
-## 微信小游戏
+## WeChat mini game (only if the game ships there)
 
-| 字段 | 内容 |
+| Field | Content |
 |---|---|
-| 名称 | TODO（先在后台查重名） |
-| 简介 | TODO（120 字以内） |
-| 类目 | 休闲游戏 |
+| Name | TODO (check for duplicates in the console first) |
+| Intro | TODO (120 characters max) |
+| Category | Casual games |

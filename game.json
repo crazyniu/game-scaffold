@@ -1,5 +1,5 @@
 {
-  "_comment": "游戏的身份信息（docs/10-开发底座.md 第 3 节）。做新游戏第一步改这里，然后 ./run.sh native-apply。打包前 tools/native/apply.mjs 按它改写各平台的构建配置和原生工程。下面带 TODO 的要换成自己的",
+  "_comment": "游戏的身份信息（docs/10-scaffold.md 第 3 节）。做新游戏第一步改这里，然后 ./run.sh native-apply。打包前 tools/native/apply.mjs 按它改写各平台的构建配置和原生工程。下面带 TODO 的要换成自己的",
   "codeName": "mygame",
   "name": {
     "en": "My Game",

@@ -1,13 +1,13 @@
-# Firebase 配置文件放这里（不进仓库）
+# Firebase config files go here (not committed)
 
-game.json 的 `firebase.enabled` 改成 `true`，再把 Firebase 控制台下载的两个文件放进这个目录：
+Set `firebase.enabled` in game.json to `true`, then put the two files downloaded from the Firebase console in this folder:
 
-| 文件 | 哪里下载 | 要和 game.json 的哪一项一致 |
+| File | Where to download | Must match game.json |
 |---|---|---|
-| `google-services.json` | 项目设置 → 你的应用 → Android 应用 | `android.packageName` |
-| `GoogleService-Info.plist` | 项目设置 → 你的应用 → Apple 应用 | `ios.bundleId` |
+| `google-services.json` | Project settings -> Your apps -> Android app | `android.packageName` |
+| `GoogleService-Info.plist` | Project settings -> Your apps -> Apple app | `ios.bundleId` |
 
-打包时 `tools/native/apply.mjs` 先核对包名，再拷进原生工程。只放了其中一个，就只有那个平台带 Firebase。
-这两个文件 `.gitignore` 里排除了：换一台机器打包要重新放（或者在私有仓库里把 `.gitignore` 那两行删掉，提交进去）。
+At build time `tools/native/apply.mjs` checks the package name, then copies the file into the native project. With only one file present, only that platform gets Firebase.
+Both files are in `.gitignore`: building on another machine needs them again (or, in a private repo, delete those two `.gitignore` lines and commit them).
 
-详细说明见 `docs/10-开发底座.md` 第 5.1 节。
+Details: `docs/10-scaffold.md` §5.1.

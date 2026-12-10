@@ -1,4 +1,4 @@
-"""应用图标（docs/10-开发底座.md）：从一张 1024 的方形图标生成各平台要的尺寸，结果进仓库。iOS 启动屏不在这里画，由 studio/make.py 生成。
+"""应用图标（docs/10-scaffold.md）：从一张 1024 的方形图标生成各平台要的尺寸，结果进仓库。iOS 启动屏不在这里画，由 studio/make.py 生成。
 
 用法：python3 tools/native/icons.py [图标.png]
   默认图标 art/approved/logo/logo_1024.png。换了图标再跑一次。

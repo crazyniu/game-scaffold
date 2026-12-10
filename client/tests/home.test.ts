@@ -76,13 +76,15 @@ describe('daily gift', () => {
     assert.ok(Home.claimDailyGift(s, c, DAY + 1, Home.dailyGiftIndex(c, DAY + 1), DAY + 1));
   });
 
-  it('pops on every home arrival while open and unclaimed, never after claiming', () => {
+  it('pops once per app launch while open and unclaimed, never after claiming', () => {
     const c = cfg();
     const s = fresh(eco(), c.open.dailyGift - 1);
     assert.equal(Home.dailyGiftAsk(s, c, DAY), false, 'not open yet');
     s.level = c.open.dailyGift;
     assert.equal(Home.dailyGiftAsk(s, c, DAY), true);
-    assert.equal(Home.dailyGiftAsk(s, c, DAY), true, 'still unclaimed: pops again');
+    assert.equal(Home.dailyGiftAsk(s, c, DAY, false, false, true), false, 'closed unclaimed: not again in this launch');
+    assert.equal(Home.dailyGiftAsk(s, c, DAY, true, false, true), false, 'every-launch mode too');
+    assert.equal(Home.dailyGiftAsk(s, c, DAY), true, 'next launch: pops again');
     Home.claimDailyGift(s, c, DAY);
     assert.equal(Home.dailyGiftAsk(s, c, DAY), false, 'claimed today');
     assert.equal(Home.dailyGiftAsk(s, c, DAY + 1), true, 'new day');

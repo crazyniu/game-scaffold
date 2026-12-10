@@ -141,11 +141,12 @@ export function dailyGiftEveryLaunch(cfg: SideConfig, hasAds: boolean): boolean 
 }
 
 /**
- * Home should pop the daily gift (on every home arrival until claimed): open at this level, and in every-launch mode not yet
- * claimed in this launch, in once-a-day mode not claimed today
+ * Home should pop the daily gift: open at this level, not popped yet in this app launch (owner 2026-12-10 evening: "pop once;
+ * closed without watching, it comes back only on a real app restart, not when going back to home"), and claimable: every-launch
+ * mode not claimed in this launch, once-a-day mode not claimed today
  */
-export function dailyGiftAsk(save: SaveData, cfg: SideConfig, day: number, everyLaunch = false, claimedThisLaunch = false): boolean {
-  if (!isOpen(cfg, save, 'dailyGift') || home(cfg).dailyGift.length === 0) return false;
+export function dailyGiftAsk(save: SaveData, cfg: SideConfig, day: number, everyLaunch = false, claimedThisLaunch = false, shownThisLaunch = false): boolean {
+  if (shownThisLaunch || !isOpen(cfg, save, 'dailyGift') || home(cfg).dailyGift.length === 0) return false;
   return everyLaunch ? !claimedThisLaunch : dailyGiftReady(save, day);
 }
 

@@ -146,7 +146,7 @@ simple
 └───────────────────────────────┘
 ```
 
-- **Returning home**: red dots, locks and coins refresh; newly unlocked entries first show the "new feature" guide; otherwise pop the daily gift if today's is unclaimed (every arrival until claimed, `arriveHome` in `pages/side.ts`).
+- **Returning home**: red dots, locks and coins refresh; newly unlocked entries first show the "new feature" guide; otherwise pop the daily gift if claimable, at most once per app launch (owner 2026-12-10 evening; `arriveHome` in `pages/side.ts`).
 
 ## 7. Sub-pages
 

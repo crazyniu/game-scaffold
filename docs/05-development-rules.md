@@ -9,7 +9,7 @@
 - All UI generated in code (`box`, `img`, `slice`, `text`, `button`... in `ui/kit.ts`), no prefabs dragged in the editor. Taps use `onTap` (built-in press scaling; drags don't count as taps).
 - Check `node.isValid` before touching nodes in async callbacks; stop tweens on old nodes before rebuilding a page.
 - **Cocos build pitfalls (all checked by `./run.sh check`)**: no `as X | Y` (narrow with a small function); no spreading `Map` / `Set` / iterators (use `Array.from`); `resources.load` passes `err` as `undefined` on success, so test with `if (err)`.
-- Comments explain only "why", in English. No premature abstraction: extract on the third repetition.
+- Comments explain only "why", in English (older Chinese comments are translated when that code is touched). No premature abstraction: extract on the third repetition.
 
 ## 2. Config and copy
 

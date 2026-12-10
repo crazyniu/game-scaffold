@@ -1,12 +1,15 @@
-"""应用图标的三张源图（docs/03 第 3 节）：天蓝放射底 + 草坡 + 吉祥物牛（Codex 出的 art/approved/logo/icon_cow.png）。
-2026-12-07 换成过牛、猪、羊挤在一起的一版，用户当天看了说「现在元素太多了，看不清楚」，又说「改为之前那只奔跑的牛吧」——图标只放这一头牛。
+"""App icon source images (docs/03 §3): sky-blue radial background + grassy hill + the game's mascot
+(a Codex cut-out on transparency, art/approved/logo/icon_mascot.png). Keep the icon to one mascot: Animal Out's
+three-animal icon was rejected on 2026-12-07 as too busy.
 
-  python3 tools/native/icon_layers.py        # 写 art/approved/logo/ 下的三张，再跑 ./run.sh native-icons
+  python3 tools/native/icon_layers.py        # writes the three images under art/approved/logo/, then run ./run.sh native-icons
 
-- logo_1024.png：整张图标（不透明），iOS、旧安卓、商店用；牛占画面高度八成，站在草坡上。
-- icon_bg_1024.png、icon_fg_1024.png：安卓自适应图标的背景层、前景层（108dp = 1024 像素）。系统按各家形状裁，
-  只保证中间直径 66dp（约 626 像素）的圆露出来，所以前景的牛整只缩进这个圆，坡也跟着抬高，牛脚踩在坡上。
-底和坡是代码画的（放射渐变、光芒、坡的明暗），牛按线性空间、预乘透明缩放。
+- logo_1024.png: the whole icon (opaque), for iOS, old Android and the stores; the mascot is 80% of the height, standing on the hill.
+- icon_bg_1024.png, icon_fg_1024.png: Android adaptive icon background and foreground layers (108 dp = 1024 px). Launchers crop
+  to their own shapes and only the centre 66 dp circle (about 626 px) is guaranteed visible, so the foreground mascot fits
+  inside that circle and the hill is raised to stay under its feet.
+Background and hill are drawn in code (radial gradient, rays, hill shading); the mascot is scaled in linear light with
+premultiplied alpha. Change the colours below to fit the game.
 """
 from pathlib import Path
 
@@ -15,13 +18,13 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 LOGO_DIR = ROOT / 'art/approved/logo'
-COW = LOGO_DIR / 'icon_cow.png'
+MASCOT = LOGO_DIR / 'icon_mascot.png'
 S = 1024
-K = 2  # 形状先按 2 倍画再缩回来，边缘平滑
+K = 2  # shapes drawn at 2x, then scaled down for smooth edges
 
-SKY_IN = np.array([125, 214, 255], float)  # 中间亮
+SKY_IN = np.array([125, 214, 255], float)  # bright centre
 SKY_MID = np.array([52, 168, 250], float)
-SKY_OUT = np.array([20, 116, 222], float)  # 四角深
+SKY_OUT = np.array([20, 116, 222], float)  # dark corners
 HILL_TOP = np.array([132, 224, 86], float)
 HILL_BOTTOM = np.array([62, 168, 48], float)
 HILL_RIM = np.array([186, 244, 122], float)
@@ -38,7 +41,7 @@ def linear_to_srgb(c: np.ndarray) -> np.ndarray:
 
 
 def resize_rgba(im: Image.Image, size: tuple[int, int]) -> Image.Image:
-    """线性空间、预乘透明的 Lanczos 缩放（不出暗边）"""
+    """Lanczos scaling in linear light with premultiplied alpha (no dark fringes)"""
     a = np.asarray(im.convert('RGBA'), dtype=np.float64) / 255
     alpha = a[..., 3:4]
     lin = srgb_to_linear(a[..., :3]) * alpha
@@ -57,7 +60,7 @@ def smoothstep(e0: float, e1: float, x: np.ndarray) -> np.ndarray:
 
 
 def background(hill_top: float, glow_y: float) -> Image.Image:
-    """天蓝放射渐变 + 光芒 + 草坡；hill_top、glow_y 是画布高度的比例"""
+    """Sky radial gradient + rays + hill; hill_top and glow_y are fractions of the canvas height"""
     n = S * K
     y, x = np.mgrid[0:n, 0:n].astype(np.float64) / n
     cx, cy = 0.5, glow_y
@@ -67,16 +70,16 @@ def background(hill_top: float, glow_y: float) -> Image.Image:
     t2 = smoothstep(0.45, 1, t)[..., None]
     col = SKY_IN * (1 - t1) + SKY_MID * t1
     col = col * (1 - t2) + SKY_OUT * t2
-    # 光芒：16 道柔边的亮条，越往外越淡
+    # rays: 16 soft bright bands, fading outwards
     theta = np.arctan2(y - cy, x - cx)
     ray = smoothstep(0.25, 0.75, 0.5 + 0.5 * np.cos(RAYS * theta))
     fall = np.clip(1 - r / 0.72, 0, 1) ** 1.3
     a_ray = (0.16 * ray * fall)[..., None]
     col = col * (1 - a_ray) + 255 * a_ray
-    # 中间一团柔光（头后面）
+    # a soft glow in the middle (behind the head)
     a_glow = (0.30 * np.exp(-((r / 0.24) ** 2)))[..., None]
     col = col * (1 - a_glow) + 255 * a_glow
-    # 草坡：一个大椭圆的顶，上亮下暗，顶边一道亮边
+    # hill: top of a big ellipse, light at the top, darker below, a bright rim on the edge
     rx, ry = 1.0, 0.70
     ey = hill_top + ry
     d = ((x - 0.5) / rx) ** 2 + ((y - ey) / ry) ** 2
@@ -91,7 +94,7 @@ def background(hill_top: float, glow_y: float) -> Image.Image:
 
 
 def shadow(cx: float, cy: float, w: float, h: float, alpha: float) -> Image.Image:
-    """脚下一团软影子（透明图）"""
+    """A soft shadow under the feet (transparent image)"""
     m = Image.new('L', (S, S), 0)
     from PIL import ImageDraw
 
@@ -102,24 +105,26 @@ def shadow(cx: float, cy: float, w: float, h: float, alpha: float) -> Image.Imag
     return sh
 
 
-def cow_layer(height: float, bottom: float) -> Image.Image:
-    """透明画布上一只牛：height 是牛的高（像素），bottom 是脚底的 y（像素），左右居中；脚下带影子"""
-    cow = Image.open(COW).convert('RGBA')
-    w = round(cow.width * height / cow.height)
-    small = resize_rgba(cow, (w, round(height)))
+def mascot_layer(height: float, bottom: float) -> Image.Image:
+    """The mascot on a transparent canvas: height in px, bottom = y of the feet in px, centred horizontally; shadow underneath"""
+    mascot = Image.open(MASCOT).convert('RGBA')
+    w = round(mascot.width * height / mascot.height)
+    small = resize_rgba(mascot, (w, round(height)))
     layer = shadow(S / 2, bottom - height * 0.025, w * 0.62, height * 0.075, 0.30)
     layer.alpha_composite(small, (round((S - w) / 2), round(bottom - height)))
     return layer
 
 
 def main() -> None:
-    # 整张：牛高 0.80，脚底在 0.965；坡顶 0.80
+    if not MASCOT.exists():
+        raise SystemExit(f'missing {MASCOT.relative_to(ROOT)}: a mascot cut-out on transparency (Codex, docs/03 §5)')
+    # whole icon: mascot 0.80 high, feet at 0.965; hill top 0.80
     full = background(hill_top=0.80, glow_y=0.44).convert('RGBA')
-    full.alpha_composite(cow_layer(0.80 * S, 0.965 * S))
+    full.alpha_composite(mascot_layer(0.80 * S, 0.965 * S))
     full.convert('RGB').save(LOGO_DIR / 'logo_1024.png', optimize=True)
-    # 自适应：牛高 560、整只居中（蹄子也在 66dp 的圆里），脚底在 0.775；坡顶抬到 0.70，牛脚还踩在坡上
+    # adaptive: mascot 560 high, fully inside the 66 dp circle, feet at 0.775; hill top raised to 0.70 so the feet stay on it
     background(hill_top=0.70, glow_y=0.44).save(LOGO_DIR / 'icon_bg_1024.png', optimize=True)
-    cow_layer(560, 0.775 * S).save(LOGO_DIR / 'icon_fg_1024.png', optimize=True)
+    mascot_layer(560, 0.775 * S).save(LOGO_DIR / 'icon_fg_1024.png', optimize=True)
     print('wrote', ', '.join(p.name for p in sorted(LOGO_DIR.glob('*_1024.png'))))
 
 

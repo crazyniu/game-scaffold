@@ -33,7 +33,7 @@ usage() {
                         手机、别的电脑连同一个网络就能打开。lan serve = 不重新构建。
                         放出去的是构建的一份拷贝（client/build/web-lan-<端口>），之后再构建不影响它，要更新就停掉重开
   native-apply          按 game.json 改写各平台的构建配置和原生工程（打包命令会自动跑）
-  native-icons          从图标生成各平台的应用图标、商店图标和纯色的 iOS 启动屏（换了图标后在 Linux 上跑，结果要提交）
+  native-icons          Build app icons and store icons from art/approved/logo/logo_1024.png (run on Linux after changing the icon; commit the result). Launch screen: studio/make.py
   editor                用 Cocos Creator 打开 client/
   clean                 清掉 Cocos 的缓存（client/library、temp、build、local），资源导入出错时用
   record <关卡> [秒数] [语言] [slow] [ads] [serve]

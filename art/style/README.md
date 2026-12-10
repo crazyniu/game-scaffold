@@ -1,3 +1,3 @@
-# 风格锚定图
+# Style anchor
 
-用户从 3 套风格样张里选定的一张存为 `anchor.png`，之后所有出图都用 `--image=art/style/anchor.png` 附上做参照（`docs/03` 第 5 节）。
+The sample the owner picks out of 3 style sets is saved as `anchor.png`; every later image request attaches it with `--image=art/style/anchor.png` as reference (`docs/03` §5).

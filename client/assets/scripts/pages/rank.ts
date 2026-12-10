@@ -19,7 +19,7 @@ import { at, box, button, COLOR, fit, fmt, img, lazyImg, onTap, opacity, sizeOf,
 import { Screen } from '../ui/screen';
 import type { Scroller } from '../ui/scroll';
 import { enterStagger, headBottom, headTitle, Page, pageHead, pageHeight, pageScroller, ui } from '../ui/shell';
-import { barClear, hideTabs, refreshTabs, showTabs } from './tabs';
+import { barClear, hideTabs, refreshTabs, showTabs, tabsOn } from './tabs';
 import { gateOpen } from './side';
 
 /** 内容多宽 */
@@ -61,7 +61,7 @@ export class RankPage extends Page {
     pageBg(root);
     // 底下是页签栏（pages/tabs.ts），不放返回键
     // 标题在 draw / locked 里画（重画时跟着这一页的视图一起换），固定不动、只滑榜单（用户 2026-12-09 晚）
-    pageHead(root, tr('RANK_TITLE'), { plate: false, back: false, title: false });
+    pageHead(root, tr('RANK_TITLE'), { plate: false, back: !tabsOn(), title: false });
     // 右上角：平台自带的成就界面（和主页入口键同一种磨砂圆键）
     const key = glassKey(root, 'icon/first3', KEY, () => void this.achievements(), 'achievements');
     at(key, Screen.right - 24 - KEY / 2, Screen.headY);

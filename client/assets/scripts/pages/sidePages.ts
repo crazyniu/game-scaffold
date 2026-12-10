@@ -22,7 +22,7 @@ import { coinsFly, needCoins, offerAd, rewardPopup, watchAd } from '../ui/popups
 import { Screen } from '../ui/screen';
 import { enterStagger, headBottom, Page, pageHead, ui } from '../ui/shell';
 import { drawReward, gotItems, propIcon, propName } from './side';
-import { hideTabs, refreshTabs, showTabs, TabId } from './tabs';
+import { hideTabs, refreshTabs, showTabs, TabId, tabsOn } from './tabs';
 
 /** 内容多宽、格子之间隔多少 */
 const panelW = (): number => Math.min(702, Screen.innerW - 32);
@@ -49,7 +49,7 @@ abstract class SidePage extends Page {
   build(root: Node): void {
     this.root = root;
     pageBg(root);
-    this.coins = pageHead(root, tr(this.titleKey), { coins: true, plate: false, back: !this.tab }) as Capsule;
+    this.coins = pageHead(root, tr(this.titleKey), { coins: true, plate: false, back: !this.tab || !tabsOn() }) as Capsule;
     tween(root)
       .repeatForever(
         tween(root)

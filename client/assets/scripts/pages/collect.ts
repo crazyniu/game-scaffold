@@ -18,7 +18,7 @@ import { Scroller } from '../ui/scroll';
 import { Screen } from '../ui/screen';
 import { Page, enterStagger, pageHead, ui } from '../ui/shell';
 import { pageBg } from '../ui/glass';
-import { barClear, hideTabs, showTabs } from './tabs';
+import { barClear, hideTabs, showTabs, tabsOn } from './tabs';
 
 /** 册子卡片：两列，卡片之间的空，最高多高 */
 const CARD_GAP = 16;
@@ -97,7 +97,7 @@ export class CollectPage extends Page {
     const eco = App.config.eco;
     const top = Screen.headTop;
     // 页签栏里的一页：不放返回键（pages/tabs.ts）
-    pageHead(v, tr('UI_TAB_COLLECTION'), { back: false, plate: false });
+    pageHead(v, tr('UI_TAB_COLLECTION'), { back: !tabsOn(), plate: false });
 
     // 总进度 + 终极大奖宝箱
     const books = Album.books(eco);

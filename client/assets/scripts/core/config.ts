@@ -329,6 +329,8 @@ export interface HomeConfig extends SideConfig {
   /** Left column keys top to bottom (gift, market; scaffold daily, wheel, tasks also possible) */
   side: string[];
   /** 底部页签栏从左到右（store、collect、home、levels、rank） */
+  /** Home layout (scaffold #30): 'tabs' (default, bottom tab bar) or 'simple' (no bar, tab pages as home keys) */
+  layout?: 'tabs' | 'simple';
   tabs: string[];
   /** 主页进度奖励条的宝箱关 */
   milestones: number[];

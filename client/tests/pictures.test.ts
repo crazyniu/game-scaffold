@@ -41,6 +41,14 @@ describe('progress pictures', () => {
     assert.equal(s.home.pictures.claimed, 2);
   });
 
+  it('new player: started at load (level 1), so the first win is revealed on the first home arrival', () => {
+    const c = cfg();
+    const s = fresh(eco(), 1);
+    Pictures.init(s, c);
+    s.level = 2;
+    assert.deepEqual(Pictures.pending(s, c), { from: 0, to: 1 });
+  });
+
   it('new pieces are pending until seen; finishing a picture owes one reward, claimed once', () => {
     const c = cfg();
     const e = eco();

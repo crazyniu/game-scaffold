@@ -59,7 +59,7 @@ export function current(save: SaveData, cfg: PicturesConfig): PictureState {
   return at(cfg, cleared(save));
 }
 
-/** First home arrival (new or old save): start from the current progress, no reveal of past levels, no reward for past pictures */
+/** On save load (services/app.ts) and again before reading: a save without pictures starts from its current progress, no reveal of past levels, no reward for past pictures */
 export function init(save: SaveData, cfg: PicturesConfig): void {
   const p = save.home.pictures;
   const n = cleared(save);

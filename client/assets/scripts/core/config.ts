@@ -1,6 +1,7 @@
 import type { AchievementsConfig } from './meta/achievements';
 import type { AvatarConfig } from './meta/avatar';
 import type { SideConfig } from './meta/home';
+import type { PicturesConfig } from './meta/pictures';
 import type { RankConfig } from './meta/rank';
 // 配置表的类型。数值只在 assets/resources/config/*.json 里，代码不写死（CLAUDE.md 硬性约束 5）。
 
@@ -332,8 +333,8 @@ export interface HomeConfig extends SideConfig {
   /** Home layout (scaffold #30): 'tabs' (default, bottom tab bar) or 'simple' (no bar, tab pages as home keys) */
   layout?: 'tabs' | 'simple';
   tabs: string[];
-  /** 主页进度奖励条的宝箱关 */
-  milestones: number[];
+  /** Progress pictures (scaffold #28; replaced the milestone bar) */
+  pictures: PicturesConfig;
   rank: RankConfig;
   avatars: AvatarConfig;
   achievements: AchievementsConfig;

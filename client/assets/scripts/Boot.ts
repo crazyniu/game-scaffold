@@ -35,6 +35,7 @@ import { livesPopup, settingsPopup, switchLanguage } from './ui/popups';
 import { closeAllPopups } from './ui/popup';
 import { arriveHome, dailyGiftPopup } from './pages/side';
 import { AchievementsPage } from './pages/achievements';
+import { PicturesPage } from './pages/pictures';
 import { GiftPage, MarketPage, ProfilePage } from './pages/sidePages';
 import * as Flow from './game/flow';
 import { ensureResources, gameFrames, loadBootBundle, loadFont, loadFrames, rewardFrames, startupFrames } from './ui/res';
@@ -251,7 +252,7 @@ export class Boot extends Component {
     App.platform.onAdsChange = () => {
       if (ui.currentName !== 'game') ui.adsChanged();
     };
-    // Back from background: still on home counts as opening the game, so the daily gift pops if unclaimed (pages/side.ts arriveHome)；接着看几秒安全区变没变
+    // Back from background on home: the daily gift pops only if it hasn't popped in this launch yet (pages/side.ts arriveHome)；接着看几秒安全区变没变
     // 商店再查一次（启动时没连上的价钱、在后台付完的待付款）
     game.on(Game.EVENT_SHOW, () => {
       if (ui.currentName === 'home') void arriveHome(() => ui.refresh());
@@ -273,6 +274,7 @@ export class Boot extends Component {
     ui.register('market', () => new MarketPage());
     ui.register('profile', () => new ProfilePage());
     ui.register('achievements', () => new AchievementsPage());
+    ui.register('pictures', () => new PicturesPage());
     ui.register('rank', () => new RankPage());
     ui.register('levels', () => new LevelsPage());
     ui.register('map', () => new MapPage());

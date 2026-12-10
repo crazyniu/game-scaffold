@@ -88,6 +88,8 @@ export async function openSide(id: SideId): Promise<void> {
 
 /** The daily gift was claimed in this launch (every-launch mode: claimable again after the next app restart) */
 let claimedThisLaunch = false;
+/** Set once home popped the daily gift in this launch (it pops by itself once per launch) */
+let shownThisLaunch = false;
 
 /** Every-launch mode for this build (`dailyGiftEveryLaunch` in home.json, builds with ads only; core/meta/home.ts) */
 function everyLaunch(): boolean {
@@ -95,15 +97,19 @@ function everyLaunch(): boolean {
 }
 
 /**
- * Arrived on home: daily gift not claimed (in this launch, or today in once-a-day mode) -> pop it, on every arrival until
- * claimed (owner 2026-12-10). Not during robot play, over another popup, or once we already left home
+ * Arrived on home: pop the daily gift at most once per app launch, if claimable (in this launch, or today in once-a-day mode).
+ * Owner 2026-12-10 evening: closed without the ad, it comes back only after a real app restart, not on later home arrivals or
+ * coming back from background. Not during robot play, over another popup, or once we already left home (then a later arrival
+ * of the same launch pops it)
  */
 export async function arriveHome(changed: () => void): Promise<void> {
   const c = App.config.home;
   const s = App.save.data;
   changed();
   if (App.flags.autoplay || ui.currentName !== 'home' || popupCount() > 0) return;
-  if (Home.dailyGiftAsk(s, c, today(), everyLaunch(), claimedThisLaunch)) dailyGiftPopup(changed);
+  if (!Home.dailyGiftAsk(s, c, today(), everyLaunch(), claimedThisLaunch, shownThisLaunch)) return;
+  shownThisLaunch = true;
+  dailyGiftPopup(changed);
 }
 
 // ---------------------------------------------------------------- Daily gift popup

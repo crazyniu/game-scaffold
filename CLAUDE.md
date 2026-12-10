@@ -57,12 +57,12 @@ The docs are the single source of truth: when rules or numbers change, update th
 12. **Minimal tests and CI**: tests only for `core/` rules, level generation, meta systems and config consistency (`client/tests/`); no unit tests for UI, services or the platform layer. One PR pipeline under three minutes (`docs/05` §3-4); no build matrix, coverage or UI automation.
 13. **Package size**: draw in code whatever UI can be drawn in code; all shipped PNGs are 256-colour palette (`./run.sh art-compress`, checked by `check`).
 14. **One repo, one trunk for all platforms**: no per-platform branches or project copies; platform differences only in `platform/`, `client/native/engine/`, `game.json` (`docs/10` §1).
-15. **Test only on the Android phone, never the web build**: playtests, screenshots, UI acceptance and regression happen on the Android phone attached to the Mac (test APK, `docs/05` §9). No web playtesting, `./run.sh lan`, Chrome debug port or headless robot play as a substitute. **If the phone isn't connected, stop and tell the owner**; anything not verified on the phone is reported as not verified.
+15. **Test on the web build first; the Android phone only when necessary** (owner 2026-12-10 evening, replaces the 2026-12-04 "phone only" rule): playtests, screenshots, UI checks and regression run first on the web build on the Mac (`./run.sh`, `./run.sh level N`, `./run.sh page <id>`, `./run.sh cdp shot|eval|logs`, `docs/05` §9). Use the phone (test APK) only for what the web build can't show: ads, IAP, cloud save, platform login / leaderboards / achievements, native bridges, safe area and device-specific layout or performance, startup or crashes on a real device, and builds handed to the owner to play. The phone is shared: only this game's own test package; if it isn't connected when it is really needed, stop and tell the owner. Report what was checked where; anything not checked is reported as not verified.
 16. **New game = checklist issue first**: right after creating a new game's repo, run `./run.sh setup-issue` (template `.github/ISSUE_TEMPLATE/new-game.md`). It lists every scaffold placeholder to replace and every release must-do: identity, ad units and AdMob app ids, logo/icons/art, store images, ASO, analytics, cloud save, leaderboards/achievements, IAP, privacy. Tick each item as soon as it is done (`./run.sh setup-tick <issue> <codes>`; not done only with the owner's OK: `--na "<reason>"`). Every progress report states how many are left (`./run.sh setup-left <issue>`). No release build or store submission while any item is open.
 
 ## Development flow
 
-Gameplay written into `docs/01` and confirmed by the owner -> pure logic and tests -> level shell wiring -> numbers (plan explained first) -> art -> copy -> Android phone playtest and screenshot review -> owner acceptance -> build and release. New screens get a `docs/ux/` spec first (`docs/08`).
+Gameplay written into `docs/01` and confirmed by the owner -> pure logic and tests -> level shell wiring -> numbers (plan explained first) -> art -> copy -> web-build playtest and screenshot review (phone only for phone-only parts) -> owner acceptance -> build and release. New screens get a `docs/ux/` spec first (`docs/08`).
 
 Big changes (difficulty, economy, core rules): think them through, check they make sense, explain to the owner, act only after confirmation. Implementation details such as level generation, verification and tools: decide and do directly. Go through `docs/12` before builds and submission; new generic pitfalls get fixed, backported to the scaffold and recorded in `docs/12`.
 
@@ -70,7 +70,7 @@ Big changes (difficulty, economy, core rules): think them through, check they ma
 
 ```bash
 # On the Mac (needs Cocos Creator 3.8.8)
-# The web-build commands below must not be used for testing (hard rule 15); testing = ./package.sh APK on the Android phone (docs/05 §9)
+# Testing starts on the web build below (hard rule 15); ./package.sh APK on the Android phone only for phone-only checks (docs/05 §9)
 ./run.sh                       # pull latest -> build web -> local server -> open in a separate Chrome window (playtest mode: coins, lives, boosters maxed, all levels open)
 ./run.sh level 12              # same, straight into level 12
 ./run.sh auto [from] [to]      # robot play: next level after a win, retry after a loss (also "Robot play (from this level)" on the test-mode debug page, docs/10 9.1)
@@ -104,5 +104,5 @@ node client/tools/i18n.mjs     # strings.csv -> strings.json
 
 - **The Linux dev machine only writes code**: building, playtesting, screenshots, UI acceptance and packaging all happen on the Mac (Node checks, unit tests, level verify and coin simulation run on Linux). The owner's Mac is the Orca environment `Mac-Image-Worker`, driven by the AI with the `orca` CLI, no manual steps for the owner (`docs/05` §9).
 - **Code moves only through git**: commit and push on Linux; on the Mac `git checkout -- client && git pull --ff-only` (`./run.sh` does it). On the Mac, apart from git sync, `./run.sh`, `./package.sh` and `adb` (below), don't change files, install software or touch other projects.
-- **Test only on the Android phone** (hard rule 15): build the test APK on the Mac, install it, operate and screenshot with `adb` (`docs/05` §9). Apart from the above, on the Mac use `adb` only to install, launch, screenshot and tap this game's own test package.
+- **Web build first, phone only when necessary** (hard rule 15, owner 2026-12-10 evening): check changes on the Mac's web build (`./run.sh ...`, `./run.sh cdp ...`); build the test APK and use `adb` only for phone-only checks (ads, IAP, cloud save, platform services, native, safe area / device layout, real-device startup) or to hand a build to the owner (`docs/05` §9). On the Mac use `adb` only to install, launch, screenshot and tap this game's own test package.
 - **Handing over for testing**: install the test APK on the phone and give it to the owner. Afterwards close the terminals and processes you opened.

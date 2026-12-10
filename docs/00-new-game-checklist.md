@@ -90,7 +90,7 @@ Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resource
 
 ## Step 7: playtest and acceptance (Android phone, owner accepts)
 
-**Test only on the Android phone, never the web build** (`docs/05` §9): build a test APK on the Mac and install it; if the phone isn't connected, tell the owner. For maxed resources and all levels open build the `playtest` package; robot play starts from the test-mode debug page. For the owner's testing, hand over the phone with the build installed. Screenshot every screen and review it against `docs/09` §10 and the `docs/08` §3 checklist.
+**Test on the web build first, the Android phone only when necessary** (`docs/05` §9, owner 2026-12-10 evening): playtest and screenshot on the Mac's web build (`./run.sh`); build a test APK for phone-only checks (ads, IAP, cloud save, platform services, safe area, real-device startup) and for the owner's testing; if the phone is needed and isn't connected, tell the owner. For maxed resources and all levels open build the `playtest` package; robot play starts from the test-mode debug page. For the owner's testing, hand over the phone with the build installed. Screenshot every screen and review it against `docs/09` §10 and the `docs/08` §3 checklist.
 
 ## Step 8: release (owner handles accounts and paperwork, AI builds)
 

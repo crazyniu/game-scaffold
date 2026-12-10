@@ -1,3 +1,4 @@
+import type { PicturesSave } from './pictures';
 import type { StatsSave } from './rank';
 // 存档结构，见 core/meta/save.ts。存档就是一个可直接转 JSON 的对象。
 
@@ -53,6 +54,8 @@ export interface HomeSave {
   achieved: string[];
   /** Achievements whose in-game reward was claimed (scaffold #26) */
   achClaimed: string[];
+  /** Progress pictures (core/meta/pictures.ts, scaffold #28): what home already revealed, pictures rewarded */
+  pictures: PicturesSave;
   /** 挑的头像（core/meta/avatar.ts）；空 = 没挑过，用第一个 */
   avatar: string;
 }

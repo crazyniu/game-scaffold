@@ -296,7 +296,10 @@
   "ACH_DESC_SIGNIN": "领 %d 天每日礼包",
   "ACH_DESC_TOOL": "用一次道具",
   "ACH_DESC_HONOR": "完成 %d 个成就",
-  "ACH_IN_PROGRESS": "进行中"
+  "ACH_IN_PROGRESS": "进行中",
+  "PIC_TITLE": "图册",
+  "PIC_DONE_N": "已完成 %d/%d",
+  "PIC_COMPLETE": "拼图完成！"
  },
  "en": {
   "ADS_LEFT": "%d left",
@@ -595,7 +598,10 @@
   "ACH_DESC_SIGNIN": "Claim the Daily Gift on %d days",
   "ACH_DESC_TOOL": "Use a booster",
   "ACH_DESC_HONOR": "Complete %d achievements",
-  "ACH_IN_PROGRESS": "In progress"
+  "ACH_IN_PROGRESS": "In progress",
+  "PIC_TITLE": "Gallery",
+  "PIC_DONE_N": "Finished %d/%d",
+  "PIC_COMPLETE": "Picture complete!"
  },
  "zh_TW": {
   "ADS_LEFT": "剩 %d 次",
@@ -894,7 +900,10 @@
   "ACH_DESC_SIGNIN": "領 %d 天每日禮包",
   "ACH_DESC_TOOL": "用一次道具",
   "ACH_DESC_HONOR": "完成 %d 個成就",
-  "ACH_IN_PROGRESS": "進行中"
+  "ACH_IN_PROGRESS": "進行中",
+  "PIC_TITLE": "圖冊",
+  "PIC_DONE_N": "已完成 %d/%d",
+  "PIC_COMPLETE": "拼圖完成！"
  },
  "ja": {
   "ADS_LEFT": "残り %d 回",
@@ -1193,7 +1202,10 @@
   "ACH_DESC_SIGNIN": "デイリーギフトを%d日受け取る",
   "ACH_DESC_TOOL": "アイテムを使う",
   "ACH_DESC_HONOR": "実績を%d個達成",
-  "ACH_IN_PROGRESS": "進行中"
+  "ACH_IN_PROGRESS": "進行中",
+  "PIC_TITLE": "ギャラリー",
+  "PIC_DONE_N": "完成 %d/%d",
+  "PIC_COMPLETE": "絵が完成！"
  },
  "ko": {
   "ADS_LEFT": "%d회 남음",
@@ -1492,7 +1504,10 @@
   "ACH_DESC_SIGNIN": "일일 선물 %d일 받기",
   "ACH_DESC_TOOL": "아이템 사용하기",
   "ACH_DESC_HONOR": "업적 %d개 달성",
-  "ACH_IN_PROGRESS": "진행 중"
+  "ACH_IN_PROGRESS": "진행 중",
+  "PIC_TITLE": "갤러리",
+  "PIC_DONE_N": "완성 %d/%d",
+  "PIC_COMPLETE": "그림 완성!"
  },
  "de": {
   "ADS_LEFT": "Noch %d",
@@ -1791,7 +1806,10 @@
   "ACH_DESC_SIGNIN": "Hol dir %d Tage das Tagesgeschenk",
   "ACH_DESC_TOOL": "Benutze ein Hilfsmittel",
   "ACH_DESC_HONOR": "Schaffe %d Erfolge",
-  "ACH_IN_PROGRESS": "Läuft"
+  "ACH_IN_PROGRESS": "Läuft",
+  "PIC_TITLE": "Galerie",
+  "PIC_DONE_N": "Fertig %d/%d",
+  "PIC_COMPLETE": "Bild fertig!"
  },
  "fr": {
   "ADS_LEFT": "Reste %d",
@@ -2090,7 +2108,10 @@
   "ACH_DESC_SIGNIN": "Récupère le cadeau du jour %d jours",
   "ACH_DESC_TOOL": "Utilise un bonus",
   "ACH_DESC_HONOR": "Obtiens %d succès",
-  "ACH_IN_PROGRESS": "En cours"
+  "ACH_IN_PROGRESS": "En cours",
+  "PIC_TITLE": "Galerie",
+  "PIC_DONE_N": "Terminées %d/%d",
+  "PIC_COMPLETE": "Image terminée !"
  },
  "es": {
   "ADS_LEFT": "Quedan %d",
@@ -2389,7 +2410,10 @@
   "ACH_DESC_SIGNIN": "Recoge el regalo diario %d días",
   "ACH_DESC_TOOL": "Usa un potenciador",
   "ACH_DESC_HONOR": "Consigue %d logros",
-  "ACH_IN_PROGRESS": "En curso"
+  "ACH_IN_PROGRESS": "En curso",
+  "PIC_TITLE": "Galería",
+  "PIC_DONE_N": "Completadas %d/%d",
+  "PIC_COMPLETE": "¡Imagen completa!"
  },
  "pt": {
   "ADS_LEFT": "Restam %d",
@@ -2688,7 +2712,10 @@
   "ACH_DESC_SIGNIN": "Pegue o presente diário em %d dias",
   "ACH_DESC_TOOL": "Use um reforço",
   "ACH_DESC_HONOR": "Conclua %d conquistas",
-  "ACH_IN_PROGRESS": "Em andamento"
+  "ACH_IN_PROGRESS": "Em andamento",
+  "PIC_TITLE": "Galeria",
+  "PIC_DONE_N": "Concluídas %d/%d",
+  "PIC_COMPLETE": "Imagem completa!"
  },
  "it": {
   "ADS_LEFT": "Ne restano %d",
@@ -2987,7 +3014,10 @@
   "ACH_DESC_SIGNIN": "Prendi il regalo del giorno per %d giorni",
   "ACH_DESC_TOOL": "Usa un aiuto",
   "ACH_DESC_HONOR": "Ottieni %d obiettivi",
-  "ACH_IN_PROGRESS": "In corso"
+  "ACH_IN_PROGRESS": "In corso",
+  "PIC_TITLE": "Galleria",
+  "PIC_DONE_N": "Completate %d/%d",
+  "PIC_COMPLETE": "Immagine completa!"
  },
  "ru": {
   "ADS_LEFT": "Осталось %d",
@@ -3286,7 +3316,10 @@
   "ACH_DESC_SIGNIN": "Заберите подарок дня %d дней",
   "ACH_DESC_TOOL": "Используйте бустер",
   "ACH_DESC_HONOR": "Получите достижений: %d",
-  "ACH_IN_PROGRESS": "В процессе"
+  "ACH_IN_PROGRESS": "В процессе",
+  "PIC_TITLE": "Галерея",
+  "PIC_DONE_N": "Готово %d/%d",
+  "PIC_COMPLETE": "Картина готова!"
  },
  "tr": {
   "ADS_LEFT": "%d hak kaldı",
@@ -3585,7 +3618,10 @@
   "ACH_DESC_SIGNIN": "%d gün günlük hediyeyi al",
   "ACH_DESC_TOOL": "Bir güçlendirici kullan",
   "ACH_DESC_HONOR": "%d başarım tamamla",
-  "ACH_IN_PROGRESS": "Devam ediyor"
+  "ACH_IN_PROGRESS": "Devam ediyor",
+  "PIC_TITLE": "Galeri",
+  "PIC_DONE_N": "Tamamlanan %d/%d",
+  "PIC_COMPLETE": "Resim tamam!"
  },
  "id": {
   "ADS_LEFT": "Sisa %d",
@@ -3884,7 +3920,10 @@
   "ACH_DESC_SIGNIN": "Klaim hadiah harian %d hari",
   "ACH_DESC_TOOL": "Gunakan booster",
   "ACH_DESC_HONOR": "Raih %d pencapaian",
-  "ACH_IN_PROGRESS": "Berjalan"
+  "ACH_IN_PROGRESS": "Berjalan",
+  "PIC_TITLE": "Galeri",
+  "PIC_DONE_N": "Selesai %d/%d",
+  "PIC_COMPLETE": "Gambar selesai!"
  },
  "bn": {
   "ADS_LEFT": "আর %d বার",
@@ -4183,7 +4222,10 @@
   "ACH_DESC_SIGNIN": "%d দিন দৈনিক উপহার নাও",
   "ACH_DESC_TOOL": "একটি বুস্টার ব্যবহার করো",
   "ACH_DESC_HONOR": "%dটি অর্জন পূর্ণ করো",
-  "ACH_IN_PROGRESS": "চলছে"
+  "ACH_IN_PROGRESS": "চলছে",
+  "PIC_TITLE": "গ্যালারি",
+  "PIC_DONE_N": "সম্পূর্ণ %d/%d",
+  "PIC_COMPLETE": "ছবি সম্পূর্ণ!"
  },
  "vi": {
   "ADS_LEFT": "Còn %d",
@@ -4482,7 +4524,10 @@
   "ACH_DESC_SIGNIN": "Nhận quà hằng ngày %d ngày",
   "ACH_DESC_TOOL": "Dùng một vật phẩm",
   "ACH_DESC_HONOR": "Đạt %d thành tựu",
-  "ACH_IN_PROGRESS": "Đang làm"
+  "ACH_IN_PROGRESS": "Đang làm",
+  "PIC_TITLE": "Bộ tranh",
+  "PIC_DONE_N": "Hoàn thành %d/%d",
+  "PIC_COMPLETE": "Hoàn thành tranh!"
  },
  "th": {
   "ADS_LEFT": "เหลือ %d",
@@ -4781,7 +4826,10 @@
   "ACH_DESC_SIGNIN": "รับ​ของ​ขวัญ​ประจำ​วัน %d วัน",
   "ACH_DESC_TOOL": "ใช้​ไอ​เท็ม​ช่วย",
   "ACH_DESC_HONOR": "ทำความ​สำเร็จ %d รายการ",
-  "ACH_IN_PROGRESS": "กำลัง​ทำ"
+  "ACH_IN_PROGRESS": "กำลัง​ทำ",
+  "PIC_TITLE": "แกล​เลอ​รี",
+  "PIC_DONE_N": "เสร็จ​แล้ว %d/%d",
+  "PIC_COMPLETE": "ภาพ​เสร็จ​แล้ว!"
  },
  "hi": {
   "ADS_LEFT": "%d बाकी",
@@ -5080,7 +5128,10 @@
   "ACH_DESC_SIGNIN": "%d दिन रोज़ का तोहफ़ा लें",
   "ACH_DESC_TOOL": "एक बूस्टर इस्तेमाल करें",
   "ACH_DESC_HONOR": "%d उपलब्धियां पूरी करें",
-  "ACH_IN_PROGRESS": "जारी"
+  "ACH_IN_PROGRESS": "जारी",
+  "PIC_TITLE": "गैलरी",
+  "PIC_DONE_N": "पूरी %d/%d",
+  "PIC_COMPLETE": "तस्वीर पूरी!"
  },
  "ar": {
   "ADS_LEFT": "باقي %d",
@@ -5379,6 +5430,9 @@
   "ACH_DESC_SIGNIN": "استلم الهدية اليومية %d أيام",
   "ACH_DESC_TOOL": "استخدم معززًا",
   "ACH_DESC_HONOR": "حقق %d إنجازات",
-  "ACH_IN_PROGRESS": "قيد التقدم"
+  "ACH_IN_PROGRESS": "قيد التقدم",
+  "PIC_TITLE": "المعرض",
+  "PIC_DONE_N": "مكتملة %d/%d",
+  "PIC_COMPLETE": "اكتملت الصورة!"
  }
 }

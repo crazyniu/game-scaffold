@@ -37,6 +37,7 @@ export function create(eco: EconomyConfig): SaveData {
       stats: Rank.fresh(),
       achieved: [],
       achClaimed: [],
+      pictures: { seen: -1, claimed: -1 },
       avatar: '',
     },
     week: { id: -1, cleared: 0, points: 0, taskClaimed: [] },

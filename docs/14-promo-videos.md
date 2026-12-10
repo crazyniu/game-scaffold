@@ -86,7 +86,7 @@ AUTOPLAY=0 ACTIONS='[[4,270,900],[10,175,900]]' tools/promo/rec_web.sh …   # n
 
 ### 2.4 This is not testing
 
-Recording uses the web build **only to produce footage**. Playtesting, acceptance and regression stay on the Android phone (`CLAUDE.md` hard rule 15).
+Recording uses the web build to produce footage. Testing also starts on the web build; the Android phone only for phone-only checks (`CLAUDE.md` hard rule 15).
 
 ### 2.5 Always check the contact sheet
 

@@ -2,6 +2,7 @@
 import type { Capability, PlatformBase } from '../platform/platformBase';
 import { createPlatform } from '../platform/index';
 import * as Features from '../core/meta/features';
+import * as Pictures from '../core/meta/pictures';
 import * as TestMode from '../devtools/testMode';
 import { Config } from './config';
 import { LaunchFlags, parseLaunch } from './launch';
@@ -63,6 +64,9 @@ export class App {
     if (tasks) tasks.pool = tasks.pool.filter((t) => t.cap === undefined || App.platform.hasCapability(t.cap as Capability));
     App.save = new Save(App.platform);
     App.save.load(App.config.eco, App.flags);
+    // Progress pictures start where the save is now (a new player at 0, so the first win is revealed on home; an old save
+    // at its current level, no replay). Done at load, not at the first home arrival: a new player's first home is after level 1
+    Pictures.init(App.save.data, App.config.home.pictures);
     // 云存档（docs/04 第 6 节）：试玩模式不接，加满的金币、技能不能推到云端。放在最后：前面哪步失败了整个重来，不会接两遍
     if (!App.flags.boost) App.save.attachCloud(App.platform);
   }

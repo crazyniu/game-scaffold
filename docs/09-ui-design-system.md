@@ -233,7 +233,6 @@ simple
         │ 🔊 Sound       [●━] │
         │ 📳 Vibration   [●━] │
         │ 🌐 Language English > │  ← opens the language list (this platform's languages, languages in game.json)
-        │ [ Restore purchases ] │  ← opened from home while Remove Ads is sold
         │ [  Privacy policy   ] │  ← apps only (hasCapability)
         │ [  Privacy options  ] │  ← only when needed (EU UMP)
         │ [     Ad test       ] │  ← test mode (not in release builds, docs/10 §9)

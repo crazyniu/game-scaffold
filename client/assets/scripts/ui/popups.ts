@@ -806,8 +806,7 @@ export function settingsPopup(
   const test = mode === 'home' && TestMode.isOn();
   const adTest = test && App.platform.hasCapability('ad_test');
   const labOn = test && lab.enabled;
-  const restore = mode === 'home' && canRestorePurchases();
-  const extra = (restore ? 112 : 0) + (adTest ? 112 : 0) + (App.platform.hasCapability('privacy_options') ? 112 : 0) + (App.platform.hasCapability('privacy_policy') ? 112 : 0) + (labOn ? 112 : 0);
+  const extra = (adTest ? 112 : 0) + (App.platform.hasCapability('privacy_options') ? 112 : 0) + (App.platform.hasCapability('privacy_policy') ? 112 : 0) + (labOn ? 112 : 0);
   const h = mode === 'pause' ? PAUSE_H + (o.onGuide ? PAUSE_GUIDE_H : 0) : 512 + extra;
   const p = openPopup({ w: 620, h, title: tr(mode === 'pause' ? 'PAUSE_TITLE' : 'UI_SETTINGS'), onClose: o.onClose });
   // 隐藏入口：标题「设置」10 秒内连点 10 下打开测试模式（再连点 10 下关上），重开设置就出（或收起）测试按钮，不弹任何字。点着没声音、不缩放，看不出能点
@@ -891,12 +890,7 @@ export function settingsPopup(
       onTap(row, () => languagePopup());
     }
     y -= 96 + 16;
-    // 恢复购买：卖着买断的商品（去广告）就要有（苹果 3.1.1）
-    if (restore) {
-      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('STORE_RESTORE'), fontSize: 32, onTap: () => (p.close(), void restorePurchases()) });
-      at(b.node, 0, y - 8);
-      y -= 112;
-    }
+    // No Restore purchases here (owner 2026-12-10): the shop page has it at the bottom (Apple 3.1.1), and it is rarely used
     // 隐私政策：不管有没有广告都要能打开（苹果 5.1.1、Google Play 用户数据政策，docs/06 第 1 节）
     if (App.platform.hasCapability('privacy_policy')) {
       const b = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('UI_PRIVACY_POLICY'), fontSize: 32, onTap: () => App.platform.openPrivacyPolicy() });

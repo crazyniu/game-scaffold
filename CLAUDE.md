@@ -8,7 +8,7 @@
 
 Portrait casual mobile game. One repo, one trunk, three targets: **WeChat mini game** (mainland China), **Google Play** and **iOS** (outside mainland China only). UI, meta systems, platform layer, builds and docs are final; new games reuse them and swap only gameplay, art, numbers and copy.
 
-**Language**: docs, issues, prompts, code comments and script messages are in English (fewer tokens). Replies to the owner are in Chinese.
+**Language**: docs, issues, prompts, code comments and script messages are in English (fewer tokens). Replies to the owner are in Chinese. Code written before 2026-12-10 still has Chinese comments, log lines and test names: write new ones in English and translate the old ones in any code you touch.
 
 ## Doc index (read the matching doc before working)
 
@@ -92,7 +92,7 @@ tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build lev
 ./run.sh level-pick [from] [to] # pick candidates: a dozen per level in the per-level range and per template of the 5 difficulty tiers, measured by the robot, closest to target wins (docs/02 5.8, 5.9; --probe only measures the current state)
 ./run.sh eco-sim               # coin accounting: daily earn, spend, ads watched (--no-ads, --win=0.5 ...)
 ./run.sh native-apply          # rewrite platform build configs and native projects from game.json (runs automatically when building)
-./run.sh native-icons          # app icons, store icons and the solid iOS launch screen from art/approved/logo/logo_1024.png
+./run.sh native-icons          # app icons and store icons from art/approved/logo/logo_1024.png (launch screen: studio/make.py)
 python3 studio/make.py         # regenerate the studio splash (studio/README.md)
 ./run.sh meta                  # add .meta for new assets (commit the result)
 ./run.sh art-compress          # PNG edge fix and quantisation, background music to mp3

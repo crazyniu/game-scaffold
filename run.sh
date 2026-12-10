@@ -17,51 +17,60 @@ GAME_CODE="$(sed -nE 's/^ *"codeName": *"([^"]+)".*/\1/p' game.json | head -1)"
 
 usage() {
   cat <<'EOF'
-用法: ./run.sh [命令]
-打包: ./package.sh（启动后输入编号）
+Usage: ./run.sh [command]
+Packaging: ./package.sh (then type a number)
 
-试玩（在装了 Cocos Creator 3.8.8 的 Mac 上）：
-  (无)                  构建网页版并在浏览器里打开。试玩模式：金币、技能已加满，所有关卡都能点开
-  level <N>             同上，直接进第 N 关
-  auto [起] [止]        同上，由机器人代打：过关自动进下一关、输了重打，一直打到最后一关（看连击、结算、宝箱等画面用）；
-                        给了起就从第几关开始，否则从当前关；再给止就打到第几关为止
-  page <名字>           同上，启动后直接打开某一页（levels、shop、wheel、daily、tasks…）
-  real                  按真实存档进度玩，不加资源
-                        以上参数可以连着写：./run.sh real level 65 auto
-  serve [同上的参数]    不重新构建，直接打开上次的构建
-  lan [同上的参数]      给别的设备测：构建后服务开在内网（0.0.0.0），打印 http://<本机内网 IP>:端口/ ，不开本机的 Chrome；
-                        手机、别的电脑连同一个网络就能打开。lan serve = 不重新构建。
-                        放出去的是构建的一份拷贝（client/build/web-lan-<端口>），之后再构建不影响它，要更新就停掉重开
-  native-apply          按 game.json 改写各平台的构建配置和原生工程（打包命令会自动跑）
-  native-icons          Build app icons and store icons from art/approved/logo/logo_1024.png (run on Linux after changing the icon; commit the result). Launch screen: studio/make.py
-  editor                用 Cocos Creator 打开 client/
-  clean                 清掉 Cocos 的缓存（client/library、temp、build、local），资源导入出错时用
-  record <关卡> [秒数] [语言] [slow] [ads] [serve]
-                        录视频（做广告素材）：构建后另开一个 Chrome（临时配置、新存档），从第 N 关起机器人代打，
-                        点得比平时快，录画面和游戏声音 [秒数]（默认 60）秒，存成 recordings/ 下的 1080×1920 mp4（不进仓库），
-                        录完自己关掉。语言写 es、ja、zh_TW 这样（默认 en）；slow = 按平时的速度点；ads = 出横幅和插屏
-                        （默认不出）；serve = 不重新构建。例：./run.sh record 12 60 es
-  cdp logs [秒] | eval '<表达式>' | shot <图> | burst <目录> <张数> <间隔毫秒> '<JS>'
-                        调试：读试玩浏览器的控制台、在页面里求值、截图、连拍
+Web build (on a Mac with Cocos Creator 3.8.8). Not for testing: test on the Android phone (CLAUDE.md hard rule 15).
+  (none)                Build the web version and open it in Chrome. Playtest mode: coins and boosters maxed, all levels open
+  level <N>             Same, straight into level N
+  auto [from] [to]      Same, robot play: next level after a win, replay after a loss, up to the last level
+                        (for watching combos, results, chests); starts at [from] or the current level, stops at [to]
+  page <name>           Same, open a page at start (levels, shop, wheel, daily, tasks...)
+  real                  Play on the real save progress, no boosts
+                        These combine: ./run.sh real level 65 auto
+  serve [same args]     Open the last build without rebuilding
+  lan [same args]       Serve on the LAN (0.0.0.0) and print http://<LAN IP>:<port>/ instead of opening Chrome.
+                        lan serve = no rebuild. Serves a copy of the build (client/build/web-lan-<port>), so later
+                        builds don't affect it; stop and restart to update
+  native-apply          Rewrite platform build configs and native projects from game.json (packaging runs it)
+  native-icons          Build app icons and store icons from art/approved/logo/logo_1024.png (run on Linux after
+                        changing the icon; commit the result). Launch screen: studio/make.py
+  editor                Open client/ in Cocos Creator
+  clean                 Clear Cocos caches (client/library, temp, build, local) when asset import breaks
+  record <level> [seconds] [lang] [slow] [ads] [serve]
+                        Record promo footage: builds, opens a separate Chrome (temp profile, fresh save), robot-plays
+                        from level N a bit faster than normal, records picture and game audio for [seconds] (default 60)
+                        into recordings/ as 1080x1920 mp4 (not committed), then closes itself. lang like es, ja, zh_TW
+                        (default en); slow = normal tap speed; ads = show banner and interstitials (off by default);
+                        serve = no rebuild. Example: ./run.sh record 12 60 es
+  cdp logs [sec] | eval '<expr>' | shot <img> | burst <dir> <count> <interval ms> '<JS>'
+                        Debug the playtest Chrome: console, evaluate, screenshot, burst shots
 
-开发（Linux 或 CI，只需要 Node 22 以上）：
+Development (Linux or CI, Node 22+):
   setup-issue           New game: create the checklist issue (every scaffold placeholder + release must-do) in this repo
   setup-tick <issue> <codes...> [--na "<reason>"]
                         Tick checklist items when done (e.g. A1 C3); --na = not done, with the reason
   setup-left <issue>    List the checklist items still open (CLAUDE.md hard rule 16)
-  check                 类型检查 + 单元测试 + .meta 与图片压缩检查（与 CI 相同）
-  test                  只跑单元测试
-  level-verify [起] [止] 校验关卡：每一关都生成得出来、参考解能过（示例玩法；换玩法时改 client/tools/level/verify.ts）
-  level-pick [起] [止]   挑候选：每关生成十几个候选、用机器人量，挑最接近目标的写进 config/level_seeds.json（--probe 只量现状，--dry 不写；docs/02 第 5.8 节）
-  eco-sim [--from=130]  金币的账：按活跃玩家每天过几关跑若干天，看一天挣多少、要花多少、要看几次广告（参数见 tools/economy/sim.ts）
-  meta                  给 client/assets 里缺 .meta 的资源补 .meta（结果要提交）
-  art-compress          包体压缩：PNG 修透明边、调色板量化，背景音乐转 mp3（改了图后跑）
-  font-subset           重新裁剪字体（需要 python3 与 fonttools、brotli）
+  check                 Type check + unit tests + .meta and image compression checks (same as CI)
+  test                  Unit tests only
+  level-verify [from] [to]
+                        Every level generates and its reference solution wins (sample gameplay; for a new gameplay
+                        change client/tools/level/verify.ts)
+  level-pick [from] [to]
+                        Generate a dozen candidates per level, measure them with the robot, write the closest to target
+                        into config/level_seeds.json (--probe measures only, --dry writes nothing; docs/02 §5.8)
+  eco-sim [--from=130]  Coin economy: simulate an active player for some days; coins earned and spent per day, ads
+                        watched (options in tools/economy/sim.ts)
+  meta                  Add missing .meta files under client/assets (commit the result)
+  art-compress          Package size: fix PNG transparent edges, palette-quantise, music to mp3 (after changing art)
+  font-subset           Re-cut fonts (needs python3 with fonttools, brotli)
 
-试玩、serve、record、editor 运行前会先拉当前分支的最新代码（git pull --ff-only；Mac 上先还原 client/ 下
-编辑器写的改动）。拉不下来只提示、用当前代码继续。
+Web build, serve, record and editor first pull the current branch (git pull --ff-only; on the Mac editor changes
+under client/ are reverted first). If the pull fails it warns and continues with the current code.
 
-环境变量：WEB_PORT（本地服务端口，默认 8080，被占时自动往后换；手动指定的被占就报错）、CDP_PORT（试玩 Chrome 的调试端口，默认 9333，被别的游戏占着就自动往后换并记下来，./run.sh cdp 自动连它）、COCOS_CREATOR（Cocos Creator 可执行文件的路径）、NO_PULL=1（不自动拉代码）
+Environment: WEB_PORT (local server port, default 8080, moves on when busy; a busy explicit port is an error),
+CDP_PORT (playtest Chrome debug port, default 9333, moves on when another game holds it; ./run.sh cdp follows it),
+COCOS_CREATOR (path to the Cocos Creator executable), NO_PULL=1 (don't pull)
 EOF
 }
 

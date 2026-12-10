@@ -178,7 +178,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | Symptom / cause -> fix |
 |---|
 | The Mac checkout is shared by several sessions and tasks -> check `git status` and open terminals before use; never switch others' branches; stop processes by PID, never `pkill -f` |
-| Testing on the web build, then finding problems on the device (fonts, notch, native bridge, ads, IAP, splash are invisible on the web) -> **test only on the Android phone**; if it isn't connected, tell the owner (`docs/05` §9) |
+| Testing on the web build, then finding problems on the device (fonts, notch, native bridge, ads, IAP, splash are invisible on the web) -> test on the web build first (owner 2026-12-10 evening: phone only when necessary), but **check these phone-only parts on the Android phone** before calling them done; if it isn't connected, tell the owner (`docs/05` §9) |
 | The phone is shared by several tasks -> check whether another task is using it; touch only your own game's test package |
 | In scripts, Chinese text right after `$var` breaks Mac's bash 3.2 -> write `${var}` (`check` blocks it) |
 | `git add -A` in a shared checkout committed others' files and test screenshots -> add by path |

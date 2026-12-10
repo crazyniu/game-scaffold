@@ -7,7 +7,7 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 1. **Mockup / spec**: `docs/ux/<screen>.md` per §2. Claude first studies 3+ games of the genre and writes "reference conclusions" (structure and principles only, never their visuals). For visual changes show a mockup first.
 2. **Owner confirms** ("定版"). No UI code before that.
 3. **Shell**: fake data, clickable, animated, following `docs/09`, only `ui/kit.ts` / `ui/glass.ts` parts.
-4. **Review**: Claude screenshots on the Android phone, walks the §3 checklist, writes results in the PR; owner accepts.
+4. **Review**: Claude screenshots on the web build (the Android phone only for safe area / device-specific layout), walks the §3 checklist, writes results in the PR; owner accepts.
 5. **Wire logic**: only after acceptance.
 
 ## 2. Spec template

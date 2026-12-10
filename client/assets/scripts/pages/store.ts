@@ -18,7 +18,7 @@ import { buyProduct, canRestorePurchases, coinsFly, onSale, priceOf, restorePurc
 import { Screen } from '../ui/screen';
 import type { Scroller } from '../ui/scroll';
 import { Page, enterStagger, headBottom, pageHead, pageScroller, ui } from '../ui/shell';
-import { hideTabs, refreshTabs, showTabs, tabPad } from './tabs';
+import { hideTabs, refreshTabs, showTabs, tabPad, tabsOn } from './tabs';
 
 const M = 20;
 const G = 16;
@@ -36,7 +36,7 @@ export class StorePage extends Page {
 
   build(root: Node): void {
     pageBg(root);
-    this.coins = pageHead(root, tr('STORE_TITLE'), { coins: true, plate: false, back: false }) as Capsule;
+    this.coins = pageHead(root, tr('STORE_TITLE'), { coins: true, plate: false, back: !tabsOn() }) as Capsule;
     // 标题、金币条固定不动，只滑下面的商品，滑上去在标题下面裁掉（用户 2026-12-09 晚）；在标题那一截上拖也能滑（整页接拖动）。
     // 卡片从屏幕底下滑出来，下面不留一截空（用户 2026-12-07）；滑到底时最后一样停在页签栏上面（draw 里垫的那一截）
     this.list = pageScroller(root, Screen.innerW, [this.coins.node], LIST_TOP()).list;

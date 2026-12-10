@@ -15,7 +15,7 @@ import { tr } from '../ui/i18n';
 import { at, box, capsule, fit, img, keyButton, lazyImg, onTap, opacity, slice, text } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import { HEAD_BOTTOM, Page, pageHead, ui } from '../ui/shell';
-import { barClear, hideTabs, showTabs } from './tabs';
+import { barClear, hideTabs, showTabs, tabsOn } from './tabs';
 import { KIND_STYLE, levelKind } from '../game/levelKind';
 
 const COLS = 4;
@@ -117,7 +117,7 @@ export class LevelsPage extends Page {
       lazyImg(this.bg, `bg/chapter_${sea}`, (bgH * 1024) / 1536, bgH);
     }
     // 页签栏里的一页：不放返回键（pages/tabs.ts）
-    pageHead(v, tr(`CHAPTER_${seaIdx + 1}`), { back: false });
+    pageHead(v, tr(`CHAPTER_${seaIdx + 1}`), { back: !tabsOn() });
     // 版面：页头下面到翻页键上面，是一块白色面板；面板顶上一行写今日重玩奖励还剩几次（原来是浮在面板上面的一根细条），
     // 下面是格子
     // 翻页键排在页签栏上面

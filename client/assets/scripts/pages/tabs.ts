@@ -15,18 +15,26 @@ import { tr } from '../ui/i18n';
 import { at, blockInput, box, fit, img, onTap, redDot, slice, text, tint } from '../ui/kit';
 import { storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
-import { ui } from '../ui/shell';
+import { PAGE_BOTTOM, ui } from '../ui/shell';
 import { sideState } from './side';
 
 export type TabId = 'store' | 'collect' | 'home' | 'levels' | 'rank';
 const KNOWN: TabId[] = ['store', 'collect', 'home', 'levels', 'rank'];
 
+/**
+ * Home layout (`layout` in config/home.json, scaffold #30): "tabs" (default) = this bar under home and the tab pages;
+ * "simple" = no bar: the tab pages become keys on home (pages/home.ts) and show a back key; showTabs / hideTabs do nothing
+ */
+export function tabsOn(): boolean {
+  return App.config.home.layout !== 'simple';
+}
+
 /** 页签对应的页面（ui.register 的名字） */
-const PAGE: Record<TabId, string> = { store: 'store', collect: 'collect', home: 'home', levels: 'levels', rank: 'rank' };
+export const TAB_PAGE: Record<TabId, string> = { store: 'store', collect: 'collect', home: 'home', levels: 'levels', rank: 'rank' };
 /** 图标（ui/clay/ic_*，Codex 单独出的大图缩的，client/tools/clay_icons.py；每款游戏换成自己的） */
-const ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
+export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
 /** 选中时下面写的名字（短的那个词） */
-const NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'H_FEAT_COLLECTION', home: 'H_TO_HOME', levels: 'H_FEAT_LEVELS', rank: 'TAB_RANK' };
+export const TAB_NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'H_FEAT_COLLECTION', home: 'H_TO_HOME', levels: 'H_FEAT_LEVELS', rank: 'TAB_RANK' };
 
 /** 栏在安全区上面多高 */
 const BAR_H = 150;
@@ -59,11 +67,13 @@ function sink(): number {
 
 /** 栏的上沿（不算探出去的金色格子）：页面的内容排到这上面为止 */
 export function barTop(): number {
+  if (!tabsOn()) return Screen.bottom;
   return Screen.bottom - sink() + BAR_H;
 }
 
 /** 选中的金色格子探出去的顶：贴着栏放的东西（排行榜固定的自己那一行）排到这上面 */
 export function barClear(): number {
+  if (!tabsOn()) return Screen.bottom + PAGE_BOTTOM;
   return barTop() + SEL_UP;
 }
 
@@ -73,6 +83,11 @@ export function barClear(): number {
  */
 export function tabPad(): number {
   return barClear() + Screen.H / 2 + 8;
+}
+
+/** The tab pages this build has besides home (simple layout: one home key each) */
+export function pageTabs(): TabId[] {
+  return shown().filter((id) => id !== 'home');
 }
 
 function shown(): TabId[] {
@@ -87,6 +102,11 @@ function shown(): TabId[] {
 
 /** 进了一个有栏的页面：画栏，选中这一页 */
 export function showTabs(id: TabId): void {
+  if (!tabsOn()) {
+    current = null;
+    if (bar?.isValid) bar.active = false;
+    return;
+  }
   current = id;
   draw();
 }
@@ -126,8 +146,8 @@ function draw(): void {
     if (id === current) {
       const sel = slice(n, 'kit/cell_gold', SEL_W, SEL_H, `tab_${id}`);
       at(sel, x, top + SEL_UP - SEL_H / 2);
-      at(img(sel, ICON[id], SEL_ICON, SEL_ICON, 'icon'), 0, 16);
-      const l = text(sel, tr(NAME[id]), SEL_FONT);
+      at(img(sel, TAB_ICON[id], SEL_ICON, SEL_ICON, 'icon'), 0, 16);
+      const l = text(sel, tr(TAB_NAME[id]), SEL_FONT);
       fit(l, SEL_W - 12, SEL_FONT, 18);
       at(l.node, 0, -SEL_H / 2 + 26);
       fx.popIn(sel, 0, 0.22);
@@ -135,7 +155,7 @@ function draw(): void {
     }
     const slot = box(`tab_${id}`, n, w, BAR_H);
     at(slot, x, cy);
-    const icon = img(slot, ICON[id], ICON_S, ICON_S, 'icon');
+    const icon = img(slot, TAB_ICON[id], ICON_S, ICON_S, 'icon');
     onTap(slot, () => go(id), { press: 0.9, sound: 'tab' });
     const dot = redDot(icon, ICON_S / 2 - 8, ICON_S / 2 - 8, 28);
     dot.active = false;
@@ -155,5 +175,5 @@ async function updateDots(): Promise<void> {
 function go(id: TabId): void {
   if (id === current) return;
   // 没到关的页签（排行榜）也照样打开，到了页面里再说还差几关
-  ui.go(PAGE[id]);
+  ui.go(TAB_PAGE[id]);
 }

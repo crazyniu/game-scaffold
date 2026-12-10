@@ -100,7 +100,7 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 ## 5. Shell (`ui/shell.ts`) and tab bar (`pages/tabs.ts`)
 
 - **Bottom tab bar** (default layout since 2026-12-10, from Animal Out): Shop · Collection · Home · Levels · Leaderboard (`tabs` in `config/home.json`, left to right). One dark translucent band rises from the bottom screen edge (150 high, half sunk into the bottom safe area) with a thin light line on top; unselected tabs show only a colour icon, no text; the selected one is a gold cell (`kit/cell_gold`, 140x146) poking up 26, with a larger icon and its name below. Shop exists only if purchases are possible (`storeOpen()`), Leaderboard only if this build has platform boards or the simulated board, Collection once unlocked; missing ones aren't placed and the rest share the width. Off home, the "Home" tab shows a red dot when something on home is claimable (gift, market). The bar lives in the shell's bars layer (above pages, below popups), so it doesn't fade or flicker on page changes.
-- **Tab pages**: call `showTabs('<page>')` in `show()` and `hideTabs('<page>')` in `hide()`; no back key in the header (`pageHead(..., { back: false })`); content lays out above `barClear()`, scrollable lists add `tabPad()` to their content height (the last item stops above the protruding gold cell). Other pages (gift, market, profile, shop, daily challenge...) are entered from home or tabs and have a back key top left.
+- **Tab pages**: call `showTabs('<page>')` in `show()` and `hideTabs('<page>')` in `hide()`; no back key in the header (`pageHead(..., { back: !tabsOn() })`: in the simple layout they get one); content lays out above `barClear()`, scrollable lists add `tabPad()` to their content height (the last item stops above the protruding gold cell). Other pages (gift, market, profile, shop, daily challenge...) are entered from home or tabs and have a back key top left.
 - `ui.go(name, arg)` changes page and records history, `ui.back()` goes back through it, and history clears on reaching home. **Level-gated pages** (`PAGE_FEATURE`) turn into the lock page via `go()` while locked; tabs and home entry keys don't use the lock page: tapping says "N more levels to unlock" on the spot (state levels remaining, not "level N"; Animal Out's owner found that unclear); the leaderboard can still be entered and draws a big locked trophy.
 - **Page classes**: extend `Page` and implement `build(root)` (once), `show(arg)` (each entry), `refresh()` (save changed, midnight passed; redraw numbers and red dots), `adsChanged()` (ad loaded / gone; defaults to a full `refresh`; pages without ad entries override it to do nothing), `canRelayout()` / `relayout()`, `hide()`, `back()`. Register in `Boot.ts` with `ui.register('<name>', () => new XxxPage())`. Home draws its own avatar, coins and settings at the top (not the shell's top bar).
 - **Sub-page header** `pageHead(parent, title, { coins?, back?, plate?, title? })`: blue back key top left (`back: false` omits it), centred title (`plate: false` = no title plate, white outlined 50 pt text; all new pages do this), coin bar top right (`coins: true`). **Scrollable pages keep the title fixed and scroll only the content**: `pageScroller(parent, w, fixedNode, top)` creates the scroll area (from `top` to the bottom screen edge, content clipped at that line as it scrolls up; dragging on the title strip scrolls too); pages that redraw their title use `title: false` and `headTitle()` in their own layer. **Lists draw all the way to the bottom screen edge**, cards sliding out from under it, no empty strip at the bottom; scrolled to the end, the last item stops above the safe area (`bottomPad()`) or the tab bar (`tabPad()`).
@@ -128,6 +128,24 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 - **Progress reward bar**: centred below the coin bar, dark translucent track, green fill, "passed/needed" in the middle, a chest on the right end (overlapping the bar's end; bar and chest centred together). Chest levels are `milestones` in `home.json`; the bar hides after the last one.
 - **Showcase** `HomeShow` (`game/homeShow.ts`, written by each game): from below the progress bar to above the Play button. Code-drawn, 3D, or characters painted straight into the background (what Animal Out ended up with: the barn and animals on the fence are in the background image; the 3D mascot was removed).
 - **Play button**: the scaffold's green primary button reading "Level N" (no separate level line); it breathes inside a shell (the button scales itself on press; the two animations can't share a node). Hard and super-hard levels get a small same-colour badge top right. A new save goes straight into level 1 on first launch.
+- **Two layouts** (`layout` in `home.json`, owner 2026-12-10, scaffold #30), same widgets and look in both, pick per game:
+  - **`tabs`** (default, the sketch above): bottom tab bar; for games with many features (shop, collection, level select, leaderboard each a tab).
+  - **`simple`**: no tab bar; for games with few features. The tab pages (`tabs` in `home.json` minus home, same filters: shop only with purchases, leaderboard only with boards, collection only when open) become frosted keys in a **right column** under the settings key, same size and spacing as the left column; those pages show a blue back key; the Play button sits lower (no bar to clear). `showTabs` / `hideTabs` do nothing, `barTop()` is the screen bottom.
+
+```
+simple                            
+┌───────────────────────────────┐
+│ (avatar) [🪙 9999]          (⚙) │
+│          [▓▓▓░░ 2/4 🎁]         │
+│ (market)                 (🛒)   │ ← right column: the tab pages as keys (shop, collection, levels, leaderboard)
+│              (showcase)  (🗺)   │
+│                          (🏆)   │
+│      ┌────────────────┐        │
+│      │    Level 12     │        │
+│      └────────────────┘        │
+└───────────────────────────────┘
+```
+
 - **Returning home**: red dots, locks and coins refresh; newly unlocked entries first show the "new feature" guide; otherwise pop the daily gift if today's is unclaimed (every arrival until claimed, `arriveHome` in `pages/side.ts`).
 
 ## 7. Sub-pages

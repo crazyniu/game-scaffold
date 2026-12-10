@@ -265,3 +265,12 @@ describe('集市', () => {
     assert.ok(c.market.offers.length >= c.market.slots);
   });
 });
+
+describe('Home layout (scaffold #30)', () => {
+  it('layout is tabs or simple; tabs lists home and only known pages', () => {
+    const c = cfg();
+    assert.ok(c.layout === undefined || c.layout === 'tabs' || c.layout === 'simple', String(c.layout));
+    assert.ok(c.tabs.includes('home'));
+    for (const t of c.tabs) assert.ok(['store', 'collect', 'home', 'levels', 'rank'].includes(t), t);
+  });
+});

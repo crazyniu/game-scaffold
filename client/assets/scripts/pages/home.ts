@@ -3,6 +3,7 @@
 // 左边一列磨砂圆入口键（config/home.json 的 side：礼包、集市，底座的每日挑战、转盘、任务也能放）；
 // 中间是展示区（每个游戏自己的画面，game/homeShow.ts；Animal Out 是背景图里的牛棚和趴在栅栏上的动物）；
 // 下面写着关号的绿色开始键（呼吸），最底下是页签栏（pages/tabs.ts：商城 · 收藏 · 主页 · 选关 · 排行榜）。
+// Simple layout (`layout: "simple"` in home.json, scaffold #30): no tab bar; the tab pages are frosted keys in a right column under settings.
 // 不放游戏名的标题图；入口键不写名字，没开的图标变灰、右下一把小锁，点了提示还差几关；有东西可领的右上一个红点。
 // 部件是底座的（ui/kit.ts、ui/glass.ts）；设置是底座的设置弹窗（测试包里连点标题开测试模式）。文字一律现场画（多语言）。
 import { Node, Sprite, Tween, UITransform } from 'cc';
@@ -27,7 +28,7 @@ import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
 import { arriveHome, openSide, sideState, SideId } from './side';
-import { barTop, hideTabs, refreshTabs, showTabs } from './tabs';
+import { barTop, hideTabs, pageTabs, refreshTabs, showTabs, TAB_ICON, TAB_PAGE, TabId, tabsOn } from './tabs';
 
 /** 头像键多大（设置键是 76 的蓝圆键，头像键是磨砂圆键、大一点） */
 const FACE_KEY = 88;
@@ -89,6 +90,8 @@ export class HomePage extends Page {
   private face: Node | null = null;
   private hudY = 0;
   private keys: SideKey[] = [];
+  /** Simple layout (no tab bar, `layout` in home.json): the tab pages' keys, right column under the settings key */
+  private pageKeys: { id: TabId; node: Node }[] = [];
   private showcase = new HomeShow();
 
   build(root: Node): void {
@@ -135,6 +138,13 @@ export class HomePage extends Page {
       const dot = redDot(b, SIDE / 2 - 10, SIDE / 2 - 10, 28);
       this.keys.push({ def, node: b, glyph: b.getChildByName('icon') as Node, lock, dot });
     }
+    if (!tabsOn()) this.buildPageKeys();
+  }
+
+  /** Simple layout: shop, collection, level select, leaderboard as keys in the right column (same frosted keys as the left one) */
+  private buildPageKeys(): void {
+    for (const k of this.pageKeys) k.node.destroy();
+    this.pageKeys = pageTabs().map((id) => ({ id, node: glassKey(this.root, TAB_ICON[id], SIDE, () => ui.go(TAB_PAGE[id]), `page_${id}`) }));
   }
 
   override show(): void {
@@ -145,7 +155,8 @@ export class HomePage extends Page {
     this.refresh();
     // 新玩家打开直接进关是 Boot 的 direct()（game_ui.json 的 directStart）；这里不再跳，不然从第 1 关点「主页」又被弹回关里
     this.showcase.show();
-    enterStagger([...this.keys.map((k) => k.node), this.playShell], 0.05);
+    if (!tabsOn() && this.pageKeys.map((k) => k.id).join() !== pageTabs().join()) this.buildPageKeys();
+    enterStagger([...this.keys.map((k) => k.node), ...this.pageKeys.map((k) => k.node), this.playShell], 0.05);
     fx.delay(this.node, 0.5, () => {
       if (!this.node.active) return;
       Tween.stopAllByTarget(this.playShell);
@@ -249,6 +260,9 @@ export class HomePage extends Page {
     const n = this.keys.length;
     const step = n > 1 ? Math.min(SIDE_STEP, (top - floor) / (n - 1)) : SIDE_STEP;
     this.keys.forEach((k, i) => at(k.node, x, top - i * step));
+    const m = this.pageKeys.length;
+    const pStep = m > 1 ? Math.min(SIDE_STEP, (top - floor) / (m - 1)) : SIDE_STEP;
+    this.pageKeys.forEach((k, i) => at(k.node, Screen.right - 24 - SIDE / 2, top - i * pStep));
   }
 
   /** 入口到了关刚开放：播一次解锁动画并引导点进去 */

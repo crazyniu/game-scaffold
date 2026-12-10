@@ -1,0 +1,1285 @@
+{
+ "fishsort": {
+  "_color": [
+   36,
+   132,
+   214
+  ],
+  "n1": [
+   "native",
+   "Tap three fish...|watch them POP"
+  ],
+  "n2": [
+   "native",
+   "Bubbles everywhere!"
+  ],
+  "k1": [
+   "card",
+   "Bubble trouble!"
+  ],
+  "k2": [
+   "card",
+   "Free every fish"
+  ],
+  "p1": [
+   "power",
+   "COMBO TIME!"
+  ],
+  "p2": [
+   "power2",
+   "Chain the matches!"
+  ],
+  "t1": [
+   "teaser",
+   "The ending..."
+  ],
+  "t2": [
+   "teaser",
+   "...but how did we get here?"
+  ],
+  "l0": [
+   "ladder_cap",
+   "Level 12 vs Level 250"
+  ],
+  "lv12": [
+   "ladder",
+   "LEVEL 12"
+  ],
+  "lv60": [
+   "ladder",
+   "LEVEL 60"
+  ],
+  "lv150": [
+   "ladder",
+   "LEVEL 150"
+  ],
+  "lv250": [
+   "ladder",
+   "LEVEL 250"
+  ],
+  "c1": [
+   "chill",
+   "just one more level..."
+  ],
+  "h1": [
+   "challenge",
+   "Clear it before|the timer runs out!"
+  ],
+  "h2": [
+   "challenge",
+   "Too easy?"
+  ],
+  "pr_n": [
+   "native",
+   "Link in profile!"
+  ],
+  "pr_k": [
+   "card",
+   "Link in profile!"
+  ],
+  "pr_p": [
+   "power2",
+   "Link in profile!"
+  ],
+  "pr_c": [
+   "chill",
+   "link in profile"
+  ],
+  "pr_t": [
+   "teaser",
+   "Link in profile!"
+  ],
+  "pr_h": [
+   "challenge",
+   "Your turn!|Link in profile"
+  ],
+  "lv3": [
+   "ladder",
+   "LEVEL 3"
+  ],
+  "lv8": [
+   "ladder",
+   "LEVEL 8"
+  ],
+  "lv10": [
+   "ladder",
+   "LEVEL 10"
+  ],
+  "lv15": [
+   "ladder",
+   "LEVEL 15"
+  ],
+  "lv20": [
+   "ladder",
+   "LEVEL 20"
+  ],
+  "lv25": [
+   "ladder",
+   "LEVEL 25"
+  ],
+  "lv30": [
+   "ladder",
+   "LEVEL 30"
+  ],
+  "lv35": [
+   "ladder",
+   "LEVEL 35"
+  ],
+  "lv40": [
+   "ladder",
+   "LEVEL 40"
+  ],
+  "lv45": [
+   "ladder",
+   "LEVEL 45"
+  ],
+  "lv50": [
+   "ladder",
+   "LEVEL 50"
+  ],
+  "lv55": [
+   "ladder",
+   "LEVEL 55"
+  ],
+  "lv70": [
+   "ladder",
+   "LEVEL 70"
+  ],
+  "lv75": [
+   "ladder",
+   "LEVEL 75"
+  ],
+  "lv80": [
+   "ladder",
+   "LEVEL 80"
+  ],
+  "lv90": [
+   "ladder",
+   "LEVEL 90"
+  ],
+  "lv95": [
+   "ladder",
+   "LEVEL 95"
+  ],
+  "lv100": [
+   "ladder",
+   "LEVEL 100"
+  ],
+  "lv110": [
+   "ladder",
+   "LEVEL 110"
+  ],
+  "lv120": [
+   "ladder",
+   "LEVEL 120"
+  ],
+  "lv127": [
+   "ladder",
+   "LEVEL 127"
+  ],
+  "lv130": [
+   "ladder",
+   "LEVEL 130"
+  ],
+  "lv135": [
+   "ladder",
+   "LEVEL 135"
+  ],
+  "lv140": [
+   "ladder",
+   "LEVEL 140"
+  ],
+  "lv160": [
+   "ladder",
+   "LEVEL 160"
+  ],
+  "lv170": [
+   "ladder",
+   "LEVEL 170"
+  ],
+  "lv175": [
+   "ladder",
+   "LEVEL 175"
+  ],
+  "lv180": [
+   "ladder",
+   "LEVEL 180"
+  ],
+  "lv190": [
+   "ladder",
+   "LEVEL 190"
+  ],
+  "lv200": [
+   "ladder",
+   "LEVEL 200"
+  ],
+  "lv225": [
+   "ladder",
+   "LEVEL 225"
+  ],
+  "lv275": [
+   "ladder",
+   "LEVEL 275"
+  ],
+  "v0": [
+   "ladder_cap",
+   "EASY vs HARD"
+  ],
+  "r0": [
+   "native",
+   "TOP 3|satisfying pops"
+  ],
+  "r1": [
+   "power",
+   "#1"
+  ],
+  "r2": [
+   "power",
+   "#2"
+  ],
+  "r3": [
+   "power",
+   "#3"
+  ],
+  "pr_v": [
+   "ladder_cap",
+   "Link in profile!"
+  ],
+  "pr_r": [
+   "native",
+   "Link in profile!"
+  ],
+  "l0_0": [
+   "ladder_cap",
+   "Level 35 vs Level 275"
+  ]
+ },
+ "flowersort": {
+  "_color": [
+   196,
+   74,
+   150
+  ],
+  "n1": [
+   "native",
+   "Drag the garland...|fill the pot"
+  ],
+  "n2": [
+   "native",
+   "One color per pot!"
+  ],
+  "k1": [
+   "card",
+   "Color chaos!"
+  ],
+  "k2": [
+   "card",
+   "Sort every flower"
+  ],
+  "p1": [
+   "power",
+   "SO SATISFYING!"
+  ],
+  "p2": [
+   "power2",
+   "Pot after pot!"
+  ],
+  "t1": [
+   "teaser",
+   "The ending..."
+  ],
+  "t2": [
+   "teaser",
+   "...but how did we get here?"
+  ],
+  "l0": [
+   "ladder_cap",
+   "Level 20 vs Level 150"
+  ],
+  "lv20": [
+   "ladder",
+   "LEVEL 20"
+  ],
+  "lv90": [
+   "ladder",
+   "LEVEL 90"
+  ],
+  "lv150": [
+   "ladder",
+   "LEVEL 150"
+  ],
+  "c1": [
+   "chill",
+   "your daily calm"
+  ],
+  "h1": [
+   "challenge",
+   "Fill the next pot|before the timer!"
+  ],
+  "h2": [
+   "challenge",
+   "Too easy?"
+  ],
+  "pr_n": [
+   "native",
+   "Link in profile!"
+  ],
+  "pr_k": [
+   "card",
+   "Link in profile!"
+  ],
+  "pr_p": [
+   "power2",
+   "Link in profile!"
+  ],
+  "pr_c": [
+   "chill",
+   "link in profile"
+  ],
+  "pr_t": [
+   "teaser",
+   "Link in profile!"
+  ],
+  "pr_h": [
+   "challenge",
+   "Your turn!|Link in profile"
+  ],
+  "lv3": [
+   "ladder",
+   "LEVEL 3"
+  ],
+  "lv8": [
+   "ladder",
+   "LEVEL 8"
+  ],
+  "lv10": [
+   "ladder",
+   "LEVEL 10"
+  ],
+  "lv12": [
+   "ladder",
+   "LEVEL 12"
+  ],
+  "lv15": [
+   "ladder",
+   "LEVEL 15"
+  ],
+  "lv25": [
+   "ladder",
+   "LEVEL 25"
+  ],
+  "lv30": [
+   "ladder",
+   "LEVEL 30"
+  ],
+  "lv35": [
+   "ladder",
+   "LEVEL 35"
+  ],
+  "lv40": [
+   "ladder",
+   "LEVEL 40"
+  ],
+  "lv45": [
+   "ladder",
+   "LEVEL 45"
+  ],
+  "lv50": [
+   "ladder",
+   "LEVEL 50"
+  ],
+  "lv55": [
+   "ladder",
+   "LEVEL 55"
+  ],
+  "lv60": [
+   "ladder",
+   "LEVEL 60"
+  ],
+  "lv70": [
+   "ladder",
+   "LEVEL 70"
+  ],
+  "lv75": [
+   "ladder",
+   "LEVEL 75"
+  ],
+  "lv80": [
+   "ladder",
+   "LEVEL 80"
+  ],
+  "lv95": [
+   "ladder",
+   "LEVEL 95"
+  ],
+  "lv100": [
+   "ladder",
+   "LEVEL 100"
+  ],
+  "lv110": [
+   "ladder",
+   "LEVEL 110"
+  ],
+  "lv120": [
+   "ladder",
+   "LEVEL 120"
+  ],
+  "lv127": [
+   "ladder",
+   "LEVEL 127"
+  ],
+  "lv130": [
+   "ladder",
+   "LEVEL 130"
+  ],
+  "lv135": [
+   "ladder",
+   "LEVEL 135"
+  ],
+  "lv140": [
+   "ladder",
+   "LEVEL 140"
+  ],
+  "lv160": [
+   "ladder",
+   "LEVEL 160"
+  ],
+  "lv170": [
+   "ladder",
+   "LEVEL 170"
+  ],
+  "lv175": [
+   "ladder",
+   "LEVEL 175"
+  ],
+  "lv180": [
+   "ladder",
+   "LEVEL 180"
+  ],
+  "lv190": [
+   "ladder",
+   "LEVEL 190"
+  ],
+  "lv200": [
+   "ladder",
+   "LEVEL 200"
+  ],
+  "lv225": [
+   "ladder",
+   "LEVEL 225"
+  ],
+  "lv250": [
+   "ladder",
+   "LEVEL 250"
+  ],
+  "lv275": [
+   "ladder",
+   "LEVEL 275"
+  ],
+  "v0": [
+   "ladder_cap",
+   "EASY vs HARD"
+  ],
+  "r0": [
+   "native",
+   "TOP 3|satisfying sorts"
+  ],
+  "r1": [
+   "power",
+   "#1"
+  ],
+  "r2": [
+   "power",
+   "#2"
+  ],
+  "r3": [
+   "power",
+   "#3"
+  ],
+  "pr_v": [
+   "ladder_cap",
+   "Link in profile!"
+  ],
+  "pr_r": [
+   "native",
+   "Link in profile!"
+  ],
+  "l0_0": [
+   "ladder_cap",
+   "Level 35 vs Level 175"
+  ]
+ },
+ "animalout": {
+  "_color": [
+   58,
+   156,
+   72
+  ],
+  "n1": [
+   "native",
+   "Tap a cow...|it runs!"
+  ],
+  "n2": [
+   "native",
+   "Wrong order = crash"
+  ],
+  "k1": [
+   "card",
+   "Farm traffic jam!"
+  ],
+  "k2": [
+   "card",
+   "Find the right order"
+  ],
+  "p1": [
+   "power",
+   "POWER-UPS!"
+  ],
+  "p2": [
+   "power2",
+   "Flip one. Grab one!"
+  ],
+  "t1": [
+   "teaser",
+   "The ending..."
+  ],
+  "t2": [
+   "teaser",
+   "...but how did we get here?"
+  ],
+  "l0": [
+   "ladder_cap",
+   "Level 15 vs Level 180"
+  ],
+  "lv15": [
+   "ladder",
+   "LEVEL 15"
+  ],
+  "lv75": [
+   "ladder",
+   "LEVEL 75"
+  ],
+  "lv130": [
+   "ladder",
+   "LEVEL 130"
+  ],
+  "lv180": [
+   "ladder",
+   "LEVEL 180"
+  ],
+  "c1": [
+   "chill",
+   "cozy farm vibes"
+  ],
+  "s1": [
+   "looks",
+   "Dress up your herd!"
+  ],
+  "s2": [
+   "looks",
+   "Which look is your favorite?"
+  ],
+  "pr_n": [
+   "native",
+   "Link in profile!"
+  ],
+  "pr_k": [
+   "card",
+   "Link in profile!"
+  ],
+  "pr_p": [
+   "power2",
+   "Link in profile!"
+  ],
+  "pr_c": [
+   "chill",
+   "link in profile"
+  ],
+  "pr_t": [
+   "teaser",
+   "Link in profile!"
+  ],
+  "pr_s": [
+   "looks",
+   "Link in profile!"
+  ],
+  "lv3": [
+   "ladder",
+   "LEVEL 3"
+  ],
+  "lv8": [
+   "ladder",
+   "LEVEL 8"
+  ],
+  "lv10": [
+   "ladder",
+   "LEVEL 10"
+  ],
+  "lv12": [
+   "ladder",
+   "LEVEL 12"
+  ],
+  "lv20": [
+   "ladder",
+   "LEVEL 20"
+  ],
+  "lv25": [
+   "ladder",
+   "LEVEL 25"
+  ],
+  "lv30": [
+   "ladder",
+   "LEVEL 30"
+  ],
+  "lv35": [
+   "ladder",
+   "LEVEL 35"
+  ],
+  "lv40": [
+   "ladder",
+   "LEVEL 40"
+  ],
+  "lv45": [
+   "ladder",
+   "LEVEL 45"
+  ],
+  "lv50": [
+   "ladder",
+   "LEVEL 50"
+  ],
+  "lv55": [
+   "ladder",
+   "LEVEL 55"
+  ],
+  "lv60": [
+   "ladder",
+   "LEVEL 60"
+  ],
+  "lv70": [
+   "ladder",
+   "LEVEL 70"
+  ],
+  "lv80": [
+   "ladder",
+   "LEVEL 80"
+  ],
+  "lv90": [
+   "ladder",
+   "LEVEL 90"
+  ],
+  "lv95": [
+   "ladder",
+   "LEVEL 95"
+  ],
+  "lv100": [
+   "ladder",
+   "LEVEL 100"
+  ],
+  "lv110": [
+   "ladder",
+   "LEVEL 110"
+  ],
+  "lv120": [
+   "ladder",
+   "LEVEL 120"
+  ],
+  "lv127": [
+   "ladder",
+   "LEVEL 127"
+  ],
+  "lv135": [
+   "ladder",
+   "LEVEL 135"
+  ],
+  "lv140": [
+   "ladder",
+   "LEVEL 140"
+  ],
+  "lv150": [
+   "ladder",
+   "LEVEL 150"
+  ],
+  "lv160": [
+   "ladder",
+   "LEVEL 160"
+  ],
+  "lv170": [
+   "ladder",
+   "LEVEL 170"
+  ],
+  "lv175": [
+   "ladder",
+   "LEVEL 175"
+  ],
+  "lv190": [
+   "ladder",
+   "LEVEL 190"
+  ],
+  "lv200": [
+   "ladder",
+   "LEVEL 200"
+  ],
+  "lv225": [
+   "ladder",
+   "LEVEL 225"
+  ],
+  "lv250": [
+   "ladder",
+   "LEVEL 250"
+  ],
+  "lv275": [
+   "ladder",
+   "LEVEL 275"
+  ],
+  "v0": [
+   "ladder_cap",
+   "EASY vs HARD"
+  ],
+  "r0": [
+   "native",
+   "TOP 3|great escapes"
+  ],
+  "r1": [
+   "power",
+   "#1"
+  ],
+  "r2": [
+   "power",
+   "#2"
+  ],
+  "r3": [
+   "power",
+   "#3"
+  ],
+  "pr_v": [
+   "ladder_cap",
+   "Link in profile!"
+  ],
+  "pr_r": [
+   "native",
+   "Link in profile!"
+  ],
+  "l0_0": [
+   "ladder_cap",
+   "Level 25 vs Level 160"
+  ],
+  "l0_1": [
+   "ladder_cap",
+   "Level 25 vs Level 190"
+  ]
+ },
+ "birdsort": {
+  "_color": [
+   236,
+   128,
+   36
+  ],
+  "n1": [
+   "native",
+   "Four of a kind...|and they fly home"
+  ],
+  "n2": [
+   "native",
+   "Birds everywhere!"
+  ],
+  "k1": [
+   "card",
+   "Messy branches!"
+  ],
+  "k2": [
+   "card",
+   "Sort the flock"
+  ],
+  "p1": [
+   "power",
+   "POWER-UPS!"
+  ],
+  "p2": [
+   "power2",
+   "A little help goes a long way"
+  ],
+  "t1": [
+   "teaser",
+   "The ending..."
+  ],
+  "t2": [
+   "teaser",
+   "...but how did we get here?"
+  ],
+  "l0": [
+   "ladder_cap",
+   "Level 10 vs Level 170"
+  ],
+  "lv10": [
+   "ladder",
+   "LEVEL 10"
+  ],
+  "lv45": [
+   "ladder",
+   "LEVEL 45"
+  ],
+  "lv100": [
+   "ladder",
+   "LEVEL 100"
+  ],
+  "lv170": [
+   "ladder",
+   "LEVEL 170"
+  ],
+  "c1": [
+   "chill",
+   "cute birds, calm mind"
+  ],
+  "h1": [
+   "challenge",
+   "Sort them before|the timer runs out!"
+  ],
+  "h2": [
+   "challenge",
+   "Too easy?"
+  ],
+  "pr_n": [
+   "native",
+   "Link in profile!"
+  ],
+  "pr_k": [
+   "card",
+   "Link in profile!"
+  ],
+  "pr_p": [
+   "power2",
+   "Link in profile!"
+  ],
+  "pr_c": [
+   "chill",
+   "link in profile"
+  ],
+  "pr_t": [
+   "teaser",
+   "Link in profile!"
+  ],
+  "pr_h": [
+   "challenge",
+   "Your turn!|Link in profile"
+  ],
+  "lv3": [
+   "ladder",
+   "LEVEL 3"
+  ],
+  "lv8": [
+   "ladder",
+   "LEVEL 8"
+  ],
+  "lv12": [
+   "ladder",
+   "LEVEL 12"
+  ],
+  "lv15": [
+   "ladder",
+   "LEVEL 15"
+  ],
+  "lv20": [
+   "ladder",
+   "LEVEL 20"
+  ],
+  "lv25": [
+   "ladder",
+   "LEVEL 25"
+  ],
+  "lv30": [
+   "ladder",
+   "LEVEL 30"
+  ],
+  "lv35": [
+   "ladder",
+   "LEVEL 35"
+  ],
+  "lv40": [
+   "ladder",
+   "LEVEL 40"
+  ],
+  "lv50": [
+   "ladder",
+   "LEVEL 50"
+  ],
+  "lv55": [
+   "ladder",
+   "LEVEL 55"
+  ],
+  "lv60": [
+   "ladder",
+   "LEVEL 60"
+  ],
+  "lv70": [
+   "ladder",
+   "LEVEL 70"
+  ],
+  "lv75": [
+   "ladder",
+   "LEVEL 75"
+  ],
+  "lv80": [
+   "ladder",
+   "LEVEL 80"
+  ],
+  "lv90": [
+   "ladder",
+   "LEVEL 90"
+  ],
+  "lv95": [
+   "ladder",
+   "LEVEL 95"
+  ],
+  "lv110": [
+   "ladder",
+   "LEVEL 110"
+  ],
+  "lv120": [
+   "ladder",
+   "LEVEL 120"
+  ],
+  "lv127": [
+   "ladder",
+   "LEVEL 127"
+  ],
+  "lv130": [
+   "ladder",
+   "LEVEL 130"
+  ],
+  "lv135": [
+   "ladder",
+   "LEVEL 135"
+  ],
+  "lv140": [
+   "ladder",
+   "LEVEL 140"
+  ],
+  "lv150": [
+   "ladder",
+   "LEVEL 150"
+  ],
+  "lv160": [
+   "ladder",
+   "LEVEL 160"
+  ],
+  "lv175": [
+   "ladder",
+   "LEVEL 175"
+  ],
+  "lv180": [
+   "ladder",
+   "LEVEL 180"
+  ],
+  "lv190": [
+   "ladder",
+   "LEVEL 190"
+  ],
+  "lv200": [
+   "ladder",
+   "LEVEL 200"
+  ],
+  "lv225": [
+   "ladder",
+   "LEVEL 225"
+  ],
+  "lv250": [
+   "ladder",
+   "LEVEL 250"
+  ],
+  "lv275": [
+   "ladder",
+   "LEVEL 275"
+  ],
+  "v0": [
+   "ladder_cap",
+   "EASY vs HARD"
+  ],
+  "r0": [
+   "native",
+   "TOP 3|satisfying sorts"
+  ],
+  "r1": [
+   "power",
+   "#1"
+  ],
+  "r2": [
+   "power",
+   "#2"
+  ],
+  "r3": [
+   "power",
+   "#3"
+  ],
+  "pr_v": [
+   "ladder_cap",
+   "Link in profile!"
+  ],
+  "pr_r": [
+   "native",
+   "Link in profile!"
+  ],
+  "l0_0": [
+   "ladder_cap",
+   "Level 20 vs Level 150"
+  ]
+ },
+ "hungrybirds": {
+  "_color": [
+   222,
+   84,
+   58
+  ],
+  "n1": [
+   "native",
+   "Spin the model...|feed the birds"
+  ],
+  "n2": [
+   "native",
+   "They eat EVERYTHING"
+  ],
+  "k1": [
+   "card",
+   "Hungry birds incoming!"
+  ],
+  "k2": [
+   "card",
+   "Clear every cube"
+  ],
+  "p1": [
+   "power",
+   "POWER-UPS!"
+  ],
+  "p2": [
+   "power2",
+   "Extra slot. Big gobble!"
+  ],
+  "t1": [
+   "teaser",
+   "The ending..."
+  ],
+  "t2": [
+   "teaser",
+   "...but how did we get here?"
+  ],
+  "l0": [
+   "ladder_cap",
+   "Level 8 vs Level 150"
+  ],
+  "lv8": [
+   "ladder",
+   "LEVEL 8"
+  ],
+  "lv30": [
+   "ladder",
+   "LEVEL 30"
+  ],
+  "lv75": [
+   "ladder",
+   "LEVEL 75"
+  ],
+  "lv150": [
+   "ladder",
+   "LEVEL 150"
+  ],
+  "c1": [
+   "chill",
+   "one bite at a time"
+  ],
+  "h1": [
+   "challenge",
+   "Clear it before|the timer runs out!"
+  ],
+  "h2": [
+   "challenge",
+   "Too easy?"
+  ],
+  "pr_n": [
+   "native",
+   "Link in profile!"
+  ],
+  "pr_k": [
+   "card",
+   "Link in profile!"
+  ],
+  "pr_p": [
+   "power2",
+   "Link in profile!"
+  ],
+  "pr_c": [
+   "chill",
+   "link in profile"
+  ],
+  "pr_t": [
+   "teaser",
+   "Link in profile!"
+  ],
+  "pr_h": [
+   "challenge",
+   "Your turn!|Link in profile"
+  ],
+  "lv3": [
+   "ladder",
+   "LEVEL 3"
+  ],
+  "lv10": [
+   "ladder",
+   "LEVEL 10"
+  ],
+  "lv12": [
+   "ladder",
+   "LEVEL 12"
+  ],
+  "lv15": [
+   "ladder",
+   "LEVEL 15"
+  ],
+  "lv20": [
+   "ladder",
+   "LEVEL 20"
+  ],
+  "lv25": [
+   "ladder",
+   "LEVEL 25"
+  ],
+  "lv35": [
+   "ladder",
+   "LEVEL 35"
+  ],
+  "lv40": [
+   "ladder",
+   "LEVEL 40"
+  ],
+  "lv45": [
+   "ladder",
+   "LEVEL 45"
+  ],
+  "lv50": [
+   "ladder",
+   "LEVEL 50"
+  ],
+  "lv55": [
+   "ladder",
+   "LEVEL 55"
+  ],
+  "lv60": [
+   "ladder",
+   "LEVEL 60"
+  ],
+  "lv70": [
+   "ladder",
+   "LEVEL 70"
+  ],
+  "lv80": [
+   "ladder",
+   "LEVEL 80"
+  ],
+  "lv90": [
+   "ladder",
+   "LEVEL 90"
+  ],
+  "lv95": [
+   "ladder",
+   "LEVEL 95"
+  ],
+  "lv100": [
+   "ladder",
+   "LEVEL 100"
+  ],
+  "lv110": [
+   "ladder",
+   "LEVEL 110"
+  ],
+  "lv120": [
+   "ladder",
+   "LEVEL 120"
+  ],
+  "lv127": [
+   "ladder",
+   "LEVEL 127"
+  ],
+  "lv130": [
+   "ladder",
+   "LEVEL 130"
+  ],
+  "lv135": [
+   "ladder",
+   "LEVEL 135"
+  ],
+  "lv140": [
+   "ladder",
+   "LEVEL 140"
+  ],
+  "lv160": [
+   "ladder",
+   "LEVEL 160"
+  ],
+  "lv170": [
+   "ladder",
+   "LEVEL 170"
+  ],
+  "lv175": [
+   "ladder",
+   "LEVEL 175"
+  ],
+  "lv180": [
+   "ladder",
+   "LEVEL 180"
+  ],
+  "lv190": [
+   "ladder",
+   "LEVEL 190"
+  ],
+  "lv200": [
+   "ladder",
+   "LEVEL 200"
+  ],
+  "lv225": [
+   "ladder",
+   "LEVEL 225"
+  ],
+  "lv250": [
+   "ladder",
+   "LEVEL 250"
+  ],
+  "lv275": [
+   "ladder",
+   "LEVEL 275"
+  ],
+  "v0": [
+   "ladder_cap",
+   "EASY vs HARD"
+  ],
+  "r0": [
+   "native",
+   "TOP 3|satisfying bites"
+  ],
+  "r1": [
+   "power",
+   "#1"
+  ],
+  "r2": [
+   "power",
+   "#2"
+  ],
+  "r3": [
+   "power",
+   "#3"
+  ],
+  "pr_v": [
+   "ladder_cap",
+   "Link in profile!"
+  ],
+  "pr_r": [
+   "native",
+   "Link in profile!"
+  ],
+  "l0_0": [
+   "ladder_cap",
+   "Level 20 vs Level 130"
+  ],
+  "l0_1": [
+   "ladder_cap",
+   "Level 40 vs Level 170"
+  ]
+ }
+}

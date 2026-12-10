@@ -105,9 +105,28 @@ if (!info) {
   process.exit(1);
 }
 console.log(`→ 开始录：${info.w}×${info.h}，${info.audio ? '带' : '没有'}声音，${SECS} 秒`);
-for (let t = 0; t < SECS; t += 10) {
-  await sleep(Math.min(10, SECS - t) * 1000);
-  if (t + 10 < SECS) console.log(`  ${t + 10} 秒`);
+// ACTIONS（可选）= JSON 列表 [[秒, x, y], …]：录到第几秒在画面上点一下（x、y 按 W×H 的页面坐标），用来放道具录效果；
+// 每一下都打印出来（录像里的时间），剪的时候只取道具生效的画面，不要点的那一下
+const ACTS = JSON.parse(process.env.ACTIONS ?? '[]').sort((a, b) => a[0] - b[0]);
+const tap = async (x, y) => {
+  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await sleep(60);
+  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
+const t0 = Date.now();
+let next10 = 10;
+for (const [at, x, y] of ACTS) {
+  if (at >= SECS) break;
+  while ((Date.now() - t0) / 1000 < at) {
+    await sleep(100);
+    if ((Date.now() - t0) / 1000 >= next10) { console.log(`  ${next10} 秒`); next10 += 10; }
+  }
+  await tap(x, y);
+  console.log(`  点 ${((Date.now() - t0) / 1000).toFixed(1)} 秒 (${x},${y})`);
+}
+while ((Date.now() - t0) / 1000 < SECS) {
+  await sleep(200);
+  if ((Date.now() - t0) / 1000 >= next10 && next10 < SECS) { console.log(`  ${next10} 秒`); next10 += 10; }
 }
 const size = await ev(
   `new Promise(res => { window.__rec.onstop = async () => { const b = new Blob(window.__chunks, { type: window.__rec.mimeType }); window.__buf = new Uint8Array(await b.arrayBuffer()); res(window.__buf.length); }; window.__rec.stop(); })`,

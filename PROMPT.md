@@ -26,6 +26,11 @@ or promo video read docs/14 (recording, social videos, Zernio publishing, store 
 
 How to work
 1. Clone, set the new remote, run `cd client && npm ci && cd .. && ./run.sh check` to confirm the scaffold is green.
+   Then FIRST create the checklist issue: `./run.sh setup-issue` (every placeholder to replace: identity, AdMob app ids
+   and ad units, logo/icons/art, store images, ASO, analytics, cloud save, leaderboards, IAP, privacy). Tick each item
+   the moment it is done (`./run.sh setup-tick <issue> <codes>`), report the open count every time
+   (`./run.sh setup-left <issue>`), and do not build for release or submit while any item is open.
+   Write issues, docs and prompts in English (they are for AI; fewer tokens).
 2. Change identity first (game.json, code name, save-key prefix, CLAUDE.md, README), then write the gameplay rules
    into docs/01 sections 1-3 and WAIT for my confirmation before replacing the gameplay code.
 3. UI: the scaffold UI is the default and was approved screen by screen on a real phone in Animal Out
@@ -77,7 +82,7 @@ How to work
     install/uninstall/clear our own test package. Do not robot-play levels on the phone; code checks cover levels.
 12. Git: never switch branches in a shared main checkout; do new work in its own worktree. Never `git stash` in a
     shared repo. Commit and push by path, not `git add -A`. Finished features go to main once check + CI pass.
-13. Reply in Chinese. End every report with what is still not done.
+13. Reply in Chinese. End every report with what is still not done and how many checklist items are open.
 ```
 
 ---

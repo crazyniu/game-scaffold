@@ -45,6 +45,10 @@ usage() {
                         调试：读试玩浏览器的控制台、在页面里求值、截图、连拍
 
 开发（Linux 或 CI，只需要 Node 22 以上）：
+  setup-issue           New game: create the checklist issue (every scaffold placeholder + release must-do) in this repo
+  setup-tick <issue> <codes...> [--na "<reason>"]
+                        Tick checklist items when done (e.g. A1 C3); --na = not done, with the reason
+  setup-left <issue>    List the checklist items still open (CLAUDE.md hard rule 16)
   check                 类型检查 + 单元测试 + .meta 与图片压缩检查（与 CI 相同）
   test                  只跑单元测试
   level-verify [起] [止] 校验关卡：每一关都生成得出来、参考解能过（示例玩法；换玩法时改 client/tools/level/verify.ts）
@@ -325,6 +329,9 @@ case "$cmd" in
   serve)        web_serve "$@" ;;
   record)       record "$@" ;;
   native-apply) node tools/native/apply.mjs ;;
+  setup-issue)  node tools/setup/issue.mjs create ;;
+  setup-tick)   node tools/setup/issue.mjs tick "$@" ;;
+  setup-left)   node tools/setup/issue.mjs left "$@" ;;
   native-icons) python3 tools/native/icons.py "$@" ;;
   editor)
     need_cocos

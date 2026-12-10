@@ -141,7 +141,7 @@
     "weekStartUtcHour": 7,
     "source": "demo",
     "demo": {
-      "_comment": "模拟榜（core/meta/rankDemo.ts）：source 是 demo 时榜单页画它，不读平台的真榜（用户 2026-12-08：先用模拟数据，用户多了再发版换真榜；别人的关卡数都算高点）。names 别的玩家（至少 top 个、不重名、不用别家游戏的名字）；level 通关榜 from 那天第一名、最后一名过了多少关，之后每人每天多过 perDay 关上下；week 本周榜一整周下来第一名、最后一名放走多少只，周里按过去了多少算",
+      "_comment": "模拟榜（core/meta/rankDemo.ts）：source 是 demo 时榜单页画它，不读平台的真榜（用户 2026-12-08：先用模拟数据，用户多了再发版换真榜；别人的关卡数都算高点）。names 别的玩家（至少 top 个、不重名、不用别家游戏的名字）；level 通关榜 from 那天第一名、最后一名过了多少关，之后每人每天多过 perDay 关上下；week 本周榜一整周下来第一名、最后一名清掉多少个，周里按过去了多少算",
       "names": [
         "小星星",
         "SkyRunner",

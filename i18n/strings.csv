@@ -72,7 +72,6 @@ H_ENTRY_LOCKED,等级 %d,Level %d,等級 %d,Lv.%d,레벨 %d,Level %d,Niv. %d,Niv
 H_FEAT_COLLECTION,收藏,Album,收藏,図鑑,도감,Album,Album,Álbum,Álbum,Album,Альбом,Albüm,Album,অ্যালবাম,Album,อัลบั้ม,एल्बम,الألبوم
 H_FEAT_DAILY,每日挑战,Daily,每日挑戰,デイリー,데일리,Täglich,Défi,Diario,Diário,Sfida,Задача,Günlük,Harian,দৈনিক,Hằng ngày,รายวัน,डेली,يومي
 H_FEAT_LEVELS,选关,Levels,選關,ステージ,레벨,Level,Niveaux,Niveles,Fases,Livelli,Уровни,Seviyeler,Level,লেভেল,Chọn màn,เลือกด่าน,लेवल,المراحل
-H_FEAT_SIGNIN,签到,Check-in,簽到,ログボ,출석,Bonus,Cadeau,Regalo,Presente,Regalo,Подарок,Hediye,Absen,চেক-ইন,Điểm danh,เช็คอิน,चेक-इन,الحضور
 H_FEAT_WHEEL,抽奖,Treasure,抽獎,宝箱,보물상자,Schatz,Trésor,Tesoro,Tesouro,Tesoro,Клад,Hazine,Peti,গুপ্তধন,Kho báu,หีบสมบัติ,ख़ज़ाना,الكنز
 H_GO_LOOK,去看看,Go,去看看,見てみる,보러 가기,Los,Voir,Ver,Ver,Vai,Глянуть,Git,Ayo,চলো,Xem,ไปดู,देखें,اذهب
 H_GRAND_PRIZE,大奖,Grand prize,大獎,大当たり,대상,Hauptpreis,Gros lot,Gran premio,Prêmio máximo,Super premio,Главный приз,Büyük ödül,Hadiah utama,বড় পুরস্কার,Giải lớn,รางวัลใหญ่,बड़ा इनाम,الجائزة الكبرى
@@ -145,8 +144,6 @@ CLOUD_RESTORED,已从云端找回进度,Progress restored from the cloud,已從�
 SHOP_AD_DONE,今日已领完,Come back tomorrow,今日已領完,また明日,내일 또 와요,Morgen wieder,Reviens demain,Vuelve mañana,Volte amanhã,Torna domani,Приходи завтра,Yarın gel,Kembali besok,কাল আবার এসো,Mai quay lại nhé,กลับมาพรุ่งนี้,कल फिर आएँ,عد غدًا
 SHOP_AD_LEFT,今日 %d/%d,Today %d/%d,今日 %d/%d,今日 %d/%d,오늘 %d/%d,Heute %d/%d,Auj. %d/%d,Hoy %d/%d,Hoje %d/%d,Oggi %d/%d,Сегодня %d/%d,Bugün %d/%d,Hari ini %d/%d,আজ %d/%d,Hôm nay %d/%d,วันนี้ %d/%d,आज %d/%d,اليوم %d/%d
 SHOP_FREE_COINS,免费金币,Free Coins,免費金幣,無料コイン,무료 코인,Gratis-Münzen,Pièces gratuites,Monedas gratis,Moedas grátis,Monete gratis,Монеты даром,Bedava altın,Koin Gratis,ফ্রি কয়েন,Xu miễn phí,เหรียญฟรี,मुफ़्त कॉइन,عملات مجانية
-SIGNIN_BIG_CHEST,大宝箱,Big chest,大寶箱,大きな宝箱,큰 상자,Große Truhe,Gros coffre,Cofre grande,Baú grande,Forziere grande,Большой сундук,Büyük sandık,Peti besar,বড় সিন্দুক,Rương lớn,หีบใหญ่,बड़ा संदूक,صندوق كبير
-SIGNIN_CHEST,宝箱,Chest,寶箱,宝箱,상자,Truhe,Coffre,Cofre,Baú,Forziere,Сундук,Sandık,Peti,সিন্দুক,Rương,หีบ,संदूक,صندوق
 SKILL_AD,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+1,+১,+1,+1,+1,+1
 SKILL_BUY_TITLE,购买%s,Get %s,購買%s,%sを買う,%s 받기,%s holen,Obtenir : %s,Conseguir %s,Pegar %s,Ottieni %s,Получить: %s,%s al,Beli %s,%s নাও,Mua %s,ซื้อ %s,%s लें,احصل على %s
 SKILL_LOCKED,第 %d 关解锁,Level %d,第 %d 關解鎖,Lv.%d,레벨 %d,Level %d,Niveau %d,Nivel %d,Nível %d,Livello %d,Ур. %d,Seviye %d,Level %d,লেভেল %d,Mở ở màn %d,ปลดล็อกด่าน %d,लेवल %d पर,تُفتح في المرحلة %d
@@ -223,8 +220,6 @@ UI_RARITY_UNCOMMON,精良,Uncommon,精良,アンコモン,고급,Besonders,Peu c
 UI_REPLAY_NO_REWARD,今日重玩奖励已领完,No rewards left today,今日重玩獎勵已領完,今日の再挑戦ボーナスは終了,오늘 재도전 보상은 끝났어요,Heute keine Belohnung mehr,Plus de récompense aujourd’hui,Hoy ya no hay premios,Sem prêmios por hoje,Niente premi per oggi,Награды на сегодня кончились,Bugünlük ödül kalmadı,Hadiah hari ini sudah habis,আজ আর পুরস্কার নেই,Hôm nay đã hết thưởng chơi lại,วันนี้รับรางวัลเล่นซ้ำครบแล้ว,आज के रीप्ले इनाम ख़त्म,انتهت مكافآت الإعادة اليوم
 UI_SETTINGS,设置,Settings,設定,設定,설정,Optionen,Réglages,Ajustes,Ajustes,Impostazioni,Настройки,Ayarlar,Pengaturan,সেটিংস,Cài đặt,ตั้งค่า,सेटिंग्स,الإعدادات
 UI_SHUFFLE_EMPTY,现在不能洗牌,Can't shuffle now,現在不能洗牌,今はシャッフルできない,지금은 섞을 수 없어요,Mischen geht gerade nicht,Impossible de mélanger,Ahora no se puede mezclar,Não dá para embaralhar agora,Ora non puoi mescolare,Сейчас нельзя перемешать,Şu an karıştırılamaz,Belum bisa diacak,এখন শাফল করা যাবে না,Giờ chưa xáo được,ตอนนี้สับไม่ได้,अभी शफ़ल नहीं हो सकता,لا يمكن الخلط الآن
-UI_SIGNIN,签到,Daily Gift,簽到,ログボ,출석,Tagesbonus,Cadeau du jour,Regalo diario,Presente diário,Regalo del giorno,Подарок дня,Günlük hediye,Hadiah Harian,দৈনিক উপহার,Quà mỗi ngày,ของขวัญรายวัน,डेली गिफ़्ट,هدية يومية
-UI_SIGNIN_DAY,第 %d 天,Day %d,第 %d 天,%d日目,%d일차,Tag %d,Jour %d,Día %d,Dia %d,Giorno %d,День %d,%d. gün,Hari %d,দিন %d,Ngày %d,วันที่ %d,दिन %d,اليوم %d
 UI_SKILL_FREE,FREE,FREE,FREE,FREE,FREE,GRATIS,GRATUIT,GRATIS,GRÁTIS,GRATIS,FREE,BEDAVA,GRATIS,ফ্রি,Miễn phí,ฟรี,फ़्री,مجانًا
 UI_SKILL_TRY,新道具：%s,New booster: %s,新道具：%s,新アイテム：%s,새 아이템: %s,Neues Extra: %s,Nouveau bonus : %s,Nuevo potenciador: %s,Novo reforço: %s,Nuovo aiuto: %s,Новый бонус: %s,Yeni güçlendirici: %s,Booster baru: %s,নতুন বুস্টার: %s,Vật phẩm mới: %s,ไอเทมใหม่: %s,नया बूस्टर: %s,معزز جديد: %s
 UI_TAB_COLLECTION,收藏,Album,收藏,図鑑,도감,Album,Album,Álbum,Álbum,Album,Альбом,Albüm,Album,অ্যালবাম,Album,อัลบั้ม,एल्बम,الألبوم
@@ -267,12 +262,10 @@ RANK_SIGNIN_TEXT,登录后查看排行榜,Sign in to see the leaderboard,登入�
 RANK_TAB_LEVEL,通关榜,Levels,過關榜,ステージ,레벨,Level,Niveaux,Niveles,Níveis,Livelli,Уровни,Seviye,Level,লেভেল,Màn chơi,ด่าน,लेवल,المراحل
 RANK_TAB_WEEK,本周,This Week,本週,今週,이번 주,Diese Woche,Cette semaine,Esta semana,Esta semana,Questa settimana,Эта неделя,Bu hafta,Minggu ini,এই সপ্তাহ,Tuần này,สัปดาห์นี้,इस हफ़्ते,هذا الأسبوع
 RANK_UNRANKED,未上榜,Unranked,未上榜,ランク外,순위 없음,Ohne Rang,Non classé,Sin puesto,Sem posição,Fuori classifica,Вне рейтинга,Sıralama dışı,Belum berperingkat,র‍্যাঙ্ক নেই,Chưa xếp hạng,ยังไม่ติดอันดับ,रैंक नहीं,خارج الترتيب
-SIGNIN_BIG,大奖,Big prize,大獎,大当たり,대박 선물,Hauptpreis,Gros lot,Gran premio,Prêmio grande,Gran premio,Главный приз,Büyük ödül,Hadiah besar,বড় পুরস্কার,Quà lớn,รางวัลใหญ่,बड़ा इनाम,جائزة كبرى
-SIGNIN_CLAIM_X2,领双倍,Claim x2,領雙倍,2倍もらう,2배 받기,x2 holen,Prendre x2,Recoger x2,Pegar 2x,Prendi x2,Забрать x2,2x al,Ambil 2x,২x নাও,Nhận x2,รับ x2,2x लें,احصل على ×2
-SIGNIN_TODAY,今日奖励,Today's gift,今日獎勵,今日のボーナス,오늘의 선물,Heutiges Geschenk,Cadeau du jour,Regalo de hoy,Presente de hoje,Regalo di oggi,Подарок дня,Bugünün hediyesi,Hadiah hari ini,আজকের উপহার,Quà hôm nay,ของขวัญวันนี้,आज का गिफ्ट,هدية اليوم
-SIGNIN_TOTAL,已签到 %d 天,Check-ins: %d,已簽到 %d 天,%d日ログイン,%d일 출석,Anmeldungen: %d,%d jours de connexion,%d días seguidos,%d dias de check-in,%d giorni di accesso,Отмечено дней: %d,%d gün giriş,%d hari check-in,%d দিন চেক-ইন,Đã điểm danh %d ngày,เช็กอินแล้ว %d วัน,%d दिन चेक-इन,تسجيل %d أيام
 TAB_RANK,排行,Rank,排行,ランキング,랭킹,Ranking,Classement,Ranking,Ranking,Classifica,Рейтинг,Sıralama,Peringkat,র‍্যাংক,Xếp hạng,อันดับ,रैंक,الترتيب
 FREE_GIFT_TITLE,免费礼包,Free Gifts,免費禮包,無料ギフト,무료 선물,Gratis-Geschenke,Cadeaux gratuits,Regalos gratis,Presentes grátis,Regali gratis,Бесплатные подарки,Bedava hediyeler,Hadiah gratis,ফ্রি উপহার,Quà miễn phí,ของขวัญฟรี,मुफ़्त तोहफ़े,هدايا مجانية
+DAILY_GIFT_TITLE,每日礼包,Daily Gift,每日禮包,デイリーギフト,오늘의 선물,Tagesgeschenk,Cadeau du jour,Regalo diario,Presente diário,Regalo del giorno,Подарок дня,Günlük Hediye,Hadiah Harian,দৈনিক উপহার,Quà mỗi ngày,ของขวัญรายวัน,डेली गिफ़्ट,هدية يومية
+DAILY_GIFT_ONCE,每日只能领取一次,Once a day,每日只能領取一次,1日1回まで,하루에 한 번만,Einmal am Tag,Une fois par jour,Una vez al día,Uma vez por dia,Una volta al giorno,Раз в день,Günde bir kez,Sekali sehari,দিনে একবার,Mỗi ngày một lần,รับได้วันละครั้ง,दिन में एक बार,مرة واحدة يوميًا
 FREE_GIFT_OPEN,打开,Open,打開,開ける,열기,Öffnen,Ouvrir,Abrir,Abrir,Apri,Открыть,Aç,Buka,খোলো,Mở,เปิด,खोलें,افتح
 MARKET_TITLE,集市,Market,市集,マーケット,장터,Markt,Marché,Mercado,Feira,Mercato,Рынок,Pazar,Pasar,বাজার,Chợ,ตลาด,बाज़ार,السوق
 MARKET_NEW,%s 后上新货,New stock in %s,%s 後上新貨,入荷まで %s,%s 후 새 상품,Neue Ware in %s,Nouveautés dans %s,Novedades en %s,Novidades em %s,Novità tra %s,Новый товар через %s,Yeni ürünler: %s,Stok baru dalam %s,%s পরে নতুন মাল,Hàng mới sau %s,ของใหม่ใน %s,%s में नया माल,بضائع جديدة بعد %s

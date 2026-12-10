@@ -30,11 +30,10 @@ export function create(eco: EconomyConfig): SaveData {
     cards: {},
     album: { claimed: [], final: false, frame: false },
     challenge: DailyChallenge.fresh(),
-    signin: { count: 0, lastDay: -1, doubledDay: -1 },
+    signin: { count: 0, lastDay: -1 },
     home: {
       gift: { day: -1, opened: 0 },
       market: { day: -1, items: [], sale: -1, bought: [], rerolls: 0 },
-      signinAsk: -1,
       stats: Rank.fresh(),
       achieved: [],
       avatar: '',

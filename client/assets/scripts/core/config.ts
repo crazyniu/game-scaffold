@@ -322,9 +322,9 @@ export interface GameUiConfig {
   homeDeco: { hero: [string, number, number, number][] };
 }
 
-/** config/home.json：主页、页签栏、签到 / 礼包 / 集市、排行榜、头像、成就（docs/01 第 3.1、4.14 节，docs/09） */
+/** config/home.json: home, tab bar, daily gift / free gift / market, leaderboard, avatars, achievements (docs/01 §3.1, §4.14, docs/09) */
 export interface HomeConfig extends SideConfig {
-  /** 主页左边一列从上往下放哪几样（signin、gift、market，底座的 daily、wheel、tasks） */
+  /** Left column keys top to bottom (gift, market; scaffold daily, wheel, tasks also possible) */
   side: string[];
   /** 底部页签栏从左到右（store、collect、home、levels、rank） */
   tabs: string[];

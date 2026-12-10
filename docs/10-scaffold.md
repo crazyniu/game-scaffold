@@ -19,9 +19,9 @@ Three platforms: **WeChat mini game** (mainland China), **Google Play** and **Ap
 | `platform/`, `client/native/engine/`, `tools/native/`, `tools/wechat/`, `tools/store/`, `tools/setup/`, `tools/promo/`, `run.sh`, `package.sh` | `game.json` (identity, package, ad units, appid) |
 | UI framework `ui/` (widgets, animation, page switching, headers, popups, adaptation, safe areas, copy `tr()`, loading page) | Gameplay `core/demo/`, board `game/board.ts`, `config/levels.json`, `tests/demo.test.ts`, `tools/level/verify.ts` (`docs/02`) |
 | Level shell `game/gameView.ts`, `flow.ts`, `result.ts`, `levelKind.ts` (only the spots marked "gameplay" change) | The spots marked "gameplay" in the level shell, `game/labHooks.ts` |
-| Pages `pages/` (home, shop, coin store, map, level select, tasks, daily challenge, wheel, collection, sign-in, profile, leaderboard, lock page) | Home showcase `game/homeShow.ts`, page backgrounds and icons (placeholders in `docs/00` step 5) |
+| Pages `pages/` (home, shop, coin store, map, level select, tasks, daily challenge, wheel, collection, daily gift / gift / market, profile, leaderboard, lock page) | Home showcase `game/homeShow.ts`, page backgrounds and icons (placeholders in `docs/00` step 5) |
 | Studio splash `studio/`, IAP delivery `core/meta/iap.ts`, `wallet.ts` and native `GameIap` | Product table `iap.products` in `economy.json` |
-| Meta systems `core/meta` (coins, lives, boosters, stars, chests, sign-in, tasks, wheel, collection, daily challenge, combos, leaderboards, achievements, saves) | Numbers in `config/economy.json`, `home.json`, `cards.json`, `game_ui.json`, `ads.json` |
+| Meta systems `core/meta` (coins, lives, boosters, stars, chests, daily gift, tasks, wheel, collection, daily challenge, combos, leaderboards, achievements, saves) | Numbers in `config/economy.json`, `home.json`, `cards.json`, `game_ui.json`, `ads.json` |
 | Dev debug tools `devtools/` (difficulty lab) | |
 | Coin simulation `tools/economy/sim.ts`, copy and font tools, size compression, `.meta` generation | |
 | Doc structure and scaffold parts (`docs/00`, `04`-`06`, `08`-`14`) | Game content in `docs/01`-`03`, `07`; copy and images in `store/`; game entries in `i18n/strings.csv` |

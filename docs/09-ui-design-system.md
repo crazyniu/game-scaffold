@@ -1,6 +1,6 @@
 # 09 UI design system (colours, fonts, widgets, page layouts)
 
-This UI is the scaffold's final version. **Since 2026-12-10 home, tab bar, sign-in / gift / market, shop, leaderboard and profile use the layouts Animal Out accepted page by page on a real phone** (dark frosted panels, blurred background, bottom tab bar, §5-7); level shell, settings, result and popups are unchanged. **New games don't redesign layouts**: follow this doc, changing only the colour theme (optional), backgrounds, icon art and copy. Ask the owner before changing a layout.
+This UI is the scaffold's final version. **Since 2026-12-10 home, tab bar, daily gift / gift / market, shop, leaderboard and profile use the layouts Animal Out accepted page by page on a real phone** (dark frosted panels, blurred background, bottom tab bar, §5-7); level shell, settings, result and popups are unchanged. **New games don't redesign layouts**: follow this doc, changing only the colour theme (optional), backgrounds, icon art and copy. Ask the owner before changing a layout.
 
 All UI is **generated in code** (no prefabs, no editor scenes): `ui/kit.ts` provides widgets, `ui/shell.ts` manages pages and headers, `ui/popup.ts` manages popups. Page code only composes widgets, **never draws raw colour blocks or positions title plates itself**.
 
@@ -32,7 +32,7 @@ The UI is **flat solid colour**: no gradients, highlights or outlines. Raised pa
 | Blue blocks | `#3585F2` | `#1D58C2` | Product cards, task cards, album cards, list rows |
 | Gold blocks | `#FFB62E` | `#D98A00` | Today's claimable cell, highlighted rewards |
 | White container | white | - | Popup boards, panels, home top-bar info pills |
-| Cells in containers | `#E4EEFB` | - | Settings rows, sign-in cells (light blue, not raised) |
+| Cells in containers | `#E4EEFB` | - | Settings rows, info cells (light blue, not raised) |
 | In-level info pill | Translucent dark blue (`f_hud`) | - | Level progress and timer; coin pill top right on sub-pages |
 | Progress fill | green `#43CF2F` · yellow `#FFC531` · blue `#4DA3FF` · purple `#A066F5` | track `#D3E1F4` (light) / dark translucent (dark) | |
 | Rarity | common ice blue `#7FB6F5` · uncommon grass green `#59CC4A` · rare sky blue `#3F8DFF` · epic purple `#A066F5` · legendary gold `#FFB62E` | | Card frames, name plates, glows |
@@ -99,7 +99,7 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 
 ## 5. Shell (`ui/shell.ts`) and tab bar (`pages/tabs.ts`)
 
-- **Bottom tab bar** (default layout since 2026-12-10, from Animal Out): Shop · Collection · Home · Levels · Leaderboard (`tabs` in `config/home.json`, left to right). One dark translucent band rises from the bottom screen edge (150 high, half sunk into the bottom safe area) with a thin light line on top; unselected tabs show only a colour icon, no text; the selected one is a gold cell (`kit/cell_gold`, 140x146) poking up 26, with a larger icon and its name below. Shop exists only if purchases are possible (`storeOpen()`), Leaderboard only if this build has platform boards or the simulated board, Collection once unlocked; missing ones aren't placed and the rest share the width. Off home, the "Home" tab shows a red dot when something on home is claimable (sign-in, gift, market). The bar lives in the shell's bars layer (above pages, below popups), so it doesn't fade or flicker on page changes.
+- **Bottom tab bar** (default layout since 2026-12-10, from Animal Out): Shop · Collection · Home · Levels · Leaderboard (`tabs` in `config/home.json`, left to right). One dark translucent band rises from the bottom screen edge (150 high, half sunk into the bottom safe area) with a thin light line on top; unselected tabs show only a colour icon, no text; the selected one is a gold cell (`kit/cell_gold`, 140x146) poking up 26, with a larger icon and its name below. Shop exists only if purchases are possible (`storeOpen()`), Leaderboard only if this build has platform boards or the simulated board, Collection once unlocked; missing ones aren't placed and the rest share the width. Off home, the "Home" tab shows a red dot when something on home is claimable (gift, market). The bar lives in the shell's bars layer (above pages, below popups), so it doesn't fade or flicker on page changes.
 - **Tab pages**: call `showTabs('<page>')` in `show()` and `hideTabs('<page>')` in `hide()`; no back key in the header (`pageHead(..., { back: false })`); content lays out above `barClear()`, scrollable lists add `tabPad()` to their content height (the last item stops above the protruding gold cell). Other pages (gift, market, profile, shop, daily challenge...) are entered from home or tabs and have a back key top left.
 - `ui.go(name, arg)` changes page and records history, `ui.back()` goes back through it, and history clears on reaching home. **Level-gated pages** (`PAGE_FEATURE`) turn into the lock page via `go()` while locked; tabs and home entry keys don't use the lock page: tapping says "N more levels to unlock" on the spot (state levels remaining, not "level N"; Animal Out's owner found that unclear); the leaderboard can still be entered and draws a big locked trophy.
 - **Page classes**: extend `Page` and implement `build(root)` (once), `show(arg)` (each entry), `refresh()` (save changed, midnight passed; redraw numbers and red dots), `adsChanged()` (ad loaded / gone; defaults to a full `refresh`; pages without ad entries override it to do nothing), `canRelayout()` / `relayout()`, `hide()`, `back()`. Register in `Boot.ts` with `ui.register('<name>', () => new XxxPage())`. Home draws its own avatar, coins and settings at the top (not the shell's top bar).
@@ -112,9 +112,9 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 ┌───────────────────────────────┐
 │ (avatar) [🪙 9999]          (⚙) │ ← avatar key 88 top left (profile), coin bar to its right (shop), settings key 76 top right
 │          [▓▓▓░░ 2/4 🎁]         │ ← progress reward bar: levels to the next chest level; tap opens level select
-│ (signin)                        │ ← left column: frosted round entry keys 124, big colour icon only, no names
-│ (gift)        (showcase)        │    (side in home.json: signin, gift, market; daily, wheel, tasks also possible)
-│ (market)                        │
+│ (gift)                          │ ← left column: frosted round entry keys 124, big colour icon only, no names
+│ (market)      (showcase)        │    (side in home.json: gift, market; daily, wheel, tasks also possible; no sign-in key)
+│                                 │
 │      ┌────────────────┐        │
 │      │    Level 12     │        │ ← green Play button 460x132, level number on the button (60 pt), breathing shell
 │      └────────────────┘        │
@@ -128,7 +128,7 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 - **Progress reward bar**: centred below the coin bar, dark translucent track, green fill, "passed/needed" in the middle, a chest on the right end (overlapping the bar's end; bar and chest centred together). Chest levels are `milestones` in `home.json`; the bar hides after the last one.
 - **Showcase** `HomeShow` (`game/homeShow.ts`, written by each game): from below the progress bar to above the Play button. Code-drawn, 3D, or characters painted straight into the background (what Animal Out ended up with: the barn and animals on the fence are in the background image; the 3D mascot was removed).
 - **Play button**: the scaffold's green primary button reading "Level N" (no separate level line); it breathes inside a shell (the button scales itself on press; the two animations can't share a node). Hard and super-hard levels get a small same-colour badge top right. A new save goes straight into level 1 on first launch.
-- **Returning home**: red dots, locks and coins refresh; newly unlocked entries first show the "new feature" guide; otherwise check whether today's sign-in popup is due (once a day, `arriveHome` in `pages/side.ts`).
+- **Returning home**: red dots, locks and coins refresh; newly unlocked entries first show the "new feature" guide; otherwise pop the daily gift if today's is unclaimed (every arrival until claimed, `arriveHome` in `pages/side.ts`).
 
 ## 7. Sub-pages
 
@@ -136,7 +136,7 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 
 - **Background** `pageBg`: the home background blurred and darkened, with extra darkening on the lower half (`ui/bg/page.jpg`, computed from `bg/home.jpg` by `client/tools/clay_shapes.py`; rerun after changing the home background).
 - **Panels** `glassPanel`: dark frosted (`ui/clay/glass.png`, nine-slice, radius 36); small cells inside are light frosted `glassCell` (`ui/clay/glass_cell.png`, radius 28). Both computed by script from distance fields (cut-outs had jaggies).
-- **The current cell is gold** (`kit/cell_gold`): today's sign-in day, your own row. Done gets a green check, not yet reached a small lock, unusable greyed.
+- **The current cell is gold** (`kit/cell_gold`): today's daily gift card, your own row. Done gets a green check, not yet reached a small lock, unusable greyed.
 - **Text**: white outlined text on backgrounds and frosted panels. No unnecessary small text; whatever an icon, dot or badge can say isn't written. At least 40 between a button and the name above it.
 - **Buttons**: green primary action (claim, buy, price), yellow with a video icon for watch-ad, grey when unavailable. **The watch-ad reward button is the most prominent**: next to other buttons it sits on top, one size larger, always breathing (`fx.breathe`); the other is smaller and still.
 - **Glow behind things** `halo`: a slowly rotating ray glow behind today's reward and the current gift box.
@@ -144,7 +144,7 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 
 | Page | Top to bottom |
 |---|---|
-| Sign-in (popup, `pages/side.ts`) | 680 x 940. Small grey "Signed in N days"; a seven-day track (claimed days green circles with checks, today a gold circle with a pulsing ring, future light grey circles, day 7 a chest), under each circle that day's reward icon and amount (day 7's several rewards stacked); a big card 600 x 290 (claimable today: gold cell with rotating glow; claimed: light cell with green check), a red tag on its top edge (`kit/tag_red`, white text) "Day N · Today's reward" / "Grand prize" / "Come back tomorrow", the reward image and amount in the middle; below a yellow "Claim x2" 480 x 112 (breathing), then a green "Claim" 300 x 84 (without ads only "Claim"). Rules and numbers in `docs/01` §4.6 |
+| Daily gift (popup, `pages/side.ts`; replaces the 7-day sign-in, owner 2026-12-10) | 680 x 820, title "Daily Gift". A gift box 170 with a glow (`icon/gift`, breathing); a gold card 600 x 260 (`kit/cell_gold`, rotating glow) with today's combo: each item a big icon and its amount below, side by side (up to 4); a small grey "Once a day"; one button 480 x 112: yellow with the video icon "Claim" when the build has ads (breathing, the only button), green "Claim" without ads; grey "Claimed" if it was claimed meanwhile. Rules and numbers in `docs/01` §4.6 |
 | Free gift `gift` | Three equal frosted wide cards (702 x 196): gift box on the left (150), contents in a light frosted strip in the middle, state on the right (opened: green check; current: yellow "Open" with ad; later: small lock). The current box has a glow behind it and wobbles gently; tapping the box opens it too |
 | Market `market` | A small countdown "Restock in xx:xx:xx" right under the title; a frosted strip for watch-ad coins; 3 x 3 goods (one booster per row, x1, x3, x9 left to right), each a frosted card: image, amount bottom right, green price button; on-sale cells get a red tag top left; sold ones greyed with "Sold" on the button. At the bottom "Restock" (yellow, ad) |
 | Shop `store` (tab) | Scrolls vertically. "Remove Ads" frosted wide card (only if not owned), bundles (coins and boosters laid out in a light block on the left, red "HOT" tag top left), coin packs in two columns (pricier = taller pile, green "Best value" tag), and at the very bottom "Restore purchases" as a single line of white text, no button. Prices are the store's local prices; products not found aren't shown (top of `pages/store.ts`) |

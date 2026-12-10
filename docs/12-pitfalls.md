@@ -103,7 +103,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | Very few interstitial impressions -> usually the start level is too late and most players never reach it; move the start in `ads.json` against per-level player counts. Read impressions from AdMob's mediation report (single-network reports omit other networks) |
 | The ad wasn't loaded when the popup opened, the watch-ad button didn't appear, and the owner thought it was missing -> in builds with ads the entry always shows and stays lit; a tap without a loaded ad spins for `waitSeconds` (`docs/01` §7). New entries must not decide visibility or greying by `adsAvailable()` |
 | Tapped watch-ad, went to background, and on return an ad suddenly covers the screen -> background timers are paused; on return first check the time limit, then whether an ad loaded (`waitForAd` in `watchAd`) |
-| Every coin reward can be doubled by an ad; the x2 button is on the right, big and bright (result, sign-in, tasks, collection, wheel, daily challenge; reward popups add it automatically when passed `coins`) |
+| Every coin reward can be doubled by an ad; the x2 button is on the right, big and bright (result, tasks, collection, wheel, daily challenge; reward popups add it automatically when passed `coins`) |
 | Rewarded video watched but no reward -> never put a timeout on "wait for close" (`docs/04` §5) |
 | No consent form in Europe, a consent failure on every launch -> no published European regulations message in AdMob, or the new app wasn't ticked in it (UMP error 3) |
 | On Android a loaded banner doesn't show until 30-60 s later -> the banner loads hidden (`INVISIBLE`) and showing it didn't relayout, so the "transparent region" above the game's `SurfaceView` wasn't recomputed and the system didn't composite the banner strip; it appeared only after its own refresh (new web view inside, relayout). Call `requestLayout()` after visibility changes (`GameAds.applyBanner`, `docs/10` §5). Diagnose: `AdView` is `V` (visible) in `adb shell dumpsys activity top` but absent from screenshots |
@@ -150,7 +150,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 
 | Symptom / cause -> fix |
 |---|
-| Sign-in popup open across midnight shows day 7 but grants day 1 -> draw by the day it was opened, redraw on a new day |
+| Daily gift / sign-in popup open across midnight grants a different reward than drawn -> draw by the day it was opened, claim only the drawn one, redraw on a new day |
 | After ad doubling, a second popup shows the total, looking like a second grant -> show only the extra amount |
 | Paid daily challenge retry changed the level -> the day's level is fixed once entered |
 | An async return finds the page already on another run (level loading, chest image loading) -> record a generation number at each start and compare on return |
@@ -192,7 +192,7 @@ Each was set after the owner looked at a version on a device and rejected it. Go
 | Rule | Why / how |
 |---|---|
 | **UI changes start with a mockup; code only after the owner says "定版" (final)** | Code shown first is wasted when rejected. Show mockups next to device screenshots; a changed layout needs re-confirmation |
-| **Features are full pages, not popups** | Gifts, market, skins, leaderboard are full pages (tab pages or sub-pages with a back key). Popups only for one-shot things like sign-in, confirmations, rewards |
+| **Features are full pages, not popups** | Gifts, market, skins, leaderboard are full pages (tab pages or sub-pages with a back key). Popups only for one-shot things like the daily gift, confirmations, rewards |
 | **Scaffold widgets yes, scaffold looks no** | The first version that copied scaffold pages was rejected: background, grouping and layout fit the game's style; widgets (buttons, coin bars, popups) come from the scaffold |
 | **No curved titles** | No text along arcs, no ribbons; straight plates with `tr()` text; not in mockups either |
 | **The watch-ad button is the most prominent** | The watch-ad / free-coin button is the biggest, top-most and the only one pulsing; on the win page "watch ad to double" sits above "Next" |

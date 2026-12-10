@@ -1,6 +1,6 @@
 // 主页（docs/09 第 6 节；版式从 Animal Out 搬来，2026-12-10 起是底座的默认版式）：
 // 左上头像键（进个人资料页）、它右边金币条（点了进商城），右上设置键；金币条下面居中一条进度奖励（离下一个宝箱关还差几关）；
-// 左边一列磨砂圆入口键（config/home.json 的 side：签到、礼包、集市，底座的每日挑战、转盘、任务也能放）；
+// 左边一列磨砂圆入口键（config/home.json 的 side：礼包、集市，底座的每日挑战、转盘、任务也能放）；
 // 中间是展示区（每个游戏自己的画面，game/homeShow.ts；Animal Out 是背景图里的牛棚和趴在栅栏上的动物）；
 // 下面写着关号的绿色开始键（呼吸），最底下是页签栏（pages/tabs.ts：商城 · 收藏 · 主页 · 选关 · 排行榜）。
 // 不放游戏名的标题图；入口键不写名字，没开的图标变灰、右下一把小锁，点了提示还差几关；有东西可领的右上一个红点。
@@ -52,7 +52,7 @@ function faceX(): number {
   return Screen.left + 24 + SIDE / 2;
 }
 
-/** 左边一列能放的入口：签到、礼包、集市（pages/side.ts）；底座的每日挑战、转盘、任务（按关开放，core/meta/features.ts） */
+/** 左边一列能放的入口：礼包、集市（pages/side.ts）；底座的每日挑战、转盘、任务（按关开放，core/meta/features.ts） */
 interface SideDef {
   id: string;
   icon: string;
@@ -60,14 +60,13 @@ interface SideDef {
   name: string;
 }
 const SIDE_DEFS: Record<string, SideDef> = {
-  signin: { id: 'signin', icon: 'clay/ic_signin', name: 'H_FEAT_SIGNIN' },
   gift: { id: 'gift', icon: 'clay/ic_gift', name: 'FREE_GIFT_TITLE' },
   market: { id: 'market', icon: 'clay/ic_market', name: 'MARKET_TITLE' },
   daily: { id: 'daily', icon: 'icon/entry_daily', name: 'UI_TAB_DAILY' },
   wheel: { id: 'wheel', icon: 'icon/entry_wheel', name: 'H_FEAT_WHEEL' },
   tasks: { id: 'tasks', icon: 'icon/tab_tasks', name: 'UI_TAB_TASKS' },
 };
-const OWN_SIDE = ['signin', 'gift', 'market'];
+const OWN_SIDE = ['gift', 'market'];
 
 interface SideKey {
   def: SideDef;
@@ -155,7 +154,7 @@ export class HomePage extends Page {
     });
     // 上次没交上的分数、成就补交一遍（一次启动只做一回）
     Honors.sync();
-    // 过关新开放的入口先播解锁动画；没有就看今天要不要自动弹签到（pages/side.ts）
+    // Newly opened keys play their unlock animation first; otherwise pop the daily gift if unclaimed (pages/side.ts)
     const fresh = Flow.takeUnlocks().map((f) => this.keys.find((k) => k.def.id === f)).filter((k): k is SideKey => !!k);
     if (fresh.length) fx.delay(this.node, App.config.ui.unlockGuide.delay, () => this.unlockGuide(fresh));
     else void arriveHome(() => this.refresh());
@@ -208,7 +207,7 @@ export class HomePage extends Page {
 
   private tapSide(def: SideDef): void {
     if (OWN_SIDE.includes(def.id)) {
-      void openSide(def.id as SideId, () => this.refresh());
+      void openSide(def.id as SideId);
       return;
     }
     const st = this.state(def.id);

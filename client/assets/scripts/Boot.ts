@@ -33,7 +33,7 @@ import { fitLog, setTapSound } from './ui/kit';
 import * as Popups from './ui/popups';
 import { livesPopup, settingsPopup, switchLanguage } from './ui/popups';
 import { closeAllPopups } from './ui/popup';
-import { arriveHome, signinPopup } from './pages/side';
+import { arriveHome, dailyGiftPopup } from './pages/side';
 import { GiftPage, MarketPage, ProfilePage } from './pages/sidePages';
 import * as Flow from './game/flow';
 import { ensureResources, gameFrames, loadBootBundle, loadFont, loadFrames, rewardFrames, startupFrames } from './ui/res';
@@ -250,7 +250,7 @@ export class Boot extends Component {
     App.platform.onAdsChange = () => {
       if (ui.currentName !== 'game') ui.adsChanged();
     };
-    // 从后台回来：隔天了还停在主页也算打开游戏，自动弹签到（一天一次，pages/side.ts 的 arriveHome）；接着看几秒安全区变没变
+    // Back from background: still on home counts as opening the game, so the daily gift pops if unclaimed (pages/side.ts arriveHome)；接着看几秒安全区变没变
     // 商店再查一次（启动时没连上的价钱、在后台付完的待付款）
     game.on(Game.EVENT_SHOW, () => {
       if (ui.currentName === 'home') void arriveHome(() => ui.refresh());
@@ -280,7 +280,7 @@ export class Boot extends Component {
     ui.register('lab', () => new LabPage(labHooks));
     onLanguage(() => ui.rebuild(topActions));
     // 调试构建：控制台里 gsDebug.ui.go('tasks')、gsDebug.Popups.livesPopup() 直接打开页面、弹窗（截图审查用，./run.sh cdp eval）
-    if (DEBUG) (globalThis as unknown as Record<string, unknown>).gsDebug = { ui, App, Popups, Flow, signinPopup, closeAllPopups, fitLog, setLanguage: switchLanguage };
+    if (DEBUG) (globalThis as unknown as Record<string, unknown>).gsDebug = { ui, App, Popups, Flow, dailyGiftPopup, closeAllPopups, fitLog, setLanguage: switchLanguage };
     // 调试：直接进关（./run.sh level N、./run.sh auto）；没给关卡号就进当前关
     if (App.flags.play) ui.go('game', { level: App.flags.level > 0 ? App.flags.level : App.save.data.level });
     else if (App.flags.page) ui.go(App.flags.page);
@@ -292,7 +292,7 @@ export class Boot extends Component {
     // 读不下来的用到时再读（进关前 gameView 会等局内的图）
     const later = (keys: string[]) => loadFrames(keys).catch((e: unknown) => console.warn('后台读图没读完，用到时再读', e));
     void later([...gameFrames(), ...App.config.cards.map((c) => `card/${c.id}`)]).then(() => later(rewardFrames()));
-    // 顶栏的生命倒计时、无限生命每秒走一次；过了零点开着的页面换到新的一天（每日挑战、任务、抽奖、签到红点）
+    // 顶栏的生命倒计时、无限生命每秒走一次；过了零点开着的页面换到新的一天（每日挑战、任务、抽奖、礼包红点）
     let day = today();
     // 加载途中变过的也看得到：版面是按加载时量的排的
     this.look = LOOK_SECONDS;

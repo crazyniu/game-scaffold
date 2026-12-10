@@ -69,8 +69,8 @@ export interface SaveData {
   album: { claimed: number[]; final: boolean; frame: boolean };
   /** adDay：看完了重试广告、还没进成关的那一天（进关时核销；读关卡失败、重启后不用重看） */
   challenge: { wonDay: number; streak: number; tryDay: number; tries: number; adDay: number; level: number };
-  /** Daily gift (core/meta/home.ts, config/home.json dailyGift): days claimed, last day claimed. Old key from the 7-day sign-in */
-  signin: { count: number; lastDay: number };
+  /** Daily gift (core/meta/home.ts, config/home.json dailyGift): days claimed, last day claimed, claims on that day. Old key from the 7-day sign-in */
+  signin: { count: number; lastDay: number; claims: number };
   home: HomeSave;
   week: WeekSave;
   tasks: TasksSave;

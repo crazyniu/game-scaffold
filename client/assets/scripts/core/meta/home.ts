@@ -32,6 +32,8 @@ export interface SideConfig {
   open: Record<GateId, number>;
   /** Daily gift combos; one is picked per day (same for everyone that day) */
   dailyGift: GiftCombo[];
+  /** Daily gift claimable again after every app restart (builds with ads only); default true */
+  dailyGiftEveryLaunch?: boolean;
   gift: Reward[];
   market: { slots: number; sale: number; rerolls: number; offers: Offer[] };
 }
@@ -73,19 +75,37 @@ export function grant(save: SaveData, cfg: SideConfig, r: Reward, times = 1, got
 }
 
 // ---------------------------------------------------------------- Daily gift (replaced the 7-day sign-in, owner 2026-12-10)
+//
+// Two modes. **Every launch** (`dailyGiftEveryLaunch`, default on, only in builds with ads; owner 2026-12-10: "no limit, every
+// app restart pops it again, since it can only be claimed with an ad"): claimable again after each app restart, so the popup
+// shows once per launch until claimed; each claim costs a rewarded ad. **Once a day** (builds without ads, or the switch off):
+// one claim per day. The day count (`save.signin.count`, signin_7 achievement) counts days, not claims.
 
-/** Today's gift not claimed yet (moving the clock back by up to a day does not count as a new day) */
-export function dailyGiftReady(save: SaveData, day: number): boolean {
-  return isNewDay(save.signin.lastDay, day);
+/** Claims made today (0 when the last claim was on another day; moving the clock back by up to a day is not a new day) */
+export function dailyGiftClaims(save: SaveData, day: number): number {
+  return isNewDay(save.signin.lastDay, day) ? 0 : Math.max(1, Math.trunc(save.signin.claims ?? 1));
 }
 
-/** Which combo today offers: weighted pick seeded by the date, so reopening the popup shows the same one */
-export function dailyGiftIndex(cfg: SideConfig, day: number): number {
+/** Today's gift not claimed yet */
+export function dailyGiftReady(save: SaveData, day: number): boolean {
+  return dailyGiftClaims(save, day) === 0;
+}
+
+/** Can claim now: every-launch mode always (the caller limits it to once per launch), once-a-day mode only if not claimed today */
+export function dailyGiftCanClaim(save: SaveData, day: number, everyLaunch: boolean): boolean {
+  return everyLaunch || dailyGiftReady(save, day);
+}
+
+/**
+ * Which combo the n-th claim of the day offers: weighted pick seeded by the date and n, so reopening the popup shows the same
+ * one and each restart's claim gets its own draw
+ */
+export function dailyGiftIndex(cfg: SideConfig, day: number, n = 0): number {
   const list = home(cfg).dailyGift;
   const w = list.map((g) => Math.max(0, g.weight ?? 1));
   const total = w.reduce((a, b) => a + b, 0);
   if (list.length === 0 || total <= 0) return 0;
-  let r = new Rng(day * 7349 + 9011).randf() * total;
+  let r = new Rng(day * 7349 + n * 104729 + 9011).randf() * total;
   for (let i = 0; i < list.length; i++) {
     r -= w[i];
     if (r < 0) return i;
@@ -93,28 +113,40 @@ export function dailyGiftIndex(cfg: SideConfig, day: number): number {
   return list.length - 1;
 }
 
-/** Today's combo (what the popup draws) */
-export function dailyGiftOf(cfg: SideConfig, day: number): Reward {
-  const g = home(cfg).dailyGift[dailyGiftIndex(cfg, day)] ?? {};
+/** The combo for the n-th claim of the day (what the popup draws) */
+export function dailyGiftOf(cfg: SideConfig, day: number, n = 0): Reward {
+  const g = home(cfg).dailyGift[dailyGiftIndex(cfg, day, n)] ?? {};
   return { coins: g.coins, tools: g.tools };
 }
 
 /**
- * Claim today's gift (after the ad). Returns null when already claimed today or when the date moved on since the popup was
- * drawn (shownDay / expect = the day and combo on screen): nothing is given and the popup redraws for the new day
+ * Claim the gift (after the ad). Returns null when it can't be claimed (once-a-day mode and claimed today) or when the popup is
+ * stale (shownDay / expect = the day and combo on screen: midnight passed or another claim happened): nothing is given and
+ * the popup redraws
  */
-export function claimDailyGift(save: SaveData, cfg: SideConfig, day: number, expect?: number, shownDay = day): Got | null {
-  if (shownDay !== day || !dailyGiftReady(save, day) || home(cfg).dailyGift.length === 0) return null;
-  const index = dailyGiftIndex(cfg, day);
+export function claimDailyGift(save: SaveData, cfg: SideConfig, day: number, expect?: number, shownDay = day, everyLaunch = false): Got | null {
+  if (shownDay !== day || !dailyGiftCanClaim(save, day, everyLaunch) || home(cfg).dailyGift.length === 0) return null;
+  const n = dailyGiftClaims(save, day);
+  const index = dailyGiftIndex(cfg, day, n);
   if (expect !== undefined && expect !== index) return null;
-  save.signin.count += 1;
+  if (n === 0) save.signin.count += 1;
   save.signin.lastDay = day;
-  return grant(save, cfg, dailyGiftOf(cfg, day));
+  save.signin.claims = n + 1;
+  return grant(save, cfg, dailyGiftOf(cfg, day, n));
 }
 
-/** Home should pop the daily gift: open at this level and not claimed today (pops on every home arrival until claimed) */
-export function dailyGiftAsk(save: SaveData, cfg: SideConfig, day: number): boolean {
-  return isOpen(cfg, save, 'dailyGift') && dailyGiftReady(save, day) && home(cfg).dailyGift.length > 0;
+/** Every-launch mode is on for this build: the switch (default on) and the build has ads */
+export function dailyGiftEveryLaunch(cfg: SideConfig, hasAds: boolean): boolean {
+  return hasAds && home(cfg).dailyGiftEveryLaunch !== false;
+}
+
+/**
+ * Home should pop the daily gift (on every home arrival until claimed): open at this level, and in every-launch mode not yet
+ * claimed in this launch, in once-a-day mode not claimed today
+ */
+export function dailyGiftAsk(save: SaveData, cfg: SideConfig, day: number, everyLaunch = false, claimedThisLaunch = false): boolean {
+  if (!isOpen(cfg, save, 'dailyGift') || home(cfg).dailyGift.length === 0) return false;
+  return everyLaunch ? !claimedThisLaunch : dailyGiftReady(save, day);
 }
 
 // ---------------------------------------------------------------- 免费礼包

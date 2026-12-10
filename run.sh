@@ -59,6 +59,9 @@ Development (Linux or CI, Node 22+):
   level-pick [from] [to]
                         Generate a dozen candidates per level, measure them with the robot, write the closest to target
                         into config/level_seeds.json (--probe measures only, --dry writes nothing; docs/02 §5.8)
+  level-publish [--to N] [--total N] [--dry-run] [--status] [--live V]
+                        Online levels (docs/15): run the level checks, then upload the level files to R2 as packs +
+                        manifest (only changed packs); --status shows the live version, --live V rolls back or forward
   eco-sim [--from=130]  Coin economy: simulate an active player for some days; coins earned and spent per day, ads
                         watched (options in tools/economy/sim.ts)
   meta                  Add missing .meta files under client/assets (commit the result)
@@ -394,6 +397,15 @@ case "$cmd" in
   level-verify)
     need_node_modules
     (cd client && npx tsx tools/level/verify.ts "$@")
+    ;;
+  level-publish)
+    # Online levels (docs/15): the level checks must pass before anything is uploaded (not needed to look or roll back)
+    need_node_modules
+    case " $* " in
+      *" --status "*|*" --live "*|*" --dry-run "*) ;;
+      *) "$0" level-verify ;;
+    esac
+    (cd client && npx tsx tools/level/publish.ts "$@")
     ;;
   level-pick)
     need_node_modules

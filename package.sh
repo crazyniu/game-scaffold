@@ -17,6 +17,42 @@ lab_restore() {
 }
 lab_restore
 
+# Online levels (game.json onlineLevels, docs/15): the package ships levels 1..bundled only, the rest come from R2.
+# Level files above that move out of assets before the build and back after (same as levels_lab above)
+LEVELS_DIR="$CLIENT/assets/resources/config/levels"
+ONLINE_STASH="$CLIENT/.levels_online_stash"
+online_restore() {
+  [ -d "$ONLINE_STASH" ] || return 0
+  local f
+  for f in "$ONLINE_STASH"/*; do
+    [ -e "$f" ] || continue
+    mv -f "$f" "$LEVELS_DIR/"
+  done
+  rmdir "$ONLINE_STASH"
+}
+online_restore
+# Move level files above the bundled count out (a file git checkout put back while one is already stashed is dropped)
+online_stash() {
+  local bundled f name num moved=0
+  bundled="$(node -p "const o=require('./game.json').onlineLevels; o && o.enabled ? o.bundled : 0")"
+  [ "$bundled" -gt 0 ] && [ -d "$LEVELS_DIR" ] || return 0
+  mkdir -p "$ONLINE_STASH"
+  for f in "$LEVELS_DIR"/level_*.json; do
+    [ -e "$f" ] || continue
+    name="$(basename "$f" .json)"
+    num="${name#level_}"
+    num="${num%%_*}"
+    case "$num" in *[!0-9]*|'') continue ;; esac
+    [ "$((10#$num))" -gt "$bundled" ] || continue
+    for g in "$f" "$f.meta"; do
+      [ -e "$g" ] || continue
+      if [ -e "$ONLINE_STASH/$(basename "$g")" ]; then rm -f "$g"; else mv "$g" "$ONLINE_STASH/"; fi
+    done
+    moved=$((moved + 1))
+  done
+  if [ "$moved" -gt 0 ]; then echo "· online levels: the package ships levels 1-${bundled}, ${moved} later level files stay out (moved back after the build)"; fi
+}
+
 # 构建重来前还原 assets，但这次打包的 platform.json 留着：它是 apply.mjs 刚按这次的产物写的（上架包还是测试包、
 # 真实广告位还是测试广告位、带不带作弊键），一起还原成仓库里那份的话，重来的那一遍打出来的就不是要的包（docs/12 第 3 节）
 discard_keep_platform() {
@@ -28,6 +64,12 @@ discard_keep_platform() {
   rm -f "$tmp"
 }
 
+# discard_keep_platform ran git checkout on assets, which put back the files moved out above: take them out again
+redo_stash() {
+  if [ -d "$LAB_STASH" ]; then rm -rf "$LAB_DIR" "$LAB_DIR.meta"; fi
+  online_stash
+}
+
 cocos_build() {
   local platform="$1" code=0
   need_cocos
@@ -37,6 +79,7 @@ cocos_build() {
     [ ! -f "$LAB_DIR.meta" ] || mv "$LAB_DIR.meta" "$LAB_STASH/levels_lab.meta"
     echo "· 难度调试的数据不进包（构建完挪回来）"
   fi
+  online_stash
   # 资源导入偶发坏掉（.meta 被改成 importer "*"）：还原 .meta 重来，最多 3 次（和 run.sh 一样，docs/12）
   local try
   for try in 1 2 3; do
@@ -47,13 +90,16 @@ cocos_build() {
       # 构建说成功了，产物里却缺场景组件的注册（check-build.mjs）：和导入坏了一样，还原 .meta、清缓存重来
       echo "! 第 $try 次构建的脚本包不全，还原 .meta 后清缓存重来"
       discard_keep_platform
+      redo_stash
     elif import_broken; then
       echo "! 第 $try 次构建资源导入坏了（importer \"*\"），还原 .meta 后重来"
       discard_keep_platform
+      redo_stash
       code=1
     fi
   done
   lab_restore
+  online_restore
   [ "$code" -eq 36 ] || die "Cocos 构建 ${platform} 失败（退出码 ${code}）"
   if import_broken; then die 'Cocos 资源导入失败，请检查编辑器生成的 .meta 后重试。'; fi
   echo "构建完成：client/build/$platform"

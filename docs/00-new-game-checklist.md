@@ -17,6 +17,7 @@ The scaffold has all the code wired; a new game swaps content, fills config and 
 | ★ Paid Remove Ads | The `noAds` item in `iap.products`: home entry, big card in the coin store, Restore purchases | Set the price; Android one-time product, iOS **non-consumable** |
 | ★ Privacy policy | Opened in-app from settings | Write the web page, fill `privacyPolicy` in `game.json` |
 | Odds disclosure | "Odds" at the top right of lottery pages | Also needed for any other paid random content |
+| Online levels (games with level files) | Package ships levels 1–10; every level and the total from R2, cached on the device (`docs/15`) | Turn on `game.json` `onlineLevels`, load levels through `App.levels`, `./run.sh level-publish` |
 | Level difficulty | Rulers and production methods (`docs/02`, `docs/11`, `docs/12` §2) | Write the ruler, set the target table, measure win rates of the first levels |
 | Pre-release pass | `docs/06` §6 checklist, `docs/12` | Tick item by item |
 
@@ -53,7 +54,7 @@ Then `./run.sh native-apply` (rewrites each platform project from `game.json`) a
 
 ## Step 2: gameplay (ask the owner)
 
-1. Settle the gameplay with the owner and write it into `docs/01` §1-3 (rules, win / lose, events, boosters, fail reasons, revive effect); lay out the first 50 levels per `docs/02` §5 (which mechanic debuts where, where the hard levels are, flat difficulty from level 41), and generate only the first 50 levels at first (`docs/02` 5.7). **Write code only after the owner confirms.**
+1. Settle the gameplay with the owner and write it into `docs/01` §1-3 (rules, win / lose, events, boosters, fail reasons, revive effect); lay out the first 50 levels per `docs/02` §5 (which mechanic debuts where, where the hard levels are, flat difficulty from level 41), and generate only levels 1–10 for launch; the rest are published to R2 after launch (`docs/02` 5.7, `docs/15`). **Write code only after the owner confirms.**
 2. Borrow only the genre mechanics; names, characters, icons and UI visuals are all original, never built from any existing game's screenshots (CLAUDE.md hard rule 1).
 
 ## Step 3: gameplay code (do directly)

@@ -130,6 +130,13 @@
     "cloudEnv": "",
     "remoteUrl": ""
   },
+  "onlineLevels": {
+    "_comment": "Online levels (docs/15-online-levels.md): puzzle games with level files turn this on, ship levels 1..bundled and read every level and the level total from R2 (<url>/<codeName>/r<rules>/manifest.json, published with ./run.sh level-publish). Bump rules when an app update changes what a level file can hold. Off in the scaffold: the demo gameplay generates its levels",
+    "enabled": false,
+    "url": "https://levels.littlejoy.dev",
+    "rules": 1,
+    "bundled": 10
+  },
   "privacyPolicy": "",
   "_privacyPolicyComment": "TODO：隐私政策网页地址：商店后台填的也是这个，App 设置里的「隐私政策」打开它（苹果、Google Play 都要求 App 内能打开）",
   "firebase": {

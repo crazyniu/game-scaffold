@@ -63,7 +63,7 @@ Events include at least `win` and `lose` (with reason); others per gameplay (sam
 ## 4. Levels
 
 - **Shipped levels must be solvable** (CLAUDE.md): generation stores a reference solution; `level-verify` replays every level along it. The sample gameplay "builds from the solution": first lay out a legal pick order, then assign the same pattern to every three in that order, so tapping in order always wins. New gameplays should do the same where possible; it's much faster than solving after generation and never misses.
-- **Two level sources**: generated live (sample: `levels.json` holds parameters, the level number is the seed, no level files in the package, smallest size); or offline-generated level files (`config/levels/level_XXXX.json`, picked and tuned per level, for games needing fine difficulty; the WeChat version downloads them, `docs/04` §7).
+- **Two level sources**: generated live (sample: `levels.json` holds parameters, the level number is the seed, no level files in the package, smallest size); or offline-generated level files (`config/levels/level_XXXX.json`, picked and tuned per level, for games needing fine difficulty). **Level files are online levels** (`docs/15`): the package ships levels 1–10, every level and the total come from R2 (`./run.sh level-publish`), loaded through `App.levels`.
 - **Difficulty curve and pacing**: per §5. Sample: from level `hardFrom` every `hardEvery` levels a hard level (one more set; timed from level 15), every `bossEvery` levels a super-hard level (one more pattern), the level after a hard one is relaxed (`release`), after `easeAfterFails` losses in a row one tier easier. Which candidate each level uses is picked by `./run.sh level-pick` (§5.8).
 - **Downgrade variants**: `generate(..., ease)`, each step a bit easier (sample: one pattern fewer).
 
@@ -126,7 +126,7 @@ Sources for "teach a booster, need it next level" and "relax after hard levels".
 
 ### 5.7 Generate levels in batches by player progress
 
-Don't generate hundreds of levels at once. After changing difficulty or gameplay, regenerate only the stretch players can currently reach (a new game starts with the first 50); later levels stay as they are or aren't made yet; generate the next batch when players approach it. Each run takes tens of minutes, and changing your mind wastes little. Reports state which stretch uses the new rules and which is still old.
+Don't generate hundreds of levels at once. After changing difficulty or gameplay, regenerate only the stretch players can currently reach (a new game launches with levels 1–10 and publishes the next batches to R2 after launch, `docs/15`; lay out the first 50 on paper); later levels stay as they are or aren't made yet; generate the next batch when players approach it. Each run takes tens of minutes, and changing your mind wastes little. Reports state which stretch uses the new rules and which is still old.
 
 ### 5.8 Generating difficulty: pick candidates
 

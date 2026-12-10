@@ -13,6 +13,7 @@ import { Color, Node } from 'cc';
 import * as Achievements from '../core/meta/achievements';
 import * as Pictures from '../core/meta/pictures';
 import { App } from '../services/app';
+import { buzz } from '../services/audio';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { at, blockInput, box, fit, img, onTap, redDot, slice, text, tint } from '../ui/kit';
@@ -38,6 +39,12 @@ export const TAB_PAGE: Record<TabId, string> = { store: 'store', collect: 'colle
 export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', pictures: 'clay/ic_pictures', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
 /** 选中时下面写的名字（短的那个词） */
 export const TAB_NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'H_FEAT_COLLECTION', pictures: 'PIC_TITLE', home: 'H_TO_HOME', levels: 'H_FEAT_LEVELS', rank: 'TAB_RANK' };
+
+/**
+ * Tab tap feedback (owner 2026-12-10: tabs need sound and vibration): the bubbly pop (random pitch, services/audio.ts)
+ * instead of the old 0.1 s "tab" tick that was hard to hear, plus a light buzz (off when vibration is off in settings)
+ */
+const TAB_SOUND = 'pop';
 
 /** 栏在安全区上面多高 */
 const BAR_H = 150;
@@ -159,12 +166,21 @@ function draw(): void {
       fit(l, SEL_W - 12, SEL_FONT, 18);
       at(l.node, 0, -SEL_H / 2 + 26);
       fx.popIn(sel, 0, 0.22);
+      // Tapping the tab you are on: same sound and buzz, no page change (owner 2026-12-10: every tab tap gets feedback)
+      onTap(sel, () => buzz('light'), { press: 0.95, sound: TAB_SOUND });
       return;
     }
     const slot = box(`tab_${id}`, n, w, BAR_H);
     at(slot, x, cy);
     const icon = img(slot, TAB_ICON[id], ICON_S, ICON_S, 'icon');
-    onTap(slot, () => go(id), { press: 0.9, sound: 'tab' });
+    onTap(
+      slot,
+      () => {
+        buzz('light');
+        go(id);
+      },
+      { press: 0.9, sound: TAB_SOUND },
+    );
     const dot = redDot(icon, ICON_S / 2 - 8, ICON_S / 2 - 8, 28);
     dot.active = false;
     dots.set(id, dot);

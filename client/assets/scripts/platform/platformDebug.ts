@@ -1,7 +1,8 @@
 // 开发用实现：头像昵称与排行榜写死，存档在 localStorage，广告是模拟的。
 // 浏览器试玩、截图都用它；真实平台接入前三端都先跑它（docs/04 第 5 节）。
 import { sys } from 'cc';
-import { AdResult, Capability, IapItem, InterstitialResult, PlatformBase, Profile, PurchaseResult, RankEntry, VibrateKind, WindowRect } from './platformBase';
+import { AdResult, Capability, GamePlayer, IapItem, InterstitialResult, PlatformBase, Profile, PurchaseResult, RankList, VibrateKind, WindowRect } from './platformBase';
+import { demoList, demoSubmit } from './rankDemo';
 import { loadPlatformConfig } from './platformConfig';
 
 const PREFIX = 'mygame.'; // 存档键前缀 = game.json 的 codeName + '.'（./run.sh check 会查两边一致）
@@ -91,10 +92,35 @@ export class PlatformDebug extends PlatformBase {
     return { nickname: '测试玩家', avatar: '' };
   }
 
-  override async getRankList(_board: string): Promise<RankEntry[]> {
-    const names = ['小星星', 'SkyRunner', '橘子汽水', 'MintWave', '小饼干', 'PixelKing', '云朵朵', 'Luna'];
-    const scores = [38, 32, 29, 21, 18, 12, 7, 3];
-    return names.map((name, i) => ({ name, avatar: '', score: scores[i] ?? 0 }));
+  // 排行榜、成就：示例数据（platform/rankDemo.ts），看榜单页的版式用
+  override async getRankList(board: string, top: number): Promise<RankList> {
+    return demoList(board, top, '测试玩家');
+  }
+
+  override rankDemo(): boolean {
+    return true;
+  }
+
+  override submitScore(board: string, value: number): void {
+    console.log('[rank] submit', board, value);
+    demoSubmit(board, value);
+  }
+
+  override async rankSignIn(): Promise<boolean> {
+    return true;
+  }
+
+  override async gamePlayer(): Promise<GamePlayer> {
+    return { status: 'ok', service: 'play', name: '', title: '', level: 0, demo: true };
+  }
+
+  override reportAchievement(id: string, percent = 100): void {
+    console.log('[achievement]', id, percent);
+  }
+
+  override async showAchievements(): Promise<boolean> {
+    console.log('[achievement] show');
+    return false;
   }
 
   override loadData(key: string): string {
@@ -124,7 +150,7 @@ export class PlatformDebug extends PlatformBase {
     if (cap === 'ads') return this.hasAds;
     if (cap === 'ad_test') return this.hasAds;
     if (cap === 'privacy_policy') return this.privacyUrl !== '';
-    return cap === 'friend_rank' || cap === 'share' || cap === 'vibrate' || cap === 'iap';
+    return cap === 'leaderboard' || cap === 'share' || cap === 'vibrate' || cap === 'iap';
   }
 
   private got: ((id: string, token: string) => boolean) | null = null;

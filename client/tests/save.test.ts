@@ -2,27 +2,35 @@
 // 平台存储、云端用替身（存储能设成写失败），计时器用 node:test 的假时钟。
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
-import { HOLD_KEY, Save, type CloudStore, type SaveStore } from '../assets/scripts/services/save';
+import { HOLD_KEY, OTHER_KEY, Save, type CloudAccounts, type CloudStore, type SaveStore } from '../assets/scripts/services/save';
+import type { SaveData } from '../assets/scripts/core/meta/save';
 import { eco } from './helpers';
 
 class FakeStore implements SaveStore {
   disk = '';
   /** 另存的坏云档原文（HOLD_KEY） */
   hold = '';
+  /** 换账号时另存的上一个账号的本机存档（OTHER_KEY） */
+  other = '';
   broken = false;
+  /** 只有本机主存档写不进去（另存的照样能写） */
+  diskBroken = false;
   loadData(key: string): string {
     if (key === HOLD_KEY) return this.hold;
+    if (key === OTHER_KEY) return this.other;
     return this.disk;
   }
   saveData(key: string, value: string): void {
     if (this.broken) throw new Error('存储写不进去');
+    if (this.diskBroken && key !== HOLD_KEY && key !== OTHER_KEY) throw new Error('主存档写不进去');
     if (key === HOLD_KEY) this.hold = value;
+    else if (key === OTHER_KEY) this.other = value;
     else this.disk = value;
   }
 }
 
 const ECO = eco();
-const onDisk = (store: FakeStore) => JSON.parse(store.disk) as { level: number; coins: number };
+const onDisk = (store: FakeStore) => JSON.parse(store.disk) as SaveData;
 
 function setup(): { store: FakeStore; save: Save } {
   const store = new FakeStore();
@@ -95,9 +103,18 @@ class FakeCloud implements CloudStore {
   pushed: { level: number; coins: number }[] = [];
   /** 每次推上去带的 replace */
   replaced: (string | undefined)[] = [];
-  private onData: ((text: string) => void) | null = null;
-  cloudWatch(onData: (text: string) => void): void {
+  /** 调过几次 cloudClaim（本机存档归新账号了） */
+  claims = 0;
+  private onData: ((text: string, switched?: boolean, accounts?: CloudAccounts) => void) | null = null;
+  cloudWatch(onData: (text: string, switched?: boolean, accounts?: CloudAccounts) => void): void {
     this.onData = onData;
+  }
+  cloudClaim(): void {
+    this.claims += 1;
+  }
+  /** 原生说换了账号：d 是新账号云端那份（null = 没有）；accounts 是原来、现在的账号编号（旧原生不带） */
+  switchTo(d: unknown, accounts?: CloudAccounts): void {
+    this.onData?.(d === null ? '' : JSON.stringify(d), true, accounts);
   }
   cloudSave(text: string, progress: number, replace?: string): void {
     const d = JSON.parse(text) as { level: number; coins: number };
@@ -121,6 +138,44 @@ function otherDevice(level: number, coins: number, savedAt: number): unknown {
   save.data.savedAt = savedAt;
   return save.data;
 }
+
+describe('云存档：已确认空槽', () => {
+  it('重启后补传已落盘的档，原时间和临时试玩进度不受影响', () => {
+    const { store } = setup();
+    const original = onDisk(store);
+    const save = new Save(store);
+    save.load(ECO, { boost: false, level: 0 });
+    const cloud = new FakeCloud();
+    save.attachCloud(cloud);
+    save.sandbox();
+    save.data.level = 99;
+    cloud.send('');
+    assert.deepEqual(cloud.pushed, [original]);
+    assert.deepEqual(onDisk(store), original);
+    assert.equal(save.data.level, 99);
+  });
+
+  it('没存过的默认档、读不懂的档、独立试玩档都不拿来填空槽', () => {
+    for (const disk of ['', 'malformed', JSON.stringify({ version: 999, level: 1500 })]) {
+      const store = new FakeStore();
+      store.disk = disk;
+      const save = new Save(store);
+      save.load(ECO, { boost: false, level: 0 });
+      const cloud = new FakeCloud();
+      save.attachCloud(cloud);
+      cloud.send('');
+      assert.deepEqual(cloud.pushed, []);
+      assert.equal(store.hold, '');
+    }
+    const { store } = setup();
+    const save = new Save(store);
+    save.load(ECO, { boost: true, level: 50 });
+    const cloud = new FakeCloud();
+    save.attachCloud(cloud);
+    cloud.send('');
+    assert.deepEqual(cloud.pushed, []);
+  });
+});
 
 describe('云存档：挑哪份（docs/04 第 6 节）', () => {
   it('重装后本机是新档、云端进度大：换上云端的，设置留本机的，写进本机，不再推回去', () => {
@@ -365,5 +420,201 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
     const last = cloud.pushed[cloud.pushed.length - 1];
     assert.equal(last.level, 12);
     assert.equal(last.coins, 7);
+  });
+});
+
+describe('云存档：换了 iCloud 账号（#10 复查第 1 条）', () => {
+  function onA(): { store: FakeStore; save: Save; cloud: FakeCloud } {
+    const { store, save } = setup();
+    save.data.settings.music = false;
+    assert.ok(save.write());
+    const cloud = new FakeCloud();
+    save.attachCloud(cloud);
+    cloud.pushed = [];
+    return { store, save, cloud };
+  }
+
+  it('新账号云端没有档：本机 A 的那份另存，换成新档，设置留着；认了归属才推，推的是新档、不是 A 的进度', () => {
+    const { store, save, cloud } = onA();
+    let restored = 0;
+    save.onRestore = () => restored++;
+    cloud.switchTo(null);
+    assert.equal(save.data.level, 1);
+    assert.equal(save.data.coins, 0);
+    assert.equal(save.data.settings.music, false);
+    assert.equal(onDisk(store).level, 1);
+    const kept = JSON.parse(store.other) as string[];
+    assert.equal(kept.length, 1);
+    assert.equal((JSON.parse(kept[0]) as { level: number }).level, 12, 'A 的档另存着');
+    assert.equal(cloud.claims, 1);
+    assert.ok(cloud.pushed.every((d) => d.level !== 12), '没把 A 的进度推给 B');
+    assert.equal(restored, 1);
+    // 之后照常：过关、存档、推上去
+    save.data.coins += 7;
+    assert.ok(save.write());
+    assert.equal(cloud.pushed[cloud.pushed.length - 1].coins, 7);
+  });
+
+  it('新账号云端有档（进度更低也一样）：换成新账号的，不并 A 的充值，不推 A 的档', () => {
+    const { save, cloud } = onA();
+    cloud.switchTo(otherDevice(5, 30, 1000));
+    assert.equal(save.data.level, 5);
+    assert.equal(save.data.coins, 30);
+    assert.equal(cloud.claims, 1);
+    assert.equal(cloud.pushed.length, 0);
+  });
+
+  it('局内先不换；等的时候来的普通云档不算；能换了再换', () => {
+    const { save, cloud } = onA();
+    let can = false;
+    save.canRestore = () => can;
+    cloud.switchTo(otherDevice(5, 30, 1000));
+    assert.equal(save.data.level, 12);
+    assert.equal(cloud.claims, 0);
+    cloud.send(otherDevice(40, 999, 2000));
+    can = true;
+    assert.ok(save.tryRestore());
+    assert.equal(save.data.level, 5);
+    assert.equal(cloud.claims, 1);
+  });
+
+  it('写不进本机：不换、不认归属；存储好了再换', () => {
+    const { store, save, cloud } = onA();
+    store.broken = true;
+    cloud.switchTo(otherDevice(5, 30, 1000));
+    assert.equal(save.data.level, 12);
+    assert.equal(cloud.claims, 0);
+    store.broken = false;
+    assert.ok(save.tryRestore());
+    assert.equal(save.data.level, 5);
+    assert.equal(onDisk(store).level, 5);
+    assert.equal(cloud.claims, 1);
+  });
+
+  it('来回换：A → B → A，每次换下来的都另存，A 的档能从云端回来', () => {
+    const { store, save, cloud } = onA();
+    cloud.switchTo(null);
+    save.data.level = 3;
+    assert.ok(save.write());
+    cloud.switchTo(otherDevice(12, 100, 5000));
+    assert.equal(save.data.level, 12);
+    const kept = (JSON.parse(store.other) as string[]).map((t) => (JSON.parse(t) as { level: number }).level);
+    assert.deepEqual(kept, [12, 3]);
+    assert.equal(cloud.claims, 2);
+  });
+
+  /** 另存的列表：[账号编号, 关卡]（没编号的是 '?'） */
+  const others = (store: FakeStore) =>
+    (JSON.parse(store.other) as (string | { account: string; data: string })[]).map((x) =>
+      typeof x === 'string' ? ['?', (JSON.parse(x) as { level: number }).level] : [x.account, (JSON.parse(x.data) as { level: number }).level],
+    );
+
+  it('A → B → A：A 没传上去的进度从本机另存那份找回来、推给 A；B 的另存留着，A 的那条并进来后删掉（#10）', () => {
+    const { store, save, cloud } = onA();
+    // A 云端只到 10 关（离开 A 前打到 12 关、107 金币还没传上去）
+    save.data.coins = 107;
+    assert.ok(save.write());
+    cloud.pushed = [];
+    cloud.switchTo(null, { from: 'A', to: 'B' });
+    assert.equal(save.data.level, 1);
+    save.data.level = 3;
+    assert.ok(save.write());
+    cloud.pushed = [];
+    cloud.switchTo(otherDevice(10, 100, 1000), { from: 'B', to: 'A' });
+    assert.deepEqual([save.data.level, save.data.coins], [12, 107]);
+    assert.equal(save.data.settings.music, false, '设置留本机的');
+    assert.equal(onDisk(store).level, 12);
+    assert.deepEqual(cloud.pushed.map((d) => d.level), [12], '找回的推给 A');
+    assert.deepEqual(others(store), [['B', 3]], 'B 的留着，A 的并进来了');
+    assert.equal(cloud.claims, 2);
+  });
+
+  it('A → B → A：A 云端那份更好（别的设备接着打了）就用云端的，本机另存那份里的去广告带过来', () => {
+    const { save, cloud } = onA();
+    save.data.noAds = true;
+    assert.ok(save.write());
+    cloud.switchTo(null, { from: 'A', to: 'B' });
+    assert.equal(save.data.noAds, false, 'A 的去广告不带给 B');
+    cloud.pushed = [];
+    cloud.switchTo(otherDevice(20, 300, 9000), { from: 'B', to: 'A' });
+    assert.deepEqual([save.data.level, save.data.coins, save.data.noAds], [20, 300, true]);
+    assert.equal(cloud.pushed[cloud.pushed.length - 1]?.level, 20, '并了充值的推回 A');
+  });
+
+  it('换到没用过的账号 C：A、B 另存的都不碰，开新档', () => {
+    const { store, save, cloud } = onA();
+    cloud.switchTo(null, { from: 'A', to: 'B' });
+    save.data.level = 3;
+    assert.ok(save.write());
+    cloud.switchTo(null, { from: 'B', to: 'C' });
+    assert.equal(save.data.level, 1);
+    assert.deepEqual(others(store), [['A', 12], ['B', 3]]);
+    assert.ok(!cloud.pushed.some((d, i) => i > 0 && d.level === 12), 'A 的进度没推给 B、C');
+  });
+
+  /** A 打到 12 关、107 金币没传上去，依次换到 B、C、D、E（各打到 3、4、5、6 关）：另存的正好满 4 条，A 那条最早 */
+  function rotated(): { store: FakeStore; save: Save; cloud: FakeCloud } {
+    const { store, save, cloud } = onA();
+    save.data.coins = 107;
+    assert.ok(save.write());
+    const ids = ['A', 'B', 'C', 'D', 'E'];
+    for (let i = 1; i < ids.length; i++) {
+      cloud.switchTo(null, { from: ids[i - 1], to: ids[i] });
+      save.data.level = i + 2;
+      assert.ok(save.write());
+    }
+    assert.deepEqual(others(store), [['A', 12], ['B', 3], ['C', 4], ['D', 5]]);
+    cloud.pushed = [];
+    return { store, save, cloud };
+  }
+
+  it('轮换 5 个账号后从 E 直接切回 A：A 最早的那条不先被挤掉，找回 12 关、107 金币，只推给 A（#10 复查）', () => {
+    const { store, save, cloud } = rotated();
+    cloud.switchTo(otherDevice(10, 100, 1000), { from: 'E', to: 'A' });
+    assert.deepEqual([save.data.level, save.data.coins], [12, 107]);
+    assert.equal(onDisk(store).level, 12);
+    assert.deepEqual(cloud.pushed.map((d) => d.level), [12]);
+    assert.deepEqual(others(store), [['B', 3], ['C', 4], ['D', 5], ['E', 6]], '还是 4 条，B、C、D、E 不串');
+  });
+
+  it('切回 A 时主存档写不进去：A、E 两份都留着，存储好了再换照样找回', () => {
+    const { store, save, cloud } = rotated();
+    store.diskBroken = true;
+    cloud.switchTo(otherDevice(10, 100, 1000), { from: 'E', to: 'A' });
+    assert.equal(save.data.level, 6, '没换');
+    assert.equal(cloud.claims, 4, '没认归属');
+    assert.deepEqual(others(store), [['A', 12], ['B', 3], ['C', 4], ['D', 5], ['E', 6]]);
+    store.diskBroken = false;
+    assert.ok(save.tryRestore());
+    assert.deepEqual([save.data.level, save.data.coins], [12, 107]);
+    assert.deepEqual(cloud.pushed.map((d) => d.level), [12]);
+    assert.deepEqual(others(store), [['B', 3], ['C', 4], ['D', 5], ['E', 6]]);
+  });
+
+  it('旧原生不带账号编号：照旧另存、不认、不找回', () => {
+    const { store, save, cloud } = onA();
+    cloud.switchTo(null);
+    cloud.switchTo(otherDevice(10, 100, 1000), { from: '', to: 'A' });
+    assert.equal(save.data.level, 10);
+    assert.deepEqual(others(store), [['?', 12], ['?', 1]]);
+  });
+});
+
+describe('存档没写进去的标记（恢复购买用，#10 复查）', () => {
+  it('写失败时 unsaved 是 true，写成了变回 false', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const { store, save } = setup();
+      assert.equal(save.unsaved, false);
+      store.broken = true;
+      save.data.noAds = true;
+      assert.equal(save.commit(), false);
+      assert.equal(save.unsaved, true);
+      store.broken = false;
+      mock.timers.tick(5000);
+      assert.equal(save.unsaved, false);
+    } finally {
+      mock.timers.reset();
+    }
   });
 });

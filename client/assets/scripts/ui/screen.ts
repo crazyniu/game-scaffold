@@ -11,6 +11,11 @@ import type { PlatformBase, WindowRect } from '../platform/platformBase';
 const CAPSULE_GAP = 10;
 /** 页头那一行的中线离「页头基准线」多远（和 shell.ts 的 HEAD_Y、主页顶栏一致） */
 const HEAD_ROW = 76;
+/**
+ * 系统已经让出了一截（刘海、灵动岛、状态栏）时，顶栏、页头整体再往上收多少（设计单位）。
+ * iPhone 的安全区本来就比灵动岛低半截，再空原来那么多，顶上就显得空（用户 2026-12-09：「顶部空的地方太大了」）
+ */
+const HEAD_LIFT = 22;
 
 /** 左右最多空出多少（设计单位）：再大版面就挤坏了 */
 const SAFE_X_MAX = 80;
@@ -65,8 +70,15 @@ export const Screen = {
    * 和胶囊对齐时整行不高过系统安全区：微信开发者工具模拟灵动岛机型时胶囊和灵动岛在同一行，
    * 页头左边的头像、金币就压到灵动岛上（真机上胶囊在状态栏下面，不受影响）
    */
+  /**
+   * 顶栏、页头往上收多少：系统让出了一截（notchTop > 0）、又没有微信胶囊时收 HEAD_LIFT，没让（浏览器、没刘海的屏）不收。
+   * 主页顶栏、局内顶栏、子页面页头都按「离 top 多远 - lift」排，三处一起收
+   */
+  get lift(): number {
+    return !this.cap && this.notchTop > 0 ? HEAD_LIFT : 0;
+  },
   get headY(): number {
-    if (!this.cap) return this.top - HEAD_ROW;
+    if (!this.cap) return this.top - HEAD_ROW + this.lift;
     const mid = (this.cap.top + this.cap.bottom) / 2;
     return Math.min(mid, this.H / 2 - this.notchTop - this.headH / 2);
   },

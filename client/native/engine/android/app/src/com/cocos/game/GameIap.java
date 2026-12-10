@@ -66,7 +66,7 @@ final class GameIap {
             @Override
             public void onBillingSetupFinished(BillingResult r) {
                 if (r.getResponseCode() == BillingClient.BillingResponseCode.OK) query();
-                else Log.w(TAG, "商店连不上 " + r.getResponseCode() + " " + r.getDebugMessage());
+                else priceFailure("商店连不上", r);
             }
 
             @Override
@@ -80,7 +80,7 @@ final class GameIap {
         if (list.isEmpty()) return;
         client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(list).build(), (r, result) -> {
             if (r.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                Log.w(TAG, "查不到商品 " + r.getResponseCode() + " " + r.getDebugMessage());
+                priceFailure("查不到商品", r);
                 return;
             }
             // 这次查成了：以它为准。上次查到、这次没有的商品（下架、换了地区）不能还留着卖；查成了、一件没有也发
@@ -97,6 +97,17 @@ final class GameIap {
             GameBridge.send("game.iap", out.toString());
             check();
         });
+    }
+
+    private static void priceFailure(String reason, BillingResult r) {
+        int code = r.getResponseCode();
+        Log.w(TAG, reason + " " + code + " " + r.getDebugMessage());
+        if (code == BillingClient.BillingResponseCode.SERVICE_DISCONNECTED
+            || code == BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE
+            || code == BillingClient.BillingResponseCode.NETWORK_ERROR
+            || code == BillingClient.BillingResponseCode.ERROR) {
+            GameBridge.send("game.iap", "{\"retry\":true}");
+        }
     }
 
     /** 付过钱、没走完的再交一次（启动、回到前台）；一次买断的商品买过就一直在里面 */
@@ -132,7 +143,8 @@ final class GameIap {
     static void buy(String id) {
         ProductDetails p = products.get(id);
         if (client == null || !client.isReady() || p == null) {
-            result("fail");
+            // 请求还未进入系统付款窗；不能用需要 buying 已设置的结果路径。
+            sendResult("fail", "");
             return;
         }
         buying = id;
@@ -196,6 +208,10 @@ final class GameIap {
     private static void result(String what, String token) {
         if (buying.isEmpty()) return;
         buying = "";
+        sendResult(what, token);
+    }
+
+    private static void sendResult(String what, String token) {
         JSONObject o = new JSONObject();
         put(o, "result", what);
         put(o, "token", token);

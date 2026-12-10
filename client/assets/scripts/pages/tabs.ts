@@ -1,0 +1,159 @@
+// 底部页签栏（docs/09 第 3 节，从 Animal Out 搬来的版式）：默认 商城 · 收藏 · 主页 · 选关 · 排行榜（config/home.json 的 tabs），
+// 几页底下同一条，点了直接切过去；这几页不放返回键（pageHead 的 back: false）。
+// 样子：一整条深色半透明的底（和主页入口键、各页的磨砂面板同一种颜色），从屏幕最下沿铺上来，高 BAR_H 的那截沉进底下安全区一半，上沿一道浅色细线。
+// 没选中的只放彩色图标，不写字；选中的是一块金色格子（kit/cell_gold，和排行榜里自己那一行同一种），往上探出栏的上沿，上面大一号的图标、下面写名字。
+// 商城要能充值才有（storeOpen），排行榜要这个包接了平台的榜、或者开着模拟榜（home.json 的 rank.source = demo），没有的不摆，剩下的平分。
+// 红点：不在主页时，主页上的签到、礼包、集市有东西可领，「主页」那个页签亮。
+// 排行榜到了关才开（home.json 的 open.rank）：页签照常亮着、照常能点进去，到了排行榜页里再说还差几关（Animal Out 用户 2026-12-08：
+// 不禁用页签、不弹提示；只写「第几关」看不懂，写还差几关）。
+// 一条栏挂在外壳的 bars 层（页面上面、弹窗下面），几页共用：切页时栏不跟着页面淡入，不闪。
+// 页面 show() 里 showTabs(这一页)，hide() 里 hideTabs(这一页)；栏每次 show 现画（语言、屏幕尺寸、有哪几个页签变了都跟着变）。
+import { Color, Node } from 'cc';
+import { App } from '../services/app';
+import * as fx from '../ui/fx';
+import { tr } from '../ui/i18n';
+import { at, blockInput, box, fit, img, onTap, redDot, slice, text, tint } from '../ui/kit';
+import { storeOpen } from '../ui/popups';
+import { Screen } from '../ui/screen';
+import { ui } from '../ui/shell';
+import { sideState } from './side';
+
+export type TabId = 'store' | 'collect' | 'home' | 'levels' | 'rank';
+const KNOWN: TabId[] = ['store', 'collect', 'home', 'levels', 'rank'];
+
+/** 页签对应的页面（ui.register 的名字） */
+const PAGE: Record<TabId, string> = { store: 'store', collect: 'collect', home: 'home', levels: 'levels', rank: 'rank' };
+/** 图标（ui/clay/ic_*，Codex 单独出的大图缩的，client/tools/clay_icons.py；每款游戏换成自己的） */
+const ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
+/** 选中时下面写的名字（短的那个词） */
+const NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'H_FEAT_COLLECTION', home: 'H_TO_HOME', levels: 'H_FEAT_LEVELS', rank: 'TAB_RANK' };
+
+/** 栏在安全区上面多高 */
+const BAR_H = 150;
+/** 没选中的图标多大 */
+const ICON_S = 96;
+/** 选中的金色格子多宽、多高，探出栏上沿多少；格子上的图标多大、名字多大 */
+const SEL_W = 140;
+const SEL_H = 146;
+const SEL_UP = 26;
+const SEL_ICON = 104;
+const SEL_FONT = 30;
+/** 栏的底色（clay/glass 中间的颜色，比它不透明得多：真机上 178 时充值、皮肤页滑到栏底下的价钱、卡片还认得出来，主页的栅栏也透上来）、上沿细线 */
+const BASE = new Color(22, 38, 20, 215);
+const EDGE = new Color(255, 255, 255, 52);
+
+let bar: Node | null = null;
+/** 现在亮着的是哪一页的栏；null = 收着 */
+let current: TabId | null = null;
+let dots = new Map<TabId, Node>();
+/** 画栏时有哪几个页签（商城、排行榜后来才有 / 没了要重画） */
+let drawn = '';
+
+/**
+ * 栏往底下的安全区里沉多少：只沉一半。安全区下半截只是手势条那一带，点按照样能点；整条都垫在安全区上面的话，
+ * 图标底下空出一大截（真机上华为报 72，图标上面 27、下面 99），像浮在栏的上半边
+ */
+function sink(): number {
+  return Screen.safeBottom / 2;
+}
+
+/** 栏的上沿（不算探出去的金色格子）：页面的内容排到这上面为止 */
+export function barTop(): number {
+  return Screen.bottom - sink() + BAR_H;
+}
+
+/** 选中的金色格子探出去的顶：贴着栏放的东西（排行榜固定的自己那一行）排到这上面 */
+export function barClear(): number {
+  return barTop() + SEL_UP;
+}
+
+/**
+ * 能上下滑的列表滑到底时，最后一样要停在栏的上面、不被探出去的金色格子挡住：内容高度再垫上这么多
+ * （列表本身照样画到屏幕最下沿，从栏底下滑出来；不在栏的页面用 ui/glass.ts 的 bottomPad）
+ */
+export function tabPad(): number {
+  return barClear() + Screen.H / 2 + 8;
+}
+
+function shown(): TabId[] {
+  const want = (App.config.home.tabs as TabId[]).filter((id) => KNOWN.includes(id));
+  return want.filter((id) => {
+    if (id === 'store') return storeOpen();
+    if (id === 'rank') return App.config.home.rank.source === 'demo' || App.platform.hasCapability('leaderboard');
+    if (id === 'collect') return App.featureOpen('album');
+    return true;
+  });
+}
+
+/** 进了一个有栏的页面：画栏，选中这一页 */
+export function showTabs(id: TabId): void {
+  current = id;
+  draw();
+}
+
+/** 离开有栏的页面：收起（下一页有栏的话它的 show 会再画） */
+export function hideTabs(id: TabId): void {
+  if (current !== id) return;
+  current = null;
+  if (bar?.isValid) bar.active = false;
+}
+
+/** 存档、价钱变了：红点重看；页签多了少了整条重画 */
+export function refreshTabs(): void {
+  if (!current) return;
+  if (shown().join(',') !== drawn || !bar?.isValid) draw();
+  else void updateDots();
+}
+
+function draw(): void {
+  bar?.destroy();
+  dots = new Map();
+  const ids = shown();
+  drawn = ids.join(',');
+  const top = barTop();
+  const n = box('tabs', ui.bars, Screen.W, Screen.H);
+  bar = n;
+  // 底：从屏幕最下沿到栏的上沿；挡住点按，点在栏的空处不漏到下面的列表
+  const h = top + Screen.H / 2;
+  const base = tint(n, Screen.W + 4, h, BASE, 'base');
+  at(base, 0, top - h / 2);
+  blockInput(base);
+  at(tint(n, Screen.W + 4, 2, EDGE, 'edge'), 0, top);
+  const w = Screen.innerW / ids.length;
+  const cy = top - BAR_H / 2;
+  ids.forEach((id, i) => {
+    const x = Screen.left + w * (i + 0.5);
+    if (id === current) {
+      const sel = slice(n, 'kit/cell_gold', SEL_W, SEL_H, `tab_${id}`);
+      at(sel, x, top + SEL_UP - SEL_H / 2);
+      at(img(sel, ICON[id], SEL_ICON, SEL_ICON, 'icon'), 0, 16);
+      const l = text(sel, tr(NAME[id]), SEL_FONT);
+      fit(l, SEL_W - 12, SEL_FONT, 18);
+      at(l.node, 0, -SEL_H / 2 + 26);
+      fx.popIn(sel, 0, 0.22);
+      return;
+    }
+    const slot = box(`tab_${id}`, n, w, BAR_H);
+    at(slot, x, cy);
+    const icon = img(slot, ICON[id], ICON_S, ICON_S, 'icon');
+    onTap(slot, () => go(id), { press: 0.9, sound: 'tab' });
+    const dot = redDot(icon, ICON_S / 2 - 8, ICON_S / 2 - 8, 28);
+    dot.active = false;
+    dots.set(id, dot);
+  });
+  void updateDots();
+}
+
+/** 红点：不在主页时，签到、礼包、集市有东西可领就亮「主页」（排行榜没到关也不变灰、不上锁） */
+async function updateDots(): Promise<void> {
+  for (const [id, dot] of dots) {
+    if (!dot.isValid) continue;
+    if (id === 'home') dot.active = (['signin', 'gift', 'market'] as const).some((s) => sideState(s).dot);
+  }
+}
+
+function go(id: TabId): void {
+  if (id === current) return;
+  // 没到关的页签（排行榜）也照样打开，到了页面里再说还差几关
+  ui.go(PAGE[id]);
+}

@@ -53,6 +53,7 @@
 
 - (void)productsRequest:(SKProductsRequest *)request didReceiveResponse:(SKProductsResponse *)response {
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (request != self->_request) return;
         // 这次查成了：以它为准。上次查到、这次没有的商品（下架、换了地区）不能还留着卖
         [self->_products removeAllObjects];
         NSMutableDictionary *prices = [NSMutableDictionary new];
@@ -64,13 +65,20 @@
             NSString *s = [f stringFromNumber:p.price];
             if (s) prices[p.productIdentifier] = s;
         }
-        // 查成了、一件没有也要发（脚本把价钱清掉）；查失败（request:didFailWithError:）不发，原来的留着
+        // 查成了、一件没有也要发（脚本把价钱清掉）；查失败不清除原价钱，临时失败只通知脚本补查
         if (self.send) self.send(@"game.iap", @{@"prices" : prices});
     });
 }
 
 - (void)request:(SKRequest *)request didFailWithError:(NSError *)error {
     NSLog(@"[iap] 查不到商品 %@", error.localizedDescription);
+    BOOL transient = [error.domain isEqualToString:NSURLErrorDomain]
+        || ([error.domain isEqualToString:SKErrorDomain] && error.code == SKErrorUnknown);
+    if (transient) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (request == self->_request && self.send) self.send(@"game.iap", @{@"retry" : @YES});
+        });
+    }
 }
 
 - (void)buy:(NSString *)productId {

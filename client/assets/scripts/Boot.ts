@@ -19,7 +19,6 @@ import { CollectPage } from './pages/collect';
 import { DailyPage } from './pages/daily';
 import { LevelsPage } from './pages/levels';
 import { MapPage } from './pages/map';
-import { profilePopup } from './pages/profile';
 import { RankPage } from './pages/rank';
 import { TasksPage } from './pages/tasks';
 import { WheelPage } from './pages/wheel';
@@ -34,7 +33,8 @@ import { fitLog, setTapSound } from './ui/kit';
 import * as Popups from './ui/popups';
 import { livesPopup, settingsPopup, switchLanguage } from './ui/popups';
 import { closeAllPopups } from './ui/popup';
-import { autoSignIn, resetAutoSignIn, signInPopup } from './pages/signin';
+import { arriveHome, signinPopup } from './pages/side';
+import { GiftPage, MarketPage, ProfilePage } from './pages/sidePages';
 import * as Flow from './game/flow';
 import { ensureResources, gameFrames, loadBootBundle, loadFont, loadFrames, rewardFrames, startupFrames } from './ui/res';
 import { LoadingView } from './ui/loading';
@@ -222,7 +222,7 @@ export class Boot extends Component {
       coins: () => ui.go('shop'),
       lives: () => livesPopup(),
       settings: () => settingsPopup('home'),
-      profile: () => profilePopup(),
+      profile: () => ui.go('profile'),
     };
     ui.init(canvas, topActions);
     // 价钱查到了（常常比主页晚）：主页补上充值、去广告入口，充值页换成当地价钱；商城的入口建页面时定，下次进商城时重建
@@ -239,7 +239,6 @@ export class Boot extends Component {
     };
     App.save.onRestore = () => {
       App.reportMaxLevel();
-      resetAutoSignIn();
       ui.rebuild(topActions);
       ui.go('home');
       ui.toast(tr('CLOUD_RESTORED'));
@@ -251,10 +250,10 @@ export class Boot extends Component {
     App.platform.onAdsChange = () => {
       if (ui.currentName !== 'game') ui.adsChanged();
     };
-    // 从后台回来：隔天了还停在主页也算打开游戏，自动弹签到（一天一次，docs/01 第 4.6 节）；接着看几秒安全区变没变
+    // 从后台回来：隔天了还停在主页也算打开游戏，自动弹签到（一天一次，pages/side.ts 的 arriveHome）；接着看几秒安全区变没变
     // 商店再查一次（启动时没连上的价钱、在后台付完的待付款）
     game.on(Game.EVENT_SHOW, () => {
-      autoSignIn();
+      if (ui.currentName === 'home') void arriveHome(() => ui.refresh());
       this.look = LOOK_SECONDS;
       App.platform.iapRefresh();
     });
@@ -268,7 +267,10 @@ export class Boot extends Component {
     ui.register('store', () => new StorePage());
     ui.register('collect', () => new CollectPage());
     ui.register('tasks', () => new TasksPage());
-    // 好友周榜：先隐藏，没有入口，等接平台好友榜时再放出来；调试时 ./run.sh page rank 能看
+    // 主页左列的礼包、集市，头像进的个人资料页（pages/sidePages.ts）；页签栏里的排行榜（pages/rank.ts）
+    ui.register('gift', () => new GiftPage());
+    ui.register('market', () => new MarketPage());
+    ui.register('profile', () => new ProfilePage());
     ui.register('rank', () => new RankPage());
     ui.register('levels', () => new LevelsPage());
     ui.register('map', () => new MapPage());
@@ -278,7 +280,7 @@ export class Boot extends Component {
     ui.register('lab', () => new LabPage(labHooks));
     onLanguage(() => ui.rebuild(topActions));
     // 调试构建：控制台里 gsDebug.ui.go('tasks')、gsDebug.Popups.livesPopup() 直接打开页面、弹窗（截图审查用，./run.sh cdp eval）
-    if (DEBUG) (globalThis as unknown as Record<string, unknown>).gsDebug = { ui, App, Popups, Flow, signInPopup, profilePopup, closeAllPopups, fitLog, setLanguage: switchLanguage };
+    if (DEBUG) (globalThis as unknown as Record<string, unknown>).gsDebug = { ui, App, Popups, Flow, signinPopup, closeAllPopups, fitLog, setLanguage: switchLanguage };
     // 调试：直接进关（./run.sh level N、./run.sh auto）；没给关卡号就进当前关
     if (App.flags.play) ui.go('game', { level: App.flags.level > 0 ? App.flags.level : App.save.data.level });
     else if (App.flags.page) ui.go(App.flags.page);

@@ -1,5 +1,6 @@
 // 界面外壳：分层、页面切换、顶栏、提示条。
-// 没有底栏：主页是总入口，别的页面都从主页点进去、左上角返回（docs/01）；顶栏按需显示：主页、商店。
+// 外壳不带底栏：主页是总入口，别的页面都从主页点进去、左上角返回（docs/01）；顶栏按需显示：主页、商店。
+// 有底部页签栏的页面（pages/tabs.ts）挂在 bars 层，页面不放返回键（pageHead 的 back: false）。
 import { Graphics, Label, Node, Tween, UITransform, Vec3, tween } from 'cc';
 import * as Album from '../core/meta/album';
 import * as PlayerData from '../core/meta/playerData';
@@ -11,6 +12,7 @@ import { fadeIn, popIn } from './fx';
 import { COINS_SHOWN_MAX, COLOR, Capsule, at, fmtCoins, hex, blockInput, box, capsule, fit, img, keyButton, onTap, opacity, pageTitle, plate, setImg, size, slice, text, tint, resizePlate, textWidth } from './kit';
 import { closeAllPopups, initPopups, popupCount } from './popup';
 import { Screen } from './screen';
+import { Scroller } from './scroll';
 
 /** 根页面：回到这里返回历史就清空 */
 const HOME = 'home';
@@ -25,6 +27,8 @@ const HEAD_KEY = 88;
 /** 微信小游戏里的返回键（页头在胶囊那一行，比平常小一点） */
 const HEAD_KEY_CAP = 76;
 const HEAD_TITLE = 76;
+/** 不垫标题牌的标题字号 */
+const BARE_TITLE = 50;
 /** 页头下面的内容从这里开始（离屏幕顶） */
 export const HEAD_BOTTOM = 136;
 
@@ -42,16 +46,70 @@ function coinsRowY(): number {
  * 微信小游戏（有胶囊按钮）：返回键和标题挪到胶囊那一行、和胶囊一样高（标题居中，太长就缩小，不压胶囊），
  * 金币条放到下一行的右上角（上面太空；金币别和标题挤一行）。
  * 金币条是局内那种半透明深蓝底、白字（不要白底）。
- * 页面内容从 headBottom(有没有金币条) 往下排。返回金币条（没要就是 null），页面刷新时自己改数字
+ * 页面内容从 headBottom(有没有金币条) 往下排。返回金币条（没要就是 null），页面刷新时自己改数字。
+ * plate: false = 标题不垫标题牌，只有白字描边（背景是场景图的页面，和局内顶上的「第 N 关」一个写法）
  */
-export function pageHead(parent: Node, title: string, o: { onBack?: () => void; coins?: boolean } = {}): Capsule | null {
+/** 页头建过的金币条（金币往哪飞：coinsFly 没给终点时找最后建的、还显示着的那一个） */
+const headCoins: Capsule[] = [];
+
+/** 登记一个金币条，金币飞的时候能找到它（页头的自动登记；主页这种自己画的金币条画完调一下） */
+export function watchCoins(c: Capsule): void {
+  headCoins.push(c);
+  c.node.once(Node.EventType.NODE_DESTROYED, () => {
+    const i = headCoins.indexOf(c);
+    if (i >= 0) headCoins.splice(i, 1);
+  });
+}
+
+/** 现在屏幕上页头的金币条：金币图标在特效层（ui.fx）里的坐标和数字；没有显示着的返回 null */
+export function headCoinsAt(): { to: [number, number]; label: Label } | null {
+  for (let i = headCoins.length - 1; i >= 0; i--) {
+    const c = headCoins[i];
+    if (!c.node.isValid) {
+      headCoins.splice(i, 1);
+      continue;
+    }
+    if (!c.node.activeInHierarchy || !ui.fx) continue;
+    const tf = ui.fx.getComponent(UITransform) as UITransform;
+    const p = tf.convertToNodeSpaceAR((c.icon ?? c.node).worldPosition.clone());
+    return { to: [p.x, p.y], label: c.label };
+  }
+  return null;
+}
+
+export function pageHead(
+  parent: Node,
+  title: string,
+  o: { onBack?: () => void; coins?: boolean; plate?: boolean; back?: boolean; title?: boolean } = {},
+): Capsule | null {
   const y = Screen.headY;
   const onBack = o.onBack ?? (() => ui.back());
   // 微信版返回键 76（原来和胶囊一样高 61，太小）
   const key = Screen.cap ? HEAD_KEY_CAP : HEAD_KEY;
-  const back = keyButton(parent, 'blue', 'kit/ic_back', key, onBack);
-  at(back, Screen.left + 24 + key / 2, y);
-  back.name = 'back';
+  // back: false = 不放返回键（底下有页签栏的页面，点页签切换；标题照样按有返回键的位置让开、居中）
+  if (o.back !== false) {
+    const back = keyButton(parent, 'blue', 'kit/ic_back', key, onBack);
+    at(back, Screen.left + 24 + key / 2, y);
+    back.name = 'back';
+  }
+  // title: false = 标题另外放（页面自己重画时把标题画在自己的层里，见 headTitle）
+  if (o.title !== false) headTitle(parent, title, o);
+  if (!o.coins) return null;
+  // 宽度按「9999」定（宽度自适应，右边别空一大截；数字多少条都一样宽，不跳）
+  const c = capsule(parent, COINS_W, COINS_H, 'icon/coin', fmtCoins(App.save.data.coins), 30, 'skin/f_hud', String(COINS_SHOWN_MAX));
+  const cw = (c.node.getComponent(UITransform) as UITransform).width;
+  at(c.node, Screen.right - 24 - cw / 2, Screen.cap ? coinsRowY() : y);
+  watchCoins(c);
+  return c;
+}
+
+/**
+ * 页头的标题（pageHead 里的那一个，同一个位置、同一个大小），parent 的坐标要和屏幕一样（原点在屏幕中心）。
+ * 能滑的页面标题都固定不动，只滑下面的内容（用户 2026-12-09 晚：「所有页面都是一样的」，pageScroller 的 top）
+ */
+export function headTitle(parent: Node, title: string, o: { coins?: boolean; plate?: boolean } = {}): Node {
+  const y = Screen.headY;
+  const key = Screen.cap ? HEAD_KEY_CAP : HEAD_KEY;
   if (Screen.cap) {
     // 标题牌和平常一样大（缩到胶囊高太小了），居中；最宽只能到胶囊左边那个圆按钮前面（两边对称），字太长就缩小
     // 宽度按字来、两边留得窄一点，不撑到最小 220（标题牌再小一点，别贴着胶囊左边的圆按钮）。
@@ -59,18 +117,54 @@ export function pageHead(parent: Node, title: string, o: { onBack?: () => void; 
     // 返回键和圆按钮之间也放不下（很长的英文）才缩字
     const lo = Screen.left + 24 + key + 12;
     const hi = Screen.headRight - 8;
-    const t = pageTitle(parent, title, HEAD_TITLE, Math.floor(hi - lo), 150, 0.8);
-    const tw = (t.getComponent(UITransform) as UITransform).width;
+    const t = o.plate === false ? bareTitle(parent, title, Math.floor(hi - lo)) : pageTitle(parent, title, HEAD_TITLE, Math.floor(hi - lo), 150, 0.8);
+    const tw = o.plate === false ? textWidth(t.getComponent(Label) as Label) : (t.getComponent(UITransform) as UITransform).width;
     at(t, Math.max(lo + tw / 2, Math.min(0, hi - tw / 2)), y);
-  } else {
-    at(pageTitle(parent, title, HEAD_TITLE), 0, y);
+    return t;
   }
-  if (!o.coins) return null;
-  // 宽度按「9999」定（宽度自适应，右边别空一大截；数字多少条都一样宽，不跳）
-  const c = capsule(parent, COINS_W, COINS_H, 'icon/coin', fmtCoins(App.save.data.coins), 30, 'skin/f_hud', String(COINS_SHOWN_MAX));
-  const cw = (c.node.getComponent(UITransform) as UITransform).width;
-  at(c.node, Screen.right - 24 - cw / 2, Screen.cap ? coinsRowY() : y);
-  return c;
+  if (o.plate === false) {
+    // 标题居中，两边让开返回键和金币条（按宽的那边对称着让）
+    const side = 24 + Math.max(key, o.coins ? COINS_W : 0) + 16;
+    const t = bareTitle(parent, title, Screen.innerW - side * 2);
+    at(t, 0, y);
+    return t;
+  }
+  const t = pageTitle(parent, title, HEAD_TITLE);
+  at(t, 0, y);
+  return t;
+}
+
+/**
+ * 能上下滑的页面的滚动区，返回滚动区和一层「page」——page 里的坐标没滑的时候和屏幕一样（原点在屏幕中心），
+ * 原来按屏幕坐标排的东西直接往里放。
+ * 不给 top：滚动区和屏幕一样大（整页一起滑；现在没有页面这样用）。
+ * 给 top（屏幕坐标）：滚动区从 top 到屏幕最下沿，上面的标题、页签固定不动，内容滑上去在 top 那条线裁掉
+ * （充值、我的藏品、排行榜，用户 2026-12-09 晚：「保持标题固定，让内容往上滑」「所有页面都是一样的」）；在固定的那一截上拖照样能滑（parent 整页接拖动，
+ * 用户 2026-12-09：「屏幕小的话只有中间一截能滑」），parent 要和屏幕一样大。
+ * 金币条这类不跟着滑的挪到最上面一层（keepOnTop），不然被滚动区盖住、点不着
+ */
+export function pageScroller(parent: Node, w: number, keepOnTop: Node[] = [], top?: number): { list: Scroller; page: Node } {
+  const t = top ?? Screen.H / 2;
+  const h = t + Screen.H / 2;
+  const list = new Scroller(parent, w, h, top === undefined ? undefined : parent);
+  at(list.node, 0, t - h / 2);
+  const page = box('page', list.content);
+  at(page, 0, -t);
+  for (const n of keepOnTop) if (n.isValid && n.parent) n.setSiblingIndex(n.parent.children.length - 1);
+  return { list, page };
+}
+
+/** 滚动区上沿在 top（屏幕坐标，pageScroller 的 top；整页一起滑的是屏幕上沿），最下面那样东西的下沿是 bottom：内容一共多高（再垫上页签栏那一截） */
+export function pageHeight(bottom: number, pad: number, top = Screen.H / 2): number {
+  return top - bottom + pad;
+}
+
+/** 不垫标题牌的页面标题：白字描边，太长就缩字 */
+function bareTitle(parent: Node, s: string, maxW: number): Node {
+  const l = text(parent, s, BARE_TITLE);
+  fit(l, maxW, BARE_TITLE, 30);
+  l.node.name = 'title';
+  return l.node;
 }
 
 /**
@@ -311,6 +405,11 @@ export class Shell {
 
   get currentName(): string {
     return this.current?.name ?? '';
+  }
+
+  /** 现在开着的页面：启动时 Boot 看它有没有 whenReady()，有就让加载页盖着等它准备好 */
+  get currentPage(): Page | null {
+    return this.current?.page ?? null;
   }
 
   /** 这一页建好了、现在没开着：丢掉，下次进时重建（入口有没有是建页面时定的，比如商店价钱后来才查到） */

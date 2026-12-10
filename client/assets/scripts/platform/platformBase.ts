@@ -20,10 +20,40 @@ export interface Profile {
   avatar: string;
 }
 
-export interface RankEntry {
+/**
+ * 平台游戏账号（Play 游戏 / Game Center）上的自己（个人资料页，docs/01 第 4.14 节）：
+ * ok 登着（name 平台上的名字，title 头衔、level 等级只有 Play 游戏有，没有是空串、0）、signed_out 没登录、error 读不到（这一版没有）。
+ * service 是哪个平台的游戏账号：'play' | 'gamecenter'；demo = 测试包（不连平台，写死的示例）
+ */
+export interface GamePlayer {
+  status: 'ok' | 'signed_out' | 'error';
+  service: 'play' | 'gamecenter' | '';
   name: string;
-  avatar: string;
+  title: string;
+  level: number;
+  demo: boolean;
+}
+
+/** 榜上的一行（排行榜，docs/01 第 4.14 节） */
+export interface RankEntry {
+  /** 名次，1 起 */
+  rank: number;
+  name: string;
   score: number;
+  /** 是不是自己 */
+  me: boolean;
+  /** 头像号（core/meta/avatar.ts）：分数带着的、他挑的头像；没带的没有 */
+  avatar?: number;
+}
+
+/**
+ * 读榜的结果：ok 读到了（rows 可以是空的：还没人上榜）、signed_out 没登录平台的游戏账号、error 读不到（断网、平台报错、这一版没有榜）。
+ * me 是自己在榜上的那一行（没上榜、没登录是 null），不管在不在 rows 的前几名里
+ */
+export interface RankList {
+  status: 'ok' | 'signed_out' | 'error';
+  rows: RankEntry[];
+  me: RankEntry | null;
 }
 
 /** 平台能力名 */
@@ -40,8 +70,9 @@ export interface IapItem {
 
 /** ads：这一版有广告（game.json 的 ads.enabled、配了广告位、包里有广告 SDK）；没有时看广告的入口整个隐藏；有的话入口一直出，暂时拉不到广告（adsAvailable 为假）时点了先等一会儿（docs/01 第 7 节） */
 /** health_notice：加载页显示健康游戏忠告（中国大陆上线的版本，即微信版） */
+/** leaderboard：有排行榜和成就（Android 的 Play 游戏服务、iOS 的 Game Center，后台的编号配了才有）；没有时主页不摆入口 */
 /** privacy_policy：设置里有「隐私政策」，点了打开 game.json 的 privacyPolicy 网页（只有 App；微信小游戏打不开网页，不放这个入口） */
-export type Capability = 'ads' | 'health_notice' | 'iap' | 'sidebar' | 'add_to_desktop' | 'friend_rank' | 'share' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy';
+export type Capability = 'ads' | 'health_notice' | 'iap' | 'iap_restore' | 'sidebar' | 'add_to_desktop' | 'leaderboard' | 'share' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy';
 
 export type VibrateKind = 'light' | 'medium' | 'heavy';
 
@@ -123,9 +154,35 @@ export abstract class PlatformBase {
     return null;
   }
 
-  /** 好友周榜（不含自己）。平台不支持时返回空，排行页只显示过关目标 */
-  async getRankList(_board: string): Promise<RankEntry[]> {
-    return [];
+  /**
+   * 读排行榜的前 top 名（docs/01 第 4.14 节）。board 是游戏里的榜名（level 通关榜、week 本周放走的动物），
+   * 平台后台的编号由平台实现自己查（platform.json 的 games）
+   */
+  async getRankList(_board: string, _top: number): Promise<RankList> {
+    return { status: 'error', rows: [], me: null };
+  }
+
+  /** 榜上的数据是不是写死的示例（测试包、调试平台：不连平台的真榜），榜单页标一句「测试数据」 */
+  rankDemo(): boolean {
+    return false;
+  }
+
+  /** 请平台登录游戏账号（榜单页没登录时的「登录」键）。返回登上了没有 */
+  async rankSignIn(): Promise<boolean> {
+    return false;
+  }
+
+  /** 平台游戏账号上的自己（个人资料页）。没有游戏账号的平台回 error */
+  async gamePlayer(): Promise<GamePlayer> {
+    return { status: 'error', service: '', name: '', title: '', level: 0, demo: false };
+  }
+
+  /** 报一个成就的进度（percent 0–100，100 = 达成）。id 是游戏里的编号；重复报没关系 */
+  reportAchievement(_id: string, _percent = 100): void {}
+
+  /** 打开平台自带的成就界面。返回打开了没有（没登录、这一版没有是 false） */
+  async showAchievements(): Promise<boolean> {
+    return false;
   }
 
   /** 本地存档读写 */
@@ -137,9 +194,14 @@ export abstract class PlatformBase {
 
   /**
    * 云存档（docs/04 第 6 节）：iOS 是 iCloud 键值存储，Android 是 Play 游戏服务的云存档；没开的、没有的平台什么也不做。
-   * 平台读到云端那份就交给 onData（JSON 文本）：启动后才到、来不止一次（别的设备改了、换了账号）都有可能，挑哪份由存档服务定
+   * 平台读到云端那份就交给 onData（JSON 文本）：启动后才到、来不止一次（别的设备改了、换了账号）都有可能，挑哪份由存档服务定。
+   * switched = 换了云存档账号、本机这份是上一个账号的（iOS，见 services/save.ts 的 offerSwitch）；
+   * 这时 accounts 是本机存档原来归哪个账号（from）、现在是哪个（to）的编号（只在这台设备上有意义，旧原生没有就是空串）
    */
-  cloudWatch(_onData: (text: string) => void): void {}
+  cloudWatch(_onData: (text: string, switched?: boolean, accounts?: { from: string; to: string }) => void): void {}
+
+  /** 本机存档换成现在这个云存档账号的了（只有 iOS 的原生那头要知道，见 GameBridge.mm 的 game.cloudclaim） */
+  cloudClaim(): void {}
 
   /**
    * 把存档推到云端。progress 是进度（关卡），平台那头用它把关：云端已经是更大的进度时不覆盖，改成把云端那份交给 onData
@@ -154,7 +216,12 @@ export abstract class PlatformBase {
     return false;
   }
 
-  submitScore(_board: string, _value: number): void {}
+  /**
+   * 交一个榜的分数（只增不减，平台留最高的）。没登录、这一版没有榜就丢掉。
+   * until：这个分数交到哪一刻为止（毫秒，UTC；0 = 一直有效）。周榜的分数只属于那一周，原生记着没交上的过了这一刻就扔。
+   * avatar：头像号（core/meta/avatar.ts，0 = 不带），跟着分数交上去，别人读榜时看得到（Game Center 的 context、Play 游戏服务的 scoreTag）
+   */
+  submitScore(_board: string, _value: number, _until = 0, _avatar = 0): void {}
 
   vibrate(_kind: VibrateKind): void {}
 

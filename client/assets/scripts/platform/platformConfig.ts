@@ -8,6 +8,11 @@ export interface AdUnits {
   banner: string;
 }
 
+export interface GamesIds {
+  leaderboards: Record<string, string>;
+  achievements: Record<string, string>;
+}
+
 export interface PlatformConfig {
   name: Record<string, string>;
   version: string;
@@ -26,6 +31,13 @@ export interface PlatformConfig {
   ads: Record<string, AdUnits>;
   /** 哪几个平台开了云存档（game.json 的 ios.cloudSave、android.playGamesProjectId，docs/10 第 5.2 节）；没写 = 没开 */
   cloudSave?: Record<string, boolean>;
+  /**
+   * 排行榜、成就在平台后台的编号（game.json 的 ios.gameCenter、android.playGames，docs/01 第 4.14 节）：
+   * 平台 → { leaderboards: 游戏里的榜名 → 后台编号, achievements: 游戏里的成就编号 → 后台编号 }；没写、榜是空的 = 这一端没有
+   */
+  games?: Record<string, GamesIds>;
+  /** 商店里内购商品编号的前缀（game.json 的 ios.iapPrefix）：商店编号 = 前缀 + economy.json 的编号；没写 = 不加 */
+  iapPrefix?: Record<string, string>;
 }
 
 const EMPTY: PlatformConfig = { name: {}, version: '', adsEnabled: false, ads: {} };

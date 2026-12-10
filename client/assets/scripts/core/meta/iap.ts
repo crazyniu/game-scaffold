@@ -148,7 +148,7 @@ export function carry(keep: SaveData, from: SaveData, eco: EconomyConfig, own = 
     keep.coins += it.coins;
     const tools: Record<string, number> = {};
     for (const [skill, n] of Object.entries(it.tools)) {
-      if (n <= 0 || !Skills.ids(eco).includes(skill)) continue;
+      if (n <= 0 || !toolIds(eco).includes(skill)) continue;
       Skills.add(keep, skill, n);
       tools[skill] = n;
     }
@@ -158,6 +158,14 @@ export function carry(keep: SaveData, from: SaveData, eco: EconomyConfig, own = 
   return true;
 }
 
+/**
+ * 礼包能发哪些道具（存档 tools 里的键）：配了 iap.tools 就按它（玩法自己的道具，比如 Animal Out 的 herd_remove），
+ * 没配用底座的技能（skills.order）。不在里面的键不发，防配错
+ */
+export function toolIds(eco: EconomyConfig): string[] {
+  return eco.iap?.tools ?? Skills.ids(eco);
+}
+
 /** 发货：金币、道具入账，去广告记上；没有这个商品返回 null */
 export function grant(save: SaveData, eco: EconomyConfig, id: string): IapProduct | null {
   const p = find(eco, id);
@@ -165,6 +173,6 @@ export function grant(save: SaveData, eco: EconomyConfig, id: string): IapProduc
   if (p.once) PlayerData.markTip(save, `iap_${p.id}`);
   if (p.noAds) save.noAds = true;
   save.coins += Math.max(0, Math.floor(p.coins ?? 0));
-  for (const [skill, n] of Object.entries(p.skills ?? {})) if (Skills.ids(eco).includes(skill)) Skills.add(save, skill, Math.max(0, Math.floor(n)));
+  for (const [skill, n] of Object.entries(p.skills ?? {})) if (toolIds(eco).includes(skill)) Skills.add(save, skill, Math.max(0, Math.floor(n)));
   return p;
 }

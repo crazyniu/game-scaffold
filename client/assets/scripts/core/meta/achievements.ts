@@ -1,0 +1,86 @@
+// 成就（docs/01 第 4.14 节）：清单和门槛在 home.json 的 achievements，两个平台（Play 游戏服务、Game Center）同一份。
+// 这里只管「达成了没有」，记在存档 home.achieved；报给平台、弹提示条是界面层的事。纯逻辑。
+import type { SaveData } from './save';
+
+/**
+ * 成就的种类，各看存档里的哪个数：
+ * level 过了多少关 · released 累计的「每关主计数」（玩法自己定：Animal Out 是放走的动物，消除类可以是消掉的块）·
+ * clean 一次没失误就过关的回数 · combo 最多连击多少 · collection 收集到多少款（调用方数好传进来：收藏卡、皮肤……）·
+ * signin 累计签到多少天 · tool 用过多少次道具
+ */
+export type Kind = 'level' | 'released' | 'clean' | 'combo' | 'collection' | 'signin' | 'tool';
+
+export interface AchievementDef {
+  id: string;
+  kind: Kind;
+  need: number;
+}
+
+export interface AchievementsConfig {
+  /** 「一次没失误就过关」从第几关起才算（头几关本来就不会失误） */
+  cleanFrom: number;
+  list: AchievementDef[];
+}
+
+/** 存档以外要用的数 */
+export interface Facts {
+  /** 现在收集到多少款（收藏卡、皮肤……，玩法自己数） */
+  collection: number;
+}
+
+/** 这种成就现在数到多少了 */
+export function value(save: SaveData, kind: Kind, facts: Facts): number {
+  const st = save.home.stats;
+  switch (kind) {
+    case 'level':
+      return Math.max(0, save.level - 1);
+    case 'released':
+      return st.released;
+    case 'clean':
+      return st.cleanWins;
+    case 'combo':
+      return save.bestCombo;
+    case 'collection':
+      return facts.collection;
+    case 'signin':
+      return save.signin.count;
+    case 'tool':
+      return st.toolsUsed;
+  }
+}
+
+export function has(save: SaveData, id: string): boolean {
+  return save.home.achieved.includes(id);
+}
+
+/** 进度 0–1（达成过的一直是 1：收集数这类不会倒退，但清单的门槛以后可能改） */
+export function progress(save: SaveData, def: AchievementDef, facts: Facts): number {
+  if (has(save, def.id)) return 1;
+  return def.need > 0 ? Math.min(1, Math.max(0, value(save, def.kind, facts) / def.need)) : 1;
+}
+
+/** 查一遍：新达成的记进存档，返回这一次新达成的（按清单的顺序） */
+export function check(save: SaveData, cfg: AchievementsConfig, facts: Facts): AchievementDef[] {
+  const out: AchievementDef[] = [];
+  for (const def of cfg.list) {
+    if (has(save, def.id) || value(save, def.kind, facts) < def.need) continue;
+    save.home.achieved.push(def.id);
+    out.push(def);
+  }
+  return out;
+}
+
+/** 一次没失误就过了第 level 关：到了算数的关才记一回 */
+export function cleanWin(save: SaveData, cfg: AchievementsConfig, level: number, mistakes: number): void {
+  if (mistakes === 0 && level >= cfg.cleanFrom) save.home.stats.cleanWins += 1;
+}
+
+/** 用了一次道具 */
+export function toolUsed(save: SaveData): void {
+  save.home.stats.toolsUsed += 1;
+}
+
+/** 还没达成、数得出进度的（过关时把百分比报给平台）：[成就, 进度] */
+export function pending(save: SaveData, cfg: AchievementsConfig, facts: Facts): [AchievementDef, number][] {
+  return cfg.list.filter((d) => !has(save, d.id) && d.need > 1).map((d) => [d, progress(save, d, facts)]);
+}

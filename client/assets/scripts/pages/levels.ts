@@ -14,7 +14,8 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { at, box, capsule, fit, img, keyButton, lazyImg, onTap, opacity, slice, text } from '../ui/kit';
 import { Screen } from '../ui/screen';
-import { HEAD_BOTTOM, PAGE_BOTTOM, Page, pageHead, ui } from '../ui/shell';
+import { HEAD_BOTTOM, Page, pageHead, ui } from '../ui/shell';
+import { barClear, hideTabs, showTabs } from './tabs';
 import { KIND_STYLE, levelKind } from '../game/levelKind';
 
 const COLS = 4;
@@ -70,7 +71,12 @@ export class LevelsPage extends Page {
     const from = sea !== undefined ? App.config.eco.chapters?.[sea]?.levelFrom : undefined;
     this.pageNo = from !== undefined ? Math.floor((from - 1) / PER_PAGE) : Math.floor((App.save.data.level - 1) / PER_PAGE);
     this.pageNo = Math.min(this.pageNo, this.pages - 1);
+    showTabs('levels');
     this.render(0);
+  }
+
+  override hide(): void {
+    hideTabs('levels');
   }
 
   /** 这一页是哪个章节（第 121 关起关卡文件在后半段循环，章节跟着关卡文件走） */
@@ -110,10 +116,12 @@ export class LevelsPage extends Page {
       const bgH = Math.max(Screen.H, Screen.W * 1.5);
       lazyImg(this.bg, `bg/chapter_${sea}`, (bgH * 1024) / 1536, bgH);
     }
-    pageHead(v, tr(`CHAPTER_${seaIdx + 1}`));
+    // 页签栏里的一页：不放返回键（pages/tabs.ts）
+    pageHead(v, tr(`CHAPTER_${seaIdx + 1}`), { back: false });
     // 版面：页头下面到翻页键上面，是一块白色面板；面板顶上一行写今日重玩奖励还剩几次（原来是浮在面板上面的一根细条），
     // 下面是格子
-    const navY = Screen.bottom + PAGE_BOTTOM + 50;
+    // 翻页键排在页签栏上面
+    const navY = barClear() + 50;
     const top = Screen.headTop - HEAD_BOTTOM - 16;
     const bottom = navY + 70;
     const panelH = Math.min(ROWS * CELL + 44 + HEAD_ROW, top - bottom);

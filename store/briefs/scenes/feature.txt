@@ -1,0 +1,1 @@
+This picture is the wide store banner: landscape, exactly 2:1 (for example 2048 x 1024), important content inside the central area with margin on all sides. TODO: the board on one side, the hero character big and in front on the other, mid-action. Bright, punchy, cinematic.

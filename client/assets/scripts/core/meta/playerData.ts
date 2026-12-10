@@ -1,5 +1,6 @@
 // 存档结构，见 docs/04 第 6 节、core/meta/save.ts。存档就是一个可直接转 JSON 的对象。
 import type { EconomyConfig } from '../config';
+import * as Rank from './rank';
 import { deepCopy, isObject } from '../util';
 import * as Daily from './daily';
 import * as DailyChallenge from './dailyChallenge';
@@ -30,6 +31,14 @@ export function create(eco: EconomyConfig): SaveData {
     album: { claimed: [], final: false, frame: false },
     challenge: DailyChallenge.fresh(),
     signin: { count: 0, lastDay: -1, doubledDay: -1 },
+    home: {
+      gift: { day: -1, opened: 0 },
+      market: { day: -1, items: [], sale: -1, bought: [], rerolls: 0 },
+      signinAsk: -1,
+      stats: Rank.fresh(),
+      achieved: [],
+      avatar: '',
+    },
     week: { id: -1, cleared: 0, points: 0, taskClaimed: [] },
     tasks: Tasks.fresh(),
     daily: Daily.fresh(-1),
@@ -51,7 +60,7 @@ export function create(eco: EconomyConfig): SaveData {
 /** 键不固定、值是数量的表（别的表只看键在不在，值不管） */
 const COUNT_MAPS = new Set(['tools', 'cards', 'stars', 'tasks.prog', 'paid', 'paidTools']);
 /** 装字符串的数组（别的数组都装数字） */
-const TEXT_LISTS = new Set(['tasks.ids', 'iap', 'iapAll']);
+const TEXT_LISTS = new Set(['tasks.ids', 'iap', 'iapAll', 'home.market.items', 'home.achieved']);
 /** 可有可无的文字字段：[表的路径, 字段] */
 const OPTIONAL_TEXT: [string, string][] = [['', 'avatar'], ['settings', 'lang']];
 

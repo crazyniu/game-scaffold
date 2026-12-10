@@ -17,6 +17,17 @@ lab_restore() {
 }
 lab_restore
 
+# 构建重来前还原 assets，但这次打包的 platform.json 留着：它是 apply.mjs 刚按这次的产物写的（上架包还是测试包、
+# 真实广告位还是测试广告位、带不带作弊键），一起还原成仓库里那份的话，重来的那一遍打出来的就不是要的包（docs/12 第 3 节）
+discard_keep_platform() {
+  local keep="$CLIENT/assets/resources/config/platform.json" tmp
+  tmp="$(mktemp)"
+  cp "$keep" "$tmp"
+  discard_changes "$CLIENT/assets"
+  cp "$tmp" "$keep"
+  rm -f "$tmp"
+}
+
 cocos_build() {
   local platform="$1" code=0
   need_cocos
@@ -26,7 +37,22 @@ cocos_build() {
     [ ! -f "$LAB_DIR.meta" ] || mv "$LAB_DIR.meta" "$LAB_STASH/levels_lab.meta"
     echo "· 难度调试的数据不进包（构建完挪回来）"
   fi
-  cocos_build_once "$platform" || code=$?
+  # 资源导入偶发坏掉（.meta 被改成 importer "*"）：还原 .meta 重来，最多 3 次（和 run.sh 一样，docs/12）
+  local try
+  for try in 1 2 3; do
+    code=0
+    cocos_build_once "$platform" || code=$?
+    if [ "$code" -eq 36 ] && ! import_broken; then break; fi
+    if [ "$code" -eq 35 ]; then
+      # 构建说成功了，产物里却缺场景组件的注册（check-build.mjs）：和导入坏了一样，还原 .meta、清缓存重来
+      echo "! 第 $try 次构建的脚本包不全，还原 .meta 后清缓存重来"
+      discard_keep_platform
+    elif import_broken; then
+      echo "! 第 $try 次构建资源导入坏了（importer \"*\"），还原 .meta 后重来"
+      discard_keep_platform
+      code=1
+    fi
+  done
   lab_restore
   [ "$code" -eq 36 ] || die "Cocos 构建 ${platform} 失败（退出码 ${code}）"
   if import_broken; then die 'Cocos 资源导入失败，请检查编辑器生成的 .meta 后重试。'; fi
@@ -251,6 +277,9 @@ ios_build() {
       ;;
     ipa)
       [ -n "$team" ] || die "game.json 的 ios.team 还没填（Apple 开发者账号的 Team ID）"
+      # 先看工具链够不够苹果的上传门槛（Xcode 26 / iOS 26 SDK，和 tools/native/archive.mjs 的 MIN_XCODE 一致），不够就别花十分钟归档
+      local xv; xv="$(xcodebuild -version 2>/dev/null | sed -n 's/^Xcode \([0-9]*\).*/\1/p')"
+      [ "${xv:-0}" -ge 26 ] || die "这台 Mac 的 Xcode 是 ${xv:-未知}，App Store 现在要 Xcode 26 / iOS 26 SDK 或更新才收"
       local out="$CLIENT/build/ios/release"
       rm -rf "$out"; mkdir -p "$out"
       xcodebuild -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \

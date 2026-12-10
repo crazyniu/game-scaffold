@@ -1,6 +1,6 @@
 // 配置表：assets/resources/config 下的 JSON（数值只在这里，CLAUDE.md 硬性约束 5）。启动时读一次。
 import { JsonAsset, resources } from 'cc';
-import type { AdsConfig, CardDef, EconomyConfig, GameUiConfig, LevelsConfig } from '../core/config';
+import type { AdsConfig, CardDef, EconomyConfig, GameUiConfig, HomeConfig, LevelsConfig } from '../core/config';
 import { DemoLevel, generate, kindOf, LevelSeeds, NO_SEEDS } from '../core/demo/level';
 import { lab } from '../devtools/levelLab';
 
@@ -29,18 +29,22 @@ export class Config {
   /** 每关、每个模板用第几个候选（config/level_seeds.json，./run.sh level-pick 挑的；docs/02 第 5.8、5.9 节） */
   seeds: LevelSeeds = NO_SEEDS;
   ui!: GameUiConfig;
+  /** 主页、页签栏、签到 / 礼包 / 集市、排行榜、头像、成就（config/home.json） */
+  home!: HomeConfig;
   cards: CardDef[] = [];
   cardById = new Map<string, CardDef>();
 
   async load(): Promise<void> {
-    const [eco, ads, levels, cards, ui, seeds] = await Promise.all([
+    const [eco, ads, levels, cards, ui, seeds, home] = await Promise.all([
       loadJson<EconomyConfig>('config/economy'),
       loadJson<AdsConfig>('config/ads'),
       loadJson<LevelsConfig>('config/levels'),
       loadJson<{ cards: CardDef[] }>('config/cards'),
       loadJson<GameUiConfig>('config/game_ui'),
       loadJson<LevelSeeds>('config/level_seeds'),
+      loadJson<HomeConfig>('config/home'),
     ]);
+    this.home = home;
     this.seeds = seeds;
     this.ui = ui;
     this.eco = eco;

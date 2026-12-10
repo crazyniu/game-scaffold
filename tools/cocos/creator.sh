@@ -11,7 +11,9 @@ find_cocos() {
   echo CocosCreator
 }
 COCOS="$(find_cocos)"
-CLIENT="$PWD/client"
+# macOS 的 /tmp 和其他软链路径会让资源库和脚本编译器看到两个不同的 URL。
+# 把真实路径同时给 Cocos 项目和本地构建配置，避免产物里的 Boot 模块漏掉 UUID 注册。
+CLIENT="$(pwd -P)/client"
 
 die() { echo "✗ $*" >&2; exit 1; }
 
@@ -27,6 +29,10 @@ cocos_build_once() {
   [ "${COCOS_KEEP_CACHE:-}" = "1" ] || rm -rf "$CLIENT/library" "$CLIENT/temp"
   # COCOS_BUILD_CONFIG：换一份构建参数（安卓要带本机的 SDK、NDK 路径，package.sh 生成一份不进仓库的）
   "$COCOS" --project "$CLIENT" --build "configPath=${COCOS_BUILD_CONFIG:-$CLIENT/build-config/$platform.json}" || code=$?
+  # 「成功」了也查一遍产物：场景上的组件（Boot）在脚本包里注册了没有，没有的包会停在 Logo（tools/cocos/check-build.mjs，issue #2）
+  if [ "$code" -eq 36 ]; then
+    node "$CLIENT/../tools/cocos/check-build.mjs" "$CLIENT" "$CLIENT/build/$platform" || code=35
+  fi
   # 引擎的文字换行补上孟加拉文（tools/cocos/patch-engine.mjs，docs/10 第 8 节）；微信版不带孟加拉文，不改
   if [ "$code" -eq 36 ] && [ "$platform" != wechatgame ]; then
     node "$CLIENT/../tools/cocos/patch-engine.mjs" "$CLIENT/build/$platform" || code=1
@@ -41,4 +47,18 @@ cocos_build_once() {
 # 导入坏了：.meta 被改成 importer "*"（编辑器启动时插件重载和资源库启动抢跑，偶发）
 import_broken() {
   grep -rlq '"importer": "\*"' "$CLIENT/assets" --include='*.meta'
+}
+
+# 还原 path 下没提交的改动。run.sh、package.sh 构建前后用。
+# 丢之前先存成补丁（.git/scaffold-discarded/，留最近 20 份）：多半是编辑器写的 .meta，但万一有人在 Mac 上手改了，还能 git apply 找回来
+discard_changes() {
+  local path="$1" dir patch
+  [ -n "$(git status --porcelain --untracked-files=no -- "$path")" ] || return 0
+  dir="$(git rev-parse --git-dir)/scaffold-discarded"
+  mkdir -p "$dir"
+  patch="${dir}/$(date +%Y%m%d-%H%M%S)-$$.patch"
+  git diff --binary -- "$path" > "$patch"
+  echo "  改动先存了一份：${patch}（要找回：git apply ${patch}）"
+  ls -1t "$dir"/*.patch 2>/dev/null | tail -n +21 | while IFS= read -r old; do rm -f "$old"; done
+  git checkout -- "$path"
 }

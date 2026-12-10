@@ -48,7 +48,10 @@ COMPOSITES = {
 # 选这种语言时 ui/res.ts 的 LANG_FONT 换上；微信不带这些语言，不占微信的主包。原字体都是 OFL，不进仓库，放 art/raw/fonts/：
 # - ko：资源圆体韩文版 Resource Han Rounded KR Bold（https://github.com/CyanoHao/Resource-Han-Rounded/releases）
 # - bn：Noto Sans Bengali（https://github.com/google/fonts/tree/main/ofl/notosansbengali，可变字体，取粗 700）
-# - hi、vi：Baloo 2（https://github.com/google/fonts/tree/main/ofl/baloo2，天城文 + 带越南文的拉丁字母；印地文取粗 700，越南文 600）
+# - hi：Baloo 2（https://github.com/google/fonts/tree/main/ofl/baloo2，天城文；取粗 700）
+# - latin：英、德、法、西、葡、意、土耳其、印尼、越南文共用一套 Baloo 2 ExtraBold（800，带越南文和土耳其文的字母）。
+#   界面要又宽又粗的圆体，游戏字体（荆南麦圆体）的拉丁字母是细的，靠描边撑粗，风格对不上
+# - ru：Nunito Black（https://github.com/google/fonts/tree/main/ofl/nunito，取粗 900），和 Baloo 2 同一路的粗圆体、带西里尔字母
 # - ar：Baloo Bhaijaan 2（https://github.com/google/fonts/tree/main/ofl/baloobhaijaan2，阿拉伯文，取粗 700）
 # - th：Mitr SemiBold（https://github.com/google/fonts/tree/main/ofl/mitr，泰文不带圈的写法，游戏、App 常用）
 # sample / height：取样字的字形高按几个字号放、字形中心对准节点中心（normalize）。上下有附标的文字要放小一圈，免得附标顶出行
@@ -59,8 +62,10 @@ LANG_FONTS: dict[str, dict] = {
     # 取样用不带上下附标的辅音：带横线的辅音高 0.66 个字号（汉字是 0.93）
     "bn": {"src": "NotoSansBengali[wdth,wght].ttf", "axes": {"wght": 700, "wdth": 100}, "sample": "কখগচজতদনপবমরলসহ", "height": 0.66},
     "hi": {"src": "Baloo2[wght].ttf", "axes": {"wght": 700}, "sample": "कगजतदनपबमरलसह", "height": 0.66},
-    # 越南文：Baloo 2 比游戏字体宽、x 高大，越南文又长，按大写字母 0.70、粗 600，看着和游戏字体一样大
-    "vi": {"src": "Baloo2[wght].ttf", "axes": {"wght": 600}, "sample": LATIN_SAMPLE, "height": 0.70},
+    # 拉丁字母的几种语言共用一个文件（langs）：大写字母高 0.70 个字号，和原来的越南文一样
+    "latin": {"src": "Baloo2[wght].ttf", "axes": {"wght": 800}, "sample": LATIN_SAMPLE, "height": 0.70,
+              "langs": ["en", "de", "fr", "es", "pt", "it", "tr", "id", "vi"]},
+    "ru": {"src": "Nunito[wght].ttf", "axes": {"wght": 900}, "sample": LATIN_SAMPLE + "БГДЖЗИЛПФЦШЭЮЯ", "height": 0.70},
     # 阿拉伯文下伸很深：字母平均高 0.71，连上下伸、附标约 1.2 个字号
     "ar": {"src": "BalooBhaijaan2[wght].ttf", "axes": {"wght": 700}, "sample": "ابتثدذرزسشصطكلمنهوي", "height": 0.71},
     # 泰文元音、声调符号会叠两层在辅音上：辅音高 0.59，连附标约 1.2 个字号
@@ -81,11 +86,20 @@ def csv_columns() -> dict[str, str]:
     return {k: "".join(v) for k, v in cols.items()}
 
 
+def own_font_langs() -> set[str]:
+    """另带字体的语言（LANG_FONTS 的键，或者一组共用一个文件的 langs）"""
+    out: set[str] = set()
+    for name, cfg in LANG_FONTS.items():
+        out.update(cfg.get("langs", [name]))
+    return out
+
+
 def used_chars() -> str:
     """游戏字体：除另带字体的语言（LANG_FONTS）以外的文案、配置、代码字面量里的非 ASCII 字符（韩文字母不要）"""
     chars: set[str] = set()
+    own = own_font_langs()
     for lang, text in csv_columns().items():
-        if lang not in LANG_FONTS:
+        if lang not in own:
             chars.update(NON_ASCII.findall(text))
     for f in sorted((CLIENT / "assets/resources/config").glob("*.json")):
         chars.update(NON_ASCII.findall(f.read_text(encoding="utf-8")))
@@ -265,11 +279,13 @@ def symbols() -> str:
 
 
 def lang_font(lang: str) -> int:
-    """裁一种语言的专用字体（LANG_FONTS）：可变字体先定成要的粗细，再只留这一列用到的字；连写、附标的字形靠 --layout-features=* 一起留下"""
-    text = csv_columns().get(lang, "")
+    """裁一种语言（或共用一个文件的一组语言）的专用字体（LANG_FONTS）：可变字体先定成要的粗细，再只留这几列用到的字；
+    连写、附标的字形靠 --layout-features=* 一起留下"""
+    cfg = LANG_FONTS[lang]
+    cols = csv_columns()
+    text = "".join(cols.get(l, "") for l in cfg.get("langs", [lang]))
     if not text:
         return 0
-    cfg = LANG_FONTS[lang]
     src = ROOT / "art/raw/fonts" / cfg["src"]
     out = CLIENT / f"assets/resources/font/game_{lang}.ttf"
     if not src.exists():

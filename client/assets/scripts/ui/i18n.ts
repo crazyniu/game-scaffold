@@ -23,7 +23,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   it: 'Italiano',
   ru: 'Русский',
   tr: 'Türkçe',
-  id: 'Bahasa Indonesia',
+  id: 'Indonesia',
   bn: 'বাংলা',
   vi: 'Tiếng Việt',
   th: 'ไทย',

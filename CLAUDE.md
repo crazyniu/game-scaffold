@@ -56,6 +56,7 @@
 13. **包体**：界面能用代码画的就不用图片；进包的 PNG 一律压成 256 色调色板（`./run.sh art-compress`，`check` 会查）。
 14. **三端一个仓库、一个主干**：不为平台开分支、不复制工程；平台差异只放 `platform/`、`client/native/engine/`、`game.json`（`docs/10` 第 1 节）。
 15. **测试只用安卓真机，禁止用网页端测试**：试玩、截图、界面验收、改完回归都在接着 Mac 的安卓手机上做（打测试 APK，`docs/05` 第 9 节）。不用网页试玩、`./run.sh lan`、Chrome 调试口、无头浏览器代打顶替。**手机没连上就停下来提醒用户**；没在真机上验过的照实说没验。
+16. **New game = checklist issue first**: right after creating a new game's repo, run `./run.sh setup-issue` (template `.github/ISSUE_TEMPLATE/new-game.md`). It lists every scaffold placeholder to replace and every release must-do: identity, ad units and AdMob app ids, logo/icons/art, store images, ASO, analytics, cloud save, leaderboards/achievements, IAP, privacy. Tick each item as soon as it is done (`./run.sh setup-tick <issue> <codes>`; not done only with the owner's OK: `--na "<reason>"`). Every progress report states how many are left (`./run.sh setup-left <issue>`). No release build or store submission while any item is open. Issues, docs and prompts are written in English.
 
 ## 开发流程
 
@@ -82,6 +83,7 @@ tools/promo/rec_web.sh <构建> <输出> "<关卡>" <秒>   # 对一份网页构
 ./package.sh                   # 打包：1 微信小游戏 · 2 iOS（Xcode 工程 / 模拟器 / 真机 / IPA / 装到手机 / 上传）· 3 Android（APK / AAB / 工程）· 4 网页版（docs/10 第 4 节）
 
 # Linux 上也能跑（Node 22+）
+./run.sh setup-issue           # new game: create the checklist issue first (hard rule 16); setup-tick <issue> <codes> / setup-left <issue>
 ./run.sh check                 # 类型检查 + .meta / 图片压缩 / 存档前缀检查 + 单测（和 CI 相同）
 ./run.sh test                  # 只跑单测
 ./run.sh level-verify          # 全部关卡按参考解能过

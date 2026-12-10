@@ -1,18 +1,24 @@
-// 主页左边一列的入口：签到、免费礼包、集市（docs/01 第 3.1 节）。数值在 config/home.json，存档在 save.home（签到天数在 save.signin）。
-// 纯逻辑：日期（自 1970-01-01 起的天数）由调用方传入，集市挑货用按日期播种的 Rng。
+// Home extras (docs/01 §3.1): the daily gift popup, and the left-column keys free gift and market. Numbers in config/home.json,
+// save in save.home (daily gift days in save.signin, kept under the old key so existing saves and the signin_7 achievement carry on).
+// Pure logic: the date (days since 1970-01-01) is passed in; the daily gift and the market pick with a date-seeded Rng.
 import { Rng } from '../rng/rng';
 import { isNewDay } from './daily';
 import { spendCoins } from './wallet';
 import type { SaveData } from './save';
 
-export type SideId = 'signin' | 'gift' | 'market';
-/** 到了关才开的入口：左边的三样，加上排行榜 */
-export type GateId = SideId | 'rank';
+export type SideId = 'gift' | 'market';
+/** Things that open at a level: the left-column keys, the daily gift popup and the leaderboard */
+export type GateId = SideId | 'dailyGift' | 'rank';
 
 /** 一份奖励：金币、道具（道具 id → 个数） */
 export interface Reward {
   coins?: number;
   tools?: Record<string, number>;
+}
+
+/** One daily gift combo: coins plus boosters; weight = how often it comes up (default 1) */
+export interface GiftCombo extends Reward {
+  weight?: number;
 }
 
 export interface Offer {
@@ -24,7 +30,8 @@ export interface Offer {
 /** config/home.json 里这几样入口的那一部分（整份的类型在 core/config.ts 的 HomeConfig） */
 export interface SideConfig {
   open: Record<GateId, number>;
-  signin: Reward[];
+  /** Daily gift combos; one is picked per day (same for everyone that day) */
+  dailyGift: GiftCombo[];
   gift: Reward[];
   market: { slots: number; sale: number; rerolls: number; offers: Offer[] };
 }
@@ -65,40 +72,49 @@ export function grant(save: SaveData, cfg: SideConfig, r: Reward, times = 1, got
   return got;
 }
 
-// ---------------------------------------------------------------- 签到
+// ---------------------------------------------------------------- Daily gift (replaced the 7-day sign-in, owner 2026-12-10)
 
-/** 今天还没签（日期往回调一天以内不算新的一天） */
-export function signinReady(save: SaveData, day: number): boolean {
+/** Today's gift not claimed yet (moving the clock back by up to a day does not count as a new day) */
+export function dailyGiftReady(save: SaveData, day: number): boolean {
   return isNewDay(save.signin.lastDay, day);
 }
 
-/** 下一次领第几格（0 起）；今天签过了就是今天签的那格 */
-export function signinIndex(save: SaveData, cfg: SideConfig, day: number): number {
-  const n = home(cfg).signin.length;
-  const count = signinReady(save, day) ? save.signin.count : save.signin.count - 1;
-  return ((count % n) + n) % n;
+/** Which combo today offers: weighted pick seeded by the date, so reopening the popup shows the same one */
+export function dailyGiftIndex(cfg: SideConfig, day: number): number {
+  const list = home(cfg).dailyGift;
+  const w = list.map((g) => Math.max(0, g.weight ?? 1));
+  const total = w.reduce((a, b) => a + b, 0);
+  if (list.length === 0 || total <= 0) return 0;
+  let r = new Rng(day * 7349 + 9011).randf() * total;
+  for (let i = 0; i < list.length; i++) {
+    r -= w[i];
+    if (r < 0) return i;
+  }
+  return list.length - 1;
+}
+
+/** Today's combo (what the popup draws) */
+export function dailyGiftOf(cfg: SideConfig, day: number): Reward {
+  const g = home(cfg).dailyGift[dailyGiftIndex(cfg, day)] ?? {};
+  return { coins: g.coins, tools: g.tools };
 }
 
 /**
- * 签到；doubled 看完广告领两份。今天签过了返回 null。
- * shownDay 和 expect 是界面上画的日期和格子。过了零点（弹窗开着跨了天、看广告的时候跨了天）要领的那格变了，返回 null、不发，界面按今天重画
+ * Claim today's gift (after the ad). Returns null when already claimed today or when the date moved on since the popup was
+ * drawn (shownDay / expect = the day and combo on screen): nothing is given and the popup redraws for the new day
  */
-export function claimSignin(save: SaveData, cfg: SideConfig, day: number, doubled = false, expect?: number, shownDay = day): Got | null {
-  if (shownDay !== day || !signinReady(save, day)) return null;
-  const index = signinIndex(save, cfg, day);
+export function claimDailyGift(save: SaveData, cfg: SideConfig, day: number, expect?: number, shownDay = day): Got | null {
+  if (shownDay !== day || !dailyGiftReady(save, day) || home(cfg).dailyGift.length === 0) return null;
+  const index = dailyGiftIndex(cfg, day);
   if (expect !== undefined && expect !== index) return null;
-  const r = home(cfg).signin[index];
   save.signin.count += 1;
   save.signin.lastDay = day;
-  if (doubled) save.signin.doubledDay = day;
-  return grant(save, cfg, r, doubled ? 2 : 1);
+  return grant(save, cfg, dailyGiftOf(cfg, day));
 }
 
-/** 开放了、今天没签、今天还没自动弹过：主页该自动弹签到。问了就记下，一天只弹一次 */
-export function signinAsk(save: SaveData, cfg: SideConfig, day: number): boolean {
-  if (!isOpen(cfg, save, 'signin') || !signinReady(save, day) || save.home.signinAsk === day) return false;
-  save.home.signinAsk = day;
-  return true;
+/** Home should pop the daily gift: open at this level and not claimed today (pops on every home arrival until claimed) */
+export function dailyGiftAsk(save: SaveData, cfg: SideConfig, day: number): boolean {
+  return isOpen(cfg, save, 'dailyGift') && dailyGiftReady(save, day) && home(cfg).dailyGift.length > 0;
 }
 
 // ---------------------------------------------------------------- 免费礼包

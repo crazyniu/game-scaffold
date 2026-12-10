@@ -1,13 +1,12 @@
 {
-  "_comment": "主页、页签栏、签到 / 礼包 / 集市、排行榜、头像、成就（docs/01 第 3.1、4.14 节；core/meta/home.ts、rank.ts、avatar.ts、achievements.ts）。从 Animal Out 搬来的版式（docs/09）。open 每样入口打到第几关开（按接着要打的那一关；测试包一律全开）；side 主页左边一列从上往下放哪几样（signin 签到弹窗、gift 免费礼包页、market 集市页，底座的 daily、wheel、tasks 也能放进来）；tabs 底部页签栏从左到右（store 充值、collect 收藏、home 主页、levels 选关、rank 排行榜；商城要能充值、排行榜要这个包接了平台榜或开了模拟榜才摆）；milestones 主页金币条下那条进度奖励条的宝箱关",
+  "_comment": "主页、页签栏、每日礼包 / 礼包 / 集市、排行榜、头像、成就（docs/01 第 3.1、4.14 节；core/meta/home.ts、rank.ts、avatar.ts、achievements.ts）。从 Animal Out 搬来的版式（docs/09）。dailyGift = daily gift popup combos: pops on home while today's gift is unclaimed, claimed with a rewarded ad (free in builds without ads), one combo per day picked by date and weight, coins + boosters, generous (about 1,200-2,800 coins at market prices; owner 2026-12-10: replaces the 7-day sign-in in every game)；open 每样入口打到第几关开（按接着要打的那一关；测试包一律全开）；side 主页左边一列从上往下放哪几样（gift 免费礼包页、market 集市页，底座的 daily、wheel、tasks 也能放进来）；tabs 底部页签栏从左到右（store 充值、collect 收藏、home 主页、levels 选关、rank 排行榜；商城要能充值、排行榜要这个包接了平台榜或开了模拟榜才摆）；milestones 主页金币条下那条进度奖励条的宝箱关",
   "open": {
-    "signin": 3,
+    "dailyGift": 3,
     "gift": 5,
     "market": 8,
     "rank": 20
   },
   "side": [
-    "signin",
     "gift",
     "market"
   ],
@@ -32,37 +31,65 @@
     45,
     50
   ],
-  "signin": [
+  "dailyGift": [
     {
-      "coins": 200
-    },
-    {
-      "tools": {
-        "undo": 2
-      }
-    },
-    {
+      "coins": 600,
       "tools": {
         "hint": 2
-      }
+      },
+      "weight": 3
     },
     {
-      "coins": 400
+      "coins": 500,
+      "tools": {
+        "undo": 2,
+        "shuffle": 1
+      },
+      "weight": 3
     },
     {
+      "coins": 800,
       "tools": {
         "shuffle": 2
-      }
+      },
+      "weight": 2
     },
     {
-      "coins": 600
+      "coins": 400,
+      "tools": {
+        "undo": 1,
+        "hint": 1,
+        "shuffle": 1
+      },
+      "weight": 3
     },
     {
       "coins": 1000,
       "tools": {
-        "shuffle": 2,
+        "hint": 1
+      },
+      "weight": 2
+    },
+    {
+      "coins": 300,
+      "tools": {
+        "undo": 2,
         "hint": 2
-      }
+      },
+      "weight": 3
+    },
+    {
+      "coins": 1500,
+      "weight": 1
+    },
+    {
+      "coins": 1000,
+      "tools": {
+        "undo": 2,
+        "hint": 2,
+        "shuffle": 2
+      },
+      "weight": 1
     }
   ],
   "gift": [

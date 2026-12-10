@@ -6,7 +6,7 @@ import type { SaveData } from './save';
  * 成就的种类，各看存档里的哪个数：
  * level 过了多少关 · released 累计的「每关主计数」（玩法自己定：Animal Out 是放走的动物，消除类可以是消掉的块）·
  * clean 一次没失误就过关的回数 · combo 最多连击多少 · collection 收集到多少款（调用方数好传进来：收藏卡、皮肤……）·
- * signin 累计签到多少天 · tool 用过多少次道具
+ * signin days the daily gift was claimed · tool 用过多少次道具
  */
 export type Kind = 'level' | 'released' | 'clean' | 'combo' | 'collection' | 'signin' | 'tool';
 

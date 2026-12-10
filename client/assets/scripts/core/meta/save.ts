@@ -47,8 +47,6 @@ export interface HomeSave {
   gift: { day: number; opened: number };
   /** 集市：day 哪一天的货，items 货（「道具:个数」），sale 打折的那格（-1 没有），bought 买过的格，rerolls 那天看广告换过几次 */
   market: { day: number; items: string[]; sale: number; bought: number[]; rerolls: number };
-  /** 签到哪一天自动弹过（一天只自动弹一次） */
-  signinAsk: number;
   /** 排行榜、成就要的几个数（core/meta/rank.ts） */
   stats: StatsSave;
   /** 达成过的成就（core/meta/achievements.ts） */
@@ -71,8 +69,8 @@ export interface SaveData {
   album: { claimed: number[]; final: boolean; frame: boolean };
   /** adDay：看完了重试广告、还没进成关的那一天（进关时核销；读关卡失败、重启后不用重看） */
   challenge: { wonDay: number; streak: number; tryDay: number; tries: number; adDay: number; level: number };
-  /** 签到（core/meta/home.ts，config/home.json 的 signin）：签了几天、哪天签的、哪天看广告翻倍过 */
-  signin: { count: number; lastDay: number; doubledDay: number };
+  /** Daily gift (core/meta/home.ts, config/home.json dailyGift): days claimed, last day claimed. Old key from the 7-day sign-in */
+  signin: { count: number; lastDay: number };
   home: HomeSave;
   week: WeekSave;
   tasks: TasksSave;

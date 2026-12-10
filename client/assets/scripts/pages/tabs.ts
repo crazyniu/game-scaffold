@@ -3,7 +3,7 @@
 // 样子：一整条深色半透明的底（和主页入口键、各页的磨砂面板同一种颜色），从屏幕最下沿铺上来，高 BAR_H 的那截沉进底下安全区一半，上沿一道浅色细线。
 // 没选中的只放彩色图标，不写字；选中的是一块金色格子（kit/cell_gold，和排行榜里自己那一行同一种），往上探出栏的上沿，上面大一号的图标、下面写名字。
 // 商城要能充值才有（storeOpen），排行榜要这个包接了平台的榜、或者开着模拟榜（home.json 的 rank.source = demo），没有的不摆，剩下的平分。
-// 红点：不在主页时，主页上的签到、礼包、集市有东西可领，「主页」那个页签亮。
+// 红点：不在主页时，主页上的礼包、集市有东西可领，「主页」那个页签亮。
 // 排行榜到了关才开（home.json 的 open.rank）：页签照常亮着、照常能点进去，到了排行榜页里再说还差几关（Animal Out 用户 2026-12-08：
 // 不禁用页签、不弹提示；只写「第几关」看不懂，写还差几关）。
 // 一条栏挂在外壳的 bars 层（页面上面、弹窗下面），几页共用：切页时栏不跟着页面淡入，不闪。
@@ -144,11 +144,11 @@ function draw(): void {
   void updateDots();
 }
 
-/** 红点：不在主页时，签到、礼包、集市有东西可领就亮「主页」（排行榜没到关也不变灰、不上锁） */
+/** 红点：不在主页时，礼包、集市有东西可领就亮「主页」（排行榜没到关也不变灰、不上锁） */
 async function updateDots(): Promise<void> {
   for (const [id, dot] of dots) {
     if (!dot.isValid) continue;
-    if (id === 'home') dot.active = (['signin', 'gift', 'market'] as const).some((s) => sideState(s).dot);
+    if (id === 'home') dot.active = (['gift', 'market'] as const).some((s) => sideState(s).dot);
   }
 }
 

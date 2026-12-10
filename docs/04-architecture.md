@@ -39,14 +39,14 @@ client/
       Boot.ts             # startup: canvas, loading page, platform, config, save, copy, fonts, page registration
       core/               # pure logic: no cc import, no time, storage or Math.random
         demo/             #   sample gameplay (replaced by the new game's, docs/02)
-        meta/             #   meta systems: lives, coins, wallet, IAP, boosters, stars, chests, sign-in, tasks, wheel, collection, daily challenge, combos, leaderboards, achievements, save structure
+        meta/             #   meta systems: lives, coins, wallet, IAP, boosters, stars, chests, daily gift, tasks, wheel, collection, daily challenge, combos, leaderboards, achievements, save structure
         rng/  util.ts  config.ts (config table types)
       services/           # app (global entry), config, save, audio, clock, launch (debug parameters)
       platform/           # platform layer: PlatformBase interface + debug / wechat / native implementations
       ui/                 # UI framework: kit (widgets), fx (animation), shell (pages and headers), popup / popups, screen (adaptation), scroll, i18n, res (assets), loading (loading page), mockAd
       game/               # in level: gameView (shell), board (sample board), flow (level flow), result, levelKind, labHooks, honors; homeShow (home showcase)
       studio/             # studio splash (same in all games)
-      pages/              # home, shop, coin store, map, level select, tasks, daily challenge, wheel, collection, sign-in, profile, leaderboard, lock page, ad test
+      pages/              # home, shop, coin store, map, level select, tasks, daily challenge, wheel, collection, daily gift / gift / market, profile, leaderboard, lock page, ad test
       devtools/           # test-mode-only difficulty lab and robot play (docs/10 §9)
     resources/            # everything loaded at runtime via resources.load
       config/             #   economy / levels / cards / ads / game_ui / home / platform.json
@@ -132,8 +132,8 @@ Rules: `wx` and native bridges appear only in `platform/`; business code branche
   - **Native gatekeeping** (`GameCloud.java`, `GameBridge.mm`, same rule as `compareCloud`; change all three together): when the cloud copy is better, don't overwrite; hand it back to the script. On first launch after reinstall, before the cloud copy arrives, a level-1 save written locally can't wipe cloud progress (iOS also discards writes before the first iCloud download and re-sends after, see "Unsent saves are re-sent" above). **Version first** (issue #7): if the cloud copy was saved by a later version, this old client never overwrites it regardless of level, and ignores `replace` (previously only level was compared, so a newer version's level 8 could be overwritten by an old client's level 12); on equal versions compare level. A cloud copy byte-identical to the script's `replace` is overwritten. On Android an empty cloud body is overwritten (nothing to lose; otherwise a higher level in the metadata would block forever); an unreadable body isn't, retry after a minute. Android resolves conflicts between two devices itself (`RESOLUTION_POLICY_MANUAL`): both copies go to the script first; the cloud keeps the newer version, or on equal versions the higher progress (stored as the slot's `progressValue`); if one body is unreadable, leave it for next time.
   - "Progress" means `level`: if a new game's progress isn't an ever-rising level number (can go back, several tracks), change `compareCloud` and both native sides before enabling.
 - **Temporary saves** (`Save.sandbox()` / `leaveSandbox()`): for playtests and robot play in test mode of built test packages (`docs/10` §9). While active, `data` is a copy of the real save; changes stay in memory and aren't written locally; returning home swaps the real save back; a pending retry of a failed real-save write still writes the real save (`tests/save.test.ts`).
-- Time-based features (sign-in, daily counts, weeks) use local time and don't guard against clock changes, with one exception: a date going back by up to one day (travelling west across time zones, clock corrections around midnight) counts as the same day, without resetting daily counts, sign-in, tasks, daily challenge or weekly progress (`Daily.isNewDay`); forward, or back further, counts as a new day. Plain "date differs, reset" would let a time-zone flip re-claim everything and wipe weekly points.
-- Midnight with a page open: `Boot` checks the date every second and calls the current page's `refresh()` on a new day (daily challenge, tasks, lottery, sign-in red dot move to the new day).
+- Time-based features (daily gift, daily counts, weeks) use local time and don't guard against clock changes, with one exception: a date going back by up to one day (travelling west across time zones, clock corrections around midnight) counts as the same day, without resetting daily counts, sign-in, tasks, daily challenge or weekly progress (`Daily.isNewDay`); forward, or back further, counts as a new day. Plain "date differs, reset" would let a time-zone flip re-claim everything and wipe weekly points.
+- Midnight with a page open: `Boot` checks the date every second and calls the current page's `refresh()` on a new day (daily challenge, tasks, lottery, gift red dot move to the new day).
 
 ### 6.1 Leaderboards and achievements
 
@@ -142,7 +142,7 @@ Rules and pages in `docs/01` §4.14; console setup and enabling in `docs/10` §5
 | Layer | Does |
 |---|---|
 | `core/meta/rank.ts`, `achievements.ts` | How both boards' scores are computed, when the week starts, whether achievements are earned; save `home.stats`, `home.achieved` |
-| `game/honors.ts` | Counts on wins, collecting, sign-ins and booster use, checks achievements, submits scores, reports achievements, shows toasts; re-submits on first reaching home after launch |
+| `game/honors.ts` | Counts on wins, collecting, daily gifts and booster use, checks achievements, submits scores, reports achievements, shows toasts; re-submits on first reaching home after launch |
 | `platform/` | `getRankList` / `submitScore` / `rankSignIn` / `reportAchievement` / `showAchievements`; in-game IDs (`level`, `week`, `level_10`...) map to console IDs here (`games` in `platform.json`). Message table at the top of `platformNative.ts` |
 | Android `app/cloud/on/.../GameRank.java` | Play Games Services v2, same project, SDK and switch as cloud save (`GAME_CLOUD`). Reads the public board (25 rows per call; 50 rows = two pages) + own row; achievements only "unlock" |
 | iOS `game/GameRank.mm` | Game Center (GameKit, built in; `GAME_CENTER`). The weekly board is a recurring leaderboard created in the console; reads return the current period |

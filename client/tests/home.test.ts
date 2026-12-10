@@ -1,4 +1,4 @@
-// 主页的入口（core/meta/home.ts，docs/01 第 3.1 节）：签到、免费礼包、集市，排行榜几关开。
+// Home extras (core/meta/home.ts, docs/01 §3.1): daily gift, free gift, market, leaderboard gate.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { join } from 'node:path';
@@ -14,7 +14,7 @@ describe('主页入口：开放', () => {
   it('按 home.open 的关开', () => {
     const c = cfg();
     const s = fresh(eco(), c.open.market - 1);
-    assert.equal(Home.isOpen(c, s, 'signin'), true);
+    assert.equal(Home.isOpen(c, s, 'dailyGift'), true);
     assert.equal(Home.isOpen(c, s, 'market'), false);
     s.level = c.open.market;
     assert.equal(Home.isOpen(c, s, 'market'), true);
@@ -38,80 +38,65 @@ describe('主页入口：开放', () => {
   });
 });
 
-describe('签到', () => {
-  it('一天一格，断签不清零，七天一轮', () => {
+describe('daily gift', () => {
+  it('one claim per day; the combo comes from the config and is the same all day', () => {
     const c = cfg();
-    const s = fresh(eco(), 5);
-    const coins0 = s.coins;
-    const g1 = Home.claimSignin(s, c, DAY)!;
-    assert.equal(g1.coins, c.signin[0].coins);
-    assert.equal(s.coins, coins0 + g1.coins);
-    assert.equal(Home.claimSignin(s, c, DAY), null, '同一天不能再签');
-    // 隔了三天再来：接着第 2 格
-    const flip = Home.toolCount(s, c, 'undo');
-    const g2 = Home.claimSignin(s, c, DAY + 3)!;
-    assert.deepEqual(g2.tools, c.signin[1].tools);
-    assert.equal(Home.toolCount(s, c, 'undo'), flip + c.signin[1].tools!.undo!);
-    for (let d = 4; d <= 8; d++) Home.claimSignin(s, c, DAY + d);
-    assert.equal(s.signin.count, 7);
-    assert.equal(Home.signinIndex(s, c, DAY + 9), 0, '第 8 天回到第 1 格');
-  });
-
-  it('跨午夜后普通领取和广告双倍都拒绝旧格，只记当天一次', () => {
-    const c = cfg();
-    const s = fresh(eco(), 5);
+    const s = fresh(eco(), 30);
     const coins = s.coins;
-    const oldSlot = { day: DAY, index: Home.signinIndex(s, c, DAY) };
-    for (const doubled of [false, true]) {
-      assert.equal(Home.claimSignin(s, c, DAY + 1, doubled, oldSlot.index, oldSlot.day), null);
-    }
-    assert.equal(s.coins, coins);
-    assert.equal(s.signin.count, 0);
-    const slot = { day: DAY + 1, index: 0 };
-    assert.equal(Home.claimSignin(s, c, slot.day, true, 1, slot.day), null);
-    const got = Home.claimSignin(s, c, slot.day, true, slot.index, slot.day)!;
-    assert.equal(got.coins, 2 * c.signin[0].coins!);
-    assert.equal(s.signin.lastDay, slot.day);
-    assert.equal(s.signin.doubledDay, slot.day);
-    assert.equal(Home.claimSignin(s, c, slot.day, false, slot.index, slot.day), null);
-  });
-
-  it('界面画的那格和要领的对不上（跨了零点）就不发', () => {
-    const c = cfg();
-    const s = fresh(eco(), 5);
-    // 昨天打开弹窗时画的是第 1 格，昨天没领；今天点下去：今天该领的还是第 1 格，照发、记在今天
-    assert.ok(Home.claimSignin(s, c, DAY, false, 0));
-    assert.equal(s.signin.lastDay, DAY);
-    // 昨天领了第 1 格，弹窗上画着第 1 格（灰的）；今天再点（迟到的广告回调）：今天该领第 2 格，对不上不发
-    const coins = s.coins;
-    assert.equal(Home.claimSignin(s, c, DAY + 1, true, 0), null);
-    assert.equal(s.coins, coins);
-    assert.ok(Home.claimSignin(s, c, DAY + 1, true, 1));
-  });
-
-  it('第 7 天发的是金币和道具，双倍都翻', () => {
-    const c = cfg();
-    const s = fresh(eco(), 5);
-    s.signin.count = 6;
-    s.signin.lastDay = DAY - 1;
-    const r = c.signin[6];
-    const coins = s.coins;
-    const g = Home.claimSignin(s, c, DAY, true)!;
-    assert.equal(g.coins, 2 * (r.coins ?? 0));
+    const idx = Home.dailyGiftIndex(c, DAY);
+    assert.equal(Home.dailyGiftIndex(c, DAY), idx, 'same pick for the same day');
+    const combo = c.dailyGift[idx];
+    const g = Home.claimDailyGift(s, c, DAY)!;
+    assert.equal(g.coins, combo.coins ?? 0);
+    assert.deepEqual(g.tools, combo.tools ?? {});
     assert.equal(s.coins, coins + g.coins);
-    for (const [id, n] of Object.entries(r.tools ?? {})) assert.equal(g.tools[id], 2 * n);
+    assert.equal(Home.claimDailyGift(s, c, DAY), null, 'only once a day');
+    assert.equal(s.signin.count, 1);
+    assert.ok(Home.claimDailyGift(s, c, DAY + 1), 'next day again');
+    assert.equal(s.signin.count, 2);
   });
 
-  it('自动弹：开放了、今天没签、今天没弹过才弹', () => {
+  it('every combo has coins and is reachable; picks vary over the days', () => {
     const c = cfg();
-    const s = fresh(eco(), c.open.signin - 1);
-    assert.equal(Home.signinAsk(s, c, DAY), false, '还没开放');
-    s.level = c.open.signin;
-    assert.equal(Home.signinAsk(s, c, DAY), true);
-    assert.equal(Home.signinAsk(s, c, DAY), false, '一天只弹一次');
-    Home.claimSignin(s, c, DAY + 1);
-    assert.equal(Home.signinAsk(s, c, DAY + 1), false, '签过了不弹');
-    assert.equal(Home.signinAsk(s, c, DAY + 2), true);
+    assert.ok(c.dailyGift.length >= 4);
+    for (const g of c.dailyGift) assert.ok((g.coins ?? 0) > 0, 'every combo gives coins');
+    const seen = new Set<number>();
+    for (let d = 0; d < 400; d++) seen.add(Home.dailyGiftIndex(c, DAY + d));
+    assert.equal(seen.size, c.dailyGift.length, 'all combos come up within 400 days');
+  });
+
+  it('a stale popup (drawn yesterday, or another combo) gives nothing', () => {
+    const c = cfg();
+    const s = fresh(eco(), 30);
+    const idx = Home.dailyGiftIndex(c, DAY);
+    assert.equal(Home.claimDailyGift(s, c, DAY + 1, idx, DAY), null, 'drawn yesterday');
+    const other = c.dailyGift.findIndex((_, i) => i !== Home.dailyGiftIndex(c, DAY + 1));
+    assert.equal(Home.claimDailyGift(s, c, DAY + 1, other, DAY + 1), null, 'other combo');
+    assert.equal(s.signin.count, 0);
+    assert.ok(Home.claimDailyGift(s, c, DAY + 1, Home.dailyGiftIndex(c, DAY + 1), DAY + 1));
+  });
+
+  it('pops on every home arrival while open and unclaimed, never after claiming', () => {
+    const c = cfg();
+    const s = fresh(eco(), c.open.dailyGift - 1);
+    assert.equal(Home.dailyGiftAsk(s, c, DAY), false, 'not open yet');
+    s.level = c.open.dailyGift;
+    assert.equal(Home.dailyGiftAsk(s, c, DAY), true);
+    assert.equal(Home.dailyGiftAsk(s, c, DAY), true, 'still unclaimed: pops again');
+    Home.claimDailyGift(s, c, DAY);
+    assert.equal(Home.dailyGiftAsk(s, c, DAY), false, 'claimed today');
+    assert.equal(Home.dailyGiftAsk(s, c, DAY + 1), true, 'new day');
+  });
+
+  it('old saves with the 7-day sign-in fields still load and keep the day count', () => {
+    const raw = JSON.parse(JSON.stringify(fresh(eco(), 30))) as Record<string, any>;
+    raw.signin = { count: 9, lastDay: DAY - 1, doubledDay: DAY - 1 };
+    raw.home.signinAsk = DAY - 1;
+    const bad: string[] = [];
+    const s = PlayerData.load(raw, eco(), bad);
+    assert.deepEqual(bad, []);
+    assert.equal(s.signin.count, 9);
+    assert.equal(Home.dailyGiftReady(s, DAY), true);
   });
 });
 

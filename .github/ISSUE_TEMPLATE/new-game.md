@@ -109,6 +109,7 @@ Each item says where to change it and which doc to follow. All items must be tic
 - [ ] **K2** Name (game name + genre words), subtitle, short and full description, App Store keywords in 18 languages; `python3 tools/store/check_listing.py` passes
 - [ ] **K3** Review notes and release notes written; App Store es-MX and Google Play es-419 / zh-HK filled
 - [ ] **K4** Category, tags (5 on Google Play), developer website and contact filled
+- [ ] **K5** Discord: the game's tag added to the studio server's #bug-reports and #suggestions forums; the Settings "Discord" button opens `https://littlejoy.dev/discord` on the Android test phone (hidden on WeChat)
 
 ## L. Build and submit (step 8, docs/06 §6)
 

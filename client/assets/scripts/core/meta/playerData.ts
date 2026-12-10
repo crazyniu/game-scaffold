@@ -54,6 +54,7 @@ export function create(eco: EconomyConfig): SaveData {
     bought: {},
     paid: {},
     paidTools: {},
+    opens: 0,
     savedAt: 0,
   };
 }
@@ -141,8 +142,12 @@ function repairAll(raw: Record<string, unknown>, eco: EconomyConfig, bad: string
  */
 export function load(raw: unknown, eco: EconomyConfig, bad: string[] = []): SaveData {
   if (!isObject(raw) || raw.version !== VERSION) return create(eco);
+  // Saved before launches were counted: this player has opened the game already (not a new player, no direct start)
+  const beforeOpens = !('opens' in raw);
   repairAll(raw, eco, bad);
-  return raw as unknown as SaveData;
+  const save = raw as unknown as SaveData;
+  if (beforeOpens) save.opens = 1;
+  return save;
 }
 
 /** 读云端的档：缺的字段照样补；版本不对、有一个字段类型不对就整份不用（返回 null），不拿坏的换掉本机好的 */

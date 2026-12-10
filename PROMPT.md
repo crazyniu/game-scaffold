@@ -1,10 +1,10 @@
-# 新游戏提示词
+# New-game prompts
 
-做新游戏时，把下面的英文提示词整段复制给 AI（Claude Code、Codex 等），把 `<...>` 换成这款游戏的。提示词是写给 AI 看的，所以用英文；AI 回复照样用中文。仓库里的文档是唯一事实来源，提示词只告诉 AI 先读什么、哪些规矩不能破。
+For a new game, copy the whole prompt below to the AI (Claude Code, Codex, ...) and replace `<...>` with this game's details. Prompts are for the AI, so they are in English; the AI still replies in Chinese. The repo docs are the single source of truth; the prompt only tells the AI what to read first and which rules must not break.
 
 ---
 
-## 1. 做新游戏（复制这一段）
+## 1. New game (copy this block)
 
 ```text
 We are making a new portrait casual mobile game on top of the dev scaffold
@@ -41,7 +41,7 @@ How to work
    element. No curved/arched titles. Scroll lists run to the bottom screen edge. Lock states say what is missing
    ("N more levels"). Run the docs/08 review checklist on every new screen.
 4. Every game ships with: ads, IAP (incl. paid remove-ads and restore purchases), analytics, cloud save,
-   leaderboards + achievements, 18 languages, privacy policy (docs/00 "每个游戏都要带的"). Missing one = packaging
+   leaderboards + achievements, 18 languages, privacy policy (docs/00 "What every game ships with"). Missing one = packaging
    stops; dropping one needs my OK and a reason in game.json `optOut`. All coin/item spending goes through
    core/meta/wallet.ts.
 5. Ads (docs/01 §7, docs/10 §5, docs/06 §4, docs/12 §5): AdMob on iOS/Android. Only release AAB/IPA use the real ad units from
@@ -87,7 +87,7 @@ How to work
 
 ---
 
-## 2. 只换皮（玩法不变）
+## 2. Reskin only (same gameplay)
 
 ```text
 Make a reskin on top of https://github.com/crazyniu/game-scaffold: keep the scaffold's sample gameplay
@@ -98,7 +98,7 @@ All rules of the full new-game prompt still apply (UI default, ads, store images
 Reply in Chinese.
 ```
 
-## 3. 给底座本身加功能
+## 3. Add a feature to the scaffold itself
 
 ```text
 Change the dev scaffold https://github.com/crazyniu/game-scaffold itself: <generic feature or bug>.
@@ -107,7 +107,7 @@ Update the related docs in the same PR; `./run.sh check` must pass before openin
 If the fix came from a game, also record the pitfall in docs/12. Reply in Chinese.
 ```
 
-## 4. 把游戏里修好的通用问题回推底座
+## 4. Backport a generic fix from a game to the scaffold
 
 ```text
 In <game repo> we fixed <problem> in <commit / PR>. Port the generic part to
@@ -118,18 +118,18 @@ before merging. Reply in Chinese.
 
 ---
 
-## AI 拿到提示词后会做什么
+## What the AI does with the prompt
 
-| 步骤 | 谁 | 结果 |
+| Step | Who | Result |
 |---|---|---|
-| 克隆、改身份、`native-apply` | AI 直接做 | 新仓库能跑，名字和包名换好 |
-| 写玩法规则 | AI 写、**你确认** | `docs/01` 第 1–3 节 |
-| 换玩法代码、测试、关卡校验 | AI 直接做 | `./run.sh check`、`level-verify` 通过 |
-| 数值 | AI 讲方案、**你确认** | `economy.json`、`levels.json` |
-| 界面 | 照底座的版式；要改的先出效果图、**你定版** | 换背景、图标、主题色 |
-| 美术 | AI 写需求、Codex（Luna）出图、**你验收** | 占位图全部换掉 |
-| 文案 18 种语言 | AI 直接做 | `i18n/strings.csv` |
-| 广告、内购、排行榜和成就 | AI 接好、写后台清单；**你建账号、点发布** | `game.json`、`store/game-services.md` |
-| 商店图、商店文案 | AI 出图（Astra ultra）和按同行定关键词、**你定稿** | `store/`、`store/listing.md` |
-| 试玩 | AI 打包装到安卓手机，**你测** | 手机上的测试包 |
-| 上架 | **你办资质**，AI 打包 | `./package.sh` 出 IPA / AAB |
+| Clone, identity, `native-apply`, checklist issue | AI directly | New repo runs with its name and package; checklist issue open |
+| Gameplay rules | AI writes, **owner confirms** | `docs/01` §1-3 |
+| Gameplay code, tests, level verify | AI directly | `./run.sh check`, `level-verify` pass |
+| Numbers | AI proposes, **owner confirms** | `economy.json`, `levels.json` |
+| UI | Scaffold layouts; changes get a mockup first, **owner finalises** | New backgrounds, icons, theme colour |
+| Art | AI writes briefs, Codex (Luna) draws, **owner accepts** | All placeholders replaced |
+| Copy in 18 languages | AI directly | `i18n/strings.csv` |
+| Ads, IAP, leaderboards and achievements | AI wires them and writes console checklists; **owner creates accounts and clicks publish** | `game.json`, `store/game-services.md` |
+| Store images, store copy | AI draws (Astra ultra) and picks keywords from peers, **owner finalises** | `store/`, `store/listing.md` |
+| Playtest | AI builds and installs on the Android phone, **owner tests** | Test build on the phone |
+| Release | **Owner handles paperwork**, AI builds | `./package.sh` produces IPA / AAB |

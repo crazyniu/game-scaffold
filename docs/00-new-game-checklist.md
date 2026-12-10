@@ -1,0 +1,123 @@
+# 00 New-game checklist (the AI follows this order)
+
+Full steps for making a new game from this scaffold. Run `./run.sh check` after every step. Steps marked "ask the owner" wait for the owner's confirmation; do the rest directly. Before starting, read `docs/12-pitfalls.md` (pitfalls and level design methods).
+
+## What every game ships with (nothing may be missing)
+
+The scaffold has all the code wired; a new game swaps content, fills config and creates things in the consoles. When building release packages (IPA, AAB), `tools/native/apply.mjs` checks the items marked ★ and stops if any is missing. If a game really skips one, the owner must agree and the reason goes into `optOut` in `game.json` (`ads`, `analytics`, `cloudSave`, `iap`); without a reason the build still stops.
+
+| Item | Scaffold provides | New game does |
+|---|---|---|
+| Home | `pages/home.ts` final: daily-visit entries on the left, coin store and Remove Ads on the right, showcase in the middle, Play button, bottom row (`docs/09` §6) | Replace the showcase (`game/homeShow.ts`, `homeDeco` in `game_ui.json`) |
+| Splash | Studio splash on the engine splash, then the loading page (`studio/README.md`) | Confirm the Cocos custom-splash registration once; replace loading background and logo |
+| ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt |
+| ★ Analytics and crash reports (Firebase) | Events, highest level, crashes (`docs/05` §7, `docs/10` §5.1) | Create the Firebase project, add both config files; register GA4 dimensions and metrics; add the gameplay's own events |
+| ★ Saves and cloud save | Local save, iCloud key-value store, Play Games Services, save-switch rules, purchases never lost (`docs/04` §6) | Play Games Services seven steps, fill `android.playGamesProjectId` (`docs/06` §4); iOS on by default; verify uninstall / reinstall on a device |
+| ★ IAP | Coin store, coin packs and bundles, delivery and re-delivery (`docs/10` §5.3) | Define products and prices (`iap.products` in `economy.json`), create them in both consoles, one sandbox purchase each |
+| ★ Paid Remove Ads | The `noAds` item in `iap.products`: home entry, big card in the coin store, Restore purchases | Set the price; Android one-time product, iOS **non-consumable** |
+| ★ Privacy policy | Opened in-app from settings | Write the web page, fill `privacyPolicy` in `game.json` |
+| Odds disclosure | "Odds" at the top right of lottery pages | Also needed for any other paid random content |
+| Level difficulty | Rulers and production methods (`docs/02`, `docs/11`, `docs/12` §2) | Write the ruler, set the target table, measure win rates of the first levels |
+| Pre-release pass | `docs/06` §6 checklist, `docs/12` | Tick item by item |
+
+## Step 0: new repo (never change the scaffold repo itself)
+
+```bash
+git clone https://github.com/crazyniu/game-scaffold.git <codename>
+cd <codename>
+git remote remove origin
+gh repo create <account>/<codename> --private --source=. --push   # or the owner's repo URL: git remote add origin <url> && git push -u origin main
+cd client && npm ci && cd ..
+./run.sh check          # the scaffold itself should be all green: type check, tests, level verify
+./run.sh setup-issue    # FIRST: create the new-game checklist issue (CLAUDE.md hard rule 16)
+```
+
+**Checklist issue (hard rule 16)**: `./run.sh setup-issue` creates an issue listing every scaffold placeholder to replace and every release must-do (template `.github/ISSUE_TEMPLATE/new-game.md`, codes A1-L5). Tick each item right after it is done with `./run.sh setup-tick <issue> <codes>`; items the owner agreed to skip get `--na "<reason>"`. Report the open count (`./run.sh setup-left <issue>`) in every progress report; nothing ships while an item is open.
+
+When the scaffold later gets bug fixes or shared features, a game can `git remote add scaffold <scaffold url>` and cherry-pick; generic bugs fixed in a game go back to the scaffold too (with the owner's okay).
+
+## Step 1: identity (do directly)
+
+| What | Where |
+|---|---|
+| Codename (lower-case letters; used for save-key prefix and key file names) | `codeName` in `game.json`; `const PREFIX = '<codename>.'` in the three platform implementations (`client/assets/scripts/platform/platform{Debug,Wechat,Native}.ts`; `./run.sh check` verifies they match); `name` in `client/package.json` and `client/build-config/*.json` |
+| Game name (one per language, named the local way, not translated word for word) | `name` in `game.json`; copy `BOOT_NAME` (loading page) |
+| Package name | `ios.bundleId`, `android.packageName` in `game.json` (ask the owner for the domain prefix) |
+| Version | `version`, `build`, `ios.build` in `game.json` |
+| CLAUDE.md | Game name on the first line, one-line gameplay and platforms in the "this game" section |
+| IAP product IDs | `iap.products` in `economy.json` (IDs match both consoles) |
+| Privacy policy, `optOut` | `game.json` |
+| README.md | Replace with the new game's intro (keep one line linking to the scaffold) |
+
+Then `./run.sh native-apply` (rewrites each platform project from `game.json`) and commit.
+
+## Step 2: gameplay (ask the owner)
+
+1. Settle the gameplay with the owner and write it into `docs/01` §1-3 (rules, win / lose, events, boosters, fail reasons, revive effect); lay out the first 50 levels per `docs/02` §5 (which mechanic debuts where, where the hard levels are, flat difficulty from level 41), and generate only the first 50 levels at first (`docs/02` 5.7). **Write code only after the owner confirms.**
+2. Borrow only the genre mechanics; names, characters, icons and UI visuals are all original, never built from any existing game's screenshots (CLAUDE.md hard rule 1).
+
+## Step 3: gameplay code (do directly)
+
+Per `docs/02` §3: pure logic + tests -> level parameters -> board -> the places marked "gameplay" in the level shell -> boosters -> fail-reason copy -> task counters. Write the difficulty-measuring robot (`core/<gameplay>/bot.ts`), set the scale and `targets` in `levels.json`, pick candidates with `./run.sh level-pick` (`docs/02` 5.8; first `--probe` the current state; if all candidates are too easy, adjust the scale first). For hundreds of levels pick methods from `docs/11` (default plan A in §5) and record which ones in `docs/01` §2. `./run.sh check` and `./run.sh level-verify` pass.
+
+## Step 4: meta numbers (explain the plan first, change after the owner confirms)
+
+`economy.json`: feature unlock levels `features`, booster prices, lives, chests, wheel, tasks, daily challenge, combo tiers, collection album. `config/home.json`: tab bar, home side buttons, 7-day sign-in, free gift, market, leaderboard, avatars, achievements. `levels.json`: level count, hard-level interval, difficulty curve. `ads.json`: interstitial caps. Then run `./run.sh eco-sim` (with ads and with `--no-ads`) and explain to the owner how much is earned, spent and how many ads are watched per day.
+
+## Step 5: art (briefs for Codex, owner accepts)
+
+Per `docs/03`: set the style first (§2), then draw from the list. These are **placeholders in the scaffold and must be replaced**:
+
+| Placeholder | Location | Replace with |
+|---|---|---|
+| 30 sample cards (coloured shapes + numbers) | `client/assets/resources/card/c01..c30.png` + `config/cards.json` + copy `CARD_*` | The new game's collection cards (may double as in-game tiles) |
+| Home, page and chapter backgrounds | `resources/ui/bg/home.jpg` (home), `page.jpg` (other pages, frosted panels on top), `chapter_<id>.jpg` | The new game's scenes (9:16, AI-drawn; a calm middle so panels and buttons read on top) |
+| Tab bar and home side-button icons (Animal Out's barn, chest, map, trophy, calendar, gift, market stall) | `resources/ui/clay/ic_*.png` | The new game's matching set: one icon per image, drawn at 1024 square then scaled, one shared style description, compared side by side before shipping (`docs/03` §5) |
+| Avatars (Animal Out's 12 animal heads) | `resources/ui/avatar/*.png` + `avatars` in `config/home.json` | The new game's character avatars. After launch only append, never reorder (the order is the avatar number sent to the platform) |
+| Achievement and leaderboard icons (Animal Out's) | `store/achievements/*.png`, `store/leaderboards/*.png` (`tools/store/achievements.py`) | The new game's (512x512) |
+| Store image briefs (TODO template) | `store/briefs/scenes/` | The new game's scene descriptions; `store/gen.sh` draws them (`docs/13`) |
+| Loading background, logo ("MY GAME" text) | `client/assets/boot/bg.jpg`, `logo.png` | The new game's |
+| App icon | `art/approved/logo/logo_1024.png` -> `./run.sh native-icons` | The new game's |
+| Home showcase | `game/homeShow.ts` (sample: a code-drawn floating island holding the cards from `homeDeco.hero` in `game_ui.json`) | The game's own hero and scene |
+| Coin, chest, card back, avatar, entry icons, booster icons, level-type icons | `resources/ui/icon/*` | Reuse where possible; redraw those that clash with the new theme (replace with the same name) |
+| Characters on both sides of the result page | `card/c01`, `card/c02` used by `game/result.ts` | The mascot |
+
+Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resources/ui/skin/f_*`, `j_btn_*`) are code-drawn: for a new theme colour edit the colours in `tools/art/flat_skin.py` and rerun, no Codex. After adding images run `./run.sh art-compress` and `./run.sh meta`.
+
+## Step 6: copy and languages (do directly)
+
+`i18n/strings.csv`: game name, card names, chapter names, gameplay help and hints, task names. Write each language the way local casual games do, not word for word; if it doesn't fit, shorten it, never shrink the font (`docs/10` §8). Then `node client/tools/i18n.mjs` and `./run.sh font-subset` (needs the source fonts; see the top of `client/tools/font_subset.py`).
+
+## Step 7: playtest and acceptance (Android phone, owner accepts)
+
+**Test only on the Android phone, never the web build** (`docs/05` §9): build a test APK on the Mac and install it; if the phone isn't connected, tell the owner. For maxed resources and all levels open build the `playtest` package; robot play starts from the test-mode debug page. For the owner's testing, hand over the phone with the build installed. Screenshot every screen and review it against `docs/09` §10 and the `docs/08` §3 checklist.
+
+## Step 8: release (owner handles accounts and paperwork, AI builds)
+
+Against "What every game ships with" above and `docs/06`:
+
+1. Paperwork, privacy policy page, app-ads.txt on the developer website.
+2. Real AdMob app IDs and ad units, iOS Team ID, privacy policy URL in `game.json` (for a WeChat version also the appid and cloud environment).
+3. Analytics: both Firebase config files into `firebase/` (`docs/10` §5.1); register GA4 dimensions, metrics and level events.
+4. Cloud save: iOS on by default; Android: Play Games Services per the seven steps in `docs/06` §4, fill the project ID (`docs/10` §5.2).
+5. IAP: paid apps agreement, bank and tax (owner supplies details); create products in both stores (Remove Ads is non-consumable), record them in `store/listing.md`; turn off `playtest` in `game_ui.json`.
+6. Store copy and review notes in `store/listing.md` (keywords from peers, `docs/13` §4); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Astra ultra, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
+7. `./package.sh` (`docs/10` §4); install the app from the iOS archive on a real device and launch it once; install the AAB with bundletool on a real device and look through it.
+8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
+9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6.
+
+## Step 9: promo videos (when the owner asks)
+
+Per `docs/14`: only on request, usually handed to the Orca bot "推广视频". Two things must hold from kickoff so footage can be recorded later:
+
+1. Recording parameters work in test and web builds (`autoplay`, `level`, `lang`, `real`, `fast`, `play`, built into the scaffold), and the robot reaches late levels;
+2. If the game has skins, themes or similar looks, add URL parameters so recordings can switch them directly (Animal Out `skin=`, `farm=`); `./run.sh record` passes them through.
+
+For the game's first videos, follow `docs/14` §7: create the material folder on the Mac's drive, record footage, make one sample first.
+
+## Don'ts
+
+- Don't "redesign" the UI by changing scaffold layouts and widgets (top of `docs/09`); ask the owner first.
+- No per-platform branches, no project copies; platform differences only in `platform/`, `client/native/`, `game.json` (`docs/10` §1).
+- No `cc`, time, `Math.random` or storage in `core/`; no `wx` or native bridge outside `platform/`; no numbers or copy in code.
+- No unit tests for UI or the platform layer; one CI pipeline under three minutes (`docs/05` §3-4).

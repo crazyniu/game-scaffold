@@ -1,5 +1,5 @@
 {
- "_comment": "economy.json 的每个字段说明见 docs/01-玩法设计.md 第 4 节（外围系统）；动数值前后跑 ./run.sh eco-sim",
+ "_comment": "economy.json 的每个字段说明见 docs/01-gameplay-and-meta-systems.md 第 4 节（外围系统）；动数值前后跑 ./run.sh eco-sim",
  "levelCoins": 30,
  "challengeCoins": 60,
  "bossCoins": 90,

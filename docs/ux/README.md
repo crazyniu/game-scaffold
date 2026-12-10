@@ -1,3 +1,3 @@
-# 界面规格
+# UI specs
 
-新游戏新加的界面在这里写规格（模板和审查清单见 `docs/08`），写完在 `docs/08` 第 4 节登记。底座已有的页面（主页、商城、地图、选关、任务、每日挑战、转盘、收藏、签到、设置、局内外壳、结算、复活、失败、加载页）的版式在 `docs/09`，不用再写。
+Specs for screens a new game adds go here (template and checklist in `docs/08`); list each in `docs/08` §4. Screens the scaffold already has (home, shop, levels, tasks, daily challenge, wheel, collection, sign-in, settings, level shell, result, revive, fail, loading) are specified in `docs/09`; no spec needed.

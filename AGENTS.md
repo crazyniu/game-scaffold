@@ -1,7 +1,7 @@
 # AGENTS.md
 
-本仓库的规则写在 `CLAUDE.md`，所有 AI 助手（Codex、Claude 等）都按它来。先读 `CLAUDE.md`，做新游戏再读 `docs/00-新游戏开工清单.md`、`docs/12-常见问题.md`（第 10、11 节是用户定下的规矩），开工的提示词在 `PROMPT.md`。New game: first `./run.sh setup-issue` (checklist issue, hard rule 16), tick items as they are done. Issues and docs in English.上架图和 ASO 照 `docs/13`，录屏和推广视频照 `docs/14`（脚本 `tools/promo/`）。
+Rules for every AI assistant (Codex, Claude, ...) are in `CLAUDE.md`; read it first. For a new game also read `docs/00-new-game-checklist.md` and `docs/12-pitfalls.md` (§10-11 are the owner's rules); the kickoff prompts are in `PROMPT.md`. New game: run `./run.sh setup-issue` first (checklist issue, hard rule 16) and tick items as they are done. Store images and ASO follow `docs/13`; recording and promo videos follow `docs/14` (scripts in `tools/promo/`).
 
-- 回复用中文。
-- 只做被要求的那一块；不改底座的版式和组件，不为平台拆分支。
-- 只负责出图的 Codex：需求在 `art/briefs/`，产出放 `art/raw/`，规格和禁止事项见 `docs/03-美术规范.md`；照提示词画，版式、构图、颜色不自己补，图上不写字。
+- Reply to the owner in Chinese. Docs, issues, prompts and code comments are in English.
+- Do only the part you were asked for; do not redesign scaffold layouts or widgets; no per-platform branches.
+- Codex doing art only: briefs in `art/briefs/`, output to `art/raw/`, specs and don'ts in `docs/03-art-guidelines.md`. Draw exactly what the prompt says; do not add layout, framing or colours of your own; no text in images.

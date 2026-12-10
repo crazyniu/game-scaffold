@@ -1,3 +1,3 @@
-# 出图需求
+# Art briefs
 
-AI 写给 Codex 的出图需求放这里，一个资源（或一批）一份。模板、规格、流程见 `docs/03-美术规范.md` 第 3–5 节。
+Briefs the AI writes for Codex go here, one per asset (or batch). Template, specs and flow: `docs/03-art-guidelines.md` §3-5.

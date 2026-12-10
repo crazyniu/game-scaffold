@@ -1,9 +1,9 @@
 Closes #
 
-## 改了什么
+## What changed
 
-## 怎么验证的
-<!-- 在编辑器里跑了什么流程；哪些平台验证过，哪些没有 -->
+## How it was verified
+<!-- What was run (check, tests, Android phone); which platforms were verified and which were not -->
 
-- [ ] 规则或数值有变时，文档已在本 PR 同步
-- [ ] 无新增魔法数字、硬编码文案、跨层调用
+- [ ] If rules or numbers changed, the docs are updated in this PR
+- [ ] No new magic numbers, hard-coded copy or cross-layer calls

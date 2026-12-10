@@ -1,16 +1,16 @@
 ---
-name: 功能
-about: 一件可独立验收的开发任务
+name: Feature
+about: One development task that can be accepted on its own
 labels: feat
 ---
 
-## 要做什么
+## What to do
 
-## 对应文档
-<!-- 例：docs/01-玩法设计.md 第 4 节 -->
+## Docs
+<!-- e.g. docs/01-gameplay-and-meta-systems.md §4 -->
 
-## 验收标准
+## Acceptance
 - [ ] 
 
-## 涉及平台
-<!-- 全平台 / wechat / douyin / android -->
+## Platforms
+<!-- all / ios / android / wechat -->

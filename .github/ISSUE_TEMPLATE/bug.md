@@ -1,13 +1,13 @@
 ---
-name: 缺陷
-about: 行为与文档不一致
+name: Bug
+about: Behaviour differs from the docs
 labels: bug
 ---
 
-## 现象
+## What happens
 
-## 复现
-<!-- 平台、机型、关卡号与种子；有动作回放就贴上 -->
+## Steps
+<!-- Platform, device, level number and seed; paste the action replay if there is one -->
 
-## 期望
-<!-- 指向文档里的规则 -->
+## Expected
+<!-- Point to the rule in the docs -->

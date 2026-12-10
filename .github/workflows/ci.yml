@@ -1,6 +1,6 @@
 name: CI
 
-# 只在向 main 提 PR 时跑。规则见 docs/05-开发规范.md 第 4 节，不要往这里加 job。
+# Runs only on PRs to main. Rules: docs/05-development-rules.md §4; do not add jobs here.
 on:
   pull_request:
     branches: [main]
@@ -22,12 +22,12 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
 
-      - name: 安装依赖
+      - name: Install dependencies
         run: npm ci --prefix client --no-audit --no-fund
 
-      # 类型检查、.meta 与图片压缩检查、核心逻辑单测
-      - name: 代码检查与单元测试
+      # Type check, .meta and image compression checks, core unit tests
+      - name: Checks and unit tests
         run: ./run.sh check
 
-      - name: 关卡校验
+      - name: Level verify
         run: ./run.sh level-verify

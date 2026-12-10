@@ -167,10 +167,10 @@ function dailyPanel(w: number, h: number, title: string, changed: () => void, dr
 
 /** Popup height, reward card size */
 /** Popup size (owner 2026-12-10: 680×820 nearly filled the screen) and the combo card in it */
-const DG_W = 600;
-const DG_H = 700;
-const DG_CARD_W = 520;
-const DG_CARD_H = 210;
+const DG_W = 560;
+const DG_H = 640;
+const DG_CARD_W = 480;
+const DG_CARD_H = 200;
 
 /** Rewards on the card: big icon, big amount below, side by side */
 function bigReward(parent: Node, r: Home.Reward, w: number, y: number): void {
@@ -213,23 +213,23 @@ export function dailyGiftPopup(changed: () => void): void {
       const top = DG_H / 2;
 
       // ---- gift box
-      const gy = top - 160;
-      at(halo(body, 200, true), 0, gy);
-      const box0 = img(body, 'icon/gift', 130, 130, 'gift');
+      const gy = top - 150;
+      at(halo(body, 180, true), 0, gy);
+      const box0 = img(body, 'icon/gift', 120, 120, 'gift');
       at(box0, 0, gy);
       if (can) fx.breathe(box0, 0.05, 1.3);
 
       // ---- today's combo
-      const cy = gy - 65 - 24 - DG_CARD_H / 2;
+      const cy = gy - 60 - 20 - DG_CARD_H / 2;
       const card = slice(body, can ? 'kit/cell_gold' : 'kit/row', DG_CARD_W, DG_CARD_H, 'card');
       at(card, 0, cy);
-      if (can) at(halo(card, 280, true), 0, -6);
+      if (can) at(halo(card, 260, true), 0, -6);
       const holder = box('reward', card);
       bigReward(holder, Home.dailyGiftOf(c, day, n), DG_CARD_W - 60, 0);
       if (!can) opacity(holder).opacity = 150;
 
       // ---- "once a day" only in once-a-day mode (every-launch mode has no limit to state)
-      const ny = cy - DG_CARD_H / 2 - 40;
+      const ny = cy - DG_CARD_H / 2 - 35;
       if (!repeat) {
         const note = text(body, tr('DAILY_GIFT_ONCE'), 30, { color: COLOR.gray });
         fit(note, DG_CARD_W, 30, 20);
@@ -237,9 +237,9 @@ export function dailyGiftPopup(changed: () => void): void {
       }
 
       // ---- button
-      const by = ny - 90;
+      const by = ny - 80;
       if (!can) {
-        const gray = button(body, { color: 'gray', w: 380, h: 96, label: tr('UI_CLAIMED') });
+        const gray = button(body, { color: 'gray', w: 360, h: 92, label: tr('UI_CLAIMED') });
         gray.setEnabled(false);
         at(gray.node, 0, by);
         return;
@@ -260,8 +260,8 @@ export function dailyGiftPopup(changed: () => void): void {
       const hasAds = offer.on();
       const take = button(body, {
         color: hasAds ? 'yellow' : 'green',
-        w: 420,
-        h: 100,
+        w: 400,
+        h: 96,
         icon: hasAds ? 'kit/ic_video' : undefined,
         label: tr('UI_CLAIM'),
         onTap: async () => {

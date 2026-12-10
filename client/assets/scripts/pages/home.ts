@@ -77,9 +77,6 @@ interface SideKey {
   dot: Node;
 }
 
-/** 新档第一次打开直接进第 1 关（一次启动只跳一回） */
-let jumped = false;
-
 export class HomePage extends Page {
   private root!: Node;
   private coins!: Capsule;
@@ -147,12 +144,7 @@ export class HomePage extends Page {
     App.flags.autoplay = false;
     showTabs('home');
     this.refresh();
-    if (!jumped && App.save.data.level <= 1) {
-      jumped = true;
-      Flow.startLevel(1);
-      return;
-    }
-    jumped = true;
+    // 新玩家打开直接进关是 Boot 的 direct()（game_ui.json 的 directStart）；这里不再跳，不然从第 1 关点「主页」又被弹回关里
     this.showcase.show();
     enterStagger([...this.keys.map((k) => k.node), this.playShell], 0.05);
     fx.delay(this.node, 0.5, () => {

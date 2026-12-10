@@ -57,6 +57,8 @@ public class AppActivity extends CocosActivity {
         SDKWrapper.shared().onResume();
         // 付过款没走完的（待付款后来到账等）再交一次
         GameIap.check();
+        // 云存档：打开时没登上 Play 游戏的再查一次，攒着没传的接着传
+        GameCloud.resume();
     }
 
     @Override

@@ -11,13 +11,30 @@
 //   正文读不出来不覆盖、不解冲突，稍后再试；正文是空的照常覆盖；云端那份一字不差是脚本给的 replace（脚本确认的坏档、
 //   本机已经另存了）时照样覆盖，不然它进度大就一直挡着本机的备份。
 // 每次写存档都会叫一次 save，这里攒 10 秒再传一次；切到后台（onPause）马上传。
+//
+// 没登上时不丢（Animal Out 的 issue #10 第 4 条；原来第一次没登上就清掉攒着的那份、这次运行再也不传）：
+// - 攒着的最新一份一直留着；回到前台（AppActivity.onResume）、网络通了、重试的钟点到了都再查一次登录；
+// - 分两种没登上：临时的（查登录的任务出错，或者当时没网）隔一会儿自己再查，这台手机以前登上过的、有网了还请
+//   Play 游戏再登一次（signIn，登过的人不出界面）；玩家自己没登、不想登的（有网、明确答没登上）不主动请它登，
+//   只在回前台、网络变了时再看一眼；
+// - 登上以后先读云端那份交给脚本（脚本挑好的、把里面的充值并过来），读到了才上传攒着的那份（needRead）。
 package com.cocos.game;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
+import com.google.android.gms.games.AuthenticationResult;
+import com.google.android.gms.games.GamesSignInClient;
 import com.google.android.gms.games.PlayGames;
 import com.google.android.gms.games.PlayGamesSdk;
 import com.google.android.gms.games.SnapshotsClient;
@@ -39,13 +56,37 @@ final class GameCloud {
     /** 一次开槽最多解几回冲突（解完又冒出新的冲突就再解，防止死循环） */
     private static final int MAX_RESOLVE = 5;
 
+    /** 回前台、网络通了时再查登录，离上一次至少隔这么久（看完一条广告也算回一次前台） */
+    private static final long RECHECK_MS = 30_000;
+    /** 临时没登上时自己再查的间隔：从 RETRY_MS 起每次翻倍，到这个数为止 */
+    private static final long RECHECK_MAX_MS = 600_000;
+    /** 一次运行最多主动请 Play 游戏再登几回 */
+    private static final int MAX_SIGN_IN = 3;
+    /** 这台手机登上过 Play 游戏没有（记在本机，下面 signedBefore） */
+    private static final String PREFS = "game_cloud";
+    private static final String PREF_SIGNED = "signed";
+
     private static Activity activity;
-    /** 查过登录了没有（查完之前来的上传先攒着） */
-    private static boolean checked;
+    /** 脚本要过云存档了（game.cloudload 来过）：之前不查登录 */
+    private static boolean wanted;
+    /** 正在查登录 */
+    private static boolean checking;
     private static boolean signedIn;
+    /** 上一次查登录的时刻（开机以来的毫秒） */
+    private static long lastCheck;
+    /** 上一次没登上是临时的（任务出错、当时没网）：有网了可以请 Play 游戏再登一次 */
+    private static boolean retryable;
+    /** 临时没登上时，下一次自己再查隔多久 */
+    private static long recheckDelay = RETRY_MS;
+    /** 这次运行主动请 Play 游戏登过几回了 */
+    private static int signInTries;
+    /** 在听网络变化了 */
+    private static boolean watching;
+    /** 登上以后还没读到云端那份：读到之前不上传 */
+    private static boolean needRead;
     /** 正在开存档槽（读或写），同一时间只做一件 */
     private static boolean busy;
-    /** 等着上传的最新一份 */
+    /** 等着上传的最新一份（没登上时也留着，登上了再传） */
     private static String pending;
     private static long pendingProgress;
     /** 等着上传的那份带的 replace：云端那份正好是它就照样覆盖 */
@@ -53,6 +94,8 @@ final class GameCloud {
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
     private static final Runnable flushTask = GameCloud::flush;
+    private static final Runnable checkTask = GameCloud::check;
+    private static final Runnable readTask = GameCloud::read;
 
     private GameCloud() {}
 
@@ -68,38 +111,177 @@ final class GameCloud {
 
     /** game.cloudload：等自动登录的结果，登上了就读云端那份交给脚本，再把攒着的上传传掉 */
     static void load() {
-        PlayGames.getGamesSignInClient(activity).isAuthenticated().addOnCompleteListener(t -> {
-            checked = true;
-            signedIn = t.isSuccessful() && t.getResult().isAuthenticated();
-            if (!signedIn) {
-                Log.i(TAG, "没登上 Play 游戏，不用云存档");
-                pending = null;
+        wanted = true;
+        needRead = true;
+        watchNetwork();
+        if (signedIn) read();
+        else check();
+    }
+
+    /** 回到前台（AppActivity.onResume）、网络通了：没登上就再查一次登录；登上了就接着读、接着传 */
+    static void resume() {
+        if (!wanted) return;
+        if (!signedIn) recheck();
+        else if (needRead) read();
+        else flush();
+    }
+
+    /** 再查一次登录；离上一次不到 RECHECK_MS 就等够了再查（刚没登上、紧接着网络通了的那一次不能漏掉） */
+    private static void recheck() {
+        if (signedIn || checking) return;
+        long wait = lastCheck + RECHECK_MS - SystemClock.elapsedRealtime();
+        handler.removeCallbacks(checkTask);
+        if (wait <= 0) check();
+        else handler.postDelayed(checkTask, wait);
+    }
+
+    /** 查登录：登上了去读云端那份；没登上按是不是临时的决定要不要自己再查 */
+    private static void check() {
+        handler.removeCallbacks(checkTask);
+        if (!wanted || signedIn || checking) return;
+        checking = true;
+        lastCheck = SystemClock.elapsedRealtime();
+        final GamesSignInClient auth = PlayGames.getGamesSignInClient(activity);
+        auth.isAuthenticated().addOnCompleteListener(t -> {
+            if (authed(t)) {
+                onSignedIn();
                 return;
             }
-            busy = true;
-            openSlot(new Opened() {
-                @Override
-                public void ok(Snapshot snap) {
-                    sendContents(snap);
-                    client().discardAndClose(snap).addOnCompleteListener(d -> done());
-                }
-
-                @Override
-                public void fail(Exception e) {
-                    Log.w(TAG, "读云存档失败", e);
-                    done();
-                }
-            });
+            // 上回是临时没登上、现在有网、这台手机以前登上过：请 Play 游戏再登一次（打开游戏时的自动登录只试一回）。
+            // 没登上过的不请：会弹出选账号、建档案的界面，玩家没点过什么
+            if (retryable && online() && signedBefore() && signInTries < MAX_SIGN_IN) {
+                signInTries += 1;
+                auth.signIn().addOnCompleteListener(s -> {
+                    if (authed(s)) {
+                        onSignedIn();
+                        return;
+                    }
+                    boolean temp = !s.isSuccessful() || !online();
+                    // 有网、也问到结果了还是没登上：玩家自己退了、不想登，以后不再主动请它登（下次自动登录登上了再记回来）
+                    if (!temp) setSignedBefore(false);
+                    notSignedIn(temp, s.getException());
+                });
+                return;
+            }
+            notSignedIn(!t.isSuccessful() || !online(), t.getException());
         });
     }
 
-    /** game.cloudsave：攒着，10 秒内没有新的再传 */
+    private static boolean authed(Task<AuthenticationResult> t) {
+        return t.isSuccessful() && t.getResult() != null && t.getResult().isAuthenticated();
+    }
+
+    private static void onSignedIn() {
+        checking = false;
+        signedIn = true;
+        retryable = false;
+        recheckDelay = RETRY_MS;
+        setSignedBefore(true);
+        read();
+    }
+
+    /** 没登上。temp：临时的（任务出错、当时没网），隔一会儿自己再查；不是临时的只等回前台、网络变了再看 */
+    private static void notSignedIn(boolean temp, Exception e) {
+        checking = false;
+        retryable = temp;
+        if (!temp) {
+            Log.i(TAG, "没登上 Play 游戏，先不用云存档");
+            return;
+        }
+        Log.w(TAG, "这会儿登不上 Play 游戏，稍后再查", e);
+        handler.removeCallbacks(checkTask);
+        handler.postDelayed(checkTask, recheckDelay);
+        recheckDelay = Math.min(recheckDelay * 2, RECHECK_MAX_MS);
+    }
+
+    private static SharedPreferences prefs() {
+        return activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static boolean signedBefore() {
+        return prefs().getBoolean(PREF_SIGNED, false);
+    }
+
+    private static void setSignedBefore(boolean v) {
+        if (signedBefore() != v) prefs().edit().putBoolean(PREF_SIGNED, v).apply();
+    }
+
+    /** 现在有没有网（问不出来当有） */
+    private static boolean online() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) activity.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            Network n = cm.getActiveNetwork();
+            NetworkCapabilities c = n == null ? null : cm.getNetworkCapabilities(n);
+            return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    /** 听网络变化：通了就和回到前台一样再查、再传（回调不在主线程，转回主线程） */
+    private static void watchNetwork() {
+        if (watching) return;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) activity.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return;
+            NetworkRequest req = new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build();
+            cm.registerNetworkCallback(req, new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    handler.post(GameCloud::resume);
+                }
+            });
+            watching = true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "听不了网络变化，只在回到前台时再查", e);
+        }
+    }
+
+    /** 读云端那份交给脚本；读到了才放行上传。读不到（开不了槽、正文读不出）一分钟后再读 */
+    private static void read() {
+        handler.removeCallbacks(readTask);
+        if (!signedIn || busy || !needRead) return;
+        busy = true;
+        openSlot(new Opened() {
+            @Override
+            public void ok(Snapshot snap) {
+                String stored;
+                try {
+                    stored = contents(snap);
+                } catch (IOException e) {
+                    Log.w(TAG, "读云存档内容失败，稍后再读", e);
+                    client().discardAndClose(snap);
+                    readLater();
+                    return;
+                }
+                needRead = false;
+                send(stored);
+                client().discardAndClose(snap).addOnCompleteListener(d -> done());
+            }
+
+            @Override
+            public void fail(Exception e) {
+                Log.w(TAG, "读云存档失败，稍后再读", e);
+                readLater();
+            }
+        });
+    }
+
+    private static void readLater() {
+        busy = false;
+        handler.removeCallbacks(readTask);
+        handler.postDelayed(readTask, RETRY_MS);
+    }
+
+    /** game.cloudsave：攒着，10 秒内没有新的再传。没登上也留着最新的一份，登上了、读过云端那份再传 */
     static void save(String data, long progress, String replace) {
         if (data == null || data.isEmpty()) return;
-        if (checked && !signedIn) return;
         pending = data;
         pendingProgress = progress;
         pendingReplace = replace;
+        if (!signedIn) return;
         handler.removeCallbacks(flushTask);
         handler.postDelayed(flushTask, DEBOUNCE_MS);
     }
@@ -108,6 +290,11 @@ final class GameCloud {
     static void flush() {
         handler.removeCallbacks(flushTask);
         if (!signedIn || busy || pending == null) return;
+        // 还没读到云端那份：先读（读完 done 里接着传），不然云端那份没给脚本看过就被盖掉了
+        if (needRead) {
+            read();
+            return;
+        }
         final String data = pending;
         final long progress = pendingProgress;
         final String replace = pendingReplace;
@@ -286,14 +473,6 @@ final class GameCloud {
     private static String contents(Snapshot snap) throws IOException {
         byte[] bytes = snap.getSnapshotContents().readFully();
         return bytes == null ? "" : new String(bytes, StandardCharsets.UTF_8);
-    }
-
-    private static void sendContents(Snapshot snap) {
-        try {
-            send(contents(snap));
-        } catch (IOException e) {
-            Log.w(TAG, "读云存档内容失败", e);
-        }
     }
 
     /** 交给脚本（game.cloud）；空的不交 */

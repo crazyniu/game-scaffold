@@ -460,9 +460,46 @@ static void GameScriptError(NSDictionary *o) {
 #if GAME_CLOUD
 #pragma mark 云存档（iCloud 键值存储）
 
-// 整份存档存在一个键里（几十 KB，键值存储一个键最多 1 MB、整个 App 最多 1 MB）
+// 整份存档存在一个键里（几十 KB，键值存储一个键最多 1 MB、整个 App 最多 1 MB）。
+// 上限按 UTF-8 编码后的字节算（原来按 NSString 的字符数：中文、表情一个字符好几个字节，没到上限的也可能超）
 static NSString *const GAME_CLOUD_KEY = @"save";
 static const NSUInteger GAME_CLOUD_MAX = 900 * 1024;
+
+// 待同步的那份（Animal Out 的 issue #10 第 5 条）：键值存储写进去只是进了本机缓存，传没传到 iCloud 系统不说；
+// 重装后第一次从 iCloud 下载完之前写的还会被系统整个丢掉（InitialSyncChange）。所以脚本最后推来的一份另存在本机
+// （Application Support 里一个文件，杀掉游戏也在），打开游戏、回到前台、第一次下载完、换了 iCloud 账号、别的设备改了、
+// 超出配额时都拿它和键值存储里的那份对一遍：存储里的更好就不要它了（那份会交给脚本），不然再写一遍。
+// 「写进本机缓存」不等于「云端有了」：这份只有被更好的云端档、或脚本推来的下一份顶掉时才扔
+static NSString *gCloudPending;
+static BOOL gCloudPendingLoaded;
+
+static NSURL *GameCloudPendingFile(void) {
+    NSURL *dir = [[NSFileManager defaultManager] URLForDirectory:NSApplicationSupportDirectory inDomain:NSUserDomainMask appropriateForURL:nil create:YES error:nil];
+    return [dir URLByAppendingPathComponent:@"game_cloud_pending.json"];
+}
+
+static NSString *GameCloudPending(void) {
+    if (!gCloudPendingLoaded) {
+        gCloudPendingLoaded = YES;
+        NSURL *file = GameCloudPendingFile();
+        gCloudPending = file ? [NSString stringWithContentsOfURL:file encoding:NSUTF8StringEncoding error:nil] : nil;
+    }
+    return gCloudPending;
+}
+
+/** 换一份待同步的；nil 是不要了。文件写不进去时内存里那份照样用（这次运行里还能补传） */
+static void GameCloudSetPending(NSString *data) {
+    gCloudPendingLoaded = YES;
+    gCloudPending = data.length > 0 ? [data copy] : nil;
+    NSURL *file = GameCloudPendingFile();
+    if (!file) return;
+    NSError *error = nil;
+    if (gCloudPending) {
+        if (![gCloudPending writeToURL:file atomically:YES encoding:NSUTF8StringEncoding error:&error]) NSLog(@"[GameCloud] 待同步的存档没存下来: %@", error);
+    } else {
+        [[NSFileManager defaultManager] removeItemAtURL:file error:nil];
+    }
+}
 
 /** 一份存档里的一个数（level 是进度，savedAt 是存的时刻）：读不出来算 0 */
 static long long GameCloudNumber(NSString *text, NSString *key) {
@@ -486,7 +523,33 @@ static void GameCloudSendStored(void) {
     if (data.length > 0) GameSend(@"game.cloud", @{@"data" : data});
 }
 
-/** 开始读云存档：先交出本机缓存里的那份；重装后第一次从 iCloud 下载完、别的设备改了、换了 iCloud 账号时系统发通知，再交一次 */
+/** 把待同步的那份写进键值存储。存储里那份更好时不覆盖、这份也不要了，返回 NO（那份要交给脚本，谁调谁交）：
+ *  重装后刚开局写的第 1 关不会冲掉云端的进度；同一关时旧设备的旧档也不会冲掉后存的那份。
+ *  先比存档版本：存储里那份是以后版本存的，这个旧客户端无论如何不覆盖。
+ *  存储里那份一字不差是 replace（脚本确认的坏档、本机已经另存了）时照样覆盖，不然它进度大就一直挡着本机的备份 */
+static BOOL GameCloudPush(NSString *replace) {
+    NSString *data = GameCloudPending();
+    if (data.length == 0) return YES;
+    NSUbiquitousKeyValueStore *store = [NSUbiquitousKeyValueStore defaultStore];
+    NSString *stored = [store stringForKey:GAME_CLOUD_KEY];
+    // 已经在本机缓存里了：云端收没收到不知道，这份接着留着
+    if ([stored isEqualToString:data]) return YES;
+    BOOL isReplace = [replace isKindOfClass:[NSString class]] && replace.length > 0 && [stored isEqualToString:replace];
+    if (GameCloudNumber(stored, @"version") > GameCloudNumber(data, @"version") || (GameCloudBetter(stored, data) && !isReplace)) {
+        GameCloudSetPending(nil);
+        return NO;
+    }
+    [store setString:data forKey:GAME_CLOUD_KEY];
+    return YES;
+}
+
+/** 存储里那份交给脚本，再把待同步的那份对一遍（打开游戏、回到前台、系统说存储变了时） */
+static void GameCloudSync(void) {
+    GameCloudSendStored();
+    GameCloudPush(nil);
+}
+
+/** 开始读云存档：先交出本机缓存里的那份、补传上次没确认的；之后系统发通知、回到前台时再对一遍 */
 static void GameCloudLoad(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -495,36 +558,46 @@ static void GameCloudLoad(void) {
                                                            queue:[NSOperationQueue mainQueue]
                                                       usingBlock:^(NSNotification *note) {
                                                           NSNumber *reason = note.userInfo[NSUbiquitousKeyValueStoreChangeReasonKey];
-                                                          if (reason.integerValue == NSUbiquitousKeyValueStoreQuotaViolationChange) return;
-                                                          NSArray *keys = note.userInfo[NSUbiquitousKeyValueStoreChangedKeysKey];
-                                                          if (keys && ![keys containsObject:GAME_CLOUD_KEY]) return;
-                                                          GameCloudSendStored();
+                                                          NSInteger why = reason ? reason.integerValue : NSUbiquitousKeyValueStoreServerChange;
+                                                          // 超出配额：刚写的没传上去，缓存里的不是云端的，不交给脚本。待同步的那份留着，
+                                                          // 脚本推来下一份、下次打开时再试（不在这里马上重写：还是超，会来回转）
+                                                          if (why == NSUbiquitousKeyValueStoreQuotaViolationChange) {
+                                                              NSLog(@"[GameCloud] iCloud 键值存储超出配额，这份存档还没传上去");
+                                                              return;
+                                                          }
+                                                          // 别的设备改的：不是存档这个键的不管。第一次下载完、换了账号的不看是哪个键：
+                                                          // 之前写的可能被系统丢了，都要对一遍
+                                                          if (why == NSUbiquitousKeyValueStoreServerChange) {
+                                                              NSArray *keys = note.userInfo[NSUbiquitousKeyValueStoreChangedKeysKey];
+                                                              if (keys && ![keys containsObject:GAME_CLOUD_KEY]) return;
+                                                          }
+                                                          GameCloudSync();
+                                                      }];
+        // 回到前台：请系统同步一次，再对一遍（在后台时别的设备改了、网络通了）
+        [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationWillEnterForegroundNotification
+                                                          object:nil
+                                                           queue:[NSOperationQueue mainQueue]
+                                                      usingBlock:^(NSNotification *note) {
+                                                          [[NSUbiquitousKeyValueStore defaultStore] synchronize];
+                                                          GameCloudSync();
                                                       }];
         [[NSUbiquitousKeyValueStore defaultStore] synchronize];
     });
-    GameCloudSendStored();
+    GameCloudSync();
 }
 
-/** 存档推到云端：云端那份更好时不覆盖，把它交给脚本（重装后刚开局写的第 1 关不会冲掉云端的进度；
- *  同一关时旧设备的旧档也不会冲掉后存的那份）。先比存档版本：云端那份是以后版本存的，这个旧客户端无论如何不覆盖。
- *  云端那份一字不差是 replace（脚本确认的坏档、本机已经另存了）时照样覆盖，不然它进度大就一直挡着本机的备份。
- *  重装后 iCloud 第一次下载完之前，系统本来也会丢掉这时的写入（InitialSyncChange） */
+/** 存档推到云端：先另存成待同步的那份，再写进键值存储（规则见 GameCloudPush）；存储里那份更好就把它交给脚本。
+ *  太大的不存也不留（一个键最多 1 MB，写进去也传不上去），控制台写一行，不当成传上去了 */
 static void GameCloudSave(NSDictionary *msg) {
     NSString *data = msg[@"data"];
-    if (![data isKindOfClass:[NSString class]] || data.length == 0 || data.length > GAME_CLOUD_MAX) return;
-    NSString *replace = msg[@"replace"];
-    NSUbiquitousKeyValueStore *store = [NSUbiquitousKeyValueStore defaultStore];
-    NSString *stored = [store stringForKey:GAME_CLOUD_KEY];
-    if (GameCloudNumber(stored, @"version") > GameCloudNumber(data, @"version")) {
-        GameCloudSendStored();
+    if (![data isKindOfClass:[NSString class]] || data.length == 0) return;
+    NSUInteger bytes = [data lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+    if (bytes == 0 || bytes > GAME_CLOUD_MAX) {
+        NSLog(@"[GameCloud] 存档 %lu 字节，超过云存档上限 %lu，没有传", (unsigned long)bytes, (unsigned long)GAME_CLOUD_MAX);
         return;
     }
-    BOOL isReplace = [replace isKindOfClass:[NSString class]] && replace.length > 0 && [stored isEqualToString:replace];
-    if (GameCloudBetter(stored, data) && !isReplace) {
-        GameCloudSendStored();
-        return;
-    }
-    [store setString:data forKey:GAME_CLOUD_KEY];
+    GameCloudSetPending(data);
+    if (!GameCloudPush(msg[@"replace"])) GameCloudSendStored();
 }
 #endif
 

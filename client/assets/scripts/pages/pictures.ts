@@ -20,6 +20,7 @@ import { prizeCoins, prizeItems, rewardPopup } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import type { Scroller } from '../ui/scroll';
 import { enterStagger, headBottom, Page, pageHead, pageScroller, ui } from '../ui/shell';
+import { hideTabs, isTab, refreshTabs, showTabs, tabPad } from './tabs';
 
 /** Covered piece: dark, nearly opaque; a thin gap between pieces shows the grid */
 const COVER = new Color(28, 36, 58, 238);
@@ -205,23 +206,27 @@ export class PicturesPage extends Page {
 
   build(root: Node): void {
     pageBg(root);
-    this.coins = pageHead(root, tr('PIC_TITLE'), { coins: true, plate: false }) as Capsule;
+    this.coins = pageHead(root, tr('PIC_TITLE'), { coins: true, plate: false, back: !isTab('pictures') }) as Capsule;
     this.list = pageScroller(root, Screen.innerW, [this.coins.node], headBottom(true) - 8).list;
   }
 
   override show(): void {
+    // a tab in the default bar (owner 2026-12-10: five tabs); opened from the home strip when a game left it out of the bar
+    if (isTab('pictures')) showTabs('pictures');
     this.draw();
     enterStagger(this.list.content.children.slice(0, 5));
   }
 
   override hide(): void {
     this.list.stop();
+    hideTabs('pictures');
   }
 
   override adsChanged(): void {}
 
   override refresh(): void {
     this.draw();
+    refreshTabs();
   }
 
   private draw(): void {
@@ -273,7 +278,7 @@ export class PicturesPage extends Page {
       }
     });
     y -= Math.ceil(c.list.length / 2) * (chh + CARD_GAP);
-    this.list.setContentHeight(-y + bottomPad());
+    this.list.setContentHeight(-y + (isTab('pictures') ? tabPad() : bottomPad()));
   }
 
   private claim(): void {

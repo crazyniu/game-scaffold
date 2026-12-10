@@ -267,10 +267,12 @@ describe('集市', () => {
 });
 
 describe('Home layout (scaffold #30)', () => {
-  it('layout is tabs or simple; tabs lists home and only known pages', () => {
+  it('layout is tabs or simple; tabs lists home, only known pages, five of them (owner 2026-12-10)', () => {
     const c = cfg();
     assert.ok(c.layout === undefined || c.layout === 'tabs' || c.layout === 'simple', String(c.layout));
     assert.ok(c.tabs.includes('home'));
-    for (const t of c.tabs) assert.ok(['store', 'collect', 'home', 'levels', 'rank'].includes(t), t);
+    assert.equal(c.tabs.length, 5);
+    assert.equal(new Set(c.tabs).size, 5);
+    for (const t of c.tabs) assert.ok(['store', 'collect', 'pictures', 'home', 'levels', 'rank'].includes(t), t);
   });
 });

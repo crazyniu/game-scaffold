@@ -154,7 +154,7 @@ Every cleared level reveals one piece of a big picture; a finished picture gives
 | Entry | Where | Unlock |
 |---|---|---|
 | Market (free gift, daily challenge, wheel, tasks also possible) | Frosted round buttons in the home left column (`side` in `home.json`; grey with a lock before unlock) | `open`, `features` in `home.json` |
-| Shop (coins, bundles, Remove Ads, Restore purchases), collection, level select, leaderboard | Bottom tab bar (`tabs` in `home.json`; no shop without IAP, no leaderboard without platform boards or the simulated board) | Shop from the start, others `features` / `open` |
+| Shop (coins, bundles, Remove Ads, Restore purchases), gallery (progress pictures; collection instead when a game turns the album on), level select, leaderboard | Bottom tab bar, five tabs (`tabs` in `home.json`; no shop without IAP, no leaderboard without platform boards or the simulated board) | Shop from the start, others `features` / `open` |
 | Play | Below the home showcase, level number on the button | From the start |
 | Progress picture strip (replaced the milestone bar, #28) | Below the coin bar on home; tap opens the gallery | `pictures` in `home.json` (§4.15) |
 | Settings | Top right on home and in level | From the start |

@@ -1,4 +1,5 @@
-// 底部页签栏（docs/09 第 3 节，从 Animal Out 搬来的版式）：默认 商城 · 收藏 · 主页 · 选关 · 排行榜（config/home.json 的 tabs），
+// 底部页签栏（docs/09 第 3 节，从 Animal Out 搬来的版式）：默认 商城 · 图册 · 主页 · 选关 · 排行榜（config/home.json 的 tabs；owner 2026-12-10:
+// always five tabs; the album is off by default, so the progress-picture gallery is the fifth; a game with the album on can put `collect` in its place），
 // 几页底下同一条，点了直接切过去；这几页不放返回键（pageHead 的 back: false）。
 // 样子：一整条深色半透明的底（和主页入口键、各页的磨砂面板同一种颜色），从屏幕最下沿铺上来，高 BAR_H 的那截沉进底下安全区一半，上沿一道浅色细线。
 // 没选中的只放彩色图标，不写字；选中的是一块金色格子（kit/cell_gold，和排行榜里自己那一行同一种），往上探出栏的上沿，上面大一号的图标、下面写名字。
@@ -10,6 +11,7 @@
 // 页面 show() 里 showTabs(这一页)，hide() 里 hideTabs(这一页)；栏每次 show 现画（语言、屏幕尺寸、有哪几个页签变了都跟着变）。
 import { Color, Node } from 'cc';
 import * as Achievements from '../core/meta/achievements';
+import * as Pictures from '../core/meta/pictures';
 import { App } from '../services/app';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
@@ -19,8 +21,8 @@ import { Screen } from '../ui/screen';
 import { PAGE_BOTTOM, ui } from '../ui/shell';
 import { sideState } from './side';
 
-export type TabId = 'store' | 'collect' | 'home' | 'levels' | 'rank';
-const KNOWN: TabId[] = ['store', 'collect', 'home', 'levels', 'rank'];
+export type TabId = 'store' | 'collect' | 'pictures' | 'home' | 'levels' | 'rank';
+const KNOWN: TabId[] = ['store', 'collect', 'pictures', 'home', 'levels', 'rank'];
 
 /**
  * Home layout (`layout` in config/home.json, scaffold #30): "tabs" (default) = this bar under home and the tab pages;
@@ -31,11 +33,11 @@ export function tabsOn(): boolean {
 }
 
 /** 页签对应的页面（ui.register 的名字） */
-export const TAB_PAGE: Record<TabId, string> = { store: 'store', collect: 'collect', home: 'home', levels: 'levels', rank: 'rank' };
+export const TAB_PAGE: Record<TabId, string> = { store: 'store', collect: 'collect', pictures: 'pictures', home: 'home', levels: 'levels', rank: 'rank' };
 /** 图标（ui/clay/ic_*，Codex 单独出的大图缩的，client/tools/clay_icons.py；每款游戏换成自己的） */
-export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
+export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', pictures: 'clay/ic_pictures', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
 /** 选中时下面写的名字（短的那个词） */
-export const TAB_NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'H_FEAT_COLLECTION', home: 'H_TO_HOME', levels: 'H_FEAT_LEVELS', rank: 'TAB_RANK' };
+export const TAB_NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'H_FEAT_COLLECTION', pictures: 'PIC_TITLE', home: 'H_TO_HOME', levels: 'H_FEAT_LEVELS', rank: 'TAB_RANK' };
 
 /** 栏在安全区上面多高 */
 const BAR_H = 150;
@@ -86,9 +88,14 @@ export function tabPad(): number {
   return barClear() + Screen.H / 2 + 8;
 }
 
-/** The tab pages this build has besides home (simple layout: one home key each) */
+/** The tab pages this build has besides home (simple layout: one home key each; the gallery has the picture strip on home instead) */
 export function pageTabs(): TabId[] {
-  return shown().filter((id) => id !== 'home');
+  return shown().filter((id) => id !== 'home' && (tabsOn() || id !== 'pictures'));
+}
+
+/** This page is one of the bar's tabs in this build (then it has no back key and shows the bar) */
+export function isTab(id: TabId): boolean {
+  return tabsOn() && shown().includes(id);
 }
 
 function shown(): TabId[] {
@@ -173,6 +180,7 @@ async function updateDots(): Promise<void> {
       dot.active =
         App.config.home.side.some((s) => (s === 'gift' || s === 'market') && sideState(s).dot) ||
         (App.config.home.side.includes('achievements') && Achievements.claimable(App.save.data, App.config.home.achievements) > 0);
+    else if (id === 'pictures') dot.active = Pictures.unclaimed(App.save.data, App.config.home.pictures) > 0;
   }
 }
 

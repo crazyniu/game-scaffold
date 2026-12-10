@@ -190,11 +190,14 @@ export class Boot extends Component {
     return ids.map((id) => `card/${id}`);
   }
 
-  /** 还没过前几关的新玩家：打开不停在主页，直接进当前关（docs/01 第 5 节）；试玩模式也一样（测试包看到的就是新玩家看到的） */
+  /**
+   * A new player's very first launch goes straight into the current level (docs/01 §5); every later launch opens on home
+   * (owner 2026-12-10), even if the first level was not cleared. 试玩模式也一样（测试包看到的就是新玩家看到的）
+   */
   private direct(): boolean {
     const { flags, save, config } = App;
     const { level } = save.data;
-    return !flags.page && level <= (config.ui.directStart ?? 0) && level <= config.levelCount && Lives.canStart(save.data, config.eco, level, now());
+    return !flags.page && App.firstOpen && level <= (config.ui.directStart ?? 0) && level <= config.levelCount && Lives.canStart(save.data, config.eco, level, now());
   }
 
   private async boot(canvas: Node): Promise<void> {
@@ -286,6 +289,10 @@ export class Boot extends Component {
     // 调试构建：控制台里 gsDebug.ui.go('tasks')、gsDebug.Popups.livesPopup() 直接打开页面、弹窗（截图审查用，./run.sh cdp eval）
     if (DEBUG) (globalThis as unknown as Record<string, unknown>).gsDebug = { ui, App, Popups, Flow, dailyGiftPopup, closeAllPopups, fitLog, setLanguage: switchLanguage };
     // 调试：直接进关（./run.sh level N、./run.sh auto）；没给关卡号就进当前关
+    // Count this launch before the first page: only the very first one of a save is a "new player" launch (owner 2026-12-10)
+    App.firstOpen = App.save.data.opens === 0;
+    App.save.data.opens += 1;
+    App.save.write();
     if (App.flags.play) ui.go('game', { level: App.flags.level > 0 ? App.flags.level : App.save.data.level });
     else if (App.flags.page) ui.go(App.flags.page);
     else if (this.direct()) Flow.startLevel(App.save.data.level);

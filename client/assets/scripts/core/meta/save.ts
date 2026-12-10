@@ -100,6 +100,8 @@ export interface SaveData {
   paid: Record<string, number>;
   /** 「单号|道具」→ 这笔充值的这样道具还剩几个没用 */
   paidTools: Record<string, number>;
+  /** App launches that reached their first page; 0 = a brand-new player who never opened the game (Boot.ts direct start) */
+  opens: number;
   /** 最后一次写存档的时间（毫秒，墙钟）：本机和云端两份关卡一样时挑后存的那份（docs/04 第 6 节）；0 = 还没写过 */
   savedAt: number;
 }

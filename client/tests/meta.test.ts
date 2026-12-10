@@ -430,3 +430,19 @@ describe('Meta loop defaults (scaffold #29)', () => {
     assert.ok(d.prizes.some((p) => p.kind === 'card'));
   });
 });
+
+describe('Launch count (direct start only on the very first launch, owner 2026-12-10)', () => {
+  it('a new save has never been opened', () => {
+    assert.equal(PlayerData.create(ECO).opens, 0);
+  });
+  it('a save written before launches were counted counts as opened', () => {
+    const old = JSON.parse(JSON.stringify(PlayerData.create(ECO))) as Record<string, unknown>;
+    delete old.opens;
+    assert.equal(PlayerData.load(old, ECO).opens, 1);
+  });
+  it('a counted save keeps its count', () => {
+    const s = PlayerData.create(ECO);
+    s.opens = 4;
+    assert.equal(PlayerData.load(JSON.parse(JSON.stringify(s)), ECO).opens, 4);
+  });
+});

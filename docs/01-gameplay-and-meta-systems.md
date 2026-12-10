@@ -161,7 +161,7 @@ Every cleared level reveals one piece of a big picture; a finished picture gives
 | Coins | Right of the avatar top-left on home (tap opens the shop); top right on sub-pages | From the start |
 | Profile | Avatar top-left on home | From the start |
 
-**New players go straight into a level**: while progress is within level `directStart` in `game_ui.json` (inclusive) and a life is available, launching skips home and enters the current level.
+**New players go straight into a level**: only on the player's **very first** launch (save `opens` still 0), while progress is within level `directStart` in `game_ui.json` (inclusive) and a life is available, launching skips home and enters the current level. Every later launch opens on home, even if level 1 was not cleared (owner 2026-12-10). `opens` goes up by one before the first page shows; saves from before the field count as opened.
 
 ## 6. Economy
 

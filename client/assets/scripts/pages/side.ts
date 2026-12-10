@@ -124,11 +124,11 @@ interface DailyPanel {
 }
 
 /** 底座的弹窗（ui/popup.ts）；每秒看一次：过了零点重画，存档整个换了（云存档拉下来）就关掉 */
-function dailyPanel(h: number, title: string, changed: () => void, draw: (panel: DailyPanel) => void, onClose?: () => void): void {
+function dailyPanel(w: number, h: number, title: string, changed: () => void, draw: (panel: DailyPanel) => void, onClose?: () => void): void {
   const save = App.save.data;
   let open = true;
   const p = openPopup({
-    w: 680,
+    w,
     h,
     title,
     onClose: () => {
@@ -166,22 +166,24 @@ function dailyPanel(h: number, title: string, changed: () => void, draw: (panel:
 }
 
 /** Popup height, reward card size */
-const DG_H = 820;
-const DG_CARD_W = 600;
-const DG_CARD_H = 260;
+/** Popup size (owner 2026-12-10: 680×820 nearly filled the screen) and the combo card in it */
+const DG_W = 600;
+const DG_H = 700;
+const DG_CARD_W = 520;
+const DG_CARD_H = 210;
 
 /** Rewards on the card: big icon, big amount below, side by side */
 function bigReward(parent: Node, r: Home.Reward, w: number, y: number): void {
   const list = rewardParts(r);
-  const cw = Math.min(w / Math.max(1, list.length), 220);
-  const is = Math.min(128, cw - 30);
+  const cw = Math.min(w / Math.max(1, list.length), 200);
+  const is = Math.min(110, cw - 30);
   list.forEach((it, i) => {
     const x = (i - (list.length - 1) / 2) * cw;
     const icon = img(parent, it.icon, is, is, 'icon');
     at(icon, x, y + 14);
     fx.popIn(icon, 0.12 + i * 0.08, 0.3);
-    const l = text(parent, it.amount, 44, { color: COLOR.white });
-    fit(l, cw - 10, 44, 26);
+    const l = text(parent, it.amount, 40, { color: COLOR.white });
+    fit(l, cw - 10, 40, 24);
     at(l.node, x, y - is / 2 - 16);
   });
 }
@@ -198,6 +200,7 @@ export function dailyGiftPopup(changed: () => void): void {
   const s = App.save.data;
   const offer = new AdOffer('rv_daily_gift');
   dailyPanel(
+    DG_W,
     DG_H,
     tr('DAILY_GIFT_TITLE'),
     changed,
@@ -210,23 +213,23 @@ export function dailyGiftPopup(changed: () => void): void {
       const top = DG_H / 2;
 
       // ---- gift box
-      const gy = top - 190;
-      at(halo(body, 260, true), 0, gy);
-      const box0 = img(body, 'icon/gift', 170, 170, 'gift');
+      const gy = top - 160;
+      at(halo(body, 200, true), 0, gy);
+      const box0 = img(body, 'icon/gift', 130, 130, 'gift');
       at(box0, 0, gy);
       if (can) fx.breathe(box0, 0.05, 1.3);
 
       // ---- today's combo
-      const cy = gy - 85 - 30 - DG_CARD_H / 2;
+      const cy = gy - 65 - 24 - DG_CARD_H / 2;
       const card = slice(body, can ? 'kit/cell_gold' : 'kit/row', DG_CARD_W, DG_CARD_H, 'card');
       at(card, 0, cy);
-      if (can) at(halo(card, 340, true), 0, -6);
+      if (can) at(halo(card, 280, true), 0, -6);
       const holder = box('reward', card);
       bigReward(holder, Home.dailyGiftOf(c, day, n), DG_CARD_W - 60, 0);
       if (!can) opacity(holder).opacity = 150;
 
       // ---- "once a day" only in once-a-day mode (every-launch mode has no limit to state)
-      const ny = cy - DG_CARD_H / 2 - 44;
+      const ny = cy - DG_CARD_H / 2 - 40;
       if (!repeat) {
         const note = text(body, tr('DAILY_GIFT_ONCE'), 30, { color: COLOR.gray });
         fit(note, DG_CARD_W, 30, 20);
@@ -234,9 +237,9 @@ export function dailyGiftPopup(changed: () => void): void {
       }
 
       // ---- button
-      const by = ny - 100;
+      const by = ny - 90;
       if (!can) {
-        const gray = button(body, { color: 'gray', w: 400, h: 100, label: tr('UI_CLAIMED') });
+        const gray = button(body, { color: 'gray', w: 380, h: 96, label: tr('UI_CLAIMED') });
         gray.setEnabled(false);
         at(gray.node, 0, by);
         return;
@@ -257,8 +260,8 @@ export function dailyGiftPopup(changed: () => void): void {
       const hasAds = offer.on();
       const take = button(body, {
         color: hasAds ? 'yellow' : 'green',
-        w: 480,
-        h: 112,
+        w: 420,
+        h: 100,
         icon: hasAds ? 'kit/ic_video' : undefined,
         label: tr('UI_CLAIM'),
         onTap: async () => {

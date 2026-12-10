@@ -38,7 +38,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 
 - A fine-looking difficulty table can still hide **trap levels** at 2 and 3: one wrong move leads to a dead end that's still tappable but no longer winnable. Measure the first ten levels with a simulated beginner (never backtracks, picks the nicest-looking move a share of the time) and set a floor (levels 2-3 at least 70-80%); regenerate if short.
 - After launch, look at each level's "started / won" in analytics and fix the level that drops most first. **Change one kind of thing at a time**, shipped separately from big difficulty changes, or you can't tell what worked.
-- New players go straight into a level, not the home page (`directStart` in `game_ui.json`); no life cost during onboarding.
+- New players go straight into a level on their very first launch, not the home page (`directStart` in `game_ui.json`, save `opens`); later launches open on home. No life cost during onboarding.
 - The longer boosters are free, the more mindless early levels feel; delete boosters nobody uses.
 
 ### 2.4 Measurement pitfalls

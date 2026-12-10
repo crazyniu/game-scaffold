@@ -377,8 +377,8 @@ case "$cmd" in
       die "上面几个文件的存档前缀 PREFIX 不是 '${code}.'（game.json 的 codeName），改成一致"
     fi
     (cd client && npx tsc -p tsconfig.core.json && npx tsc -p tsconfig.tools.json)
-    # 用到 cc 的脚本要 Cocos 的类型声明（client/.cc-types，从 Mac 的 Cocos 取，不进仓库）；没有就跳过
-    if [ -f client/.cc-types/cc.d.ts ]; then (cd client && npx tsc -p tsconfig.client.json); else echo "（没有 client/.cc-types，跳过界面层类型检查）"; fi
+    # Cocos 类型和其他依赖一起安装（@cocos/creator-types，锁定 3.8.8）；缺了就报错，不静默跳过（从 Animal Out 回推）
+    (cd client && npx tsc -p tsconfig.client.json)
     (cd client && npx tsx --test tests/*.test.ts)
     ;;
   test)

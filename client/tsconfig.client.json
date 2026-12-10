@@ -1,5 +1,5 @@
 {
-  "//": "Linux 上检查 client 全部脚本（含用到 cc 的界面、服务、平台层）。cc 的声明从 Mac 的 Cocos 3.8.8 取一份放 .cc-types/（不进仓库，见 docs/09 第 8 节）",
+  "//": "用锁定的 Cocos Creator 类型检查全部客户端脚本；不依赖本机编辑器。",
   "compilerOptions": {
     "target": "ES2020",
     "lib": ["ES2020", "DOM"],
@@ -11,10 +11,10 @@
     "noUnusedParameters": true,
     "experimentalDecorators": true,
     "isolatedModules": true,
-    "types": [],
+    "types": ["@cocos/creator-types/engine"],
     "noEmit": true,
     "skipLibCheck": true
   },
-  "files": [".cc-types/cc.d.ts", ".cc-types/cc.env.d.ts", ".cc-types/cc.custom-macro.d.ts"],
+  "files": ["tools/types/cc-env.d.ts"],
   "include": ["assets/scripts/**/*.ts"]
 }

@@ -115,7 +115,7 @@ Unlocks at level `features.daily`. One level per day (rotated by date from level
 
 ### 4.13 Settings and saves
 
-Settings: music, sound, vibration, language (`docs/10` §8), restore purchases, privacy policy, privacy options. A win is settled and saved the moment the last move lands; the celebration only changes pages afterwards. Save structure `core/meta/save.ts` + `playerData.ts`: key moments (wins, spending, rewards) write locally at once; on load a wrong version starts a new save, missing fields get defaults, wrong-typed fields are fixed (`docs/04` §6; no migrations during development).
+Settings: music, sound, vibration, language (`docs/10` §8), privacy policy, privacy options. Restore purchases is only at the bottom of the shop, not in settings (owner 2026-12-10: rarely used, and the shop already has it). A win is settled and saved the moment the last move lands; the celebration only changes pages afterwards. Save structure `core/meta/save.ts` + `playerData.ts`: key moments (wins, spending, rewards) write locally at once; on load a wrong version starts a new save, missing fields get defaults, wrong-typed fields are fixed (`docs/04` §6; no migrations during development).
 
 ### 4.14 Leaderboards, achievements, avatars (moved from Animal Out 2026-12-10)
 
@@ -185,7 +185,7 @@ The product table is `iap.products` in `economy.json`, IDs matching both store c
 |---|---|---|---|
 | Coin packs | `coins_s/m/l/xl` | Consumable | Gives coins; may be tagged "Best value" |
 | Bundles | `pack_starter` (once only), `pack_tools` | Consumable | Coins + boosters |
-| **Remove Ads** | `remove_ads` (`noAds: true`) | **Non-consumable** | One-time: no more interstitials or banners (the banner hides at once); rewarded video stays (player-initiated for rewards). The home entry and big shop card disappear once bought. "Restore purchases" exists (bottom of the shop, settings popup on home). Comes back with the cloud save after switching or reinstalling; without cloud save, via Restore purchases. Refunds aren't clawed back |
+| **Remove Ads** | `remove_ads` (`noAds: true`) | **Non-consumable** | One-time: no more interstitials or banners (the banner hides at once); rewarded video stays (player-initiated for rewards). The home entry and big shop card disappear once bought. "Restore purchases" sits at the bottom of the shop only (not in settings, owner 2026-12-10). Comes back with the cloud save after switching or reinstalling; without cloud save, via Restore purchases. Refunds aren't clawed back |
 
 Delivery order: store reports payment -> delivery written to the **real save** (even while playtest or temporary saves are active) -> only after that is the transaction finished with the store; each order ID delivers once; unfinished transactions re-deliver at launch and on returning to foreground. When switching cloud saves, paid-for and unspent currency from the other save carries over (`docs/04` §6). In playtest builds (`playtest` in `game_ui.json`), if the store isn't connected a tap delivers without paying; release builds ignore this. Code `core/meta/iap.ts`, `wallet.ts`, `pages/store.ts`; wiring `docs/10` §5.3.
 

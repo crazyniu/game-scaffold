@@ -51,6 +51,8 @@ export interface HomeSave {
   stats: StatsSave;
   /** 达成过的成就（core/meta/achievements.ts） */
   achieved: string[];
+  /** Achievements whose in-game reward was claimed (scaffold #26) */
+  achClaimed: string[];
   /** 挑的头像（core/meta/avatar.ts）；空 = 没挑过，用第一个 */
   avatar: string;
 }

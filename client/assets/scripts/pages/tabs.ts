@@ -9,6 +9,7 @@
 // 一条栏挂在外壳的 bars 层（页面上面、弹窗下面），几页共用：切页时栏不跟着页面淡入，不闪。
 // 页面 show() 里 showTabs(这一页)，hide() 里 hideTabs(这一页)；栏每次 show 现画（语言、屏幕尺寸、有哪几个页签变了都跟着变）。
 import { Color, Node } from 'cc';
+import * as Achievements from '../core/meta/achievements';
 import { App } from '../services/app';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
@@ -168,7 +169,10 @@ function draw(): void {
 async function updateDots(): Promise<void> {
   for (const [id, dot] of dots) {
     if (!dot.isValid) continue;
-    if (id === 'home') dot.active = App.config.home.side.some((s) => (s === 'gift' || s === 'market') && sideState(s).dot);
+    if (id === 'home')
+      dot.active =
+        App.config.home.side.some((s) => (s === 'gift' || s === 'market') && sideState(s).dot) ||
+        (App.config.home.side.includes('achievements') && Achievements.claimable(App.save.data, App.config.home.achievements) > 0);
   }
 }
 

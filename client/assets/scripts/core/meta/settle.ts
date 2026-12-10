@@ -62,7 +62,7 @@ export function win(save: SaveData, eco: EconomyConfig, args: WinArgs): WinResul
     new_features: [],
     wheel_spin: false,
     unlimited: 0,
-    chest_ok: rewarded,
+    chest_ok: rewarded && chestFor(eco, args),
   };
   if (rewarded) {
     res.coins_base = args.boss ? (eco.bossCoins ?? eco.challengeCoins) : args.challenge ? eco.challengeCoins : eco.levelCoins;
@@ -95,6 +95,12 @@ export function win(save: SaveData, eco: EconomyConfig, args: WinArgs): WinResul
     if (gift.length > 0) res.gift = gift;
   }
   return res;
+}
+
+/** Whether this kind of level gives a level chest (`chest.kinds`; missing = every kind, the scaffold default is hard / super hard only) */
+export function chestFor(eco: EconomyConfig, args: Pick<WinArgs, 'challenge' | 'boss'>): boolean {
+  const kind = args.boss ? 'boss' : args.challenge ? 'hard' : 'normal';
+  return eco.chest.kinds === undefined || eco.chest.kinds.includes(kind);
 }
 
 /** 看完翻倍广告后调用：把本次结算金币再发一份，返回加了多少 */

@@ -173,7 +173,8 @@ export function claim(
   claimedList(save, scope).push(tier);
   const t = tiers(eco, scope)[tier];
   const out = t.reward ? Album.grant(save, t.reward, now, eco, rng) : [];
-  if (t.card) {
+  if (t.card && !Features.isUnlocked(eco, 'album', save.level)) out.push(...Album.grant(save, { skills: 1 }, now, eco, rng)); // album off: a booster
+  else if (t.card) {
     const min = t.card.minRarity ? Cards.rank(eco, t.card.minRarity) : 0;
     const rarity = Cards.rollRarity(eco, t.card.rates ?? eco.chest.cardRates, rng, min);
     const open = Album.pool(eco, species, save.level);

@@ -60,13 +60,15 @@ Scaffold defaults: **no life lost in the first 15 levels**, **1 life per 600 s**
 
 ### 4.4 Stars
 
-Stars by number of aids used in the level (boosters + revives; the forced tutorial use doesn't count): none ★★★; up to the level type's two-star line `stars.twoStarLine` ★★; more ★. The first three-star clear gives an extra (`stars.first3`: coins, card, booster). Level select shows each level's best stars. Code `core/meta/stars.ts`.
+Stars by number of aids used in the level (boosters + revives; the forced tutorial use doesn't count): none ★★★; up to the level type's two-star line `stars.twoStarLine` ★★; more ★. The first three-star clear gives an extra (`stars.first3`: coins, card, booster; with the collection closed or off the card becomes one more random booster). Level select shows each level's best stars. Code `core/meta/stars.ts`.
 
 ### 4.5 Level chest
 
-Every rewarded win opens one: coins / boosters / collection cards by `chest.normal` weights; hard levels multiply rare-and-above by `chest.challengeRareBoost`; after `chest.pityAfter` levels without a card, the next guarantees a card not yet owned. No cards before the collection opens. Code `core/meta/levelChest.ts`.
+Only rewarded wins of the level kinds in `chest.kinds` open one (scaffold default `["hard", "boss"]`, meta loop decision 2026-12-10, scaffold #31: a chest on every win was the biggest free coin source; normal wins give level coins, doubled by ad on the result page; leave `kinds` out to get a chest on every win). Contents: coins / boosters / collection cards by `chest.normal` weights (hard levels always roll a card); hard levels multiply rare-and-above by `chest.challengeRareBoost`; after `chest.pityAfter` levels without a card, the next guarantees a card not yet owned. While the collection is closed or off, a card becomes a random booster (coins if no booster is unlocked yet). Code `core/meta/levelChest.ts`, `chestFor` in `settle.ts`.
 
 ### 4.6 Daily gift, free gift, market (home extras, moved from Animal Out 2026-12-10)
+
+Scaffold default: daily gift and market on; **the free gift page is off** (`side` in `home.json` without `gift`; meta loop decision 2026-12-10, scaffold #31: same job as the daily gift, three more free handouts a day). Games that want it add `gift` back to `side`.
 
 All numbers in `config/home.json`, rules in `core/meta/home.ts` (pure logic, unit tested), UI in `pages/side.ts` (daily gift popup, red dots, unlock state) and `pages/sidePages.ts` (gift and market pages); layouts in `docs/09` §7. **Gift and market are full pages, the daily gift is a popup** (Animal Out owner 2026-12-07: features are full pages; one-shot claims are popups). Rewards show the "You got" popup (`rewardPopup`); lacking coins shows "not enough coins".
 
@@ -76,7 +78,7 @@ All numbers in `config/home.json`, rules in `core/meta/home.ts` (pure logic, uni
   - **When**: on every arrival at home until claimed (after unlock; not while another popup is open, during robot play or a new-feature guide; returning from background counts).
   - **No daily limit in builds with ads** (`dailyGiftEveryLaunch`, default on; owner 2026-12-10: "don't limit it, leave the bug on purpose: every app restart pops it again, since it can only be claimed with an ad"): after a claim it does not pop again in that launch, but every app restart makes it claimable again, each claim another rewarded ad, each with its own combo draw. Builds without ads (free claim) and games that turn the switch off: once a day.
   - **Claiming needs a rewarded ad** (`rv_daily_gift`): one yellow video "Claim" button, the only one, breathing. Builds without ads (`hasCapability('ads')` false) show a green "Claim" that gives it directly. Closing with the X claims nothing; it pops again next time home is shown.
-  - **Rewards**: a combo of coins + boosters from `home.dailyGift` (each combo `coins`, `tools`, `weight`), picked with the date and the claim number of the day as seed, so reopening the popup shows the same combo and only a new claim gets a new draw. Generous: the sample combos are worth about 1,200-2,800 coins at market prices (`eco-sim` counts it only for ad watchers). No x2 on top (the ad is already the price).
+  - **Rewards**: a combo of coins + boosters from `home.dailyGift` (each combo `coins`, `tools`, `weight`), picked with the date and the claim number of the day as seed, so reopening the popup shows the same combo and only a new claim gets a new draw. Generous and booster-heavy (meta loop 2026-12-10: rewards feed back into play): the sample combos are 2-6 boosters + 200-800 coins, about 1,000-2,500 coins at market prices (`eco-sim` counts it only for ad watchers). No x2 on top (the ad is already the price).
   - Popup: gift box with a glow, gold card with the combo, a small grey "Once a day" only in once-a-day mode, the button (`docs/09` §7).
 - **Free gift**: `home.gift` per day (three in the sample), opened in order, one ad each (`rv_gift`), contents drawn on the card (no lottery); builds without ads claim directly. Coins received can still be doubled with another ad.
 - **Market**: each booster in x1, x3, x9 bundles (`home.market.offers`; x3 10% off, x9 20% off), one row per booster; restocks daily at midnight, rotating which cell is on sale (`sale`). Each cell can be bought once a day, then stamped "Sold"; watch an ad to restock (`rv_market_refresh`, `rerolls` per day). Above the goods: watch an ad for coins (`freeCoin`, sharing its count with the "not enough coins" popup). Goods are picked with today's date as seed, so the same day shows the same goods; if the goods list changes, today's selection is redone from the new list.
@@ -85,15 +87,15 @@ All numbers in `config/home.json`, rules in `core/meta/home.ts` (pure logic, uni
 
 ### 4.7 Daily tasks
 
-Unlocks at level `features.tasks`. `tasks.count` tasks per day: `tasks.fixed` always, the rest drawn from `tasks.pool` (skipping locked features and capabilities the platform lacks). The day's list is fixed, with two exceptions: a newly unlocked feature fills up a short list; a capability the platform lost (e.g. updated to a build without ads) frees that slot for a replacement, other tasks and progress unchanged. Each completed task gives points; the daily points bar has `tasks.dayTiers` chests, weekly `tasks.weekTiers`. Task progress is recorded in `endRun` in `game/flow.ts` (losses and quits count too); new tasks need copy `TASK_NAME_<ID>` and an icon (`TASK_ICON` in `pages/tasks.ts`). Code `core/meta/tasks.ts`.
+Unlocks at level `features.tasks`. `tasks.count` tasks per day: `tasks.fixed` always, the rest drawn from `tasks.pool` (skipping locked features and capabilities the platform lacks). The day's list is fixed, with two exceptions: a newly unlocked feature fills up a short list; a capability the platform lost (e.g. updated to a build without ads) frees that slot for a replacement, other tasks and progress unchanged. Each completed task gives points; the daily points bar has `tasks.dayTiers` chests, weekly `tasks.weekTiers` (**empty by default**, meta loop 2026-12-10: achievements cover long goals; with no weekly tiers the page has no Today / This week switch). A tier's `card` becomes a random booster while the collection is closed or off. Task progress is recorded in `endRun` in `game/flow.ts` (losses and quits count too); new tasks need copy `TASK_NAME_<ID>` and an icon (`TASK_ICON` in `pages/tasks.ts`). Code `core/meta/tasks.ts`.
 
 ### 4.8 Wheel (lucky chest)
 
-Unlocks at level `features.wheel`. Spins: `wheel.freePerDay` free per day, +`firstWinSpins` after the day's first win, `adPerDay` by ad, coins `coinCost`; ten-spin `tenCost` guarantees at least one `tenMinRarity`. Prizes by `wheel.prizes` weights; after `pityAfter` spins without `pityMinRarity` or better, the next guarantees it. "Odds" at the top right lists every prize's probability, the pity rule and its probability, the ten-spin guarantee, duplicate-to-coins (coins can be bought and open chests, so Apple requires odds visible before purchase; numbers come from the same algorithm as the draw). Code `core/meta/wheel.ts`.
+**Off by default** (`features.wheel` 0; meta loop 2026-12-10: random, overlaps the daily gift, its coin cost mostly buys coins back). Games that want it set an unlock level. Unlocks at level `features.wheel`. Spins: `wheel.freePerDay` free per day, +`firstWinSpins` after the day's first win, `adPerDay` by ad, coins `coinCost`; ten-spin `tenCost` guarantees at least one `tenMinRarity`. Prizes by `wheel.prizes` weights; after `pityAfter` spins without `pityMinRarity` or better, the next guarantees it. "Odds" at the top right lists every prize's probability, the pity rule and its probability, the ten-spin guarantee, duplicate-to-coins (coins can be bought and open chests, so Apple requires odds visible before purchase; numbers come from the same algorithm as the draw). Code `core/meta/wheel.ts`.
 
 ### 4.9 Collection
 
-Unlocks at level `features.album`. Cards in `config/cards.json` (id, Chinese note, rarity), images `resources/card/<id>.png`, names `CARD_<ID>`. Cards are grouped into books (`album.books`: unlock level, cards, completion prize); completing all gives the final prize (`album.final` + gold avatar frame). Duplicates convert to coins automatically. Cards come from chests, wheel, task chests, daily challenge, first three stars, combos (daily challenge only). Avatars can be set to owned cards. Code `core/meta/album.ts`, `cards.ts`.
+**Optional, off by default** (`features.album` 0; meta loop 2026-12-10: random drops with no coin / ad link; games whose collection is skins or pictures don't need cards). While it is off, every card reward (chests, stars, task tiers, daily challenge) is a random booster instead, the collection tab is hidden and combos give no cards. Unlocks at level `features.album`. Cards in `config/cards.json` (id, Chinese note, rarity), images `resources/card/<id>.png`, names `CARD_<ID>`. Cards are grouped into books (`album.books`: unlock level, cards, completion prize); completing all gives the final prize (`album.final` + gold avatar frame). Duplicates convert to coins automatically. Cards come from chests, wheel, task chests, daily challenge, first three stars, combos (daily challenge only). Avatars can be set to owned cards. Code `core/meta/album.ts`, `cards.ts`.
 
 ### 4.10 Combos
 
@@ -101,7 +103,7 @@ Each "hit" in a level (sample: clearing a set) counts one; hits within `combo.wi
 
 ### 4.11 Daily challenge
 
-Unlocks at level `features.daily`. One level per day (rotated by date from levels the player has passed, `dailyChallenge.levelStep`); the first try of the day is free (counts once the first move is made), retries cost an ad or `retryCoins`. Once entered, the day's level is fixed (even if the main progress advances). A watched retry ad is stored in the save and consumed only when the level actually starts (no rewatch after load failures or restarts), valid only that day. Winning gives the daily chest `reward`; `streakDays` days in a row give the big chest `streakReward`. No life cost, no intro or tutorial. Code `core/meta/dailyChallenge.ts`.
+Unlocks at level `features.daily`. One level per day (rotated by date from levels the player has passed, `dailyChallenge.levelStep`); the first try of the day is free (counts once the first move is made), retries cost an ad or `retryCoins`. Once entered, the day's level is fixed (even if the main progress advances). A watched retry ad is stored in the save and consumed only when the level actually starts (no rewatch after load failures or restarts), valid only that day. Winning gives the daily chest `reward` plus a card (a random booster while the collection is off; sample reward: 60 coins + 1 booster); `streakDays` days in a row give the big chest `streakReward`. No life cost, no intro or tutorial. Code `core/meta/dailyChallenge.ts`.
 
 ### 4.12 Level types, chapters, feature unlocks
 
@@ -138,7 +140,7 @@ All data lives on the platform (Play Games Services on Android, Game Center on i
 
 | Entry | Where | Unlock |
 |---|---|---|
-| Free gift, market (daily challenge, wheel, tasks also possible) | Frosted round buttons in the home left column (`side` in `home.json`; grey with a lock before unlock) | `open`, `features` in `home.json` |
+| Market (free gift, daily challenge, wheel, tasks also possible) | Frosted round buttons in the home left column (`side` in `home.json`; grey with a lock before unlock) | `open`, `features` in `home.json` |
 | Shop (coins, bundles, Remove Ads, Restore purchases), collection, level select, leaderboard | Bottom tab bar (`tabs` in `home.json`; no shop without IAP, no leaderboard without platform boards or the simulated board) | Shop from the start, others `features` / `open` |
 | Play | Below the home showcase, level number on the button | From the start |
 | Progress reward bar | Below the coin bar on home; tap opens level select | `milestones` in `home.json` |
@@ -151,6 +153,10 @@ All data lives on the platform (Play Games Services on Android, Game Center on i
 ## 6. Economy
 
 Coins are "not enough without ads, doubled with ads": an active player earns enough per day for one or two boosters; to use more, watch ads (shop coins, result doubling, boosters straight from ads). Run before and after changing coins, prices or rewards:
+
+**The loop** (meta loop decision 2026-12-10, scaffold #31): play levels -> get stuck -> use a booster -> boosters cost coins -> coins run short -> watch an ad (x2, ad coins, ad booster, daily gift) or buy. Meta features only make players play more levels (progress picture, achievements, leaderboard, daily tasks) or give coins / ads a reason (market, lives, skins). Rewards are mostly boosters, coin rewards stay small, one free daily handout (the daily gift, itself an ad). Free gift page, wheel, weekly task tiers and the card album are off by default; the level chest is only on hard / super hard levels.
+
+Sample numbers (`./run.sh eco-sim`, 10 wins a day, 2026-12-10): **without ads** ~260 coins a day (levels ~145, tasks ~57, daily challenge ~55), about 2.4 boosters at in-level prices, plus ~4 free boosters (hard-level chests 2.5, daily challenge 1.6); a player who wins half the time and uses two boosters per loss needs ~11 a day and gets ~6, so ads or purchases pay for the rest. **With ads** (16 a day: result x2 every win, 5 ad coins, the daily gift) ~1,040 coins and ~7.6 free boosters: a surplus, paid for in ads. The output lists coins and boosters per source; check that no single free source dominates.
 
 ```bash
 ./run.sh eco-sim                 # daily earn, spend, ads watched

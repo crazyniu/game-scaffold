@@ -22,7 +22,7 @@ export function fresh(): SaveData['chest'] {
 
 /**
  * 开箱并入账。连续 pityAfter 关没出卡，下一关必出一张未拥有的卡。
- * 收藏还没开放（features.album）时不出卡，该出卡的改发安慰金币。
+ * 收藏还没开放（features.album）时不出卡，该出卡的改发一个道具（没有开放的道具时发金币）。
  */
 export function open(
   save: SaveData,
@@ -68,7 +68,8 @@ function roll(save: SaveData, eco: EconomyConfig, species: CardDef[], challenge:
     if (r <= n.coins) kind = 'coins';
     else if (r <= n.coins + n.skill) kind = 'skill';
   }
-  if (kind === 'card' && !Features.isUnlocked(eco, 'album', save.level)) kind = 'coins';
+  // Album closed or off (features.album): a booster instead of a card
+  if (kind === 'card' && !Features.isUnlocked(eco, 'album', save.level)) kind = 'skill';
   if (kind === 'skill') {
     res.skill = Skills.grantRandom(save, eco, rng);
     if (res.skill === '') kind = 'coins'; // 还没有任何技能开放：改发金币
@@ -113,7 +114,8 @@ export function plan(save: SaveData, eco: EconomyConfig, species: CardDef[], cha
     if (r <= n.coins) kind = 'coins';
     else if (r <= n.coins + n.skill) kind = 'skill';
   }
-  if (kind === 'card' && !Features.isUnlocked(eco, 'album', save.level)) kind = 'coins';
+  // Album closed or off (features.album): a booster instead of a card
+  if (kind === 'card' && !Features.isUnlocked(eco, 'album', save.level)) kind = 'skill';
   const out: ChestPlan = { kind, coins: 0, skill: '', cardId: '', pity: false };
   if (kind === 'skill') {
     const pool = Skills.unlockedIds(eco, save.level);

@@ -16,7 +16,8 @@ import * as Stars from '../assets/scripts/core/meta/stars';
 import * as Tasks from '../assets/scripts/core/meta/tasks';
 import * as Wheel from '../assets/scripts/core/meta/wheel';
 import { Rng } from '../assets/scripts/core/rng/rng';
-import { ads, cards, eco as loadEco, fresh } from './helpers';
+import { join } from 'node:path';
+import { CONFIG, ads, cards, eco as loadEco, fresh, readJson } from './helpers';
 
 const ECO = loadEco();
 const CARDS = cards();
@@ -94,6 +95,10 @@ describe('结算与进度', () => {
   it('功能按关开放', () => {
     for (const f of Object.keys(ECO.features)) {
       const at = Features.unlockLevel(ECO, f);
+      if (Features.isOff(ECO, f)) {
+        assert.equal(Features.isUnlocked(ECO, f, 9999), false, f);
+        continue;
+      }
       assert.equal(Features.isUnlocked(ECO, f, at - 1), false, f);
       assert.equal(Features.isUnlocked(ECO, f, at), true, f);
     }
@@ -365,5 +370,63 @@ describe('转盘、任务、宝箱、星级、收藏、每日挑战', () => {
       assert.equal(PlayerData.load({ ...PlayerData.create(ECO), level }, ECO).level, 1);
     }
     assert.equal(PlayerData.load({ ...PlayerData.create(ECO), level: '20' }, ECO).level, 20);
+  });
+});
+
+describe('Meta loop defaults (scaffold #29)', () => {
+  const albumOn = (): typeof ECO => ({ ...ECO, features: { ...ECO.features, album: 8 } });
+
+  it('free gift, wheel, weekly task tiers and the album are off by default', () => {
+    const home = readJson<{ side: string[] }>(join(CONFIG, 'home.json'));
+    assert.equal(home.side.includes('gift'), false);
+    assert.equal(Features.isOff(ECO, 'wheel'), true);
+    assert.equal(Features.isOff(ECO, 'album'), true);
+    assert.deepEqual(Tasks.tiers(ECO, 'week'), []);
+  });
+
+  it('level chest only on hard / super hard wins; missing chest.kinds = every kind', () => {
+    for (const [args, ok] of [
+      [{ challenge: false }, false],
+      [{ challenge: true }, true],
+      [{ challenge: true, boss: true }, true],
+    ] as const) {
+      const s = fresh(ECO, 30);
+      assert.equal(Settle.win(s, ECO, { level: 30, day: DAY, now: NOW, ...args }).chest_ok, ok, JSON.stringify(args));
+    }
+    const all = { ...ECO, chest: { ...ECO.chest, kinds: undefined } };
+    assert.equal(Settle.win(fresh(all, 30), all, { level: 30, challenge: false, day: DAY, now: NOW }).chest_ok, true);
+  });
+
+  it('album off: chest, daily challenge, task tiers and 3-star rewards give boosters, never cards', () => {
+    const s = fresh(ECO, 60);
+    const rng = new Rng(7);
+    for (let i = 0; i < 20; i++) {
+      const r = LevelChest.open(s, ECO, CARDS, 60 + i, true, rng);
+      assert.equal(r.kind, 'skill');
+    }
+    const d = DailyChallenge.win(s, ECO, CARDS, DAY, NOW, rng);
+    assert.ok(d.prizes.every((p) => p.kind !== 'card'));
+    assert.ok(d.prizes.some((p) => p.kind === 'skill'));
+    const t = fresh(ECO, 60);
+    const tiers = Tasks.tiers(ECO, 'day');
+    const k = tiers.findIndex((x) => x.card);
+    if (k >= 0) {
+      for (const x of Tasks.list(t, ECO, DAY)) Tasks.add(t, ECO, DAY, x.id, 999);
+      assert.ok(Tasks.canClaim(t, ECO, 'day', k, DAY));
+      const got = Tasks.claim(t, ECO, CARDS, 'day', k, DAY, NOW, rng);
+      assert.ok(got.length > 0 && got.every((p) => p.kind !== 'card'));
+    }
+    const st = fresh(ECO, 60);
+    const before = Object.values(st.tools).reduce((a, b) => a + b, 0);
+    const r = Stars.record(st, ECO, 40, 'hard', 0, Album.pool(ECO, CARDS, 60), rng, false);
+    assert.equal(r.first3?.card, null);
+    assert.equal(Object.values(st.tools).reduce((a, b) => a + b, 0) - before, (ECO.stars?.first3.hard.skill ?? 0) + (ECO.stars?.first3.hard.card ? 1 : 0));
+  });
+
+  it('album on: the same rewards still give cards', () => {
+    const e = albumOn();
+    const s = fresh(e, 60);
+    const d = DailyChallenge.win(s, e, CARDS, DAY, NOW, new Rng(7));
+    assert.ok(d.prizes.some((p) => p.kind === 'card'));
   });
 });

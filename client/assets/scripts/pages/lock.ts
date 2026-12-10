@@ -43,12 +43,14 @@ export function lockPrizes(feature: string): PrizeItem[] {
     case 'album':
       return [...rewardItems(eco.album.final), { icon: 'kit/fx_ring', amount: tr('H_PRIZE_FRAME') }];
     case 'tasks': {
-      // 本周最后一档宝箱
+      // 本周最后一档宝箱; weekly tiers off: today's last one
       const week = eco.tasks?.weekTiers ?? [];
-      return week.length ? tierPreview(week[week.length - 1]) : [];
+      const day = eco.tasks?.dayTiers ?? [];
+      const last = week.length ? week[week.length - 1] : day[day.length - 1];
+      return last ? tierPreview(last) : [];
     }
     case 'daily':
-      return [...rewardItems(eco.dailyChallenge.reward), { icon: 'icon/card_back', amount: '×1' }];
+      return [...rewardItems(eco.dailyChallenge.reward), App.featureOff('album') ? { icon: 'icon/gift', amount: '×1' } : { icon: 'icon/card_back', amount: '×1' }];
     case 'wheel':
       return eco.wheel.prizes
         .filter((p) => p.id === 'coin2000' || p.id === 'card_legend' || p.kind === 'unlimited')

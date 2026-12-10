@@ -103,14 +103,18 @@ export class TasksPage extends Page {
     const s = App.save.data;
     const eco = App.config.eco;
     const day = today();
+    if (Tasks.tiers(eco, 'week').length === 0) this.scope = 'day';
     const scope = this.scope;
     const tiers = Tasks.tiers(eco, scope);
     const points = scope === 'day' ? Tasks.dayPoints(s, eco, day) : Tasks.weekPoints(s, eco, day);
     const max = scope === 'day' ? (eco.tasks?.dayMax ?? 0) : tiers.length ? tiers[tiers.length - 1].points : 0;
     const panel = slice(parent, 'kit/panel_glass', PANEL_W, PANEL_H, 'points');
     // 两段切换
+    // Weekly tiers off (empty `tasks.weekTiers`, the scaffold default): no switch, daily only
+    const hasWeek = Tasks.tiers(eco, 'week').length > 0;
     const segW = 130;
     const seg = slice(panel, 'kit/seg_bg', segW * 2, 60, 'seg');
+    seg.active = hasWeek;
     at(seg, -PANEL_W / 2 + 28 + segW, PANEL_H / 2 - 50);
     const on = slice(seg, 'kit/seg_on', segW, 60, 'on');
     at(on, scope === 'day' ? -segW / 2 : segW / 2, 0);
@@ -245,7 +249,8 @@ export function tierPreview(t: TaskTier): PrizeItem[] {
   if (r.tools) for (const id of eco.skills.order) out.push({ icon: `icon/skill_${id}`, amount: `×${r.tools}` });
   if (r.skills) out.push({ icon: 'icon/gift', amount: `×${r.skills}` });
   if (r.unlimited) out.push({ icon: 'icon/heart_inf', amount: tr('UI_MINUTES', Math.round(r.unlimited / 60)) });
-  if (t.card) {
+  if (t.card && App.featureOff('album')) out.push({ icon: 'icon/gift', amount: '×1' }); // album off: a random booster
+  else if (t.card) {
     const min = t.card.minRarity;
     out.push({ icon: 'icon/card_back', amount: min ? tr('TASK_CARD_MIN', tr(`UI_RARITY_${min.toUpperCase()}`)) : '×1' });
   }

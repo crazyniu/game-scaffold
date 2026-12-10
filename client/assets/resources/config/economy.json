@@ -1,8 +1,8 @@
 {
  "_comment": "economy.json 的每个字段说明见 docs/01-gameplay-and-meta-systems.md 第 4 节（外围系统）；动数值前后跑 ./run.sh eco-sim",
- "levelCoins": 30,
- "challengeCoins": 60,
- "bossCoins": 90,
+ "levelCoins": 10,
+ "challengeCoins": 25,
+ "bossCoins": 40,
  "adCoinMultiplier": 2,
  "toolStart": {
   "undo": 0,
@@ -26,19 +26,19 @@
   },
   "first3": {
    "normal": {
-    "coins": 30
+    "coins": 10
    },
    "hard": {
-    "coins": 60,
+    "coins": 20,
     "card": "uncommon"
    },
    "boss": {
-    "coins": 60,
+    "coins": 30,
     "skill": 1
    }
   },
   "earlyUntil": 20,
-  "earlyCoins": 30
+  "earlyCoins": 10
  },
  "dupeCoins": {
   "common": 10,
@@ -200,11 +200,13 @@
   "levelStep": 5,
   "retryCoins": 30,
   "reward": {
-   "coins": 200
+   "coins": 60,
+   "skills": 1
   },
   "streakDays": 7,
   "streakReward": {
-   "coins": 1000,
+   "coins": 300,
+   "tools": 1,
    "skills": 1,
    "unlimited": 3600
   }
@@ -294,33 +296,7 @@
     }
    }
   ],
-  "weekTiers": [
-   {
-    "points": 150,
-    "reward": {
-     "coins": 60,
-     "skills": 1
-    }
-   },
-   {
-    "points": 350,
-    "card": {
-     "minRarity": "uncommon"
-    }
-   },
-   {
-    "points": 550,
-    "reward": {
-     "coins": 80,
-     "skills": 1,
-     "unlimited": 1800
-    },
-    "card": {
-     "minRarity": "rare",
-     "preferUnowned": true
-    }
-   }
-  ]
+  "weekTiers": []
  },
  "iap": {
   "_comment": "充值的商品（docs/10 第 5.3 节）：id 要和两端商店后台建的一样；price 只给网页试玩看，真机用商店给的当地价钱；noAds 是去广告（后台建成非消耗型，其它都是消耗型）。每个游戏都要有卖金币道具的和去广告",
@@ -339,8 +315,8 @@
   "skill_hint": 4,
   "skill_shuffle": 6,
   "levelSelect": 5,
-  "album": 8,
-  "wheel": 10,
+  "album": 0,
+  "wheel": 0,
   "tasks": 11,
   "daily": 20
  },
@@ -353,6 +329,7 @@
    "coinMax": 16
   },
   "challengeRareBoost": 2,
+  "kinds": ["hard", "boss"],
   "cardRates": {
    "common": 55,
    "uncommon": 30,

@@ -7,6 +7,7 @@
 // 不放游戏名的标题图；入口键不写名字，没开的图标变灰、右下一把小锁，点了提示还差几关；有东西可领的右上一个红点。
 // 部件是底座的（ui/kit.ts、ui/glass.ts）；设置是底座的设置弹窗（测试包里连点标题开测试模式）。文字一律现场画（多语言）。
 import { Node, Sprite, Tween, UITransform } from 'cc';
+import * as Achievements from '../core/meta/achievements';
 import * as Album from '../core/meta/album';
 import * as Avatar from '../core/meta/avatar';
 import * as DailyChallenge from '../core/meta/dailyChallenge';
@@ -66,6 +67,7 @@ const SIDE_DEFS: Record<string, SideDef> = {
   daily: { id: 'daily', icon: 'icon/entry_daily', name: 'UI_TAB_DAILY' },
   wheel: { id: 'wheel', icon: 'icon/entry_wheel', name: 'H_FEAT_WHEEL' },
   tasks: { id: 'tasks', icon: 'icon/tab_tasks', name: 'UI_TAB_TASKS' },
+  achievements: { id: 'achievements', icon: 'clay/ic_rank', name: 'ACH_TITLE' },
 };
 const OWN_SIDE = ['gift', 'market'];
 
@@ -131,7 +133,7 @@ export class HomePage extends Page {
 
     for (const id of App.config.home.side) {
       const def = SIDE_DEFS[id];
-      if (!def || (!OWN_SIDE.includes(id) && App.featureOff(id))) continue;
+      if (!def || (!OWN_SIDE.includes(id) && id !== 'achievements' && App.featureOff(id))) continue;
       const b = glassKey(root, def.icon, SIDE, () => this.tapSide(def), id);
       const lock = img(b, 'kit/ic_lock', 46, 46, 'lock');
       at(lock, SIDE / 2 - 18, -SIDE / 2 + 22);
@@ -208,6 +210,8 @@ export class HomePage extends Page {
     const s = App.save.data;
     const eco = App.config.eco;
     const day = today();
+    // Achievements page (scaffold #26): always open, red dot while a reward is waiting
+    if (id === 'achievements') return { open: true, dot: Achievements.claimable(s, App.config.home.achievements) > 0, at: 0 };
     const open = App.featureOpen(id);
     let dot = false;
     if (open && id === 'wheel') dot = Wheel.spinsLeft(s, eco, day) > 0;

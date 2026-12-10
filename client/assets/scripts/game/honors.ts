@@ -24,14 +24,14 @@ function counts(): boolean {
 }
 
 /** 收集数：底座按收藏卡拿到了几张算；玩法有皮肤这类收藏的换成自己的数 */
-const facts = (): Achievements.Facts => ({ collection: Object.values(App.save.data.cards).filter((n) => n > 0).length });
+export const facts = (): Achievements.Facts => ({ collection: Object.values(App.save.data.cards).filter((n) => n > 0).length });
 
 /** 这个成就数到多少了、要多少（藏品页里成就送的那几款写进度）；没有这个成就返回 null */
 export function progressOf(id: string): { now: number; need: number } | null {
   const d = App.config.home.achievements.list.find((x) => x.id === id);
   if (!d) return null;
   const s = App.save.data;
-  const now = Achievements.has(s, id) ? d.need : Math.max(0, Math.min(d.need, Achievements.value(s, d.kind, facts())));
+  const now = Achievements.has(s, id) ? d.need : Math.max(0, Math.min(d.need, Achievements.value(s, d.kind, facts(), App.config.home.achievements)));
   return { now, need: d.need };
 }
 
@@ -40,7 +40,7 @@ export function check(): boolean {
   if (!counts()) return false;
   const got = Achievements.check(App.save.data, App.config.home.achievements, facts());
   got.forEach((d, i) => {
-    App.platform.reportAchievement(d.id, 100);
+    if (!d.local) App.platform.reportAchievement(d.id, 100);
     App.platform.track('achievement', { id: d.id });
     fx.delay(ui.toasts, i * 1.1, () => banner(achievementName(d.id)));
   });
@@ -98,7 +98,8 @@ export function sync(): void {
   const fresh = Achievements.check(s, App.config.home.achievements, facts());
   if (fresh.length) App.save.write();
   if (!App.platform.hasCapability('leaderboard')) return;
-  for (const id of s.home.achieved) App.platform.reportAchievement(id, 100);
+  const local = new Set(App.config.home.achievements.list.filter((d) => d.local).map((d) => d.id));
+  for (const id of s.home.achieved) if (!local.has(id)) App.platform.reportAchievement(id, 100);
   submit();
 }
 

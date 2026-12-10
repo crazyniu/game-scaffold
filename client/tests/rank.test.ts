@@ -8,6 +8,7 @@ import * as Achievements from '../assets/scripts/core/meta/achievements';
 import * as PlayerData from '../assets/scripts/core/meta/playerData';
 import * as Rank from '../assets/scripts/core/meta/rank';
 import * as RankDemo from '../assets/scripts/core/meta/rankDemo';
+import { Rng } from '../assets/scripts/core/rng/rng';
 import { CONFIG, eco, fresh, readJson, ROOT } from './helpers';
 
 const cfg = (): HomeConfig => readJson<HomeConfig>(join(CONFIG, 'home.json'));
@@ -184,7 +185,8 @@ describe('成就', () => {
     const s = fresh(eco(), 101);
     s.home.stats.released = 600;
     const got = Achievements.check(s, A, facts).map((d) => d.id);
-    assert.deepEqual(got, ['level_10', 'level_50', 'level_100', 'clear_500']);
+    // four done: the first honor tier (3 others done) comes last in the same pass
+    assert.deepEqual(got, ['level_10', 'level_50', 'level_100', 'clear_500', 'honor_3']);
   });
 
   it('一次没撞就过关：到了算数的关才记，撞过的不记', () => {
@@ -203,7 +205,7 @@ describe('成就', () => {
     s.bestCombo = 20;
     s.signin.count = 7;
     const got = Achievements.check(s, A, { collection: 10 }).map((d) => d.id);
-    assert.deepEqual(got.sort(), ['collect_10', 'combo_20', 'first_tool', 'signin_7']);
+    assert.deepEqual(got.sort(), ['collect_10', 'combo_20', 'first_tool', 'honor_3', 'signin_7']);
   });
 
   it('进度 0–1；达成过的一直是 1；只有一步的不报进度', () => {
@@ -235,9 +237,10 @@ describe('排行榜和成就：配置、存档、文案对得上', () => {
     const head = lines[0].split(',');
     assert.equal(head.length, 20, '编号、点数 + 18 种语言');
     const rows = lines.slice(1).map((l) => l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/));
+    // honor tiers (local) are in-game only, not in the store consoles
     assert.deepEqual(
       rows.map((r) => r[0]),
-      A.list.map((d) => d.id),
+      A.list.filter((d) => !d.local).map((d) => d.id),
     );
     let total = 0;
     for (const r of rows) {
@@ -279,7 +282,7 @@ describe('排行榜和成就：配置、存档、文案对得上', () => {
   it('game.json 里填了后台编号的那一端：两个榜和清单上的成就都有编号，编号不重', () => {
     type Games = { leaderboards: Record<string, string>; achievements: Record<string, string> };
     const game = readJson<{ ios: { gameCenter: Games }; android: { playGames: Games } }>(join(ROOT, 'game.json'));
-    const ids = cfg().achievements.list.map((d) => d.id);
+    const ids = cfg().achievements.list.filter((d) => !d.local).map((d) => d.id);
     for (const [where, g] of [
       ['ios.gameCenter', game.ios.gameCenter],
       ['android.playGames', game.android.playGames],
@@ -316,5 +319,55 @@ describe('排行榜和成就：配置、存档、文案对得上', () => {
     const raw = JSON.parse(JSON.stringify(PlayerData.create(e))) as { home: { achieved: unknown[] } };
     raw.home.achieved = ['level_10', 5, null];
     assert.deepEqual(PlayerData.load(raw, e).home.achieved, ['level_10']);
+  });
+});
+
+describe('In-game achievements page: rewards and honor tiers (scaffold #26)', () => {
+  const A = cfg().achievements;
+  const E = eco();
+  const facts = { collection: 0 };
+
+  it('every achievement has a reward; honor tiers are local and the last needs all the others', () => {
+    for (const d of A.list) assert.ok(d.reward && Object.keys(d.reward).length > 0, d.id);
+    const honors = A.list.filter((d) => d.kind === 'honor');
+    assert.ok(honors.length > 0 && honors.every((d) => d.local));
+    assert.equal(Math.max(...honors.map((d) => d.need)), A.list.filter((d) => d.kind !== 'honor').length);
+  });
+
+  it('claim once: only when done; boosters / coins granted; red-dot count drops', () => {
+    const s = fresh(E, 11);
+    assert.equal(Achievements.claim(s, A, 'level_10', 0, E, new Rng(1)), null, 'not done yet');
+    Achievements.check(s, A, facts);
+    assert.equal(Achievements.claimable(s, A), 1);
+    const coins = s.coins;
+    const tools = Object.values(s.tools).reduce((a, b) => a + b, 0);
+    const got = Achievements.claim(s, A, 'level_10', 0, E, new Rng(1));
+    assert.ok(got && got.length > 0);
+    const r = A.list.find((d) => d.id === 'level_10')!.reward!;
+    assert.equal(s.coins - coins, r.coins ?? 0);
+    assert.ok(Object.values(s.tools).reduce((a, b) => a + b, 0) > tools);
+    assert.equal(Achievements.claim(s, A, 'level_10', 0, E, new Rng(1)), null, 'twice');
+    assert.equal(Achievements.claimable(s, A), 0);
+  });
+
+  it('page order: claimable, then in progress (closest first), claimed last', () => {
+    const s = fresh(E, 11);
+    Achievements.check(s, A, facts);
+    Achievements.toolUsed(s);
+    Achievements.check(s, A, facts);
+    Achievements.claim(s, A, 'first_tool', 0, E, new Rng(1));
+    const ids = Achievements.order(s, A, facts).map((d) => d.id);
+    assert.equal(ids[0], 'level_10');
+    assert.equal(ids[ids.length - 1], 'first_tool');
+    assert.ok(ids.indexOf('level_50') < ids.indexOf('level_100'), 'closer first');
+  });
+
+  it('old saves without achClaimed load and can claim', () => {
+    const raw = JSON.parse(JSON.stringify(fresh(E, 11))) as { home: Record<string, unknown> };
+    delete raw.home.achClaimed;
+    const s = PlayerData.load(raw, E);
+    assert.deepEqual(s.home.achClaimed, []);
+    Achievements.check(s, A, facts);
+    assert.ok(Achievements.claim(s, A, 'level_10', 0, E, new Rng(1)));
   });
 });

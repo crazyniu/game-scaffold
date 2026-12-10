@@ -484,6 +484,8 @@ export class ProfilePage extends SidePage {
       const l = text(cell, k, 26);
       fit(l, cw - 16, 26, 18);
       at(l.node, 0, -36);
+      // The achievements cell opens the in-game achievements page (scaffold #26)
+      if (i === items.length - 1) onTap(cell, () => ui.go('achievements'), { press: 0.95 });
     });
     return y - h;
   }

@@ -2,7 +2,7 @@
 // always five tabs; the album is off by default, so the progress-picture gallery is the fifth; a game with the album on can put `collect` in its place），
 // 几页底下同一条，点了直接切过去；这几页不放返回键（pageHead 的 back: false）。
 // 样子：一整条深色半透明的底（和主页入口键、各页的磨砂面板同一种颜色），从屏幕最下沿铺上来，高 BAR_H 的那截沉进底下安全区一半，上沿一道浅色细线。
-// 没选中的只放彩色图标，不写字；选中的是一块金色格子（kit/cell_gold，和排行榜里自己那一行同一种），往上探出栏的上沿，上面大一号的图标、下面写名字。
+// 没选中的只放彩色图标，不写字；选中的是一块金色格子（kit/cell_gold，和排行榜里自己那一行同一种），往上探出栏的上沿，里面一个大一号的图标，不写名字（owner 2026-12-10: the page it opens shows its title）。
 // 商城要能充值才有（storeOpen），排行榜要这个包接了平台的榜、或者开着模拟榜（home.json 的 rank.source = demo），没有的不摆，剩下的平分。
 // 红点：不在主页时，主页上的礼包、集市有东西可领，「主页」那个页签亮。
 // 排行榜到了关才开（home.json 的 open.rank）：页签照常亮着、照常能点进去，到了排行榜页里再说还差几关（Animal Out 用户 2026-12-08：
@@ -15,8 +15,7 @@ import * as Pictures from '../core/meta/pictures';
 import { App } from '../services/app';
 import { buzz } from '../services/audio';
 import * as fx from '../ui/fx';
-import { tr } from '../ui/i18n';
-import { at, blockInput, box, fit, img, onTap, redDot, slice, text, tint } from '../ui/kit';
+import { at, blockInput, box, img, onTap, redDot, slice, tint } from '../ui/kit';
 import { storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { PAGE_BOTTOM, ui } from '../ui/shell';
@@ -37,8 +36,6 @@ export function tabsOn(): boolean {
 export const TAB_PAGE: Record<TabId, string> = { store: 'store', collect: 'collect', pictures: 'pictures', home: 'home', levels: 'levels', rank: 'rank' };
 /** 图标（ui/clay/ic_*，Codex 单独出的大图缩的，client/tools/clay_icons.py；每款游戏换成自己的） */
 export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', pictures: 'clay/ic_pictures', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
-/** 选中时下面写的名字（短的那个词） */
-export const TAB_NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'H_FEAT_COLLECTION', pictures: 'PIC_TITLE', home: 'H_TO_HOME', levels: 'H_FEAT_LEVELS', rank: 'TAB_RANK' };
 
 /**
  * Tab tap feedback (owner 2026-12-10: tabs need sound and vibration): the bubbly pop (random pitch, services/audio.ts)
@@ -50,12 +47,11 @@ const TAB_SOUND = 'pop';
 const BAR_H = 150;
 /** 没选中的图标多大 */
 const ICON_S = 96;
-/** 选中的金色格子多宽、多高，探出栏上沿多少；格子上的图标多大、名字多大 */
+/** 选中的金色格子多宽、多高，探出栏上沿多少；格子上的图标多大 */
 const SEL_W = 140;
 const SEL_H = 146;
 const SEL_UP = 26;
-const SEL_ICON = 104;
-const SEL_FONT = 30;
+const SEL_ICON = 120;
 /** 栏的底色（clay/glass 中间的颜色，比它不透明得多：真机上 178 时充值、皮肤页滑到栏底下的价钱、卡片还认得出来，主页的栅栏也透上来）、上沿细线 */
 const BASE = new Color(22, 38, 20, 215);
 const EDGE = new Color(255, 255, 255, 52);
@@ -161,10 +157,8 @@ function draw(): void {
     if (id === current) {
       const sel = slice(n, 'kit/cell_gold', SEL_W, SEL_H, `tab_${id}`);
       at(sel, x, top + SEL_UP - SEL_H / 2);
-      at(img(sel, TAB_ICON[id], SEL_ICON, SEL_ICON, 'icon'), 0, 16);
-      const l = text(sel, tr(TAB_NAME[id]), SEL_FONT);
-      fit(l, SEL_W - 12, SEL_FONT, 18);
-      at(l.node, 0, -SEL_H / 2 + 26);
+      // Icon only, no name (owner 2026-12-10: the page it opens shows its title)
+      at(img(sel, TAB_ICON[id], SEL_ICON, SEL_ICON, 'icon'), 0, 0);
       fx.popIn(sel, 0, 0.22);
       // Tapping the tab you are on: same sound and buzz, no page change (owner 2026-12-10: every tab tap gets feedback)
       onTap(sel, () => buzz('light'), { press: 0.95, sound: TAB_SOUND });

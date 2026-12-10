@@ -11,7 +11,7 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { at, box, button, COLOR, fit, fmt, img, opacity, slice, text } from '../ui/kit';
 import { openPopup, popupCount } from '../ui/popup';
-import { AdOffer, PrizeItem, rewardPopup, watchAd } from '../ui/popups';
+import { AdOffer, adsOn, PrizeItem, rewardPopup, watchAd } from '../ui/popups';
 import { ui } from '../ui/shell';
 
 export type SideId = Home.SideId;
@@ -86,16 +86,24 @@ export async function openSide(id: SideId): Promise<void> {
   ui.go(id);
 }
 
+/** The daily gift was claimed in this launch (every-launch mode: claimable again after the next app restart) */
+let claimedThisLaunch = false;
+
+/** Every-launch mode for this build (`dailyGiftEveryLaunch` in home.json, builds with ads only; core/meta/home.ts) */
+function everyLaunch(): boolean {
+  return Home.dailyGiftEveryLaunch(App.config.home, adsOn());
+}
+
 /**
- * Arrived on home: today's daily gift not claimed yet -> pop it (every arrival until claimed; owner 2026-12-10).
- * Not during robot play, over another popup, or once we already left home
+ * Arrived on home: daily gift not claimed (in this launch, or today in once-a-day mode) -> pop it, on every arrival until
+ * claimed (owner 2026-12-10). Not during robot play, over another popup, or once we already left home
  */
 export async function arriveHome(changed: () => void): Promise<void> {
   const c = App.config.home;
   const s = App.save.data;
   changed();
   if (App.flags.autoplay || ui.currentName !== 'home' || popupCount() > 0) return;
-  if (Home.dailyGiftAsk(s, c, today())) dailyGiftPopup(changed);
+  if (Home.dailyGiftAsk(s, c, today(), everyLaunch(), claimedThisLaunch)) dailyGiftPopup(changed);
 }
 
 // ---------------------------------------------------------------- Daily gift popup
@@ -174,7 +182,8 @@ function bigReward(parent: Node, r: Home.Reward, w: number, y: number): void {
 
 /**
  * Daily gift (docs/01 §3.1; owner 2026-12-10: replaces the 7-day sign-in in every game). Scaffold popup, top to bottom:
- * a gift box with a glow, a gold card with today's combo (coins + boosters, picked by date), a small grey "(once a day)" line,
+ * a gift box with a glow, a gold card with the combo (coins + boosters, picked by date and claim number), a small grey
+ * "once a day" line only in once-a-day mode,
  * and one button: with ads the yellow video "Claim" (the only one, breathing; the gift needs the ad), without ads a green "Claim".
  * Already claimed (claimed elsewhere while open) shows a grey "Claimed". Across midnight it redraws for the new day
  */
@@ -188,8 +197,10 @@ export function dailyGiftPopup(changed: () => void): void {
     changed,
     (panel) => {
       const { day, body } = panel;
-      const can = Home.dailyGiftReady(s, day);
-      const idx = Home.dailyGiftIndex(c, day);
+      const repeat = everyLaunch();
+      const can = Home.dailyGiftCanClaim(s, day, repeat);
+      const n = Home.dailyGiftClaims(s, day);
+      const idx = Home.dailyGiftIndex(c, day, n);
       const top = DG_H / 2;
 
       // ---- gift box
@@ -205,14 +216,16 @@ export function dailyGiftPopup(changed: () => void): void {
       at(card, 0, cy);
       if (can) at(halo(card, 340, true), 0, -6);
       const holder = box('reward', card);
-      bigReward(holder, Home.dailyGiftOf(c, day), DG_CARD_W - 60, 0);
+      bigReward(holder, Home.dailyGiftOf(c, day, n), DG_CARD_W - 60, 0);
       if (!can) opacity(holder).opacity = 150;
 
-      // ---- once a day
+      // ---- "once a day" only in once-a-day mode (every-launch mode has no limit to state)
       const ny = cy - DG_CARD_H / 2 - 44;
-      const note = text(body, tr('DAILY_GIFT_ONCE'), 30, { color: COLOR.gray });
-      fit(note, DG_CARD_W, 30, 20);
-      at(note.node, 0, ny);
+      if (!repeat) {
+        const note = text(body, tr('DAILY_GIFT_ONCE'), 30, { color: COLOR.gray });
+        fit(note, DG_CARD_W, 30, 20);
+        at(note.node, 0, ny);
+      }
 
       // ---- button
       const by = ny - 100;
@@ -225,8 +238,9 @@ export function dailyGiftPopup(changed: () => void): void {
       let busy = false;
       const claim = (): void => {
         if (!panel.current()) return;
-        const got = Home.claimDailyGift(s, c, today(), idx, day);
+        const got = Home.claimDailyGift(s, c, today(), idx, day, repeat);
         if (!got) return panel.refresh();
+        claimedThisLaunch = true;
         // daily gift days count for the signin_7 achievement (docs/01 §4.14)
         Honors.check();
         App.save.write();

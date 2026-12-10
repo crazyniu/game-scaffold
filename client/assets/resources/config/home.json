@@ -1,5 +1,5 @@
 {
-  "_comment": "主页、页签栏、每日礼包 / 礼包 / 集市、排行榜、头像、成就（docs/01 第 3.1、4.14 节；core/meta/home.ts、rank.ts、avatar.ts、achievements.ts）。从 Animal Out 搬来的版式（docs/09）。dailyGift = daily gift popup combos: pops on home while today's gift is unclaimed, claimed with a rewarded ad (free in builds without ads), one combo per day picked by date and weight, coins + boosters, generous (about 1,200-2,800 coins at market prices; owner 2026-12-10: replaces the 7-day sign-in in every game)；open 每样入口打到第几关开（按接着要打的那一关；测试包一律全开）；side 主页左边一列从上往下放哪几样（gift 免费礼包页、market 集市页，底座的 daily、wheel、tasks 也能放进来）；tabs 底部页签栏从左到右（store 充值、collect 收藏、home 主页、levels 选关、rank 排行榜；商城要能充值、排行榜要这个包接了平台榜或开了模拟榜才摆）；milestones 主页金币条下那条进度奖励条的宝箱关",
+  "_comment": "主页、页签栏、每日礼包 / 礼包 / 集市、排行榜、头像、成就（docs/01 第 3.1、4.14 节；core/meta/home.ts、rank.ts、avatar.ts、achievements.ts）。从 Animal Out 搬来的版式（docs/09）。dailyGift = daily gift popup combos: pops on home until claimed, claimed with a rewarded ad (free in builds without ads); dailyGiftEveryLaunch (default true, builds with ads only) makes it claimable again after every app restart (owner 2026-12-10: no limit, each claim costs an ad), otherwise once a day; each claim's combo picked by date, claim number and weight, coins + boosters, generous (about 1,200-2,800 coins at market prices; owner 2026-12-10: replaces the 7-day sign-in in every game)；open 每样入口打到第几关开（按接着要打的那一关；测试包一律全开）；side 主页左边一列从上往下放哪几样（gift 免费礼包页、market 集市页，底座的 daily、wheel、tasks 也能放进来）；tabs 底部页签栏从左到右（store 充值、collect 收藏、home 主页、levels 选关、rank 排行榜；商城要能充值、排行榜要这个包接了平台榜或开了模拟榜才摆）；milestones 主页金币条下那条进度奖励条的宝箱关",
   "open": {
     "dailyGift": 3,
     "gift": 5,
@@ -92,6 +92,7 @@
       "weight": 1
     }
   ],
+  "dailyGiftEveryLaunch": true,
   "gift": [
     {
       "coins": 150

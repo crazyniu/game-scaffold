@@ -88,15 +88,49 @@ describe('daily gift', () => {
     assert.equal(Home.dailyGiftAsk(s, c, DAY + 1), true, 'new day');
   });
 
+  it('every-launch mode: claim again after a restart, a new draw each time, days still counted once', () => {
+    const c = cfg();
+    const s = fresh(eco(), 30);
+    const first = Home.claimDailyGift(s, c, DAY, Home.dailyGiftIndex(c, DAY, 0), DAY, true)!;
+    assert.ok(first);
+    assert.equal(Home.claimDailyGift(s, c, DAY), null, 'once-a-day mode still refuses');
+    assert.equal(Home.dailyGiftClaims(s, DAY), 1);
+    const second = Home.claimDailyGift(s, c, DAY, Home.dailyGiftIndex(c, DAY, 1), DAY, true);
+    assert.ok(second, 'claim again after a restart');
+    assert.equal(Home.dailyGiftClaims(s, DAY), 2);
+    assert.equal(s.signin.count, 1, 'days, not claims');
+    assert.equal(Home.claimDailyGift(s, c, DAY, Home.dailyGiftIndex(c, DAY, 0), DAY, true), null, 'stale popup (drawn for the 1st claim) gives nothing');
+    assert.ok(Home.claimDailyGift(s, c, DAY + 1, undefined, DAY + 1, true));
+    assert.equal(s.signin.count, 2);
+    assert.equal(Home.dailyGiftClaims(s, DAY + 1), 1);
+    const picks = new Set<number>();
+    for (let n = 0; n < 40; n++) picks.add(Home.dailyGiftIndex(c, DAY, n));
+    assert.ok(picks.size > 1, 'claims in one day draw different combos');
+  });
+
+  it('every-launch asks once per launch until claimed; only with ads and the switch on', () => {
+    const c = cfg();
+    const s = fresh(eco(), 30);
+    Home.claimDailyGift(s, c, DAY);
+    assert.equal(Home.dailyGiftAsk(s, c, DAY, true, false), true, 'new launch after a claim today: asks again');
+    assert.equal(Home.dailyGiftAsk(s, c, DAY, true, true), false, 'claimed in this launch');
+    assert.equal(Home.dailyGiftAsk(s, c, DAY, false, false), false, 'once-a-day mode: claimed today');
+    assert.equal(Home.dailyGiftEveryLaunch(c, true), c.dailyGiftEveryLaunch !== false);
+    assert.equal(Home.dailyGiftEveryLaunch(c, false), false, 'no ads: once a day (no free repeats)');
+    assert.equal(Home.dailyGiftEveryLaunch({ ...c, dailyGiftEveryLaunch: false }, true), false);
+  });
+
   it('old saves with the 7-day sign-in fields still load and keep the day count', () => {
     const raw = JSON.parse(JSON.stringify(fresh(eco(), 30))) as Record<string, any>;
     raw.signin = { count: 9, lastDay: DAY - 1, doubledDay: DAY - 1 };
+    delete raw.signin.claims;
     raw.home.signinAsk = DAY - 1;
     const bad: string[] = [];
     const s = PlayerData.load(raw, eco(), bad);
     assert.deepEqual(bad, []);
     assert.equal(s.signin.count, 9);
     assert.equal(Home.dailyGiftReady(s, DAY), true);
+    assert.equal(Home.dailyGiftClaims(s, DAY - 1), 1, 'a claim saved before claims were counted still counts as one');
   });
 });
 

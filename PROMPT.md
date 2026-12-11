@@ -34,8 +34,9 @@ How to work
 2. Change identity first (game.json, code name, save-key prefix, CLAUDE.md, README), then write the gameplay rules
    into docs/01 sections 1-3 and WAIT for my confirmation before replacing the gameplay code.
 3. UI: the scaffold UI is the default and was approved screen by screen on a real phone in Animal Out
-   (glass dark panels over an AI-painted 9:16 background, bottom tab bar Shop / Home / Levels / Rank, avatar top-left,
-   sign-in popup, free-gift / market / profile pages; docs/09 sections 5-7). Keep layouts and widgets; change only
+   (glass dark panels over an AI-painted 9:16 background, five-tab icon-only bottom bar Shop / Gallery / Home /
+   Levels / Rank, avatar top-left, daily gift popup (no 7-day sign-in), free-gift / market / profile pages;
+   docs/09 sections 5-7). Keep layouts and widgets; change only
    backgrounds, icons, theme colour and copy. Any layout change: show a mockup first and code it only after I say
    "定版". Feature screens are full pages, not popups. Rewarded-ad buttons are the biggest, top-most, only pulsing
    element. No curved/arched titles. Scroll lists run to the bottom screen edge. Lock states say what is missing
@@ -76,10 +77,13 @@ How to work
     (/tk /ig /yt /fb, /yt/<video>), never store URLs; TikTok/IG text says "👉 Link in profile! 🎮".
     The game must support the recording URL params (autoplay, level, lang, real, fast, play) and, if it has
     cosmetics, params that put them on for recording.
-11. Testing: run `./run.sh check` after every step. UI testing ONLY on the Android phone attached to the Mac
-    (test APK via ./package.sh, adb tap/screencap; docs/05 §9). Never use the web build, LAN preview, headless or
-    Chrome debugging as a substitute. If the phone is not connected, stop and tell me. The phone is shared: only
-    install/uninstall/clear our own test package. Do not robot-play levels on the phone; code checks cover levels.
+11. Testing: run `./run.sh check` after every step. Test on the web build FIRST (`./run.sh`, `./run.sh level N`,
+    `./run.sh page <id>`, `./run.sh cdp shot|eval|logs`; CLAUDE.md hard rule 15, docs/05 §9). Use the Android
+    phone (test APK via ./package.sh, adb) ONLY for what the web build can't show: ads, IAP and restore, cloud
+    save, platform login / leaderboards / achievements, native bridges, safe area / device layout, real-device
+    startup and release builds, builds handed to me. If the phone is needed and not connected, stop and tell me.
+    The phone is shared: only install/uninstall/clear our own test package. Do not robot-play levels on the
+    phone; code checks cover levels. Report what was checked where; anything unchecked is "not verified".
 12. Git: never switch branches in a shared main checkout; do new work in its own worktree. Never `git stash` in a
     shared repo. Commit and push by path, not `git add -A`. Finished features go to main once check + CI pass.
 13. Reply in Chinese. End every report with what is still not done and how many checklist items are open.
@@ -94,7 +98,7 @@ Make a reskin on top of https://github.com/crazyniu/game-scaffold: keep the scaf
 (tile match), change theme, art, name and copy only.
 Name <...>, code name <...>, theme <...>, new repo <...>, package id <...>.
 Follow docs/00 and skip steps 2-3 (gameplay unchanged). Read CLAUDE.md and docs/12 sections 10-11 first.
-All rules of the full new-game prompt still apply (UI default, ads, store images, Android-phone-only testing).
+All rules of the full new-game prompt still apply (UI default, ads, store images, web build first and the phone only when necessary).
 Reply in Chinese.
 ```
 
@@ -131,5 +135,5 @@ before merging. Reply in Chinese.
 | Copy in 18 languages | AI directly | `i18n/strings.csv` |
 | Ads, IAP, leaderboards and achievements | AI wires them and writes console checklists; **owner creates accounts and clicks publish** | `game.json`, `store/game-services.md` |
 | Store images, store copy | AI draws (Astra ultra) and picks keywords from peers, **owner finalises** | `store/`, `store/listing.md` |
-| Playtest | AI builds and installs on the Android phone, **owner tests** | Test build on the phone |
+| Playtest | AI checks on the web build (phone only for phone-only parts), then installs a test build on the Android phone, **owner tests** | Web-build screenshots; test build on the phone |
 | Release | **Owner handles paperwork**, AI builds | `./package.sh` produces IPA / AAB |

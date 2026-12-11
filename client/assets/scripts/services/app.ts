@@ -19,7 +19,7 @@ export class App {
   static config: Config;
   static save: Save;
   static flags: LaunchFlags;
-  /** This launch is the player's very first one (Boot.ts counts save.opens when the first page shows) */
+  /** This launch is the player's very first one (Boot records the local launch marker before the first page) */
   static firstOpen = false;
   /** Level files and the level total (online levels, docs/15; pass-through to the package when the game has none) */
   static levels: LevelStore;

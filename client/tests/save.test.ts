@@ -8,6 +8,7 @@ import { eco } from './helpers';
 
 class FakeStore implements SaveStore {
   disk = '';
+  launchMarkers = new Map<string, string>();
   /** 另存的坏云档原文（HOLD_KEY） */
   hold = '';
   /** 换账号时另存的上一个账号的本机存档（OTHER_KEY） */
@@ -16,6 +17,7 @@ class FakeStore implements SaveStore {
   /** 只有本机主存档写不进去（另存的照样能写） */
   diskBroken = false;
   loadData(key: string): string {
+    if (key.endsWith('_opened')) return this.launchMarkers.get(key) ?? '';
     if (key === HOLD_KEY) return this.hold;
     if (key === OTHER_KEY) return this.other;
     return this.disk;
@@ -23,7 +25,8 @@ class FakeStore implements SaveStore {
   saveData(key: string, value: string): void {
     if (this.broken) throw new Error('存储写不进去');
     if (this.diskBroken && key !== HOLD_KEY && key !== OTHER_KEY) throw new Error('主存档写不进去');
-    if (key === HOLD_KEY) this.hold = value;
+    if (key.endsWith('_opened')) this.launchMarkers.set(key, value);
+    else if (key === HOLD_KEY) this.hold = value;
     else if (key === OTHER_KEY) this.other = value;
     else this.disk = value;
   }
@@ -138,6 +141,52 @@ function otherDevice(level: number, coins: number, savedAt: number): unknown {
   save.data.savedAt = savedAt;
   return save.data;
 }
+
+describe('Local launch marker', () => {
+  it('relaunching without gameplay opens Home, with separate playtest storage', () => {
+    const disk = new Map<string, string>();
+    const platform = { loadData: (key: string) => disk.get(key) ?? '', saveData: (key: string, value: string) => disk.set(key, value) };
+    const start = (boost = false) => {
+      const save = new Save(platform);
+      save.load(ECO, { boost, level: 0 });
+      return save.recordLaunch();
+    };
+    assert.equal(start(), true);
+    assert.equal(start(), false);
+    assert.equal(start(true), true);
+    assert.equal(start(true), false);
+    assert.equal(disk.has('save'), false);
+    assert.equal(disk.has('save_playtest'), false);
+  });
+
+  it('retains returning-player behavior for a save from before opens existed', () => {
+    const platform = new FakeStore();
+    const old = otherDevice(1, 100, 50) as Record<string, unknown>;
+    delete old.opens;
+    platform.disk = JSON.stringify(old);
+    const save = new Save(platform);
+    save.load(ECO, { boost: false, level: 0 });
+    assert.equal(save.recordLaunch(), false);
+    assert.equal(onDisk(platform).savedAt, 50);
+  });
+
+  it('opening alone never uploads, stamps progress, or defeats a delayed newer cloud save on the same level', () => {
+    const platform = new FakeStore();
+    platform.disk = JSON.stringify(otherDevice(6, 100, 100));
+    const save = new Save(platform);
+    save.load(ECO, { boost: false, level: 0 });
+    const cloud = new FakeCloud();
+    save.attachCloud(cloud);
+    save.recordLaunch();
+    assert.equal(save.data.savedAt, 100);
+    assert.equal(onDisk(platform).savedAt, 100);
+    assert.deepEqual(cloud.pushed, []);
+    cloud.send(otherDevice(6, 400, 200));
+    assert.equal(save.data.coins, 400);
+    assert.equal(save.data.savedAt, 200);
+    assert.deepEqual(cloud.pushed, []);
+  });
+});
 
 describe('云存档：已确认空槽', () => {
   it('重启后补传已落盘的档，原时间和临时试玩进度不受影响', () => {

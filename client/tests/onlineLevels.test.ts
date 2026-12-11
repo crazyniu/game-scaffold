@@ -244,6 +244,40 @@ describe('device cache', () => {
     assert.equal(await r2.level(name(40)), null);
   });
 
+  it('failed pack writes never commit their manifest on a second refresh', async () => {
+    const host = new Fake();
+    host.publish(manifest(50), 'v1');
+    await new LevelStore(host, CFG, bundled).refresh();
+    host.publish(manifest(50, 2), 'v2');
+    const write = host.saveData.bind(host);
+    const pack = 'levels.demo.r1.v2_p0001';
+    let blocked = true;
+    host.saveData = (key, value) => {
+      if (blocked && key === pack) throw new Error('quota');
+      write(key, value);
+    };
+
+    const store = new LevelStore(host, CFG, bundled);
+    await store.refresh();
+    await store.refresh();
+    assert.deepEqual(await store.level(name(11)), { lv: 11, tag: 'v2' });
+
+    const offline = new LevelStore(host, CFG, bundled);
+    host.offline = true;
+    assert.equal(offline.version, 1);
+    assert.deepEqual(await offline.level(name(11)), { lv: 11, tag: 'v1' });
+
+    blocked = false;
+    host.offline = false;
+    host.gets = [];
+    await store.refresh();
+    assert.deepEqual(host.gets, [`${CFG.url}/demo/r1/manifest.json`]);
+    host.offline = true;
+    const recovered = new LevelStore(host, CFG, bundled);
+    assert.equal(recovered.version, 2);
+    assert.deepEqual(await recovered.level(name(11)), { lv: 11, tag: 'v2' });
+  });
+
   it('storage that throws: still works for the session', async () => {
     const host = new Fake();
     host.publish(manifest(60), 'v1');

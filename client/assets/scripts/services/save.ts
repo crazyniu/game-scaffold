@@ -101,6 +101,21 @@ export class Save {
     if (flags.boost) this.applyBoost(flags);
   }
 
+  /** Keep onboarding separate from the game snapshot: a launch cannot outrank a cloud save on the same level. */
+  recordLaunch(): boolean {
+    const key = `${this.key}_opened`;
+    let first = this.data.opens === 0;
+    try {
+      if (this.platform.loadData(key) === '1') first = false;
+      else this.platform.saveData(key, '1');
+    } catch (e) {
+      console.warn('Could not persist the local launch marker', e);
+    }
+    // Preserve the tracked launch count when actual gameplay is next saved.
+    this.data.opens += 1;
+    return first;
+  }
+
   /** 试玩模式（网页试玩、试玩包）：金币和技能加满，可直接跳关；写进 PLAYTEST_KEY，不碰真存档。上架包不会进这里（launch.ts、apply.mjs 拦试玩包） */
   private applyBoost(flags: SaveFlags): void {
     if (flags.level > 0) this.data.level = flags.level;

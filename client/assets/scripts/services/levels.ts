@@ -50,6 +50,8 @@ export class LevelStore {
   private committed: Manifest | null = null;
   /** Packs read or downloaded this session, by R2 path; null = not on the device */
   private packs = new Map<string, CachedPack | null>();
+  /** Packs available for play, but not yet verified as persisted on the device. */
+  private memoryOnly = new Set<string>();
   private running: Promise<boolean> | null = null;
   private lastTry = -Infinity;
   private listeners: (() => void)[] = [];
@@ -137,7 +139,7 @@ export class LevelStore {
     if (changed) this.emit();
     let saved = true;
     let got = 0;
-    for (const ref of packsToFetch(m, (r) => this.stored(r) !== null, current)) {
+    for (const ref of packsToFetch(m, (r) => this.stored(r) !== null && !this.memoryOnly.has(r.file), current)) {
       const r = await this.fetchPack(ref, timeoutMs);
       if (r !== 'saved') saved = false;
       if (r !== 'failed') got++;
@@ -156,6 +158,7 @@ export class LevelStore {
       if (keep.has(p.file)) continue;
       this.write(this.packKey(p.file), '');
       this.packs.delete(p.file);
+      this.memoryOnly.delete(p.file);
     }
     this.committed = m;
   }
@@ -167,12 +170,24 @@ export class LevelStore {
 
   /** Download one pack: saved on the device, only in memory (storage failed), or failed */
   private async fetchPack(ref: PackRef, timeoutMs: number): Promise<'saved' | 'memory' | 'failed'> {
+    const memory = this.memoryOnly.has(ref.file) ? this.stored(ref) : null;
+    if (memory) return this.persistPack(memory);
+
     const text = await this.host.httpGet(packUrl(this.cfg!, ref), timeoutMs);
     const pack = text === null ? null : parsePack(safeParse(text), ref);
     if (!pack) return 'failed';
     const entry: CachedPack = { file: ref.file, files: pack.files };
     this.packs.set(ref.file, entry);
-    return this.write(this.packKey(ref.file), JSON.stringify(entry)) ? 'saved' : 'memory';
+    return this.persistPack(entry);
+  }
+
+  private persistPack(entry: CachedPack): 'saved' | 'memory' {
+    if (this.write(this.packKey(entry.file), JSON.stringify(entry))) {
+      this.memoryOnly.delete(entry.file);
+      return 'saved';
+    }
+    this.memoryOnly.add(entry.file);
+    return 'memory';
   }
 
   /**

@@ -7,7 +7,7 @@ import * as Milestones from '../core/meta/milestones';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
 import * as fx from '../ui/fx';
-import { coinBar, textPill } from '../ui/glass';
+import { coinBar, coinBarLead, textPill } from '../ui/glass';
 import { tr } from '../ui/i18n';
 import { at, box, Btn, button, Capsule, COLOR, fit, fmtCoins, hex, img, opacity, progressBar, sizeOf, text, textWidth } from '../ui/kit';
 import { Screen } from '../ui/screen';
@@ -36,7 +36,7 @@ function draw(o: Node, c: ResultCtx): void {
 
   // coin bar top left (as on home): the ad's extra coins fly here
   const purse = coinBar(o, fmtCoins(c.coins));
-  at(purse.node, Screen.left + 24 + sizeOf(purse.node).w / 2, Screen.top - 64 + Screen.lift);
+  at(purse.node, Screen.left + 24 + coinBarLead() + sizeOf(purse.node).w / 2, Screen.top - 64 + Screen.lift);
 
   // buttons: the big ad button above, Home + Next below (Animal Out owner 2026-12-07: the ad button prominent on top)
   const got = r.coins;

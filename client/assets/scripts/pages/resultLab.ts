@@ -67,7 +67,7 @@ export class ResultLabPage extends Page {
       const x = (i % 2 === 0 ? -1 : 1) * (cw + GAP) / 2;
       const y = -16 - Math.floor(i / 2) * (NAME_H + ch + GAP);
       const name = text(list, `${i + 1}. ${st.name}${st.id === shipped ? '（当前）' : ''}`, 30, { sharp: 2 });
-      fit(name, cw / name.node.scale.x, 60, 40);
+      fit(name, cw, 60, 40);
       at(name.node, x, y - NAME_H / 2);
       at(this.thumb(st, cw, ch, k), x, y - NAME_H - ch / 2);
     });

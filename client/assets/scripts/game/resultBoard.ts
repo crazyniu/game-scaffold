@@ -3,7 +3,7 @@
 // the board the big "watch an ad, get xN" button, then Home and Next. Frame, title and buttons follow the UI theme.
 import { Node } from 'cc';
 import * as fx from '../ui/fx';
-import { coinBar, pageBg } from '../ui/glass';
+import { coinBar, coinBarLead, pageBg } from '../ui/glass';
 import { tr } from '../ui/i18n';
 import * as Milestones from '../core/meta/milestones';
 import { App } from '../services/app';
@@ -40,7 +40,7 @@ function draw(o: Node, c: ResultCtx): void {
   pageBg(o);
 
   const purse = coinBar(o, fmtCoins(c.coins));
-  at(purse.node, Screen.left + 24 + sizeOf(purse.node).w / 2, Screen.top - 64 + Screen.lift);
+  at(purse.node, Screen.left + 24 + coinBarLead() + sizeOf(purse.node).w / 2, Screen.top - 64 + Screen.lift);
 
   const rowB = c.rowB;
   const rowA = c.double ? rowB + ROW_HALF + AD_GAP + AD_HALF : rowB;

@@ -11,6 +11,11 @@ export const COIN_H = 60;
 const COIN_PILL_H = 58;
 
 /** Coin bar on home and the result page: the candy coin pill (kit.coinPill); on home a tap opens the shop */
+/** How far the coin bar's coin sticks out on its left (theme 2 pill: the coin overhangs the pill) */
+export function coinBarLead(): number {
+  return candyUi() ? COIN_PILL_H * 0.6 : 0;
+}
+
 export function coinBar(parent: Node, s: string, onShop?: () => void): Capsule {
   if (candyUi()) {
     const c = coinPill(parent, s, COIN_PILL_H);

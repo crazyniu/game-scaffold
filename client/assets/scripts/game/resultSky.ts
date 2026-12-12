@@ -153,7 +153,7 @@ export function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 5
  * The cheering heroes (placeholder: the home hero cards from game_ui.json homeDeco.hero; a game puts its mascot here,
  * Animal Out has a 3D cow waving with four animals of the level): the first in the middle, the rest at its sides, all hopping
  */
-export function heroes(g: Node, still: boolean, y = -450, scale = 1): void {
+export function heroes(g: Node, still: boolean, y = -450, scale = 1, count = 3): void {
   const list = App.config.ui.homeDeco.hero;
   if (list.length === 0) return;
   const crew = box('heroes', g);
@@ -165,7 +165,7 @@ export function heroes(g: Node, still: boolean, y = -450, scale = 1): void {
     [230, -40, HERO_SIDE],
   ];
   // sides first, the main hero in front
-  for (let i = place.length - 1; i >= 0; i--) {
+  for (let i = Math.min(count, place.length) - 1; i >= 0; i--) {
     const h = list[i];
     if (!h) continue;
     const [x, hy, size] = place[i];
@@ -177,10 +177,15 @@ export function heroes(g: Node, still: boolean, y = -450, scale = 1): void {
   if (!still) fx.popIn(crew, 0.15, 0.35);
 }
 
-/** The ad's extra coins fly from the big coin into the coin bar; the number follows when they land */
-export function flyToPurse(o: Node, g: Node, line: Node, coin: Node, purse: Capsule, total: string): void {
+/**
+ * The ad's extra coins fly from the big coin into the coin bar; the number follows when they land. `via` is a box between
+ * `g` and `line` (unscaled), when the coin line sits in one
+ */
+export function flyToPurse(o: Node, g: Node, line: Node, coin: Node, purse: Capsule, total: string, via?: Node): void {
   const k = g.scale.x;
-  const from = new Vec3(g.position.x + (line.position.x + coin.position.x) * k, g.position.y + (line.position.y + coin.position.y) * k, 0);
+  const vx = via ? via.position.x : 0;
+  const vy = via ? via.position.y : 0;
+  const from = new Vec3(g.position.x + (vx + line.position.x + coin.position.x) * k, g.position.y + (vy + line.position.y + coin.position.y) * k, 0);
   const pi = purse.icon ? purse.icon.position : Vec3.ZERO;
   const to = new Vec3(purse.node.position.x + pi.x, purse.node.position.y + pi.y, 0);
   const count = 8;

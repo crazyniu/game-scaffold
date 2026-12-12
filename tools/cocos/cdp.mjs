@@ -3,6 +3,7 @@
 // 用法：node tools/cocos/cdp.mjs logs [秒]        收集这么多秒的控制台输出和异常（会先刷新页面）
 //       node tools/cocos/cdp.mjs eval '<表达式>'   在页面里求值，打印 JSON
 //       node tools/cocos/cdp.mjs shot <输出.jpg> [x,y,w,h]  按 2 倍屏截图（可只截一块，比例 0~1）
+//       node tools/cocos/cdp.mjs reload             reload bypassing the cache (rebuilt images keep their file names, a plain reload keeps the old ones)
 //       node tools/cocos/cdp.mjs tap <x,y>          tap at x,y given as fractions (0~1) of the page (real input events, like a finger; synthetic DOM events miss Cocos' input)
 //       node tools/cocos/cdp.mjs burst <目录> <张数> <间隔毫秒> '<JS>'  执行 JS 后连拍（看动画）
 //       node tools/cocos/cdp.mjs watch [日志文件]   盯着页面：每 2 秒问一声，超过 4 秒没回应（卡死）就暂停、记下正在执行的调用栈（连记 3 次），再放行；
@@ -84,6 +85,13 @@ if (cmd === 'watch') {
     while (!(await ping())) await sleep(5000);
     log('页面恢复响应了');
   }
+}
+if (cmd === 'reload') {
+  await send('Network.enable');
+  await send('Network.clearBrowserCache');
+  await send('Page.reload', { ignoreCache: true });
+  console.log('reloaded without cache');
+  process.exit(0);
 }
 if (cmd === 'tap') {
   const [fx, fy] = arg.split(',').map(Number);

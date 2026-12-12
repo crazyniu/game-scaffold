@@ -4,6 +4,11 @@
  "challengeCoins": 25,
  "bossCoins": 40,
  "adCoinMultiplier": 2,
+ "winAdTimes": 4,
+ "milestones": {
+  "levels": [3, 7, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50],
+  "coins": 50
+ },
  "toolStart": {
   "undo": 0,
   "hint": 0,
@@ -17,28 +22,6 @@
  "toolMaxFree": 2,
  "toolMaxFreeById": {
   "undo": 3
- },
- "stars": {
-  "twoStarLine": {
-   "normal": 1,
-   "hard": 2,
-   "boss": 3
-  },
-  "first3": {
-   "normal": {
-    "coins": 10
-   },
-   "hard": {
-    "coins": 20,
-    "card": "uncommon"
-   },
-   "boss": {
-    "coins": 30,
-    "skill": 1
-   }
-  },
-  "earlyUntil": 20,
-  "earlyCoins": 10
  },
  "dupeCoins": {
   "common": 10,
@@ -100,6 +83,7 @@
   "legend"
  ],
  "lives": {
+  "enabled": false,
   "max": 5,
   "regenSeconds": 600,
   "freeUntilLevel": 15,
@@ -329,7 +313,7 @@
    "coinMax": 16
   },
   "challengeRareBoost": 2,
-  "kinds": ["hard", "boss"],
+  "kinds": [],
   "cardRates": {
    "common": 55,
    "uncommon": 30,
@@ -414,7 +398,7 @@
   ]
  },
  "replay": {
-  "rewardedPerDay": 5
+  "rewardedPerDay": -1
  },
  "chapters": [
   {

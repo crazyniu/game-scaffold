@@ -167,12 +167,12 @@ simple
 | Market `market` | A small countdown "Restock in xx:xx:xx" right under the title; a frosted strip for watch-ad coins; 3 x 3 goods (one booster per row, x1, x3, x9 left to right), each a frosted card: image, amount bottom right, green price button; on-sale cells get a red tag top left; sold ones greyed with "Sold" on the button. At the bottom "Restock" (yellow, ad) |
 | Shop `store` (tab) | Scrolls vertically. "Remove Ads" frosted wide card (only if not owned), bundles (coins and boosters laid out in a light block on the left, red "HOT" tag top left), coin packs in two columns (pricier = taller pile, green "Best value" tag), and at the very bottom "Restore purchases" as a single line of white text, no button. Prices are the store's local prices; products not found aren't shown (top of `pages/store.ts`) |
 | Collection `collect` (tab) | Overview with total progress + final prize chest, album cards in two columns below; cards inside an album in 3 columns (back key top left returns to the overview). A game's own collections (skins, trails, themes...) become tabs on this page; Animal Out's version is its `docs/ux/herd-collection.md` |
-| Levels `levels` (tab) | One chapter per page, 4 x 5 round level dots, swipe left / right between chapters; page keys sit above the tab bar |
+| Levels `levels` (tab) | Animal Out's "pasture path" (owner 2026-12-12; replaced the chapter map and the 4 x 5 grid): a sandy road winds up a top-down lawn, one stop per level, scrolls up and down, opens with the next level a little below the middle. Every `map.every` levels a block in its own season (lawn and road colours, trees, decor; summer, autumn, winter, spring by default), blended into the next. Roadside props (trees, pines, hay, ponds, fences, flowers) and smaller lawn decor from `ui/map/`, patches, grass tufts and flower patches drawn in code. Stops: cleared green disc 104 + check, next level gold 136 breathing with a glow, the rest the dark frosted disc with a lock (tap: shake + "Beat earlier levels first"). Beside a stop: the booster unlocked there (`features.skill_<id>`), a chest on progress-chest levels until cleared. The path ends `map.ahead` stops past the next level (end of that block); past it two faded stops and a sign "N more levels ahead". Head: title without plate over a dark green scrim fading down; no back key (simple layout: back key). Only blocks near the screen are built. Code `pages/levels.ts`, positions `core/meta/levelMap.ts`, numbers `home.json` `map` |
 | Leaderboard `rank` (tab) | A frosted round key (medal) top right opens the platform's achievement UI. Tab strip "Levels / This week" (702 x 92, the selected half on light frost), a line of small text below (what the board ranks, weekly reset in N days); frosted wide rows (702 x 108): rank (medals for top three), avatar, name, score (yellow, right-aligned), your own row gold; **your own row is also pinned at the bottom** (above the tab bar, on a dark strip). Before unlock: big locked trophy + "N more levels to unlock the leaderboard". Loading / nobody ranked / can't load ("Retry") / signed out ("Sign in") are each one sentence in a panel |
 | Profile `profile` | From the home avatar key, with back key and coin bar. Three frosted panels: card (avatar in a gold cell, name, a pill with platform account and level, a small "Sign in" key on the right when signed out), stats (two rows of three: big yellow number above, small white label below), avatars (title and a grey hint line each on their own line, then a row of 6; the one in use gold with a check; tap to switch at once) |
 | Achievements `achievements` | From the home key (trophy) or the profile's achievements cell, back key and coin bar. Title fixed, list scrolls to the bottom edge. Top: frosted summary panel "Done n/N" + yellow bar. Then one wide frosted row (176 high) per achievement: icon on a light cell (grey until done), name, grey line of what to do, progress bar with "n/need", reward icons with amounts under it; right side a green breathing "Claim", a check once claimed, or grey "In progress". Claimable rows first, then closest to done, claimed last |
 | Gallery `pictures` (tab) | A tab of the default bar, also opened from the progress picture strip on home; coin bar (back key only when it isn't a tab), red dot on its tab while a finished picture's reward waits; title fixed, the list scrolls. Summary glass panel "Finished x / N" + yellow bar (+ green Claim while a reward waits), then 2 glass cards per row: the picture 4:5 (finished in colour + check under it, current with dark covered pieces + yellow "n%", later grey + lock). Reveal popup on home: picture 440 wide, pieces pop open with stars, bar "n/20", Continue or (finished) "Picture complete!" + breathing Claim (`docs/01` §4.15) |
-| Daily challenge, wheel, tasks, map | The scaffold's older pages (`pages/daily.ts`, `wheel.ts`, `tasks.ts`, `map.ts`), placeable in the home left column (`side` in `home.json`); a new game using them re-lays them out in this section's style |
+| Daily challenge, wheel, tasks | The scaffold's older pages (`pages/daily.ts`, `wheel.ts`, `tasks.ts`), placeable in the home left column (`side` in `home.json`); a new game using them re-lays them out in this section's style |
 | Lock `lock` | Big icon + "Unlocks at level N" + what it gives once unlocked + "Go play" |
 
 ## 8. Level shell (`game/gameView.ts`)
@@ -196,32 +196,35 @@ simple
 - **Full-screen combo** (scaffold; reused when gameplay changes, the gameplay only calls `hitCombo` on a "hit"): from `startAt` the combo meter pops up and the number slams in; every hit: tier-coloured soft glow and shockwave, the whole board hitches, the four-edge frame flashes; ongoing: the frame breathes, background rays rotate, glints rise, brighter and faster with higher tiers; tier up: praise word (Chinese uses art images `j_praise_1..4`, other languages text) slams in big + full-screen flash + rays + two shockwaves + screen shake + confetti from both bottom corners, red tier and above add fireworks, then it pauses, shrinks and flies into the meter; chain broken: the number greys, shakes, drops and fades (silently).
 - **Win celebration**: half-beat pause -> white flash, rays, screen shake, confetti from both corners, three fireworks, about 0.9 s (`win.celebrate` in `game_ui.json`) before the result. **This is the only big moment of a win**; the result page has only small motions: a chain of big moments means no emphasis.
 - **Hard-level banner**: hard and super-hard levels open with a banner sliding in from the left, "Hard level! Win 60 coins", which pauses, then shrinks into the top-bar badge; tapping the board dismisses it at once.
-- **Pause** (settings key): the same popup as home settings (`settingsPopup('pause')`) with "Home" and "Retry" added; leaving after moving asks for confirmation (costs a life).
+- **Pause** (settings key): the same popup as home settings (`settingsPopup('pause')`) with "Home" and "Retry" added; with lives on, leaving after moving asks for confirmation (costs a life).
 
-**Result** (`game/result.ts`, timing `win` in `game_ui.json`): a look at what this level gave, then on to the next. Background dimmed, everything on one white card, along one centre line top to bottom:
+**Result** (`game/result.ts`, `game/winTitle.ts`; Animal Out's win screen, owner 2026-12-12: "the scaffold matches Animal Out", it replaced the white card with stars, chest and card flips). A whole page over the level:
 
 ```
-[←]                              back key top left (home), on the header row
-          ★    ★    ★            three stars: the middle one bigger and higher; unearned ones are grey slots
-     ╔═══ Level Clear ═══╗        title ribbon riding the card's top edge, slightly wider than the card
-     ║ Perfect! No boosters used ║  star description (three stars in the accent colour)
-     ║        [chest]        ║    a slowly rotating soft glow behind it
-     ║  [Hard] 🪙 +86        ║    coin row: hard / super-hard levels get a small badge in front
-     ║  [🏅+60][card][card][♥] ║  other rewards: light blue cells, one per item, icon + number; none = no row, the card gets shorter
-     ║ [▶ Claim x2] [Next]   ║    two equal buttons; without "Claim x2", "Next" is centred alone
-     ╚══════════════════════╝
-[             banner             ] only when loaded and it fits, space reserved at its real height (`ui/banner.ts`); none = no space
+[🪙 1,234]                        coin bar top left (as on home): the ad's extra coins fly into it
+                                 
+       G R E A T !                six coloured letter pictures (ui/win/*.png) drop one by one, squash, bounce,
+                                  then wave together and hop left to right every few seconds; not translated
+    🪙 +36  [COMBO +12]           the level's coins; combo coins also as a small pill (only when there were any)
+      ( heroes cheering )         homeDeco.hero cards hopping in front of slow rays (placeholder for the mascot;
+                                  Animal Out: a 3D cow waving with four animals of the level)
+  [▓▓▓▓▓░░░ 3/5]  [chest]         bar to the next progress chest + "Reward in 2 levels" ("+50" and an open chest on a chest level);
+                                  no bar past the last chest
+     [ ▶ Get x4         ]         big yellow watch-ad button 440 x 116, breathing (only with ads and coins to multiply)
+  [🏠] [    NEXT    ]             blue Home key 112 x 92 (icon only) + green Next 314 x 92 (Next breathes when there is no ad button)
+[             banner             ] bn_result, when loaded; the buttons move up above it
 ```
 
-- The show plays item by item, all small motions: card pops -> title ribbon -> three stars pop in turn (do, mi, sol; three stars throw a handful of confetti from behind, landing behind the card) -> chest wobbles twice and opens -> coins fly into the coin icon, number rolls -> prizes pop into their cells one by one -> buttons light up, back key appears -> card flips (from combos, from the chest). From win to tappable "Next" about 3 s.
-- Buttons sit faded and untappable in place from the start (the card has no gap), lighting up at the end; card flips must finish before leaving. A tap at any time jumps to the final state; the back key and system back do the same: if unfinished, jump to the final state and start flips; only when done do they leave.
-- No white flash, screen shake or confetti cannons. Two ongoing motions: the soft glow behind the chest rotates slowly, and the primary button ("Claim x2" when present) breathes gently.
-- "Claim x2" always shows, whether or not an ad is loaded; after the ad the coins roll to double and only "Next" remains. On window change: once the show is over, draw the final state at the new size directly, no replay, no re-flip.
-- Today's replay rewards used up: the coin row becomes one sentence, no "Claim x2", the chest drawn open.
+- Background: full-screen warm sky picture (`ui/win/bg.jpg`, sky colour until it loads), no in-level scene behind. The title, coins, heroes and bar are one group centred between the coin bar and the buttons, scaled down as a whole on short screens.
+- The big moment (flash, confetti cannons, fireworks) is still the in-level celebration (`gameView.celebrate`); the page adds only a little confetti behind the title.
+- "Get xN" (`winAdTimes`) always shows when the build has ads and the level paid coins, loaded or not (a tap waits with a spinner); after the ad the coins roll to N times, the button greys out showing "+extra" and the coins fly to the coin bar.
+- "Next" goes on to the following level, and is the only way an interstitial can show (`ads.json` `interstitial`, every other level); Home and system back never show one.
+- Cards won in the level (combo cards; chest cards when a game turns level chests on) flip one second in, after the letters land. Window change: drawn again at the new size, no flips.
+- Replay over a daily cap (only when `replay.rewardedPerDay` is positive): the coin line says so, no ad button.
 
 **Revive** (popup): image + effect by fail reason ("Undo last three tiles", "+30 seconds") + one amber "Watch ad to revive"; to decline tap the X top right, then the fail popup. Once per level. Without ads, fail directly.
 
-**Fail** (popup): sad image + reason + "Life −1" (only if one was lost) + green "Retry" + blue "Home".
+**Fail** (popup 640 x 640): sad image + reason + green "Retry" + blue "Home". With lives on, a "Life −1" row (only if one was lost) and the popup is 60 taller.
 
 ## 9. Settings and common popups (`ui/popups.ts`)
 

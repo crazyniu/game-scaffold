@@ -331,7 +331,7 @@ function leave(g: GamePage, then: () => void): void {
   }
   const s = App.save.data;
   const eco = App.config.eco;
-  const costs = !g.arg.daily && g.moved && g.arg.level > eco.lives.freeUntilLevel && !Lives.isUnlimited(s, now());
+  const costs = Lives.on(eco) && !g.arg.daily && g.moved && g.arg.level > eco.lives.freeUntilLevel && !Lives.isUnlimited(s, now());
   const go = () => {
     endRun(g, 'quit');
     if (!g.arg.daily && g.moved) {
@@ -488,14 +488,16 @@ function failPopup(g: GamePage): void {
     Meta.failProgress(s, eco, g.arg.level);
   }
   App.save.write();
-  const p = openPopup({ w: 640, h: 700, title: tr('UI_LOSE'), noClose: true });
+  // no lives (the scaffold default, as in Animal Out): no "life -1" row, the popup is that much shorter
+  const up = lost ? 30 : 0;
+  const p = openPopup({ w: 640, h: lost ? 700 : 640, title: tr('UI_LOSE'), noClose: true });
   const sad = img(p.body, 'icon/heart', 200, 200, 'sad');
   (sad.getComponent(Sprite) as Sprite).grayscale = true;
-  at(sad, 0, 200);
+  at(sad, 0, 170 + up);
   sad.angle = -8;
   fx.bob(sad, 6, 2);
   const why = text(p.body, tr(LOSE_KEY[g.s.loseReason] ?? 'UI_LOSE'), 40);
-  at(why.node, 0, 50);
+  at(why.node, 0, 20 + up);
   if (lost) {
     const h = img(p.body, 'icon/heart', 56, 56, 'heart');
     at(h, -70, -24);
@@ -513,7 +515,7 @@ function failPopup(g: GamePage): void {
       restart(g);
     },
   });
-  at(retry.node, 0, -148);
+  at(retry.node, 0, -118 - up);
   const home = button(p.body, {
     color: 'blue',
     w: 440,
@@ -525,7 +527,7 @@ function failPopup(g: GamePage): void {
       ui.go(g.arg.daily ? 'daily' : 'home');
     },
   });
-  at(home.node, 0, -262);
+  at(home.node, 0, -232 - up);
 }
 
 // ---------------------------------------------------------------- 过关
@@ -538,8 +540,8 @@ export interface WinData {
   combo: number;
   best: number;
   challenge: boolean;
-  /** 这次拿了几颗星、是不是第一次三星（奖励已经入账，docs/01） */
-  stars: Stars.StarResult;
+  /** Stars this time and the first-3-stars reward (already paid; docs/01). null = stars off (economy.json has no `stars`, the scaffold default as in Animal Out) */
+  stars: Stars.StarResult | null;
 }
 
 /**
@@ -569,8 +571,10 @@ export function settleWin(g: GamePage): () => void {
     best_combo: g.combo.best,
   });
   // 星级（docs/01）：按这一关用了几样道具记星；第一次三星多送一份（金币当场入账、卡进结算页的开卡）
-  const stars = Stars.record(s, eco, g.arg.level, levelKind(g.arg.level), g.items, Album.pool(eco, App.config.cards, s.level), rng, App.featureOpen('album'));
-  if (stars.first3?.card) pendingCards.push(stars.first3.card);
+  const stars = eco.stars
+    ? Stars.record(s, eco, g.arg.level, levelKind(g.arg.level), g.items, Album.pool(eco, App.config.cards, s.level), rng, App.featureOpen('album'))
+    : null;
+  if (stars?.first3?.card) pendingCards.push(stars.first3.card);
   // 过关宝箱
   const chest = result.chest_ok ? LevelChest.open(s, eco, App.config.cards, g.arg.level, g.lv.kind !== 'normal', rng) : null;
   // 排行榜、成就（game/honors.ts，docs/01 第 4.14 节）：released 是这一局的主计数（示例玩法是消了几个；不给金币的重玩传 0），

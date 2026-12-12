@@ -54,13 +54,19 @@ export function secondsToNext(save: SaveData, eco: EconomyConfig, now: number): 
   return eco.lives.regenSeconds - (now - lv.stamp);
 }
 
+/** Lives in use at all (`lives.enabled`; missing = on). The scaffold default is off, like Animal Out: no lives, a lost level costs nothing */
+export function on(eco: EconomyConfig): boolean {
+  return eco.lives.enabled !== false;
+}
+
 /** 能不能开始这一关（前几关、无限生命期间、有命） */
 export function canStart(save: SaveData, eco: EconomyConfig, levelId: number, now: number): boolean {
-  return levelId <= eco.lives.freeUntilLevel || isUnlimited(save, now) || count(save, eco, now) > 0;
+  return !on(eco) || levelId <= eco.lives.freeUntilLevel || isUnlimited(save, now) || count(save, eco, now) > 0;
 }
 
 /** 失败 / 退出 / 重试时扣 1 条。过关不要调。没走过步、前几关、无限生命期间不扣。返回是否真的扣了 */
 export function lose(save: SaveData, eco: EconomyConfig, levelId: number, moved: boolean, now: number): boolean {
+  if (!on(eco)) return false;
   refresh(save, eco, now);
   if (!moved || levelId <= eco.lives.freeUntilLevel || isUnlimited(save, now) || save.lives.count <= 0) {
     return false;

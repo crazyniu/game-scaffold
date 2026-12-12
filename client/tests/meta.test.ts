@@ -16,10 +16,18 @@ import * as Stars from '../assets/scripts/core/meta/stars';
 import * as Tasks from '../assets/scripts/core/meta/tasks';
 import * as Wheel from '../assets/scripts/core/meta/wheel';
 import { Rng } from '../assets/scripts/core/rng/rng';
+import type { EconomyConfig } from '../assets/scripts/core/config';
 import { join } from 'node:path';
 import { CONFIG, ads, cards, eco as loadEco, fresh, readJson } from './helpers';
 
 const ECO = loadEco();
+/** The star rules a game can turn on (economy.json `stars`; off in the scaffold since 2026-12-12, as in Animal Out) */
+const STARS: NonNullable<EconomyConfig['stars']> = {
+  twoStarLine: { normal: 1, hard: 2, boss: 3 },
+  first3: { normal: { coins: 10 }, hard: { coins: 20, card: 'uncommon' }, boss: { coins: 30, skill: 1 } },
+  earlyUntil: 20,
+  earlyCoins: 10,
+};
 const CARDS = cards();
 const NOW = 3_000_000;
 const DAY = 100;
@@ -384,14 +392,16 @@ describe('Meta loop defaults (scaffold #29)', () => {
     assert.deepEqual(Tasks.tiers(ECO, 'week'), []);
   });
 
-  it('level chest only on hard / super hard wins; missing chest.kinds = every kind', () => {
+  it('level chest by chest.kinds (hard / super hard here; the default [] = none); missing chest.kinds = every kind', () => {
+    const hard = { ...ECO, chest: { ...ECO.chest, kinds: ['hard', 'boss'] as ('hard' | 'boss')[] } };
     for (const [args, ok] of [
       [{ challenge: false }, false],
       [{ challenge: true }, true],
       [{ challenge: true, boss: true }, true],
     ] as const) {
       const s = fresh(ECO, 30);
-      assert.equal(Settle.win(s, ECO, { level: 30, day: DAY, now: NOW, ...args }).chest_ok, ok, JSON.stringify(args));
+      assert.equal(Settle.win(s, hard, { level: 30, day: DAY, now: NOW, ...args }).chest_ok, ok, JSON.stringify(args));
+      assert.equal(Settle.win(fresh(ECO, 30), ECO, { level: 30, day: DAY, now: NOW, ...args }).chest_ok, false);
     }
     const all = { ...ECO, chest: { ...ECO.chest, kinds: undefined } };
     assert.equal(Settle.win(fresh(all, 30), all, { level: 30, challenge: false, day: DAY, now: NOW }).chest_ok, true);
@@ -418,9 +428,11 @@ describe('Meta loop defaults (scaffold #29)', () => {
     }
     const st = fresh(ECO, 60);
     const before = Object.values(st.tools).reduce((a, b) => a + b, 0);
-    const r = Stars.record(st, ECO, 40, 'hard', 0, Album.pool(ECO, CARDS, 60), rng, false);
+    // stars are off by default (Animal Out); a game that turns them on gets boosters instead of cards while the album is off
+    const se = { ...ECO, stars: STARS };
+    const r = Stars.record(st, se, 40, 'hard', 0, Album.pool(se, CARDS, 60), rng, false);
     assert.equal(r.first3?.card, null);
-    assert.equal(Object.values(st.tools).reduce((a, b) => a + b, 0) - before, (ECO.stars?.first3.hard.skill ?? 0) + (ECO.stars?.first3.hard.card ? 1 : 0));
+    assert.equal(Object.values(st.tools).reduce((a, b) => a + b, 0) - before, (STARS.first3.hard.skill ?? 0) + (STARS.first3.hard.card ? 1 : 0));
   });
 
   it('album on: the same rewards still give cards', () => {

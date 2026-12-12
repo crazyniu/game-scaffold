@@ -46,9 +46,13 @@ Each item lists: rules, where the numbers are, where the code is. Player-facing 
 
 ### 4.1 Coins
 
-The only currency. Sources: level wins (`levelCoins` / hard `challengeCoins` / super hard `bossCoins`), combos (`combo`), first three stars (`stars.first3`), chests, daily gift, wheel, tasks, daily challenge, duplicate cards converted to coins (`dupeCoins`), watch-ad coins in the shop (`freeCoin.amount` x `freeCoin.daily` per day), watch-ad doubling on the result page (`adCoinMultiplier`), watch-ad doubling in reward popups, purchases (6.1). Uses: boosters (`toolPrice`), lives (`lives.buyOneCoins` / `refillCoins`), daily challenge retry (`dailyChallenge.retryCoins`), wheel (`wheel.coinCost` / `tenCost`). The top bar shows at most 9999. Code: `core/meta/meta.ts`, `settle.ts`; all coin spending and item use goes through `core/meta/wallet.ts` (tracks how much purchased currency remains, so cloud-save switches don't lose it, `docs/04` §6); UI spending always uses `spend()` in `ui/popups.ts` (opens "not enough coins" automatically; when buying a single item pass `AdItem` so the popup's watch-ad gives that item directly).
+The only currency. Sources: level wins (`levelCoins` / hard `challengeCoins` / super hard `bossCoins`), combos (`combo`), progress chests (`milestones`, 4.5), first three stars (`stars.first3`, when on), level chests (when on), daily gift, wheel, tasks, daily challenge, duplicate cards converted to coins (`dupeCoins`), watch-ad coins in the shop (`freeCoin.amount` x `freeCoin.daily` per day), watch an ad for x`winAdTimes` (default 4) of the level's coins on the result page, watch-ad doubling in reward popups, purchases (6.1). Uses: boosters (`toolPrice`), lives (`lives.buyOneCoins` / `refillCoins`), daily challenge retry (`dailyChallenge.retryCoins`), wheel (`wheel.coinCost` / `tenCost`). The top bar shows at most 9999. Code: `core/meta/meta.ts`, `settle.ts`; all coin spending and item use goes through `core/meta/wallet.ts` (tracks how much purchased currency remains, so cloud-save switches don't lose it, `docs/04` §6); UI spending always uses `spend()` in `ui/popups.ts` (opens "not enough coins" automatically; when buying a single item pass `AdItem` so the popup's watch-ad gives that item directly).
+
+Replays of cleared levels pay like a first clear, without a daily limit (`replay.rewardedPerDay: -1`, owner 2026-12-12 as in Animal Out; a positive number caps the paid replays per day, after that the result page says so and offers no ad). Progress chests and boosters unlocks only come with the first clear.
 
 ### 4.2 Lives
+
+**Off by default** (`lives.enabled: false`, owner 2026-12-12: the scaffold follows Animal Out): starting a level is free, losing or leaving costs nothing, the fail popup has no "Life −1" row, the shop has no life card, the first win of the day gives no unlimited lives. Set `enabled` to true (or leave it out) to use the rules below.
 
 Starting a run costs a life; losing, or leaving mid-level after moving, costs 1 (not before level `lives.freeUntilLevel`). Cap `lives.max`, 1 life back every `lives.regenSeconds` s, also offline. No cost during unlimited lives (seconds). Refills: buy 1 / refill with coins (`refillCoins`, never dearer than buying the missing ones individually: when only one or two are missing they're priced per life, `Lives.refillPrice`), watch an ad for 1 (`lives.adDaily` per day, then the button greys out). The first win of the day gives `lives.firstWinUnlimitedSeconds` s of unlimited lives. Code `core/meta/lives.ts`, popup `livesPopup()`.
 
@@ -60,11 +64,15 @@ Scaffold defaults: **no life lost in the first 15 levels**, **1 life per 600 s**
 
 ### 4.4 Stars
 
+**Off by default** (no `stars` block in `economy.json`, owner 2026-12-12, as in Animal Out): nothing is recorded and the result page and level path show no stars. Adding the block (shape in `core/config.ts`) records stars and pays the first-three-stars extra again; showing them is up to the game.
+
 Stars by number of aids used in the level (boosters + revives; the forced tutorial use doesn't count): none ★★★; up to the level type's two-star line `stars.twoStarLine` ★★; more ★. The first three-star clear gives an extra (`stars.first3`: coins, card, booster; with the collection closed or off the card becomes one more random booster). Level select shows each level's best stars. Code `core/meta/stars.ts`.
 
-### 4.5 Level chest
+### 4.5 Progress chests and level chest
 
-Only rewarded wins of the level kinds in `chest.kinds` open one (scaffold default `["hard", "boss"]`, meta loop decision 2026-12-10, scaffold #31: a chest on every win was the biggest free coin source; normal wins give level coins, doubled by ad on the result page; leave `kinds` out to get a chest on every win). Contents: coins / boosters / collection cards by `chest.normal` weights (hard levels always roll a card); hard levels multiply rare-and-above by `chest.challengeRareBoost`; after `chest.pityAfter` levels without a card, the next guarantees a card not yet owned. While the collection is closed or off, a card becomes a random booster (coins if no booster is unlocked yet). Code `core/meta/levelChest.ts`, `chestFor` in `settle.ts`.
+**Progress chests** (default since 2026-12-12, from Animal Out): the first clear of each level in `milestones.levels` gives `milestones.coins` (`core/meta/milestones.ts`, paid in `settle.ts`). The result page shows a bar "n/need" to the next chest with "Reward in N levels" ("+coins" on the chest level itself, chest drawn open); the level path puts a chest beside those stops until they are cleared. Past the last listed level there are no more chests.
+
+**Level chest** (off by default: `chest.kinds` is `[]`): only rewarded wins of the level kinds in `chest.kinds` open one (`["hard", "boss"]` was the default from 2026-12-10, meta loop decision, scaffold #31: a chest on every win was the biggest free coin source; normal wins give level coins, doubled by ad on the result page; leave `kinds` out to get a chest on every win). Contents: coins / boosters / collection cards by `chest.normal` weights (hard levels always roll a card); hard levels multiply rare-and-above by `chest.challengeRareBoost`; after `chest.pityAfter` levels without a card, the next guarantees a card not yet owned. While the collection is closed or off, a card becomes a random booster (coins if no booster is unlocked yet). Code `core/meta/levelChest.ts`, `chestFor` in `settle.ts`.
 
 ### 4.6 Daily gift, free gift, market (home extras, moved from Animal Out 2026-12-10)
 
@@ -108,8 +116,8 @@ Unlocks at level `features.daily`. One level per day (rotated by date from level
 ### 4.12 Level types, chapters, feature unlocks
 
 - Normal, hard (every `hardEvery` levels from `hardFrom`), super hard (every `bossEvery`), in `config/levels.json`; looks in `game/levelKind.ts` (top-bar badge, start banner, level-select colour, Play-button badge, result page).
-- Chapters (`chapters` in `economy.json`: id, first level): one card per chapter on the map page, in-level background `bg/chapter_<id>.jpg`, name `CHAPTER_<n>`.
-- Past the total level count, the second half loops (`Meta.levelFile`); the map says "Round N".
+- Chapters (`chapters` in `economy.json`: id, first level): in-level background `bg/chapter_<id>.jpg`, name `CHAPTER_<n>`. (The chapter map page was removed on 2026-12-12; level select is the level path, `docs/09` §7.)
+- Past the total level count, the second half loops (`Meta.levelFile`); the level path keeps growing with the level number.
 - Feature unlock levels `features`: each booster, level select, collection, wheel, tasks, daily challenge (daily gift, gift, market, leaderboard in `open` in `home.json`). Locked entries are grey + lock, tapping says how many levels are left; entering via `ui.go` from elsewhere shows a lock page.
 - After `easeAfterFails` losses in a row on the same level, one tier easier (sample: one pattern fewer). The loss streak only counts the progress level: replaying old levels, won or lost, doesn't touch it (otherwise one old-level game would wipe the earned downgrade on the stuck level); it clears only when that level is passed (`Meta.failProgress`).
 

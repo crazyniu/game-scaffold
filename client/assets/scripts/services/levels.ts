@@ -55,6 +55,8 @@ export class LevelStore {
   private packs = new Map<string, CachedPack | null>();
   /** Packs available for play, but not yet verified as persisted on the device. */
   private memoryOnly = new Set<string>();
+  /** Paths whose files might exist on disk, including writes from interrupted refreshes. */
+  private staged = new Set<string>();
   private fetching = new Map<string, Promise<PackFetch>>();
   private running: Promise<boolean> | null = null;
   private lastTry = -Infinity;
@@ -66,7 +68,13 @@ export class LevelStore {
     private readonly bundled: BundledLoader,
     private readonly now: () => number = () => Date.now(),
   ) {
-    if (cfg) this.committed = this.manifest = parseManifest(this.readJson(this.manifestKey), cfg.game, cfg.rules);
+    if (cfg) {
+      this.committed = this.manifest = parseManifest(this.readJson(this.manifestKey), cfg.game, cfg.rules);
+      const staged = this.readJson(this.stagedKey);
+      if (Array.isArray(staged)) {
+        for (const file of staged) if (typeof file === 'string' && /^v\d+\/p\d{4,}\.json$/.test(file)) this.staged.add(file);
+      }
+    }
   }
 
   /** This game reads its levels online (game.json onlineLevels) */
@@ -154,16 +162,25 @@ export class LevelStore {
     return true;
   }
 
-  /** Every pack of `m` is stored: write it as the device's manifest, then drop the packs only the old one named */
+  /** Every pack of `m` is stored: write it as the device's manifest, then drop superseded and abandoned packs */
   private commit(m: Manifest): void {
-    if (!this.write(this.manifestKey, JSON.stringify(m))) return;
     const keep = new Set(m.packs.map((p) => p.file));
-    for (const p of this.committed?.packs ?? []) {
-      if (keep.has(p.file)) continue;
-      this.write(this.packKey(p.file), '');
-      this.packs.delete(p.file);
-      this.memoryOnly.delete(p.file);
+    const obsolete = Array.from(new Set([...Array.from(this.staged), ...(this.committed?.packs.map((p) => p.file) ?? [])])).filter(
+      (file) => !keep.has(file),
+    );
+    // Record deletion candidates before changing the manifest so a crash or failed deletion can be retried.
+    const journal = new Set([...Array.from(this.staged), ...obsolete]);
+    if (journal.size !== this.staged.size && !this.write(this.stagedKey, JSON.stringify(Array.from(journal)))) return;
+    this.staged = new Set(journal);
+    if (!this.write(this.manifestKey, JSON.stringify(m))) return;
+    for (const file of obsolete) {
+      if (!this.write(this.packKey(file), '')) continue;
+      this.staged.delete(file);
+      this.packs.delete(file);
+      this.memoryOnly.delete(file);
     }
+    for (const file of keep) this.staged.delete(file);
+    if (this.staged.size !== journal.size) this.write(this.stagedKey, this.staged.size ? JSON.stringify(Array.from(this.staged)) : '');
     this.committed = m;
   }
 
@@ -208,12 +225,19 @@ export class LevelStore {
   }
 
   private persistPack(entry: CachedPack): 'saved' | 'memory' {
-    if (this.write(this.packKey(entry.file), JSON.stringify(entry))) {
+    if (this.trackStaged(entry.file) && this.write(this.packKey(entry.file), JSON.stringify(entry))) {
       this.memoryOnly.delete(entry.file);
       return 'saved';
     }
     this.memoryOnly.add(entry.file);
     return 'memory';
+  }
+
+  private trackStaged(file: string): boolean {
+    if (this.staged.has(file) || this.committed?.packs.some((p) => p.file === file)) return true;
+    if (!this.write(this.stagedKey, JSON.stringify([...Array.from(this.staged), file]))) return false;
+    this.staged.add(file);
+    return true;
   }
 
   /**
@@ -245,6 +269,10 @@ export class LevelStore {
 
   private get manifestKey(): string {
     return `${this.space}.manifest`;
+  }
+
+  private get stagedKey(): string {
+    return `${this.space}.staged`;
   }
 
   /** "v3/p0051.json" -> "levels.<game>.r<rules>.v3_p0051" */

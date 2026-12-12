@@ -11,7 +11,13 @@
     "pt": "My Game",
     "it": "My Game",
     "ru": "My Game",
-    "tr": "My Game"
+    "tr": "My Game",
+    "id": "My Game",
+    "bn": "My Game",
+    "vi": "My Game",
+    "th": "My Game",
+    "hi": "My Game",
+    "ar": "My Game"
   },
   "version": "1.0.0",
   "languages": {
@@ -27,7 +33,13 @@
       "pt",
       "it",
       "ru",
-      "tr"
+      "tr",
+      "id",
+      "bn",
+      "vi",
+      "th",
+      "hi",
+      "ar"
     ],
     "wechat": [
       "zh_CN",

@@ -61,9 +61,12 @@ const ROAD_EDGE = new Color(238, 232, 214, 255);
 const ROAD_DARK = new Color(78, 84, 98, 255);
 const ROAD_DONE = new Color(255, 200, 60, 255);
 const DASH = 26 * R;
-/** Marker ("car", 112 x 168 at scale 0.7) on the cell's bottom edge +7; badge 156 x 104 at +120 with the level, size 59.3, (7,7,7) */
+/**
+ * Marker ("car", 112 x 168 at scale 0.7; badge 156 x 104 at +120 with the level, size 59.3, (7,7,7)). The prefab parks it on the
+ * cell's bottom edge, the game moves it at run time onto the current card's top edge (where its road leaves); ours sits there
+ */
 const MARK_H = 168 * 0.7 * R;
-const MARK_Y = -350 * R + 7 * R;
+const MARK_Y = CARD_H / 2;
 const BADGE_W = 156 * 0.7 * R;
 const BADGE_H = 104 * 0.7 * R;
 const BADGE_X = 120 * 0.7 * R;

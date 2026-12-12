@@ -1,0 +1,197 @@
+// Result layout "sky" (Animal Out's win screen, owner 2026-12-12: the scaffold's result page and its logic are Animal Out's).
+// Full-screen warm sky (winTitle.ts), "GREAT!" dropping letter by letter, the level's coins ("+N", combo coins as a
+// "COMBO +N" pill beside it), the cheering heroes, the bar to the next progress chest (economy.json `milestones`); buttons
+// at the bottom: a big yellow "watch an ad, get xN" on top, under it a blue Home key (icon only) and a green "Next".
+import { Node, Vec3 } from 'cc';
+import * as Milestones from '../core/meta/milestones';
+import { App } from '../services/app';
+import { sfx } from '../services/audio';
+import * as fx from '../ui/fx';
+import { coinBar, textPill } from '../ui/glass';
+import { tr } from '../ui/i18n';
+import { at, box, Btn, button, Capsule, COLOR, fit, fmtCoins, hex, img, opacity, progressBar, sizeOf, text, textWidth } from '../ui/kit';
+import { Screen } from '../ui/screen';
+import type { ResultCtx, ResultStyle } from './resultStyles';
+import { winSky, winTitle, winTitleH } from './winTitle';
+
+/** Width of "GREAT!" (winTitle.ts) */
+const TITLE_W = 640;
+/** The middle group (title, coins, heroes, bar) in design units, scaled down as a whole on short screens */
+const GROUP_TOP = 210;
+const GROUP_BOTTOM = -790;
+/** Bottom button row half height; the ad button's half height and its gap above the row */
+const ROW_HALF = 46;
+const AD_HALF = 58;
+const AD_GAP = 18;
+/** The heroes (game_ui.json homeDeco.hero, the game's mascot and friends): main size, side size, hop height */
+const HERO = 300;
+const HERO_SIDE = 170;
+const HOP = 36;
+
+export const SKY_RESULT: ResultStyle = { id: 'sky', name: '天空（Animal Out）', draw };
+
+function draw(o: Node, c: ResultCtx): void {
+  const r = c.d.result;
+  winSky(o, c.again ? 0 : 0.25);
+
+  // coin bar top left (as on home): the ad's extra coins fly here
+  const purse = coinBar(o, fmtCoins(c.coins));
+  at(purse.node, Screen.left + 24 + sizeOf(purse.node).w / 2, Screen.top - 64 + Screen.lift);
+
+  // buttons: the big ad button above, Home + Next below (Animal Out owner 2026-12-07: the ad button prominent on top)
+  const got = r.coins;
+  const rowB = c.rowB;
+  const rowA = c.double ? rowB + ROW_HALF + AD_GAP + AD_HALF : rowB;
+  const buttonsTop = rowA + (c.double ? AD_HALF : ROW_HALF);
+
+  // title, coins, heroes, bar: one group centred between the top bar and the buttons, scaled down on short screens
+  const g = box('win', o);
+  const roomTop = Screen.top - 104 + Screen.lift;
+  const roomBottom = buttonsTop + 24;
+  const k = Math.min(1, (roomTop - roomBottom) / (GROUP_TOP - GROUP_BOTTOM));
+  at(g, 0, (roomTop + roomBottom) / 2 - ((GROUP_TOP + GROUP_BOTTOM) / 2) * k);
+  g.setScale(k, k, 1);
+  if (!c.again) fx.confetti(o, 0, g.position.y + 20 * k, 60);
+
+  // rays behind the heroes
+  const rays = fx.rays(g, 820);
+  at(rays, 0, -400);
+  opacity(rays).opacity = 90;
+  heroes(g, c.again);
+
+  const head = winTitle(g, TITLE_W);
+  at(head, 0, -winTitleH(TITLE_W) / 2);
+
+  // the level's coins: coin + "+N"; combo coins also as a small "COMBO +N" pill on the right
+  const line = box('coins', g);
+  at(line, 0, -184);
+  const coinW = 112;
+  const coin = img(line, 'icon/coin', coinW, coinW, 'coin');
+  const plus = text(line, r.rewarded ? `+${got}` : tr('UI_REPLAY_NO_REWARD'), r.rewarded ? 84 : 40, { outline: hex('#5A2C08'), sharp: 2 });
+  const bonus = r.coins_combo + r.coins_best;
+  let tag: Node | null = null;
+  if (bonus > 0) {
+    tag = textPill(line, 'skin/f_hud', `${tr('WIN_COMBO')} +${bonus}`, 26, 50, 320, 0, { color: COLOR.yellow });
+    if (!c.again) fx.popIn(tag, 0.55, 0.3);
+  }
+  const lineUp = (): void => {
+    const pw = textWidth(plus);
+    const tw = tag ? sizeOf(tag).w : 0;
+    const total = coinW + 12 + pw + (tag ? 18 + tw : 0);
+    let x = -total / 2;
+    at(coin, x + coinW / 2, -2);
+    x += coinW + 12;
+    at(plus.node, x + pw / 2, 2);
+    x += pw + 18;
+    if (tag) at(tag, x + tw / 2, -2);
+  };
+  lineUp();
+
+  chestBar(g, c, -680, c.again);
+
+  // buttons (kit buttons, in the theme's look). The breathing one sits in a shell: the button scales itself when pressed
+  const next = box('next', o);
+  at(next, 63, rowB);
+  button(next, { color: 'green', w: 314, h: 92, label: tr('WIN_NEXT'), fontSize: 40, onTap: () => c.next() });
+  const home = button(o, { color: 'blue', w: 112, h: 92, icon: 'clay/ic_home', iconSize: 50, onTap: () => c.home() });
+  at(home.node, -164, rowB);
+
+  if (!c.double) {
+    fx.breathe(next, 0.035, 1.2);
+    return;
+  }
+  const shell = box('double', o);
+  const extra = got * (c.times - 1);
+  at(shell, 0, rowA);
+  fx.breathe(shell, 0.04, 1.2);
+  const ad: Btn = button(shell, {
+    color: 'yellow',
+    w: 440,
+    h: AD_HALF * 2,
+    icon: 'kit/ic_video',
+    label: tr('WIN_TIMES', c.times),
+    fontSize: 48,
+    onTap: async () => {
+      if (!ad.enabled || !(await c.watch()) || !ad.enabled) return;
+      // watched: the level's coins become `times` as many; the button greys out showing the extra
+      ad.setEnabled(false);
+      fx.stop(shell);
+      shell.setScale(1, 1, 1);
+      if (ad.icon) ad.icon.active = false;
+      ad.setLabel(`+${extra}`);
+      fx.countUp(plus, got, got + extra, 0.6, (v) => `+${v}`);
+      fx.delay(o, 0.65, lineUp);
+      flyToPurse(o, g, line, coin, purse, fmtCoins(c.coins + extra));
+    },
+  });
+}
+
+/**
+ * Bar to the next progress chest (economy.json `milestones`), centred at y in g: a first clear counts this level; a replay
+ * shows where the save is (no chest). Shared by the layouts
+ */
+export function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 520): void {
+  const r = c.d.result;
+  const prog = Milestones.progress(App.config.eco, r.level_up ? c.d.level : App.save.data.level - 1);
+  if (!r.level_up) prog.got = false;
+  if (prog.need <= 0) return;
+  const bar = progressBar(g, w, 56, 'green');
+  bar.set(prog.have / prog.need);
+  at(bar.node, -40, y);
+  at(text(bar.node, `${prog.have}/${prog.need}`, 34).node, 0, 2);
+  const chest = img(g, prog.got ? 'icon/chest_open' : 'icon/chest', 150, 150, 'chest');
+  at(chest, w / 2 + 2, y + 12);
+  const left = prog.need - prog.have;
+  const tip = prog.got ? `+${r.milestone}` : left === 1 ? tr('WIN_CHEST_IN_1') : tr('WIN_CHEST_IN', left);
+  const tl = text(g, tip, 36, { outline: COLOR.navy });
+  fit(tl, w + 40, 36, 22);
+  at(tl.node, 0, y - 74);
+  if (prog.got && !still) fx.punch(chest, 1.3, 0.3);
+}
+
+/**
+ * The cheering heroes (placeholder: the home hero cards from game_ui.json homeDeco.hero; a game puts its mascot here,
+ * Animal Out has a 3D cow waving with four animals of the level): the first in the middle, the rest at its sides, all hopping
+ */
+export function heroes(g: Node, still: boolean, y = -450, scale = 1): void {
+  const list = App.config.ui.homeDeco.hero;
+  if (list.length === 0) return;
+  const crew = box('heroes', g);
+  at(crew, 0, y);
+  crew.setScale(scale, scale, 1);
+  const place: [number, number, number][] = [
+    [0, 0, HERO],
+    [-230, -40, HERO_SIDE],
+    [230, -40, HERO_SIDE],
+  ];
+  // sides first, the main hero in front
+  for (let i = place.length - 1; i >= 0; i--) {
+    const h = list[i];
+    if (!h) continue;
+    const [x, hy, size] = place[i];
+    const n = box(`hero${i}`, crew);
+    at(n, x, hy);
+    img(n, `card/${h[0]}`, size, size, 'art');
+    fx.bob(n, HOP * (size / HERO), 0.9 + i * 0.13, i * 0.3);
+  }
+  if (!still) fx.popIn(crew, 0.15, 0.35);
+}
+
+/** The ad's extra coins fly from the big coin into the coin bar; the number follows when they land */
+export function flyToPurse(o: Node, g: Node, line: Node, coin: Node, purse: Capsule, total: string): void {
+  const k = g.scale.x;
+  const from = new Vec3(g.position.x + (line.position.x + coin.position.x) * k, g.position.y + (line.position.y + coin.position.y) * k, 0);
+  const pi = purse.icon ? purse.icon.position : Vec3.ZERO;
+  const to = new Vec3(purse.node.position.x + pi.x, purse.node.position.y + pi.y, 0);
+  const count = 8;
+  for (let i = 0; i < count; i++) {
+    const c = img(o, 'icon/coin', 48, 48, 'flycoin');
+    at(c, from.x + (Math.random() - 0.5) * 70, from.y + (Math.random() - 0.5) * 50);
+    fx.flyArc(c, to.x, to.y, 0.5 + i * 0.05, 90, 'quadIn', () => {
+      c.destroy();
+      if (purse.icon?.isValid) fx.punch(purse.icon, 1.25, 0.14);
+      if (i === 0) sfx('coin');
+      if (i === count - 1 && purse.node.isValid) purse.set(total);
+    });
+  }
+}

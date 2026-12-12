@@ -59,6 +59,38 @@ export function closeAllPopups(): void {
   while (stack.length) stack[stack.length - 1].close();
 }
 
+/**
+ * A popup board drawn into body (also used by pages that show a board, e.g. the board result screen): the frame in the
+ * theme's look and, with a title, the title plate (theme 1) or ribbon (candy) on its top edge; content inks follow the
+ * board (candy: white outlined text on the blue face; theme 1: dark blue text on the white board). The frame grows up by
+ * HEAD for the title, so content still centres on body.
+ */
+export function boardFrame(body: Node, w: number, h: number, title?: string): void {
+  const head = title !== undefined ? HEAD : 0;
+  setInk(body, candyUi() ? DARK_INK : LIGHT_INK);
+  const frame = slice(body, 'skin/f_popup', w, h + head, 'frame');
+  frame.setPosition(0, head / 2, 0);
+  frame.setSiblingIndex(0);
+  if (title === undefined) return;
+  if (!candyUi()) {
+    // 标题牌按字宽撑开，骑在框的上沿（主题 1）
+    const bar = plate(body, 'skin/f_plate_blue', 260, 88, 'title');
+    bar.setPosition(0, h / 2 + head - 8, 0);
+    const l = text(bar, title, 46);
+    l.node.setPosition(0, 5, 0);
+    fit(l, w - 150 - 96, 46, 28);
+    resizePlate(bar, Math.min(w - 150, Math.max(260, textWidth(l) + 96)), 88);
+    return;
+  }
+  // Title ribbon (candy theme): sized to the text, its top a little above the board's top edge, sides slanting in
+  const bar = plate(body, 'skin/c_ribbon', 300, RIBBON_H, 'title');
+  bar.setPosition(0, h / 2 + head + RIBBON_UP - RIBBON_H / 2, 0);
+  const l = text(bar, title, 50, { sharp: 2 });
+  l.node.setPosition(0, RIBBON_H * 0.07, 0);
+  fit(l, (w - 170 - 120) / l.node.scale.x, 100, 56);
+  resizePlate(bar, Math.min(w - 150, Math.max(300, textWidth(l) + 150)), RIBBON_H);
+}
+
 export function openPopup(o: PopupOpts): Popup {
   const root = box('popup', layer, Screen.W, Screen.H);
   blockInput(root);
@@ -68,12 +100,8 @@ export function openPopup(o: PopupOpts): Popup {
   tween(op).to(0.18, { opacity: 255 }).start();
   const head = o.title !== undefined ? HEAD : 0;
   const body = box('body', root, o.w, o.h);
-  // Candy board (owner 2026-12-12): vivid blue face, so content takes white outlined text; theme 1 白色底板：深蓝字、不描边
-  setInk(body, candyUi() ? DARK_INK : LIGHT_INK);
-  // 框的皮往上长出标题区；内容仍以 body 中心为原点
-  const frame = slice(body, 'skin/f_popup', o.w, o.h + head, 'frame');
-  frame.setPosition(0, head / 2, 0);
-  frame.setSiblingIndex(0);
+  // 底板、标题牌（按主题）：内容仍以 body 中心为原点，框往上长出标题区
+  boardFrame(body, o.w, o.h, o.title);
   blockInput(body);
   let closed = false;
   const p: Popup = {
@@ -92,23 +120,6 @@ export function openPopup(o: PopupOpts): Popup {
       o.onClose?.();
     },
   };
-  if (o.title !== undefined && !candyUi()) {
-    // 标题牌按字宽撑开，骑在框的上沿（主题 1）
-    const bar = plate(body, 'skin/f_plate_blue', 260, 88, 'title');
-    bar.setPosition(0, o.h / 2 + head - 8, 0);
-    const l = text(bar, o.title, 46);
-    l.node.setPosition(0, 5, 0);
-    fit(l, o.w - 150 - 96, 46, 28);
-    resizePlate(bar, Math.min(o.w - 150, Math.max(260, textWidth(l) + 96)), 88);
-  } else if (o.title !== undefined) {
-    // Title ribbon (candy theme): sized to the text, its top a little above the board's top edge, sides slanting in
-    const bar = plate(body, 'skin/c_ribbon', 300, RIBBON_H, 'title');
-    bar.setPosition(0, o.h / 2 + head + RIBBON_UP - RIBBON_H / 2, 0);
-    const l = text(bar, o.title, 50, { sharp: 2 });
-    l.node.setPosition(0, RIBBON_H * 0.07, 0);
-    fit(l, (o.w - 170 - 120) / l.node.scale.x, 100, 56);
-    resizePlate(bar, Math.min(o.w - 150, Math.max(300, textWidth(l) + 150)), RIBBON_H);
-  }
   if (!o.noClose) {
     const onX = (): void => {
       // 收起的那一小会儿里再点一下不算

@@ -316,7 +316,8 @@ export interface GameUiConfig {
   unlockGuide: { delay: number; lockSeconds: number; sparks: number };
   /**
    * 过关的演出时间（秒）：celebrate 局内庆祝多久后进结算页；其余是结算页上的时间点和时长：
-   * cardIn、ribbonAt、starAt、starGap、chestAt、chestShake、coinsAt、coinsRoll、buttonsAt
+   * cardIn、ribbonAt、starAt、starGap、chestAt、chestShake、coinsAt、coinsRoll、buttonsAt；style = the result screen layout
+   * this game ships (game/resultStyles.ts: sky, board; the test-build gallery pages/resultLab.ts shows them all)
    */
   win: Record<string, number | string>;
   /** 技能、数量角标最多显示到几 */

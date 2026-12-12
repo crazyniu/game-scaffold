@@ -5,6 +5,7 @@ import { _decorator, Camera, Canvas, Color, Component, Game, Label, Layers, Node
 import { DEBUG } from 'cc/env';
 import { GamePage } from './game/gameView';
 import { ResultPage } from './game/result';
+import { ResultLabPage } from './pages/resultLab';
 import { HomePage } from './pages/home';
 import { AdTestPage } from './pages/adtest';
 import { LabPage } from './devtools/labPage';
@@ -291,6 +292,7 @@ export class Boot extends Component {
     ui.register('wheel', () => new WheelPage());
     ui.register('adtest', () => new AdTestPage());
     ui.register('lab', () => new LabPage(labHooks));
+    ui.register('resultlab', () => new ResultLabPage());
     onLanguage(() => ui.rebuild(topActions));
     // Theme switch in test builds (settings): every page redrawn in the other theme, like a language change
     onUiTheme(() => ui.rebuild(topActions));

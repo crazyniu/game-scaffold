@@ -14,7 +14,7 @@ import { adNow, now, today } from '../services/clock';
 import * as fx from './fx';
 import { noAdsIcon } from './noAds';
 import { LANGUAGE_NAMES, language, setLanguage, tr } from './i18n';
-import { at, box, Btn, button, candyUi, COLOR, DARK_INK, setUiTheme, uiTheme, fit, fmt, hex, img, INK, onTap, opacity, setImg, setInk, slice, text, textWidth, twoLines } from './kit';
+import { at, box, Btn, button, candyUi, COLOR, DARK_INK, setUiTheme, UI_THEMES, uiTheme, fit, fmt, hex, img, INK, onTap, opacity, setImg, setInk, slice, text, textWidth, twoLines } from './kit';
 
 import { openPopup, Popup } from './popup';
 import { fontFor, uiFont, useFont } from './res';
@@ -832,31 +832,52 @@ function testModeTitle(p: Popup, mode: 'home' | 'pause', o: Parameters<typeof se
 }
 
 /**
- * UI theme switch (owner 2026-12-12: to compare theme 1 and theme 2): home settings in every build but the store
- * builds, when home.json `themeSwitch` is on. Store builds use home.json `theme` and never show it.
+ * UI theme picker and result screen gallery (owner 2026-12-12: to compare themes and result screens): home settings in
+ * every build but the store builds, when home.json `themeSwitch` is on. Store builds use home.json `theme` and never show it.
  * A debug tool like the lab button, so its words are written here, not in strings.csv
  */
 function themeSwitchOn(mode: 'home' | 'pause'): boolean {
   return mode === 'home' && App.config.home.themeSwitch === true && TestMode.available();
 }
 
-/** The switch button at the popup's bottom (y = its centre): saves the pick and redraws every page in the other theme */
+/**
+ * The test-build row at the popup's bottom (y = its centre): "UI theme" opens the theme list, "Result screens" the page
+ * showing every result screen layout side by side (pages/resultLab.ts), to pick from
+ */
 function themeButton(p: Popup, y: number, w: number, h: number): void {
-  const other = uiTheme() === 1 ? 2 : 1;
-  const b = button(p.body, {
-    color: 'yellow',
-    w,
-    h,
-    label: `界面主题 ${uiTheme()} → 换成主题 ${other}`,
-    fontSize: 30,
-    onTap: () => {
-      p.close();
-      App.save.data.settings.theme = other;
-      App.save.write();
-      setUiTheme(other);
-    },
+  const cur = UI_THEMES.find((t) => t.id === uiTheme());
+  const gap = 16;
+  const tw = Math.round((w - gap) * 0.6);
+  const t = button(p.body, { color: 'yellow', w: tw, h, label: `界面：${cur?.name ?? uiTheme()}`, fontSize: 28, onTap: () => (p.close(), themePopup()) });
+  at(t.node, -w / 2 + tw / 2, y);
+  const rw = w - gap - tw;
+  const r = button(p.body, { color: 'blue', w: rw, h, label: '结算画面', fontSize: 28, onTap: () => (p.close(), ui.go('resultlab')) });
+  at(r.node, w / 2 - rw / 2, y);
+}
+
+/** Theme list (test builds): one button per theme, the current one green; picking one saves it and redraws every page */
+function themePopup(): void {
+  const bh = 88;
+  const gap = 16;
+  const h = UI_THEMES.length * (bh + gap) - gap + 76 + 48;
+  const p = openPopup({ w: 560, h, title: '界面主题' });
+  UI_THEMES.forEach((def, i) => {
+    const b = button(p.body, {
+      color: def.id === uiTheme() ? 'green' : 'blue',
+      w: 460,
+      h: bh,
+      label: def.name,
+      fontSize: 32,
+      onTap: () => {
+        p.close();
+        if (def.id === uiTheme()) return;
+        App.save.data.settings.theme = def.id;
+        App.save.write();
+        setUiTheme(def.id);
+      },
+    });
+    at(b.node, 0, h / 2 - 76 - i * (bh + gap) - bh / 2);
   });
-  at(b.node, 0, y);
 }
 
 /** 暂停弹窗的高（不算标题牌；横幅让不让开看它，game/flow.ts） */

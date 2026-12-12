@@ -68,6 +68,7 @@
   "sparks": 18
  },
  "win": {
+    "style": "sky",
   "celebrate": 0.9,
   "cardIn": 0.26,
   "ribbonAt": 0.14,

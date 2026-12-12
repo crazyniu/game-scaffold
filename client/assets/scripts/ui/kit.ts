@@ -116,7 +116,7 @@ const PART_INK: Record<string, Ink> = {
  * bitmaps instead (tools/art/candy_skin.py). Pages keep using the old names; only this table and the few
  * layouts that differ (popup ribbon, tab bar, page head, shop cards, settings) know about the theme.
  */
-const THEME: Record<string, string> = {
+const CANDY_PARTS: Record<string, string> = {
   'skin/j_btn_green': 'skin/c_btn_green',
   'skin/j_btn_blue': 'skin/c_btn_blue',
   'skin/j_btn_amber': 'skin/c_btn_yellow',
@@ -147,7 +147,23 @@ const THEME: Record<string, string> = {
  * (home.json `theme`); test builds can switch in settings to compare (home.json `themeSwitch`, the player's pick in
  * save settings.theme). Set before any page is drawn (Boot.ts); switching redraws every page (onUiTheme)
  */
+export interface UiThemeDef {
+  id: number;
+  /** Shown in the test-build theme picker only (a debug tool: written here, not in strings.csv) */
+  name: string;
+  /** Bitmaps drawn instead of the theme 1 part names (empty = the theme 1 parts themselves) */
+  parts: Record<string, string>;
+  /** Text outline colour on dark parts, and the outline width as a fraction of the font size (1 / div) */
+  outline: Color;
+  outlineDiv: number;
+}
+/** Every theme this scaffold has; a new one is added here (and its layouts branch on uiTheme where they differ) */
+export const UI_THEMES: UiThemeDef[] = [
+  { id: 1, name: '主题 1 · 磨砂', parts: {}, outline: COLOR.navy, outlineDiv: 18 },
+  { id: 2, name: '主题 2 · 糖果', parts: CANDY_PARTS, outline: OUTLINE, outlineDiv: 8 },
+];
 let theme = 2;
+let themeDef: UiThemeDef = UI_THEMES[1];
 const themeListeners = new Set<() => void>();
 export function uiTheme(): number {
   return theme;
@@ -156,11 +172,13 @@ export function uiTheme(): number {
 export function candyUi(): boolean {
   return theme === 2;
 }
+/** Switch to theme n (unknown ids keep the current one) and tell the listeners (every page is redrawn) */
 export function setUiTheme(n: number): void {
-  const t = n === 1 ? 1 : 2;
-  if (t === theme) return;
-  theme = t;
-  ON_DARK.outline = t === 2 ? OUTLINE : COLOR.navy;
+  const def = UI_THEMES.find((t) => t.id === n);
+  if (!def || def.id === theme) return;
+  theme = def.id;
+  themeDef = def;
+  ON_DARK.outline = def.outline;
   for (const f of themeListeners) f();
 }
 /** Called after the theme changed (Boot.ts redraws every page) */
@@ -170,7 +188,7 @@ export function onUiTheme(f: () => void): void {
 
 /** The bitmap actually drawn for a part name (candy theme swaps in its own bitmaps) */
 export function skinPath(p: string): string {
-  return theme === 2 ? (THEME[p] ?? p) : p;
+  return themeDef.parts[p] ?? p;
 }
 
 /** Text ink of a part (old or candy name) */
@@ -536,8 +554,7 @@ export interface TextOpts {
  * 文字（docs/03）：颜色、描边按所在的面自动取——深色底与按钮上白字加深色描边，浅色卡片上深藏青字不描边；
  * 写 COLOR.white / COLOR.yellow 也按面换成对应的正文色 / 强调色；outline: null 强制不描边
  */
-/** 描边、厚度投影各是字号的几分之一 */
-const OUTLINE_DIV = { 1: 18, 2: 8 } as Record<number, number>;
+/** 厚度投影是字号的几分之一（描边粗细按主题，UiThemeDef.outlineDiv） */
 const SHADOW_DIV = 26;
 /** 平面按钮上的字，下面那道实色是字号的几分之一 */
 const FLAT_DEPTH_DIV = 16;
@@ -564,7 +581,7 @@ export function text(parent: Node | null, s: string, fontSize: number, o: TextOp
     l.enableOutline = true;
     l.outlineColor = outline;
     // 描边约字号的 1/18（原来 1/12，字看着太粗太重）；字体本身已经是最粗的一档，描边只负责和底色分开
-    l.outlineWidth = o.outlineWidth !== undefined ? Math.round(o.outlineWidth * k) : Math.max(2, Math.round(fontSize / OUTLINE_DIV[theme]));
+    l.outlineWidth = o.outlineWidth !== undefined ? Math.round(o.outlineWidth * k) : Math.max(2, Math.round(fontSize / themeDef.outlineDiv));
   }
   // 描边字下面压一道更深的硬投影，字像有厚度一样立起来；小字不加，免得糊
   if (o.shadow ?? (!!outline && design >= 28)) {

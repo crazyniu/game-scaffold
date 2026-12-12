@@ -38,6 +38,9 @@ export class ResultPage extends Page {
   private d!: Flow.WinData;
   /** "Watch an ad" exposure: one per visit */
   private offer = new AdOffer('rv_double_coin');
+  private winAds = new WeakMap<Flow.WinData, 'watching' | 'claimed'>();
+  private visible = false;
+  private drawId = 0;
 
   build(): void {}
 
@@ -47,6 +50,7 @@ export class ResultPage extends Page {
   }
 
   override hide(): void {
+    this.visible = false;
     hideBanner();
     this.offer.end();
   }
@@ -57,6 +61,7 @@ export class ResultPage extends Page {
   override show(arg?: unknown): void {
     this.offer.end();
     this.d = arg as Flow.WinData;
+    this.visible = true;
     this.draw();
   }
 
@@ -67,6 +72,7 @@ export class ResultPage extends Page {
   }
 
   private draw(again = false): void {
+    const drawId = ++this.drawId;
     const d = this.d;
     const r = d.result;
     const s = App.save.data;
@@ -83,6 +89,9 @@ export class ResultPage extends Page {
     // buttons: the big ad button above, Home + Next below (Animal Out owner 2026-12-07: the ad button prominent on top)
     const got = r.coins;
     const times = Math.max(2, Math.round(eco.winAdTimes ?? eco.adCoinMultiplier));
+    const adState = this.winAds.get(d);
+    const extra = got * (times - 1);
+    const earned = adState === 'claimed' ? got + extra : got;
     const double = got > 0 && !App.flags.autoplay && this.offer.on();
     const bn = bannerTop(d.level);
     const rowB = Math.max(Screen.bottom + ROW_UP, bn === null ? -Infinity : bn + BANNER_GAP + ROW_HALF);
@@ -114,7 +123,7 @@ export class ResultPage extends Page {
     at(line, 0, -184);
     const coinW = 112;
     const coin = img(line, 'icon/coin', coinW, coinW, 'coin');
-    const plus = text(line, r.rewarded ? `+${got}` : tr('UI_REPLAY_NO_REWARD'), r.rewarded ? 84 : 40, { outline: hex('#5A2C08'), sharp: 2 });
+    const plus = text(line, r.rewarded ? `+${earned}` : tr('UI_REPLAY_NO_REWARD'), r.rewarded ? 84 : 40, { outline: hex('#5A2C08'), sharp: 2 });
     const bonus = r.coins_combo + r.coins_best;
     let tag: Node | null = null;
     if (bonus > 0) {
@@ -169,7 +178,6 @@ export class ResultPage extends Page {
       return;
     }
     const shell = box('double', o);
-    const extra = got * (times - 1);
     at(shell, 0, rowA);
     fx.breathe(shell, 0.04, 1.2);
     const ad: Btn = button(shell, {
@@ -180,20 +188,45 @@ export class ResultPage extends Page {
       label: tr('WIN_TIMES', times),
       fontSize: 48,
       onTap: async () => {
-        if (!ad.enabled || !(await watchAd('rv_double_coin')) || !ad.enabled) return;
-        // watched: the level's coins become `times` as many; the button greys out showing the extra
+        if (!ad.enabled || this.winAds.has(d)) return;
+        this.winAds.set(d, 'watching');
         ad.setEnabled(false);
-        fx.stop(shell);
-        shell.setScale(1, 1, 1);
-        if (ad.icon) ad.icon.active = false;
-        ad.setLabel(`+${extra}`);
-        s.coins += extra;
-        App.save.write();
-        fx.countUp(plus, got, got + extra, 0.6, (v) => `+${v}`);
-        fx.delay(o, 0.65, lineUp);
-        this.flyToPurse(o, g, line, coin, purse, fmtCoins(s.coins));
+        let watched = false;
+        try {
+          watched = await watchAd('rv_double_coin');
+        } finally {
+          const grant = watched && App.save.data === s;
+          if (grant) {
+            this.winAds.set(d, 'claimed');
+            s.coins += extra;
+            App.save.write();
+          } else {
+            this.winAds.delete(d);
+          }
+          if (this.visible && this.d === d) {
+            if (drawId !== this.drawId) {
+              this.draw(true);
+            } else if (!grant) {
+              ad.setEnabled(true);
+            } else {
+              showClaimed();
+              fx.countUp(plus, got, got + extra, 0.6, (v) => `+${v}`);
+              fx.delay(o, 0.65, lineUp);
+              this.flyToPurse(o, g, line, coin, purse, fmtCoins(s.coins));
+            }
+          }
+        }
       },
     });
+    const showClaimed = (): void => {
+      ad.setEnabled(false);
+      fx.stop(shell);
+      shell.setScale(1, 1, 1);
+      if (ad.icon) ad.icon.active = false;
+      ad.setLabel(`+${extra}`);
+    };
+    if (adState === 'claimed') showClaimed();
+    else if (adState === 'watching') ad.setEnabled(false);
   }
 
   /**

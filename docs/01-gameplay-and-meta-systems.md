@@ -3,7 +3,7 @@
 "What every game ships with" is in `docs/00`. This doc has two halves:
 
 - **§1-3 are a template**: the new game's core gameplay goes here (replace the sample description at kickoff).
-- **§4-7 are the scaffold's built-in meta systems**: coins, lives, boosters, stars, chests, daily gift, daily tasks, wheel, collection, daily challenge, combos, level types, ads. Rule code lives in `client/assets/scripts/core/meta/` (pure logic, unit tested), all numbers in `client/assets/resources/config/economy.json`. **New games reuse them and only tune numbers**; to change a rule, change it here first, then code and tests, in the same commit.
+- **§4-7 are the scaffold's built-in meta systems**: coins, lives, boosters, chests, daily gift, daily tasks, wheel, collection, daily challenge, combos, level types, ads. Rule code lives in `client/assets/scripts/core/meta/` (pure logic, unit tested), all numbers in `client/assets/resources/config/economy.json`. **New games reuse them and only tune numbers**; to change a rule, change it here first, then code and tests, in the same commit.
 
 ## 0. Design principles (genre consensus; the scaffold's choices follow these)
 
@@ -46,7 +46,7 @@ Each item lists: rules, where the numbers are, where the code is. Player-facing 
 
 ### 4.1 Coins
 
-The only currency. Sources: level wins (`levelCoins` / hard `challengeCoins` / super hard `bossCoins`), combos (`combo`), progress chests (`milestones`, 4.5), first three stars (`stars.first3`, when on), level chests (when on), daily gift, wheel, tasks, daily challenge, duplicate cards converted to coins (`dupeCoins`), watch-ad coins in the shop (`freeCoin.amount` x `freeCoin.daily` per day), watch an ad for x`winAdTimes` (default 4) of the level's coins on the result page, watch-ad doubling in reward popups, purchases (6.1). Uses: boosters (`toolPrice`), lives (`lives.buyOneCoins` / `refillCoins`), daily challenge retry (`dailyChallenge.retryCoins`), wheel (`wheel.coinCost` / `tenCost`). The top bar shows at most 9999. Code: `core/meta/meta.ts`, `settle.ts`; all coin spending and item use goes through `core/meta/wallet.ts` (tracks how much purchased currency remains, so cloud-save switches don't lose it, `docs/04` §6); UI spending always uses `spend()` in `ui/popups.ts` (opens "not enough coins" automatically; when buying a single item pass `AdItem` so the popup's watch-ad gives that item directly).
+The only currency. Sources: level wins (`levelCoins` / hard `challengeCoins` / super hard `bossCoins`), combos (`combo`), progress chests (`milestones`, 4.5), level chests (when on), daily gift, wheel, tasks, daily challenge, duplicate cards converted to coins (`dupeCoins`), watch-ad coins in the shop (`freeCoin.amount` x `freeCoin.daily` per day), watch an ad for x`winAdTimes` (default 4) of the level's coins on the result page, watch-ad doubling in reward popups, purchases (6.1). Uses: boosters (`toolPrice`), lives (`lives.buyOneCoins` / `refillCoins`), daily challenge retry (`dailyChallenge.retryCoins`), wheel (`wheel.coinCost` / `tenCost`). The top bar shows at most 9999. Code: `core/meta/meta.ts`, `settle.ts`; all coin spending and item use goes through `core/meta/wallet.ts` (tracks how much purchased currency remains, so cloud-save switches don't lose it, `docs/04` §6); UI spending always uses `spend()` in `ui/popups.ts` (opens "not enough coins" automatically; when buying a single item pass `AdItem` so the popup's watch-ad gives that item directly).
 
 Replays of cleared levels pay like a first clear, without a daily limit (`replay.rewardedPerDay: -1`, owner 2026-12-12 as in Animal Out; a positive number caps the paid replays per day, after that the result page says so and offers no ad). Progress chests and boosters unlocks only come with the first clear.
 
@@ -62,11 +62,9 @@ Scaffold defaults: **no life lost in the first 15 levels**, **1 life per 600 s**
 
 `skills.order` lists them (sample: undo, hint, shuffle); each unlocks at level `features.skill_<id>` and grants `skills.grantOnUnlock` on unlock. Use order: all free before level `skills.freeAllUntil` (at most `toolMaxFree` per kind per level, per-booster `toolMaxFreeById`) -> first use per level free until level `skills.freeLevelUntil` -> `skills.freeDaily` free per day -> inventory -> otherwise the buy popup (coins `toolPrice` or watch an ad for one). The first time level `skills.gift.after` is passed, a gift (each unlocked booster x `gift.count`). No cost when it has no effect (`flow.hasEffect` returns a hint string). A new booster's forced tutorial use consumes the one granted on unlock: from inventory, not the daily free use; if inventory is empty it's free (`Skills.useForTutorial`; the normal order would burn the daily free use and keep the gift, leaving no free use when the player wants one that day). Code `core/meta/skills.ts`, effects in `useSkill` in `game/flow.ts`.
 
-### 4.4 Stars
+### 4.4 No stars
 
-**Off by default** (no `stars` block in `economy.json`, owner 2026-12-12, as in Animal Out): nothing is recorded and the result page and level path show no stars. Adding the block (shape in `core/config.ts`) records stars and pays the first-three-stars extra again; showing them is up to the game.
-
-Stars by number of aids used in the level (boosters + revives; the forced tutorial use doesn't count): none ★★★; up to the level type's two-star line `stars.twoStarLine` ★★; more ★. The first three-star clear gives an extra (`stars.first3`: coins, card, booster; with the collection closed or off the card becomes one more random booster). Level select shows each level's best stars. Code `core/meta/stars.ts`.
+**Removed** (owner 2026-12-12: "no star rating; coins are the only thing in the whole system"): levels give no stars, nothing shows a star rating, and there is no first-three-stars reward. Win screens, the level path, tasks and achievements count levels and coins only. Old saves may still hold a `stars` table; it is only read to recover a lost level number (`PlayerData.load`).
 
 ### 4.5 Progress chests and level chest
 

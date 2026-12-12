@@ -5,7 +5,6 @@ import * as Album from '../core/meta/album';
 import * as Cards from '../core/meta/cards';
 import * as DailyChallenge from '../core/meta/dailyChallenge';
 import * as LevelChest from '../core/meta/levelChest';
-import * as Stars from '../core/meta/stars';
 import * as Lives from '../core/meta/lives';
 import * as Meta from '../core/meta/meta';
 import * as PlayerData from '../core/meta/playerData';
@@ -25,12 +24,11 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { COLOR, at, button, img, text } from '../ui/kit';
 import { closeAllPopups, openPopup, popupCount } from '../ui/popup';
-import { PAUSE_H, confirmLeave, giftPopup, livesPopup, offerAd, revealCards, settingsPopup, skillName, spend, trackAd, watchAd } from '../ui/popups';
+import { pauseHeight, confirmLeave, giftPopup, livesPopup, offerAd, revealCards, settingsPopup, skillName, spend, trackAd, watchAd } from '../ui/popups';
 import { ui } from '../ui/shell';
 import * as Honors from './honors';
 import * as TestMode from '../devtools/testMode';
 import type { GamePage } from './gameView';
-import { levelKind } from './levelKind';
 
 const rng = new Rng(Date.now() >>> 0);
 
@@ -154,7 +152,7 @@ function tipPopup(key: string, done: () => void): void {
   const isSkill = key.startsWith('skill_');
   const id = key.slice(6);
   const p = openPopup({ w: 600, h: 580, title: tr('MECH_TITLE'), onClose: done });
-  const icon = img(p.body, isSkill ? `icon/skill_${id}` : 'icon/star', 190, 190, 'icon');
+  const icon = img(p.body, isSkill ? `icon/skill_${id}` : 'icon/task_win', 190, 190, 'icon');
   at(icon, 0, 110);
   fx.breathe(icon, 0.06, 1.2);
   const msg = isSkill ? tr('UI_SKILL_TRY', skillName(id)) : tr(key);
@@ -320,7 +318,7 @@ export function pause(g: GamePage): void {
   });
   // 暂停弹窗底下放横幅（docs/01 第 7 节；前几关不出）。没拉到、会挨着弹窗的不放
   const top = bannerTop(g.arg.level);
-  if (top !== null && top + BANNER_GAP <= -PAUSE_H / 2) showBanner('bn_result', 1);
+  if (top !== null && top + BANNER_GAP <= -pauseHeight() / 2) showBanner('bn_result', 1);
 }
 
 /** 走过步时离开 / 重试要扣命，先确认（docs/01） */
@@ -540,8 +538,6 @@ export interface WinData {
   combo: number;
   best: number;
   challenge: boolean;
-  /** Stars this time and the first-3-stars reward (already paid; docs/01). null = stars off (economy.json has no `stars`, the scaffold default as in Animal Out) */
-  stars: Stars.StarResult | null;
 }
 
 /**
@@ -570,11 +566,6 @@ export function settleWin(g: GamePage): () => void {
     combo_coins: g.combo.coins,
     best_combo: g.combo.best,
   });
-  // 星级（docs/01）：按这一关用了几样道具记星；第一次三星多送一份（金币当场入账、卡进结算页的开卡）
-  const stars = eco.stars
-    ? Stars.record(s, eco, g.arg.level, levelKind(g.arg.level), g.items, Album.pool(eco, App.config.cards, s.level), rng, App.featureOpen('album'))
-    : null;
-  if (stars?.first3?.card) pendingCards.push(stars.first3.card);
   // 过关宝箱
   const chest = result.chest_ok ? LevelChest.open(s, eco, App.config.cards, g.arg.level, g.lv.kind !== 'normal', rng) : null;
   // 排行榜、成就（game/honors.ts，docs/01 第 4.14 节）：released 是这一局的主计数（示例玩法是消了几个；不给金币的重玩传 0），
@@ -598,7 +589,6 @@ export function settleWin(g: GamePage): () => void {
     combo: g.combo.coins,
     best: g.combo.best,
     challenge: g.lv.kind !== 'normal',
-    stars,
   };
   return () => {
     closeAllPopups();

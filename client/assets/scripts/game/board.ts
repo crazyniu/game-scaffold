@@ -55,7 +55,7 @@ export class Board {
       const n = slice(this.node, 'kit/panel_glass', S - 4, S - 4, `tile${i}`);
       const p = this.pos(i);
       at(n, p.x, p.y);
-      const art = img(n, this.frames[s.tiles[i].kind] ?? 'icon/star', S * (1 - PAD * 2), S * (1 - PAD * 2), 'art');
+      const art = img(n, this.frames[s.tiles[i].kind] ?? 'icon/gift', S * (1 - PAD * 2), S * (1 - PAD * 2), 'art');
       const shade = tint(n, S - 4, S - 4, SHADE, 'shade');
       opacity(shade).opacity = SHADE_OPACITY;
       onTap(n, () => this.onTapTile(i), { sound: null, press: 0.94 });
@@ -83,7 +83,7 @@ export class Board {
       Tween.stopAllByTarget(v.art);
       tween(v.art)
         .to(0.12, { scale: new Vec3(0, 1, 1) })
-        .call(() => setImg(v.art, this.frames[s.tiles[i].kind] ?? 'icon/star', this.size * (1 - PAD * 2), this.size * (1 - PAD * 2)))
+        .call(() => setImg(v.art, this.frames[s.tiles[i].kind] ?? 'icon/gift', this.size * (1 - PAD * 2), this.size * (1 - PAD * 2)))
         .to(0.12, { scale: new Vec3(1, 1, 1) })
         .start();
     });

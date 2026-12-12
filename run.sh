@@ -43,7 +43,7 @@ Web build (on a Mac with Cocos Creator 3.8.8). Not for testing: test on the Andr
                         into recordings/ as 1080x1920 mp4 (not committed), then closes itself. lang like es, ja, zh_TW
                         (default en); slow = normal tap speed; ads = show banner and interstitials (off by default);
                         serve = no rebuild. Example: ./run.sh record 12 60 es
-  cdp logs [sec] | eval '<expr>' | shot <img> | burst <dir> <count> <interval ms> '<JS>'
+  cdp logs [sec] | eval '<expr>' | shot <img> | tap <x,y as 0~1> | reload | burst <dir> <count> <interval ms> '<JS>'
                         Debug the playtest Chrome: console, evaluate, screenshot, burst shots
 
 Development (Linux or CI, Node 22+):
@@ -208,8 +208,10 @@ web_serve() {
     pick_cdp_port
     echo "$CDP_PORT" > "$(chrome_profile).port"
     echo "→ 调试端口 ${CDP_PORT}（./run.sh cdp 自动连它）"
+    # --force-color-profile=srgb: screenshots carry the game's own sRGB colours (on a Mac with a P3 screen they came out
+    # converted, saturated greens and blues lifted ~50 and looking washed out, so they could not be compared with art)
     (sleep 1; "$chrome" --user-data-dir="$(chrome_profile)" --no-first-run --remote-debugging-port="${CDP_PORT}" \
-      --no-default-browser-check --app="$url" --window-size=450,832 \
+      --no-default-browser-check --app="$url" --window-size=450,832 --force-color-profile=srgb \
       --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling >/dev/null 2>&1) &
   elif command -v open >/dev/null; then
     (sleep 1; open "$url") &
@@ -261,7 +263,7 @@ record() {
   REC_PIDS+=($!)
   # 声音不用点一下才响（--autoplay-policy）；窗口被挡住也照常跑（后三个参数）
   "$chrome" --user-data-dir="$REC_PROF" --no-first-run --no-default-browser-check --remote-debugging-port="$cdp" \
-    --autoplay-policy=no-user-gesture-required --app=about:blank --window-size=450,832 \
+    --autoplay-policy=no-user-gesture-required --app=about:blank --window-size=450,832 --force-color-profile=srgb \
     --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling >/dev/null 2>&1 &
   REC_PIDS+=($!)
   CDP_PORT="$cdp" URL="$url" SECS="$secs" OUT="$out" node tools/record/rec.mjs

@@ -63,7 +63,7 @@ export class RankPage extends Page {
     // 标题在 draw / locked 里画（重画时跟着这一页的视图一起换），固定不动、只滑榜单（用户 2026-12-09 晚）
     pageHead(root, tr('RANK_TITLE'), { plate: false, back: !tabsOn(), title: false });
     // 右上角：平台自带的成就界面（和主页入口键同一种磨砂圆键）
-    const key = glassKey(root, 'icon/first3', KEY, () => void this.achievements(), 'achievements');
+    const key = glassKey(root, 'icon/task_win', KEY, () => void this.achievements(), 'achievements');
     at(key, Screen.right - 24 - KEY / 2, Screen.headY);
     this.achKey = key;
   }
@@ -109,7 +109,7 @@ export class RankPage extends Page {
     this.view = v;
     headTitle(v, tr('RANK_TITLE'), { plate: false });
     const left = Math.max(1, c.open.rank - App.save.data.level);
-    const y = (headBottom() + barClear()) / 2;
+    const y = (headBottom(false, true) + barClear()) / 2;
     const cup = img(v, 'clay/ic_rank', 280, 280, 'cup');
     at(cup, 0, y + 90);
     at(img(cup, 'kit/ic_lock', 96, 96, 'lock'), 100, -100);
@@ -166,7 +166,7 @@ export class RankPage extends Page {
     // 「排行榜也不用一起滑，所有页面都是一样的」）；在固定的那一截上上下拖也滑榜单
     headTitle(v, tr('RANK_TITLE'), { plate: false });
     const pw = panelW();
-    const top = headBottom() - 12;
+    const top = headBottom(false, true) - 12;
     this.tabs(v, pw, top - TABS_H / 2);
     this.hint(v, pw, top - TABS_H - HINT_H / 2);
     const listTop = top - TABS_H - HINT_H;

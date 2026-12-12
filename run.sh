@@ -43,7 +43,7 @@ Web build (on a Mac with Cocos Creator 3.8.8). Not for testing: test on the Andr
                         into recordings/ as 1080x1920 mp4 (not committed), then closes itself. lang like es, ja, zh_TW
                         (default en); slow = normal tap speed; ads = show banner and interstitials (off by default);
                         serve = no rebuild. Example: ./run.sh record 12 60 es
-  cdp logs [sec] | eval '<expr>' | shot <img> | burst <dir> <count> <interval ms> '<JS>'
+  cdp logs [sec] | eval '<expr>' | shot <img> | tap <x,y as 0~1> | burst <dir> <count> <interval ms> '<JS>'
                         Debug the playtest Chrome: console, evaluate, screenshot, burst shots
 
 Development (Linux or CI, Node 22+):

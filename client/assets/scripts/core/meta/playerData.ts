@@ -47,7 +47,6 @@ export function create(eco: EconomyConfig): SaveData {
     seenTips: {},
     fails: { level: 0, count: 0 },
     settings: { sound: true, music: true, vibrate: true },
-    stars: {},
     noAds: false,
     iap: [],
     iapAll: [],
@@ -60,7 +59,7 @@ export function create(eco: EconomyConfig): SaveData {
 }
 
 /** 键不固定、值是数量的表（别的表只看键在不在，值不管） */
-const COUNT_MAPS = new Set(['tools', 'cards', 'stars', 'tasks.prog', 'paid', 'paidTools']);
+const COUNT_MAPS = new Set(['tools', 'cards', 'tasks.prog', 'paid', 'paidTools']);
 /** 装字符串的数组（别的数组都装数字） */
 const TEXT_LISTS = new Set(['tasks.ids', 'iap', 'iapAll', 'home.market.items', 'home.achieved', 'home.achClaimed']);
 /** 可有可无的文字字段：[表的路径, 字段] */
@@ -127,7 +126,7 @@ function repair(raw: Record<string, unknown>, fresh: Record<string, unknown>, pa
 function repairAll(raw: Record<string, unknown>, eco: EconomyConfig, bad: string[]): void {
   const level = toNumber(raw.level);
   if ('level' in raw && (level === null || !Number.isInteger(level) || level < 1)) {
-    // 打到第几关读不出来：从星级记录推（打过的最后一关的下一关），不然整份进度就没了
+    // 打到第几关读不出来：从旧存档的星级记录推（打过的最后一关的下一关；星级 2026-12-12 起去掉了，新存档没有这一项），不然整份进度就没了
     const stars = isObject(raw.stars) ? Object.keys(raw.stars).map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
     raw.level = stars.reduce((a, b) => Math.max(a, b), 0) + 1;
     bad.push('level');

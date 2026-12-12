@@ -120,16 +120,6 @@ export interface EconomyConfig {
   bossCoins?: number;
   /** 全部免费的那几关（skills.freeAllUntil 以前）某几个技能单独的每关次数上限（撤销 3 次，docs/01） */
   toolMaxFreeById?: Record<string, number>;
-  /**
-   * 星级和首次三星（docs/01）：twoStarLine 用了几个道具以内两星；first3 第一次拿三星多送的（coins 金币、card 卡的稀有度、skill 几个随机技能），
-   * 第 earlyUntil 关以前金币只给 earlyCoins
-   */
-  stars?: {
-    twoStarLine: Record<'normal' | 'hard' | 'boss', number>;
-    first3: Record<'normal' | 'hard' | 'boss', { coins: number; card?: string; skill?: number }>;
-    earlyUntil: number;
-    earlyCoins: number;
-  };
   adCoinMultiplier: number;
   toolStart: Record<string, number>;
   toolPrice: Record<string, number>;

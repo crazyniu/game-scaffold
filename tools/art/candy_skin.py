@@ -139,6 +139,124 @@ def raised(w, h, top, bot, lip, radius=0.40, style='cream', lip_k=0.08, corners=
     return down(im, w, h)
 
 
+# Measured layer by layer from the owner's reference (2026-12-12, settings popup buttons): per hue
+# (bevel top band, bevel sides, bottom lip, panel top, panel bottom, panel rim top, panel rim bottom)
+BEVEL = {
+    'green': ((168, 251, 0), (19, 157, 4), (0, 101, 4), (80, 231, 0), (5, 168, 0), (187, 251, 56), (26, 207, 18)),
+    'red': ((240, 62, 56), (222, 48, 40), (144, 6, 0), (247, 66, 55), (199, 9, 6), (253, 135, 135), (216, 21, 18)),
+    'blue': ((70, 182, 255), (10, 100, 228), (6, 48, 160), (52, 160, 255), (8, 92, 234), (160, 214, 255), (30, 124, 246)),
+    'yellow': ((255, 240, 70), (238, 166, 0), (186, 96, 0), (255, 222, 40), (255, 164, 0), (255, 246, 160), (255, 192, 40)),
+    'orange': ((255, 176, 50), (228, 100, 0), (160, 50, 0), (255, 150, 30), (240, 94, 4), (255, 206, 140), (250, 124, 24)),
+    'gray': ((222, 228, 236), (148, 158, 174), (92, 100, 116), (206, 214, 226), (140, 152, 168), (240, 244, 250), (164, 174, 190)),
+    'purple': ((196, 140, 255), (108, 50, 216), (68, 24, 146), (176, 108, 255), (118, 52, 228), (220, 186, 255), (138, 74, 240)),
+}
+RIM_CREAM = (252, 243, 240)
+RIM_PINK = (247, 198, 173)
+RIM_BROWN = (165, 88, 34)
+RIM_TAN = (214, 159, 116)
+RIM_DARK = (40, 50, 20)
+
+
+def sdf_rr(W, H, box, r):
+    """Signed distance (px, negative inside) to a rounded rectangle, for every pixel."""
+    import numpy as np
+    x0, y0, x1, y1 = box
+    cx, cy, hw, hh = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+    r = max(0.0, min(r, hw, hh))
+    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    qx = np.abs(xs + 0.5 - cx) - (hw - r)
+    qy = np.abs(ys + 0.5 - cy) - (hh - r)
+    out = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+    return out
+
+
+def normal_up(W, H, box, r):
+    """How much each pixel lies above (1) / beside (0) / below (-1) the rounded rectangle box (outward normal's up part)."""
+    import numpy as np
+    x0, y0, x1, y1 = box
+    cx, cy, hw, hh = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+    r = max(1.0, min(r, hw, hh))
+    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    dx, dy = xs + 0.5 - cx, ys + 0.5 - cy
+    nx = dx - np.clip(dx, -(hw - r), hw - r)
+    ny = dy - np.clip(dy, -(hh - r), hh - r)
+    ln = np.hypot(nx, ny)
+    up = np.where(ln > 1e-3, -ny / np.maximum(ln, 1e-3), 0)
+    return up
+
+
+def by_normal(up, side, top, bot):
+    """Colour per pixel: side colour turning to top colour above, bottom colour below."""
+    import numpy as np
+    s, t, b = (np.array(c, np.float32) for c in (side, top, bot))
+    u = up[..., None]
+    return np.where(u > 0, s + (t - s) * np.power(np.clip(u, 0, 1), 1.2), s + (b - s) * np.power(np.clip(-u, 0, 1), 0.8))
+
+
+def bevel_part(w, h, color, style='cream', radius=0.34, unit=None):
+    """Button / key in the reference's build: cream rim (brown base showing under it, a tan line and a dark hairline inside),
+    then a bevel ring (bright top band, darker sides, thick dark bottom lip) around a raised panel with a thin light rim
+    and a top-to-bottom gradient. style 'outlined' = dark outline instead of the cream rim (price buttons on card strips).
+    Proportions are fractions of unit (default h); radius >= 0.5 = round."""
+    import numpy as np
+    W, H = w * SS, h * SS
+    U = (unit or h) * SS
+    top, side, lip, ptop, pbot, rtop, rbot = BEVEL[color]
+    R = min(W, H) / 2 if radius >= 0.5 else U * radius
+    img = np.zeros((H, W, 4), np.float32)
+
+    def put(mask, rgb):
+        img[mask, :3] = np.broadcast_to(np.asarray(rgb, np.float32), img.shape[:2] + (3,))[mask]
+        img[mask, 3] = 255
+
+    if style == 'cream':
+        put(sdf_rr(W, H, (0, U * 0.03, W, H), R) < 0, RIM_BROWN)
+        cream = sdf_rr(W, H, (0, 0, W, H - U * 0.028), R) < 0
+        put(cream, RIM_CREAM)
+        ys = np.mgrid[0:H, 0:W][0]
+        put(cream & (ys > H - U * 0.028 - U * 0.03), RIM_PINK)
+        iS, iB = U * 0.06, U * 0.085
+        t1 = U * 0.035
+        put(sdf_rr(W, H, (t1, t1, W - t1, H - iB + U * 0.008), R - t1) < 0, RIM_TAN)
+        t2 = U * 0.052
+        put(sdf_rr(W, H, (t2, t2, W - t2, H - iB + U * 0.008), R - t2) < 0, RIM_DARK)
+    else:
+        put(sdf_rr(W, H, (0, 0, W, H), R) < 0, dark(lip, 0.35))
+        iS, iB = U * 0.02, U * 0.02
+    body = (iS, iS, W - iS, H - iB)
+    RB = max(R - iS, U * 0.05)
+    bmask = sdf_rr(W, H, body, RB) < 0
+    pan = (body[0] + U * 0.09, body[1] + U * 0.06, body[2] - U * 0.09, body[3] - U * 0.08)
+    if radius >= 0.5:
+        side_in = min(pan[2] - pan[0], pan[3] - pan[1])
+        cx, cy = (pan[0] + pan[2]) / 2, (pan[1] + pan[3]) / 2
+        pan = (cx - side_in / 2, cy - side_in / 2, cx + side_in / 2, cy + side_in / 2)
+        RP = side_in / 2
+    else:
+        RP = max(RB - U * 0.04, U * 0.05)
+    ring = by_normal(normal_up(W, H, pan, RP), side, top, lip)
+    img[bmask, :3] = ring[bmask]
+    img[bmask, 3] = 255
+    pd = sdf_rr(W, H, pan, RP)
+    pmask = pd < 0
+    ys = np.mgrid[0:H, 0:W][0].astype(np.float32)
+    t = np.clip((ys - pan[1]) / max(1.0, pan[3] - pan[1]), 0, 1)[..., None]
+    face = np.array(ptop, np.float32) + (np.array(pbot, np.float32) - np.array(ptop, np.float32)) * t
+    img[pmask, :3] = face[pmask]
+    # thin light rim just inside the panel edge: bright on top, faint on the sides, lighter again at the bottom
+    rim = pmask & (pd > -U * 0.022)
+    mid = lerp(ptop, pbot, 0.5)
+    rcol = by_normal(normal_up(W, H, pan, RP), light(mid, 0.14), rtop, rbot)
+    img[rim, :3] = rcol[rim]
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGBA')
+    return down(out, w, h)
+
+
+def bevel_plate(h, color, style='cream'):
+    cap = round(h * 0.62)
+    return bevel_part(cap * 2 + 4, h, color, style), [0, 0, cap, cap]
+
+
 def plate_part(h, top, bot, lip, radius=0.40, style='cream', cap=None):
     cap = cap or round(h * 0.62)
     w = cap * 2 + 4
@@ -387,7 +505,7 @@ def section(h):
 
 
 def check(s):
-    im = raised(s, s, *BUTTONS['green'], radius=0.5, lip_k=0.07)
+    im = bevel_part(s, s, 'green', radius=0.5)
     S = s * SS
     t = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     ImageDraw.Draw(t).line([(S * 0.30, S * 0.48), (S * 0.45, S * 0.62), (S * 0.71, S * 0.34)], fill='white', width=round(S * 0.11), joint='curve')
@@ -397,11 +515,11 @@ def check(s):
 
 def build():
     parts = {}
-    for k, (top, bot, lip) in BUTTONS.items():
-        parts[f'c_btn_{k}'] = plate_part(300, top, bot, lip)
-        parts[f'c_obtn_{k}'] = plate_part(300, top, bot, lip, style='outlined')
-        parts[f'c_key_{k}'] = (raised(240, 240, top, bot, lip, radius=0.28, lip_k=0.08), None)
-        parts[f'c_round_{k}'] = (raised(240, 240, top, bot, lip, radius=0.5, lip_k=0.07), None)
+    for k in BUTTONS:
+        parts[f'c_btn_{k}'] = bevel_plate(300, k)
+        parts[f'c_obtn_{k}'] = bevel_plate(300, k, 'outlined')
+        parts[f'c_key_{k}'] = (bevel_part(240, 240, k, radius=0.31), None)
+        parts[f'c_round_{k}'] = (bevel_part(240, 240, k, radius=0.5), None)
     im, b = board(480, 110)
     parts['c_popup'] = (im, [b + 40] * 4)
     im, b = board(360, 84, cream=14, gold=9)
@@ -427,7 +545,7 @@ def build():
     parts['c_tabbar'] = (tab_bar(330), None)
     parts['c_tab_sel'] = (tab_sel(300, 390), None)
     parts['c_check'] = (check(150), None)
-    parts['c_dot'] = (raised(90, 90, *BUTTONS['red'], radius=0.5, lip_k=0.08), None)
+    parts['c_dot'] = (bevel_part(90, 90, 'red', radius=0.5), None)
     return parts
 
 

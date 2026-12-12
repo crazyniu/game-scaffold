@@ -63,7 +63,7 @@ export class RankPage extends Page {
     // 标题在 draw / locked 里画（重画时跟着这一页的视图一起换），固定不动、只滑榜单（用户 2026-12-09 晚）
     pageHead(root, tr('RANK_TITLE'), { plate: false, back: !tabsOn(), title: false });
     // 右上角：平台自带的成就界面（和主页入口键同一种磨砂圆键）
-    const key = glassKey(root, 'icon/first3', KEY, () => void this.achievements(), 'achievements');
+    const key = glassKey(root, 'icon/task_win', KEY, () => void this.achievements(), 'achievements');
     at(key, Screen.right - 24 - KEY / 2, Screen.headY);
     this.achKey = key;
   }

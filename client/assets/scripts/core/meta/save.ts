@@ -87,7 +87,6 @@ export interface SaveData {
   /** 头像换成的收藏卡 id；没有 = 用平台头像（docs/01） */
   avatar?: string;
   /** 每关拿过最好几颗星（docs/01），键是关卡号 */
-  stars: Record<string, number>;
   /** 买过去广告（core/meta/iap.ts）：不弹插屏、不出横幅 */
   noAds: boolean;
   /** 充值发过货的单号（最近 60 笔，带明细；更早的只在 iapAll 里留指纹） */

@@ -66,7 +66,7 @@ const SIDE_DEFS: Record<string, SideDef> = {
   daily: { id: 'daily', icon: 'icon/entry_daily', name: 'UI_TAB_DAILY' },
   wheel: { id: 'wheel', icon: 'icon/entry_wheel', name: 'H_FEAT_WHEEL' },
   tasks: { id: 'tasks', icon: 'icon/tab_tasks', name: 'UI_TAB_TASKS' },
-  achievements: { id: 'achievements', icon: 'icon/star', name: 'ACH_TITLE' },
+  achievements: { id: 'achievements', icon: 'icon/task_win', name: 'ACH_TITLE' },
   rank: { id: 'rank', icon: 'clay/ic_rank', name: 'RANK_TITLE' },
 };
 const OWN_SIDE = ['gift', 'market'];

@@ -24,6 +24,8 @@ export interface LevelsHost {
 /** Reads a level file shipped in the package (resources/config/levels/<name>); null when it is not there */
 export type BundledLoader = (name: string) => Promise<unknown>;
 
+type PackFetch = 'saved' | 'memory' | 'failed';
+
 interface CachedPack {
   file: string;
   files: Record<string, unknown>;
@@ -31,6 +33,7 @@ interface CachedPack {
 
 /** Waiting for a level the player is about to play: shorter than the background download */
 const PLAY_TIMEOUT = 6000;
+const BACKGROUND_TIMEOUT = 15000;
 /** Asking the server again when the player is past the total: at most this often */
 const RETRY_MS = 60_000;
 
@@ -52,6 +55,9 @@ export class LevelStore {
   private packs = new Map<string, CachedPack | null>();
   /** Packs available for play, but not yet verified as persisted on the device. */
   private memoryOnly = new Set<string>();
+  /** Paths whose files might exist on disk, including writes from interrupted refreshes. */
+  private staged = new Set<string>();
+  private fetching = new Map<string, Promise<PackFetch>>();
   private running: Promise<boolean> | null = null;
   private lastTry = -Infinity;
   private listeners: (() => void)[] = [];
@@ -62,7 +68,13 @@ export class LevelStore {
     private readonly bundled: BundledLoader,
     private readonly now: () => number = () => Date.now(),
   ) {
-    if (cfg) this.committed = this.manifest = parseManifest(this.readJson(this.manifestKey), cfg.game, cfg.rules);
+    if (cfg) {
+      this.committed = this.manifest = parseManifest(this.readJson(this.manifestKey), cfg.game, cfg.rules);
+      const staged = this.readJson(this.stagedKey);
+      if (Array.isArray(staged)) {
+        for (const file of staged) if (typeof file === 'string' && /^v\d+\/p\d{4,}\.json$/.test(file)) this.staged.add(file);
+      }
+    }
   }
 
   /** This game reads its levels online (game.json onlineLevels) */
@@ -121,7 +133,7 @@ export class LevelStore {
    * Download the manifest and every pack not stored yet (the one holding `current` first), then commit the manifest.
    * Runs once at a time; resolves to whether a manifest is in use afterwards. Never throws
    */
-  refresh(current = 1, timeoutMs = 15000): Promise<boolean> {
+  refresh(current = 1, timeoutMs = BACKGROUND_TIMEOUT): Promise<boolean> {
     if (!this.cfg) return Promise.resolve(false);
     if (!this.running) {
       this.lastTry = this.now();
@@ -150,16 +162,25 @@ export class LevelStore {
     return true;
   }
 
-  /** Every pack of `m` is stored: write it as the device's manifest, then drop the packs only the old one named */
+  /** Every pack of `m` is stored: write it as the device's manifest, then drop superseded and abandoned packs */
   private commit(m: Manifest): void {
-    if (!this.write(this.manifestKey, JSON.stringify(m))) return;
     const keep = new Set(m.packs.map((p) => p.file));
-    for (const p of this.committed?.packs ?? []) {
-      if (keep.has(p.file)) continue;
-      this.write(this.packKey(p.file), '');
-      this.packs.delete(p.file);
-      this.memoryOnly.delete(p.file);
+    const obsolete = Array.from(new Set([...Array.from(this.staged), ...(this.committed?.packs.map((p) => p.file) ?? [])])).filter(
+      (file) => !keep.has(file),
+    );
+    // Record deletion candidates before changing the manifest so a crash or failed deletion can be retried.
+    const journal = new Set([...Array.from(this.staged), ...obsolete]);
+    if (journal.size !== this.staged.size && !this.write(this.stagedKey, JSON.stringify(Array.from(journal)))) return;
+    this.staged = new Set(journal);
+    if (!this.write(this.manifestKey, JSON.stringify(m))) return;
+    for (const file of obsolete) {
+      if (!this.write(this.packKey(file), '')) continue;
+      this.staged.delete(file);
+      this.packs.delete(file);
+      this.memoryOnly.delete(file);
     }
+    for (const file of keep) this.staged.delete(file);
+    if (this.staged.size !== journal.size) this.write(this.stagedKey, this.staged.size ? JSON.stringify(Array.from(this.staged)) : '');
     this.committed = m;
   }
 
@@ -168,11 +189,33 @@ export class LevelStore {
     return this.stored(ref) !== null || (await this.fetchPack(ref, timeoutMs)) !== 'failed';
   }
 
-  /** Download one pack: saved on the device, only in memory (storage failed), or failed */
-  private async fetchPack(ref: PackRef, timeoutMs: number): Promise<'saved' | 'memory' | 'failed'> {
-    const memory = this.memoryOnly.has(ref.file) ? this.stored(ref) : null;
-    if (memory) return this.persistPack(memory);
+  /** Share transport for an immutable pack; only one caller parses and persists it. */
+  private fetchPack(ref: PackRef, timeoutMs: number): Promise<PackFetch> {
+    // A foreground download may have filled this pack since the refresh queue was built.
+    const stored = this.stored(ref);
+    if (stored) return Promise.resolve(this.memoryOnly.has(ref.file) ? this.persistPack(stored) : 'saved');
+    const shared = this.fetching.get(ref.file);
+    // Keep the full background transport budget in either order, but bound each player's wait.
+    const request = shared ?? this.fetchAndStore(ref, Math.max(BACKGROUND_TIMEOUT, timeoutMs)).finally(() => this.fetching.delete(ref.file));
+    if (!shared) this.fetching.set(ref.file, request);
+    return timeoutMs < BACKGROUND_TIMEOUT ? this.withDeadline(request, timeoutMs) : request;
+  }
 
+  /** A foreground deadline must not cancel a shared background transfer or its eventual cache write. */
+  private async withDeadline(request: Promise<PackFetch>, timeoutMs: number): Promise<PackFetch> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const deadline = new Promise<PackFetch>((resolve) => {
+        timer = setTimeout(() => resolve('failed'), timeoutMs);
+      });
+      return await Promise.race([request, deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Download one pack: saved on the device, only in memory (storage failed), or failed. */
+  private async fetchAndStore(ref: PackRef, timeoutMs: number): Promise<PackFetch> {
     const text = await this.host.httpGet(packUrl(this.cfg!, ref), timeoutMs);
     const pack = text === null ? null : parsePack(safeParse(text), ref);
     if (!pack) return 'failed';
@@ -182,12 +225,19 @@ export class LevelStore {
   }
 
   private persistPack(entry: CachedPack): 'saved' | 'memory' {
-    if (this.write(this.packKey(entry.file), JSON.stringify(entry))) {
+    if (this.trackStaged(entry.file) && this.write(this.packKey(entry.file), JSON.stringify(entry))) {
       this.memoryOnly.delete(entry.file);
       return 'saved';
     }
     this.memoryOnly.add(entry.file);
     return 'memory';
+  }
+
+  private trackStaged(file: string): boolean {
+    if (this.staged.has(file) || this.committed?.packs.some((p) => p.file === file)) return true;
+    if (!this.write(this.stagedKey, JSON.stringify([...Array.from(this.staged), file]))) return false;
+    this.staged.add(file);
+    return true;
   }
 
   /**
@@ -219,6 +269,10 @@ export class LevelStore {
 
   private get manifestKey(): string {
     return `${this.space}.manifest`;
+  }
+
+  private get stagedKey(): string {
+    return `${this.space}.staged`;
   }
 
   /** "v3/p0051.json" -> "levels.<game>.r<rules>.v3_p0051" */

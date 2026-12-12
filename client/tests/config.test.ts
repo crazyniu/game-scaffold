@@ -52,6 +52,12 @@ describe('配置和资源对得上', () => {
     }
   });
 
+  it('the checked-in runtime locale list matches the game manifest', () => {
+    const platform = readJson<{ languages: typeof game.languages }>(join(CLIENT, 'assets/resources/config/platform.json'));
+    assert.deepEqual(platform.languages.app, game.languages.app);
+    assert.deepEqual(platform.languages.wechat, game.languages.wechat);
+  });
+
   it('每个每日任务有文案', () => {
     for (const t of ECO.tasks?.pool ?? []) assert.ok(hasKey(`TASK_NAME_${t.id.toUpperCase()}`), `文案 TASK_NAME_${t.id.toUpperCase()}`);
   });

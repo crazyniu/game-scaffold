@@ -23,10 +23,26 @@ LEVELS_DIR="$CLIENT/assets/resources/config/levels"
 ONLINE_STASH="$CLIENT/.levels_online_stash"
 online_restore() {
   [ -d "$ONLINE_STASH" ] || return 0
-  local f
+  local f target
+  # An interrupted build can leave a stash beside newly edited or checked-out level files.
+  # Check every collision before restoring anything, so neither version of a conflicting file is lost.
   for f in "$ONLINE_STASH"/*; do
     [ -e "$f" ] || continue
-    mv -f "$f" "$LEVELS_DIR/"
+    target="$LEVELS_DIR/${f##*/}"
+    if [ -e "$target" ] || [ -L "$target" ]; then
+      if ! { [ -f "$f" ] && [ ! -L "$f" ] && [ -f "$target" ] && [ ! -L "$target" ] && cmp -s "$f" "$target"; }; then
+        die "Cannot restore ${f##*/}: ${target} differs from ${f}. Both copies were kept."
+      fi
+    fi
+  done
+  for f in "$ONLINE_STASH"/*; do
+    [ -e "$f" ] || continue
+    target="$LEVELS_DIR/${f##*/}"
+    if [ -f "$target" ] && [ ! -L "$target" ] && cmp -s "$f" "$target"; then
+      rm "$f"
+    else
+      mv -n "$f" "$LEVELS_DIR/"
+    fi
   done
   rmdir "$ONLINE_STASH"
 }

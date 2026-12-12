@@ -15,7 +15,8 @@ import * as Pictures from '../core/meta/pictures';
 import { App } from '../services/app';
 import { buzz } from '../services/audio';
 import * as fx from '../ui/fx';
-import { at, blockInput, box, img, onTap, redDot, slice, tint } from '../ui/kit';
+import { tr } from '../ui/i18n';
+import { at, blockInput, box, fit, img, onTap, redDot, slice, text, tint } from '../ui/kit';
 import { storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { PAGE_BOTTOM, ui } from '../ui/shell';
@@ -43,8 +44,30 @@ export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect
  */
 const TAB_SOUND = 'pop';
 
+/**
+ * Bar look (home.json `tabStyle`, owner 2026-12-12: keep both to swap later):
+ * candy = blue band with a cream top line, the selected tab a raised blue tile reaching to the screen bottom with a larger
+ * icon and its name under it, the others icon only (from the owner's reference);
+ * glass = the 2026-12-10 look below (dark frosted band, gold cell, icon only)
+ */
+function candy(): boolean {
+  return App.config.home.tabStyle !== 'glass';
+}
+/** Candy bar: band height above the half-sunk safe area, selected tile width / rise above the band, icon sizes, name size */
+const C_BAR_H = 120;
+const C_SEL_W = 226;
+const C_SEL_UP = 30;
+const C_SEL_ICON = 118;
+const C_ICON = 104;
+const C_NAME = 36;
+/** Tab names under the selected candy tile */
+const TAB_NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'UI_TAB_COLLECTION', pictures: 'PIC_TITLE', home: 'UI_TAB_HOME', levels: 'MAP_TITLE', rank: 'TAB_RANK' };
+
 /** 栏在安全区上面多高 */
-const BAR_H = 150;
+const GLASS_BAR_H = 150;
+function barH(): number {
+  return candy() ? C_BAR_H : GLASS_BAR_H;
+}
 /** 没选中的图标多大 */
 const ICON_S = 96;
 /** 选中的金色格子多宽、多高，探出栏上沿多少；格子上的图标多大 */
@@ -74,13 +97,13 @@ function sink(): number {
 /** 栏的上沿（不算探出去的金色格子）：页面的内容排到这上面为止 */
 export function barTop(): number {
   if (!tabsOn()) return Screen.bottom;
-  return Screen.bottom - sink() + BAR_H;
+  return Screen.bottom - sink() + barH();
 }
 
 /** 选中的金色格子探出去的顶：贴着栏放的东西（排行榜固定的自己那一行）排到这上面 */
 export function barClear(): number {
   if (!tabsOn()) return Screen.bottom + PAGE_BOTTOM;
-  return barTop() + SEL_UP;
+  return barTop() + (candy() ? C_SEL_UP : SEL_UP);
 }
 
 /**
@@ -144,6 +167,12 @@ function draw(): void {
   const top = barTop();
   const n = box('tabs', ui.bars, Screen.W, Screen.H);
   bar = n;
+  if (candy()) {
+    drawCandy(n, ids, top);
+    void updateDots();
+    return;
+  }
+  const BAR_H = GLASS_BAR_H;
   // 底：从屏幕最下沿到栏的上沿；挡住点按，点在栏的空处不漏到下面的列表
   const h = top + Screen.H / 2;
   const base = tint(n, Screen.W + 4, h, BASE, 'base');
@@ -180,6 +209,48 @@ function draw(): void {
     dots.set(id, dot);
   });
   void updateDots();
+}
+
+/** Candy bar (owner 2026-12-12): blue band from the screen bottom up to `top`, cream line on top; selected = raised tile */
+function drawCandy(n: Node, ids: TabId[], top: number): void {
+  const h = top + Screen.H / 2;
+  const base = img(n, 'skin/c_tabbar', Screen.W + 4, h, 'base');
+  at(base, 0, top - h / 2);
+  blockInput(base);
+  const w = Screen.innerW / ids.length;
+  const bottom = -Screen.H / 2;
+  const cy = (top + Math.max(bottom, Screen.bottom - sink())) / 2 - 4;
+  ids.forEach((id, i) => {
+    const x = Screen.left + w * (i + 0.5);
+    if (id === current) {
+      const selH = top + C_SEL_UP - bottom;
+      const sel = img(n, 'skin/c_tab_sel', Math.min(C_SEL_W, w - 8), selH, `tab_${id}`);
+      at(sel, x, bottom + selH / 2);
+      const icon = img(sel, TAB_ICON[id], C_SEL_ICON, C_SEL_ICON, 'icon');
+      const nameY = cy - selH / 2 - bottom - C_BAR_H * 0.24;
+      at(icon, 0, nameY + C_SEL_ICON / 2 + 4);
+      const l = text(sel, tr(TAB_NAME[id]), C_NAME, { sharp: 2 });
+      fit(l, (Math.min(C_SEL_W, w - 8) - 24) / l.node.scale.x, C_NAME * 2, 40);
+      at(l.node, 0, nameY - 8);
+      fx.popIn(sel, 0, 0.22);
+      onTap(sel, () => buzz('light'), { press: 0.97, sound: TAB_SOUND });
+      return;
+    }
+    const slot = box(`tab_${id}`, n, w, C_BAR_H);
+    at(slot, x, cy);
+    const icon = img(slot, TAB_ICON[id], C_ICON, C_ICON, 'icon');
+    onTap(
+      slot,
+      () => {
+        buzz('light');
+        go(id);
+      },
+      { press: 0.9, sound: TAB_SOUND },
+    );
+    const dot = redDot(icon, C_ICON / 2 - 8, C_ICON / 2 - 8, 28);
+    dot.active = false;
+    dots.set(id, dot);
+  });
 }
 
 /** 红点：不在主页时，礼包、集市有东西可领就亮「主页」（排行榜没到关也不变灰、不上锁） */

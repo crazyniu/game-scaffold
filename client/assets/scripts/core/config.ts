@@ -343,6 +343,8 @@ export interface HomeConfig extends SideConfig {
   /** Home layout (scaffold #30): 'tabs' (default, bottom tab bar) or 'simple' (no bar, tab pages as home keys) */
   layout?: 'tabs' | 'simple';
   tabs: string[];
+  /** Look of the bottom tab bar (owner 2026-12-12: keep both to swap later): 'candy' (default) or 'glass' */
+  tabStyle?: 'candy' | 'glass';
   /** Progress pictures (scaffold #28; replaced the milestone bar) */
   pictures: PicturesConfig;
   /** Level path on the levels tab (core/meta/levelMap.ts, pages/levels.ts; from Animal Out) */

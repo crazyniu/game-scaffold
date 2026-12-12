@@ -4,22 +4,15 @@
 import { Color, Label, Node, Sprite, SpriteFrame, Texture2D, tween, Tween, UITransform, Vec3 } from 'cc';
 import * as fx from './fx';
 import { Screen } from './screen';
-import { at, box, capsule, Capsule, COINS_SHOWN_MAX, COLOR, fit, hex, img, keyButton, lazyImg, onTap, opacity, plate, resizePlate, sizeOf, slice, text, TextOpts, textWidth, tint } from './kit';
+import { at, box, Capsule, coinPill, COLOR, fit, hex, img, keyButton, onTap, opacity, plate, resizePlate, slice, text, TextOpts, textWidth, tint } from './kit';
 
 /** 顶栏金币条的高 */
-export const COIN_H = 60;
+export const COIN_H = 58;
 
-/** 金币条：深色半透明的信息条（和底座各页页头的金币条是同一个部件），左边金币、右边白字 */
+/** Coin bar on home and the result page: the candy coin pill (kit.coinPill); on home a tap opens the shop */
 export function coinBar(parent: Node, s: string, onShop?: () => void): Capsule {
-  const c = capsule(parent, 0, COIN_H, 'icon/coin', s, 32, 'skin/f_hud', String(COINS_SHOWN_MAX));
-  if (!onShop) return c;
-  // 主页的金币条能点：右头加底座顶栏那个绿色加号（ui/shell.ts 的金币条），整条点了进充值页。条加宽，图标和数字跟着往左挪
-  const PLUS = 46;
-  const { w, h } = sizeOf(c.node);
-  resizePlate(c.node, w + PLUS, h);
-  for (const n of [c.icon, c.label.node]) if (n) n.setPosition(n.position.x - PLUS / 2, n.position.y, 0);
-  at(keyButton(c.node, 'green', 'kit/ic_plus', 48, null, 0.5), (w + PLUS) / 2 - 30, 0);
-  onTap(c.node, onShop);
+  const c = coinPill(parent, s, COIN_H);
+  if (onShop) onTap(c.node, onShop);
   return c;
 }
 
@@ -51,13 +44,20 @@ export function textPill(parent: Node, skin: string, msg: string, size: number, 
  * 页头用 pageHead(root, 标题, { coins, plate: false })：标题不垫标题牌
  */
 export function pageBg(root: Node): Node {
-  // 图是 9:16；屏更长、更宽都铺满
-  const h = Math.max(Screen.H, (Screen.W * 16) / 9) + 4;
-  return lazyImg(root, 'bg/page', (h * 9) / 16, h);
+  // Candy theme (owner 2026-12-12, from the reference shop): flat navy page framed by gold pillars at both screen edges
+  const n = box('pageBg', root, Screen.W, Screen.H);
+  tint(n, Screen.W + 4, Screen.H + 4, PAGE_NAVY, 'navy');
+  for (const side of [-1, 1]) at(img(n, 'skin/c_pillar', PILLAR_W, Screen.H + 4, 'pillar'), side * (Screen.W / 2 - PILLAR_W / 2), 0);
+  return n;
 }
+
+/** Sub-page background colour and the side pillars' width (candy theme) */
+const PAGE_NAVY = hex('#1B498A');
+const PILLAR_W = 22;
 
 /** 深色磨砂面板（九宫格，圆角 36）：和主页入口键、局内道具键一个质感；上面的字是白字描边 */
 export function glassPanel(parent: Node, w: number, h: number, name = 'glass'): Node {
+  // Candy theme: clay/glass is drawn as the cream card (kit THEME)
   return slice(parent, 'clay/glass', w, h, name);
 }
 
@@ -103,8 +103,9 @@ export interface PropKey {
  * 深色半透明的磨砂圆键，上面一个彩色大图标（子节点 icon）：主页左边的入口键、头像键都用它
  */
 export function glassKey(parent: Node, icon: string, size: number, onTapKey: () => void, name = 'glass'): Node {
-  const n = img(parent, 'clay/prop_disc', size, size, name);
-  at(img(n, icon, size * 0.7, size * 0.7, 'icon'), 0, size / 84);
+  // Candy theme (owner 2026-12-12): the blue round key with a cream rim instead of the frosted disc
+  const n = img(parent, 'skin/c_round_blue', size, size, name);
+  at(img(n, icon, size * 0.68, size * 0.68, 'icon'), 0, size * 0.03);
   onTap(n, onTapKey, { press: 0.92 });
   return n;
 }

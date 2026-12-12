@@ -9,7 +9,7 @@ import { App } from '../services/app';
 import { now } from '../services/clock';
 import { bannerBusy } from './banner';
 import { fadeIn, popIn } from './fx';
-import { COINS_SHOWN_MAX, COLOR, Capsule, at, fmtCoins, hex, blockInput, box, capsule, fit, img, keyButton, onTap, opacity, pageTitle, plate, setImg, size, slice, text, tint, resizePlate, textWidth } from './kit';
+import { COINS_SHOWN_MAX, COLOR, Capsule, at, coinPill, fmtCoins, hex, blockInput, box, fit, img, keyButton, onTap, opacity, pageTitle, plate, setImg, size, slice, text, tint, resizePlate, textWidth } from './kit';
 import { closeAllPopups, initPopups, popupCount } from './popup';
 import { Screen } from './screen';
 import { Scroller } from './scroll';
@@ -28,13 +28,28 @@ const HEAD_KEY = 88;
 const HEAD_KEY_CAP = 76;
 const HEAD_TITLE = 76;
 /** 不垫标题牌的标题字号 */
-const BARE_TITLE = 50;
+const BARE_TITLE = 62;
+/** Awning stripes: width of one dark + light pair, how far the scallops reach below the content top line */
+const AWNING_PAIR = 168;
+const AWNING_OVER = 6;
+/** Navy band behind the awning (shows between the scallops) */
+const AWNING_BACK = hex('#123E86');
+
+/** The striped awning over a sub-page head, from the screen top down to y (screen coordinates) */
+function awning(parent: Node, y: number): void {
+  const n = box('awning', parent);
+  const h = Screen.H / 2 - y + 4;
+  at(tint(n, Screen.W + 4, h - 20, AWNING_BACK, 'back'), 0, y + 20 + (h - 20) / 2);
+  const count = Math.ceil(Screen.W / AWNING_PAIR) + 1;
+  const x0 = -(count * AWNING_PAIR) / 2 + AWNING_PAIR / 2;
+  for (let i = 0; i < count; i++) at(img(n, 'skin/c_awning', AWNING_PAIR, h, 'stripes'), x0 + i * AWNING_PAIR, y + h / 2);
+}
 /** 页头下面的内容从这里开始（离屏幕顶） */
 export const HEAD_BOTTOM = 136;
 
 /** 金币条：宽、高、字号 */
 const COINS_W = 196;
-const COINS_H = 64;
+const COINS_H = 54;
 
 /** 微信小游戏里子页面的金币条放在胶囊那一行下面：它的中线 */
 function coinsRowY(): number {
@@ -84,6 +99,8 @@ export function pageHead(
 ): Capsule | null {
   const y = Screen.headY;
   const onBack = o.onBack ?? (() => ui.back());
+  // Candy theme (owner 2026-12-12): sub-pages without a title plate get the striped awning across the head
+  if (o.plate === false) awning(parent, headBottom(!!o.coins) + AWNING_OVER);
   // 微信版返回键 76（原来和胶囊一样高 61，太小）
   const key = Screen.cap ? HEAD_KEY_CAP : HEAD_KEY;
   // back: false = 不放返回键（底下有页签栏的页面，点页签切换；标题照样按有返回键的位置让开、居中）
@@ -95,10 +112,11 @@ export function pageHead(
   // title: false = 标题另外放（页面自己重画时把标题画在自己的层里，见 headTitle）
   if (o.title !== false) headTitle(parent, title, o);
   if (!o.coins) return null;
-  // 宽度按「9999」定（宽度自适应，右边别空一大截；数字多少条都一样宽，不跳）
-  const c = capsule(parent, COINS_W, COINS_H, 'icon/coin', fmtCoins(App.save.data.coins), 30, 'skin/f_hud', String(COINS_SHOWN_MAX));
+  // Candy coin pill (kit.coinPill): top left where there is no back key (tab pages, as in the reference), else top right
+  const c = coinPill(parent, fmtCoins(App.save.data.coins), COINS_H);
   const cw = (c.node.getComponent(UITransform) as UITransform).width;
-  at(c.node, Screen.right - 24 - cw / 2, Screen.cap ? coinsRowY() : y);
+  const left = o.back === false && !Screen.cap;
+  at(c.node, left ? Screen.left + 24 + COINS_H * 0.55 + cw / 2 : Screen.right - 24 - cw / 2, Screen.cap ? coinsRowY() : y);
   watchCoins(c);
   return c;
 }
@@ -161,8 +179,8 @@ export function pageHeight(bottom: number, pad: number, top = Screen.H / 2): num
 
 /** 不垫标题牌的页面标题：白字描边，太长就缩字 */
 function bareTitle(parent: Node, s: string, maxW: number): Node {
-  const l = text(parent, s, BARE_TITLE);
-  fit(l, maxW, BARE_TITLE, 30);
+  const l = text(parent, s, BARE_TITLE, { sharp: 2 });
+  fit(l, maxW / l.node.scale.x, BARE_TITLE * 2, 60);
   l.node.name = 'title';
   return l.node;
 }

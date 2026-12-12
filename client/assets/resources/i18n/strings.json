@@ -305,7 +305,8 @@
   "ACH_IN_PROGRESS": "进行中",
   "PIC_TITLE": "图册",
   "PIC_DONE_N": "已完成 %d/%d",
-  "PIC_COMPLETE": "拼图完成！"
+  "PIC_COMPLETE": "拼图完成！",
+  "UI_TAB_HOME": "主页"
  },
  "en": {
   "ADS_LEFT": "%d left",
@@ -613,7 +614,8 @@
   "ACH_IN_PROGRESS": "In progress",
   "PIC_TITLE": "Gallery",
   "PIC_DONE_N": "Finished %d/%d",
-  "PIC_COMPLETE": "Picture complete!"
+  "PIC_COMPLETE": "Picture complete!",
+  "UI_TAB_HOME": "Home"
  },
  "zh_TW": {
   "ADS_LEFT": "剩 %d 次",
@@ -921,7 +923,8 @@
   "ACH_IN_PROGRESS": "進行中",
   "PIC_TITLE": "圖冊",
   "PIC_DONE_N": "已完成 %d/%d",
-  "PIC_COMPLETE": "拼圖完成！"
+  "PIC_COMPLETE": "拼圖完成！",
+  "UI_TAB_HOME": "主頁"
  },
  "ja": {
   "ADS_LEFT": "残り %d 回",
@@ -1229,7 +1232,8 @@
   "ACH_IN_PROGRESS": "進行中",
   "PIC_TITLE": "ギャラリー",
   "PIC_DONE_N": "完成 %d/%d",
-  "PIC_COMPLETE": "絵が完成！"
+  "PIC_COMPLETE": "絵が完成！",
+  "UI_TAB_HOME": "ホーム"
  },
  "ko": {
   "ADS_LEFT": "%d회 남음",
@@ -1537,7 +1541,8 @@
   "ACH_IN_PROGRESS": "진행 중",
   "PIC_TITLE": "갤러리",
   "PIC_DONE_N": "완성 %d/%d",
-  "PIC_COMPLETE": "그림 완성!"
+  "PIC_COMPLETE": "그림 완성!",
+  "UI_TAB_HOME": "홈"
  },
  "de": {
   "ADS_LEFT": "Noch %d",
@@ -1845,7 +1850,8 @@
   "ACH_IN_PROGRESS": "Läuft",
   "PIC_TITLE": "Galerie",
   "PIC_DONE_N": "Fertig %d/%d",
-  "PIC_COMPLETE": "Bild fertig!"
+  "PIC_COMPLETE": "Bild fertig!",
+  "UI_TAB_HOME": "Start"
  },
  "fr": {
   "ADS_LEFT": "Reste %d",
@@ -2153,7 +2159,8 @@
   "ACH_IN_PROGRESS": "En cours",
   "PIC_TITLE": "Galerie",
   "PIC_DONE_N": "Terminées %d/%d",
-  "PIC_COMPLETE": "Image terminée !"
+  "PIC_COMPLETE": "Image terminée !",
+  "UI_TAB_HOME": "Accueil"
  },
  "es": {
   "ADS_LEFT": "Quedan %d",
@@ -2461,7 +2468,8 @@
   "ACH_IN_PROGRESS": "En curso",
   "PIC_TITLE": "Galería",
   "PIC_DONE_N": "Completadas %d/%d",
-  "PIC_COMPLETE": "¡Imagen completa!"
+  "PIC_COMPLETE": "¡Imagen completa!",
+  "UI_TAB_HOME": "Inicio"
  },
  "pt": {
   "ADS_LEFT": "Restam %d",
@@ -2769,7 +2777,8 @@
   "ACH_IN_PROGRESS": "Em andamento",
   "PIC_TITLE": "Galeria",
   "PIC_DONE_N": "Concluídas %d/%d",
-  "PIC_COMPLETE": "Imagem completa!"
+  "PIC_COMPLETE": "Imagem completa!",
+  "UI_TAB_HOME": "Início"
  },
  "it": {
   "ADS_LEFT": "Ne restano %d",
@@ -3077,7 +3086,8 @@
   "ACH_IN_PROGRESS": "In corso",
   "PIC_TITLE": "Galleria",
   "PIC_DONE_N": "Completate %d/%d",
-  "PIC_COMPLETE": "Immagine completa!"
+  "PIC_COMPLETE": "Immagine completa!",
+  "UI_TAB_HOME": "Home"
  },
  "ru": {
   "ADS_LEFT": "Осталось %d",
@@ -3385,7 +3395,8 @@
   "ACH_IN_PROGRESS": "В процессе",
   "PIC_TITLE": "Галерея",
   "PIC_DONE_N": "Готово %d/%d",
-  "PIC_COMPLETE": "Картина готова!"
+  "PIC_COMPLETE": "Картина готова!",
+  "UI_TAB_HOME": "Главная"
  },
  "tr": {
   "ADS_LEFT": "%d hak kaldı",
@@ -3693,7 +3704,8 @@
   "ACH_IN_PROGRESS": "Devam ediyor",
   "PIC_TITLE": "Galeri",
   "PIC_DONE_N": "Tamamlanan %d/%d",
-  "PIC_COMPLETE": "Resim tamam!"
+  "PIC_COMPLETE": "Resim tamam!",
+  "UI_TAB_HOME": "Ana Sayfa"
  },
  "id": {
   "ADS_LEFT": "Sisa %d",
@@ -4001,7 +4013,8 @@
   "ACH_IN_PROGRESS": "Berjalan",
   "PIC_TITLE": "Galeri",
   "PIC_DONE_N": "Selesai %d/%d",
-  "PIC_COMPLETE": "Gambar selesai!"
+  "PIC_COMPLETE": "Gambar selesai!",
+  "UI_TAB_HOME": "Beranda"
  },
  "bn": {
   "ADS_LEFT": "আর %d বার",
@@ -4309,7 +4322,8 @@
   "ACH_IN_PROGRESS": "চলছে",
   "PIC_TITLE": "গ্যালারি",
   "PIC_DONE_N": "সম্পূর্ণ %d/%d",
-  "PIC_COMPLETE": "ছবি সম্পূর্ণ!"
+  "PIC_COMPLETE": "ছবি সম্পূর্ণ!",
+  "UI_TAB_HOME": "হোম"
  },
  "vi": {
   "ADS_LEFT": "Còn %d",
@@ -4617,7 +4631,8 @@
   "ACH_IN_PROGRESS": "Đang làm",
   "PIC_TITLE": "Bộ tranh",
   "PIC_DONE_N": "Hoàn thành %d/%d",
-  "PIC_COMPLETE": "Hoàn thành tranh!"
+  "PIC_COMPLETE": "Hoàn thành tranh!",
+  "UI_TAB_HOME": "Trang chủ"
  },
  "th": {
   "ADS_LEFT": "เหลือ %d",
@@ -4925,7 +4940,8 @@
   "ACH_IN_PROGRESS": "กำลัง​ทำ",
   "PIC_TITLE": "แกล​เลอ​รี",
   "PIC_DONE_N": "เสร็จ​แล้ว %d/%d",
-  "PIC_COMPLETE": "ภาพ​เสร็จ​แล้ว!"
+  "PIC_COMPLETE": "ภาพ​เสร็จ​แล้ว!",
+  "UI_TAB_HOME": "หน้า​หลัก"
  },
  "hi": {
   "ADS_LEFT": "%d बाकी",
@@ -5233,7 +5249,8 @@
   "ACH_IN_PROGRESS": "जारी",
   "PIC_TITLE": "गैलरी",
   "PIC_DONE_N": "पूरी %d/%d",
-  "PIC_COMPLETE": "तस्वीर पूरी!"
+  "PIC_COMPLETE": "तस्वीर पूरी!",
+  "UI_TAB_HOME": "होम"
  },
  "ar": {
   "ADS_LEFT": "باقي %d",
@@ -5541,6 +5558,7 @@
   "ACH_IN_PROGRESS": "قيد التقدم",
   "PIC_TITLE": "المعرض",
   "PIC_DONE_N": "مكتملة %d/%d",
-  "PIC_COMPLETE": "اكتملت الصورة!"
+  "PIC_COMPLETE": "اكتملت الصورة!",
+  "UI_TAB_HOME": "الرئيسية"
  }
 }

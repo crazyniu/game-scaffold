@@ -24,6 +24,8 @@ export interface LevelsHost {
 /** Reads a level file shipped in the package (resources/config/levels/<name>); null when it is not there */
 export type BundledLoader = (name: string) => Promise<unknown>;
 
+type PackFetch = 'saved' | 'memory' | 'failed';
+
 interface CachedPack {
   file: string;
   files: Record<string, unknown>;
@@ -31,6 +33,7 @@ interface CachedPack {
 
 /** Waiting for a level the player is about to play: shorter than the background download */
 const PLAY_TIMEOUT = 6000;
+const BACKGROUND_TIMEOUT = 15000;
 /** Asking the server again when the player is past the total: at most this often */
 const RETRY_MS = 60_000;
 
@@ -52,6 +55,7 @@ export class LevelStore {
   private packs = new Map<string, CachedPack | null>();
   /** Packs available for play, but not yet verified as persisted on the device. */
   private memoryOnly = new Set<string>();
+  private fetching = new Map<string, Promise<PackFetch>>();
   private running: Promise<boolean> | null = null;
   private lastTry = -Infinity;
   private listeners: (() => void)[] = [];
@@ -121,7 +125,7 @@ export class LevelStore {
    * Download the manifest and every pack not stored yet (the one holding `current` first), then commit the manifest.
    * Runs once at a time; resolves to whether a manifest is in use afterwards. Never throws
    */
-  refresh(current = 1, timeoutMs = 15000): Promise<boolean> {
+  refresh(current = 1, timeoutMs = BACKGROUND_TIMEOUT): Promise<boolean> {
     if (!this.cfg) return Promise.resolve(false);
     if (!this.running) {
       this.lastTry = this.now();
@@ -168,11 +172,33 @@ export class LevelStore {
     return this.stored(ref) !== null || (await this.fetchPack(ref, timeoutMs)) !== 'failed';
   }
 
-  /** Download one pack: saved on the device, only in memory (storage failed), or failed */
-  private async fetchPack(ref: PackRef, timeoutMs: number): Promise<'saved' | 'memory' | 'failed'> {
-    const memory = this.memoryOnly.has(ref.file) ? this.stored(ref) : null;
-    if (memory) return this.persistPack(memory);
+  /** Share transport for an immutable pack; only one caller parses and persists it. */
+  private fetchPack(ref: PackRef, timeoutMs: number): Promise<PackFetch> {
+    // A foreground download may have filled this pack since the refresh queue was built.
+    const stored = this.stored(ref);
+    if (stored) return Promise.resolve(this.memoryOnly.has(ref.file) ? this.persistPack(stored) : 'saved');
+    const shared = this.fetching.get(ref.file);
+    // Keep the full background transport budget in either order, but bound each player's wait.
+    const request = shared ?? this.fetchAndStore(ref, Math.max(BACKGROUND_TIMEOUT, timeoutMs)).finally(() => this.fetching.delete(ref.file));
+    if (!shared) this.fetching.set(ref.file, request);
+    return timeoutMs < BACKGROUND_TIMEOUT ? this.withDeadline(request, timeoutMs) : request;
+  }
 
+  /** A foreground deadline must not cancel a shared background transfer or its eventual cache write. */
+  private async withDeadline(request: Promise<PackFetch>, timeoutMs: number): Promise<PackFetch> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const deadline = new Promise<PackFetch>((resolve) => {
+        timer = setTimeout(() => resolve('failed'), timeoutMs);
+      });
+      return await Promise.race([request, deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Download one pack: saved on the device, only in memory (storage failed), or failed. */
+  private async fetchAndStore(ref: PackRef, timeoutMs: number): Promise<PackFetch> {
     const text = await this.host.httpGet(packUrl(this.cfg!, ref), timeoutMs);
     const pack = text === null ? null : parsePack(safeParse(text), ref);
     if (!pack) return 'failed';

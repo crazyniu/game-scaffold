@@ -13,6 +13,8 @@ export interface IapProduct {
   coins?: number;
   /** 每样道具各几个 */
   skills?: Record<string, number>;
+  /** Name on the shop card's strip (i18n key); coin packs show their amount instead */
+  name?: string;
   /** 角标：hot 热卖、best 最划算 */
   tag?: 'hot' | 'best';
   /** 一个存档只卖一次（新手礼包）：买过就不再摆出来 */

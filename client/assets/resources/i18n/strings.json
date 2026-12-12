@@ -306,7 +306,9 @@
   "PIC_TITLE": "图册",
   "PIC_DONE_N": "已完成 %d/%d",
   "PIC_COMPLETE": "拼图完成！",
-  "UI_TAB_HOME": "主页"
+  "UI_TAB_HOME": "主页",
+  "STORE_N_STARTER": "新手礼包",
+  "STORE_N_TOOLS": "道具礼包"
  },
  "en": {
   "ADS_LEFT": "%d left",
@@ -615,7 +617,9 @@
   "PIC_TITLE": "Gallery",
   "PIC_DONE_N": "Finished %d/%d",
   "PIC_COMPLETE": "Picture complete!",
-  "UI_TAB_HOME": "Home"
+  "UI_TAB_HOME": "Home",
+  "STORE_N_STARTER": "Starter Pack",
+  "STORE_N_TOOLS": "Booster Pack"
  },
  "zh_TW": {
   "ADS_LEFT": "剩 %d 次",
@@ -924,7 +928,9 @@
   "PIC_TITLE": "圖冊",
   "PIC_DONE_N": "已完成 %d/%d",
   "PIC_COMPLETE": "拼圖完成！",
-  "UI_TAB_HOME": "主頁"
+  "UI_TAB_HOME": "主頁",
+  "STORE_N_STARTER": "新手禮包",
+  "STORE_N_TOOLS": "道具禮包"
  },
  "ja": {
   "ADS_LEFT": "残り %d 回",
@@ -1233,7 +1239,9 @@
   "PIC_TITLE": "ギャラリー",
   "PIC_DONE_N": "完成 %d/%d",
   "PIC_COMPLETE": "絵が完成！",
-  "UI_TAB_HOME": "ホーム"
+  "UI_TAB_HOME": "ホーム",
+  "STORE_N_STARTER": "スターターパック",
+  "STORE_N_TOOLS": "ブースターパック"
  },
  "ko": {
   "ADS_LEFT": "%d회 남음",
@@ -1542,7 +1550,9 @@
   "PIC_TITLE": "갤러리",
   "PIC_DONE_N": "완성 %d/%d",
   "PIC_COMPLETE": "그림 완성!",
-  "UI_TAB_HOME": "홈"
+  "UI_TAB_HOME": "홈",
+  "STORE_N_STARTER": "스타터 팩",
+  "STORE_N_TOOLS": "부스터 팩"
  },
  "de": {
   "ADS_LEFT": "Noch %d",
@@ -1851,7 +1861,9 @@
   "PIC_TITLE": "Galerie",
   "PIC_DONE_N": "Fertig %d/%d",
   "PIC_COMPLETE": "Bild fertig!",
-  "UI_TAB_HOME": "Start"
+  "UI_TAB_HOME": "Start",
+  "STORE_N_STARTER": "Starterpaket",
+  "STORE_N_TOOLS": "Booster-Paket"
  },
  "fr": {
   "ADS_LEFT": "Reste %d",
@@ -2160,7 +2172,9 @@
   "PIC_TITLE": "Galerie",
   "PIC_DONE_N": "Terminées %d/%d",
   "PIC_COMPLETE": "Image terminée !",
-  "UI_TAB_HOME": "Accueil"
+  "UI_TAB_HOME": "Accueil",
+  "STORE_N_STARTER": "Pack de départ",
+  "STORE_N_TOOLS": "Pack de bonus"
  },
  "es": {
   "ADS_LEFT": "Quedan %d",
@@ -2469,7 +2483,9 @@
   "PIC_TITLE": "Galería",
   "PIC_DONE_N": "Completadas %d/%d",
   "PIC_COMPLETE": "¡Imagen completa!",
-  "UI_TAB_HOME": "Inicio"
+  "UI_TAB_HOME": "Inicio",
+  "STORE_N_STARTER": "Pack inicial",
+  "STORE_N_TOOLS": "Pack de potenciadores"
  },
  "pt": {
   "ADS_LEFT": "Restam %d",
@@ -2778,7 +2794,9 @@
   "PIC_TITLE": "Galeria",
   "PIC_DONE_N": "Concluídas %d/%d",
   "PIC_COMPLETE": "Imagem completa!",
-  "UI_TAB_HOME": "Início"
+  "UI_TAB_HOME": "Início",
+  "STORE_N_STARTER": "Pacote inicial",
+  "STORE_N_TOOLS": "Pacote de reforços"
  },
  "it": {
   "ADS_LEFT": "Ne restano %d",
@@ -3087,7 +3105,9 @@
   "PIC_TITLE": "Galleria",
   "PIC_DONE_N": "Completate %d/%d",
   "PIC_COMPLETE": "Immagine completa!",
-  "UI_TAB_HOME": "Home"
+  "UI_TAB_HOME": "Home",
+  "STORE_N_STARTER": "Pacchetto iniziale",
+  "STORE_N_TOOLS": "Pacchetto potenziamenti"
  },
  "ru": {
   "ADS_LEFT": "Осталось %d",
@@ -3396,7 +3416,9 @@
   "PIC_TITLE": "Галерея",
   "PIC_DONE_N": "Готово %d/%d",
   "PIC_COMPLETE": "Картина готова!",
-  "UI_TAB_HOME": "Главная"
+  "UI_TAB_HOME": "Главная",
+  "STORE_N_STARTER": "Стартовый набор",
+  "STORE_N_TOOLS": "Набор бустеров"
  },
  "tr": {
   "ADS_LEFT": "%d hak kaldı",
@@ -3705,7 +3727,9 @@
   "PIC_TITLE": "Galeri",
   "PIC_DONE_N": "Tamamlanan %d/%d",
   "PIC_COMPLETE": "Resim tamam!",
-  "UI_TAB_HOME": "Ana Sayfa"
+  "UI_TAB_HOME": "Ana Sayfa",
+  "STORE_N_STARTER": "Başlangıç Paketi",
+  "STORE_N_TOOLS": "Güçlendirici Paketi"
  },
  "id": {
   "ADS_LEFT": "Sisa %d",
@@ -4014,7 +4038,9 @@
   "PIC_TITLE": "Galeri",
   "PIC_DONE_N": "Selesai %d/%d",
   "PIC_COMPLETE": "Gambar selesai!",
-  "UI_TAB_HOME": "Beranda"
+  "UI_TAB_HOME": "Beranda",
+  "STORE_N_STARTER": "Paket Pemula",
+  "STORE_N_TOOLS": "Paket Booster"
  },
  "bn": {
   "ADS_LEFT": "আর %d বার",
@@ -4323,7 +4349,9 @@
   "PIC_TITLE": "গ্যালারি",
   "PIC_DONE_N": "সম্পূর্ণ %d/%d",
   "PIC_COMPLETE": "ছবি সম্পূর্ণ!",
-  "UI_TAB_HOME": "হোম"
+  "UI_TAB_HOME": "হোম",
+  "STORE_N_STARTER": "স্টার্টার প্যাক",
+  "STORE_N_TOOLS": "বুস্টার প্যাক"
  },
  "vi": {
   "ADS_LEFT": "Còn %d",
@@ -4632,7 +4660,9 @@
   "PIC_TITLE": "Bộ tranh",
   "PIC_DONE_N": "Hoàn thành %d/%d",
   "PIC_COMPLETE": "Hoàn thành tranh!",
-  "UI_TAB_HOME": "Trang chủ"
+  "UI_TAB_HOME": "Trang chủ",
+  "STORE_N_STARTER": "Gói khởi đầu",
+  "STORE_N_TOOLS": "Gói hỗ trợ"
  },
  "th": {
   "ADS_LEFT": "เหลือ %d",
@@ -4941,7 +4971,9 @@
   "PIC_TITLE": "แกล​เลอ​รี",
   "PIC_DONE_N": "เสร็จ​แล้ว %d/%d",
   "PIC_COMPLETE": "ภาพ​เสร็จ​แล้ว!",
-  "UI_TAB_HOME": "หน้า​หลัก"
+  "UI_TAB_HOME": "หน้า​หลัก",
+  "STORE_N_STARTER": "แพ็ก​เริ่ม​ต้น",
+  "STORE_N_TOOLS": "แพ็ก​ตัว​ช่วย"
  },
  "hi": {
   "ADS_LEFT": "%d बाकी",
@@ -5250,7 +5282,9 @@
   "PIC_TITLE": "गैलरी",
   "PIC_DONE_N": "पूरी %d/%d",
   "PIC_COMPLETE": "तस्वीर पूरी!",
-  "UI_TAB_HOME": "होम"
+  "UI_TAB_HOME": "होम",
+  "STORE_N_STARTER": "स्टार्टर पैक",
+  "STORE_N_TOOLS": "बूस्टर पैक"
  },
  "ar": {
   "ADS_LEFT": "باقي %d",
@@ -5559,6 +5593,8 @@
   "PIC_TITLE": "المعرض",
   "PIC_DONE_N": "مكتملة %d/%d",
   "PIC_COMPLETE": "اكتملت الصورة!",
-  "UI_TAB_HOME": "الرئيسية"
+  "UI_TAB_HOME": "الرئيسية",
+  "STORE_N_STARTER": "حزمة البداية",
+  "STORE_N_TOOLS": "حزمة المعززات"
  }
 }

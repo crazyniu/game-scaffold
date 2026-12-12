@@ -424,7 +424,6 @@ def build():
     parts['c_pill'] = pill(150, (255, 252, 250), (250, 240, 236))
     parts['c_pill_dark'] = pill(150, (30, 26, 34), (18, 16, 22), rim=(255, 196, 30), shade=False)
     parts['c_awning'] = (awning(504, 540), None)
-    parts['c_pillar'] = (pillar(120, 60), None)
     parts['c_tabbar'] = (tab_bar(330), None)
     parts['c_tab_sel'] = (tab_sel(300, 390), None)
     parts['c_check'] = (check(150), None)

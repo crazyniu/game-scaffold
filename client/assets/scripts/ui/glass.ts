@@ -44,16 +44,14 @@ export function textPill(parent: Node, skin: string, msg: string, size: number, 
  * 页头用 pageHead(root, 标题, { coins, plate: false })：标题不垫标题牌
  */
 export function pageBg(root: Node): Node {
-  // Candy theme (owner 2026-12-12, from the reference shop): flat navy page framed by gold pillars at both screen edges
+  // Candy theme (owner 2026-12-12, from the reference shop): flat navy page; no side frame (owner: no borders at the screen edges)
   const n = box('pageBg', root, Screen.W, Screen.H);
   tint(n, Screen.W + 4, Screen.H + 4, PAGE_NAVY, 'navy');
-  for (const side of [-1, 1]) at(img(n, 'skin/c_pillar', PILLAR_W, Screen.H + 4, 'pillar'), side * (Screen.W / 2 - PILLAR_W / 2), 0);
   return n;
 }
 
-/** Sub-page background colour and the side pillars' width (candy theme) */
+/** Sub-page background colour (candy theme) */
 const PAGE_NAVY = hex('#1B498A');
-const PILLAR_W = 22;
 
 /** 深色磨砂面板（九宫格，圆角 36）：和主页入口键、局内道具键一个质感；上面的字是白字描边 */
 export function glassPanel(parent: Node, w: number, h: number, name = 'glass'): Node {

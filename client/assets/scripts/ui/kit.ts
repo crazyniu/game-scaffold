@@ -510,7 +510,7 @@ export interface TextOpts {
  * 写 COLOR.white / COLOR.yellow 也按面换成对应的正文色 / 强调色；outline: null 强制不描边
  */
 /** 描边、厚度投影各是字号的几分之一 */
-const OUTLINE_DIV = 10;
+const OUTLINE_DIV = 8;
 const SHADOW_DIV = 26;
 /** 平面按钮上的字，下面那道实色是字号的几分之一 */
 const FLAT_DEPTH_DIV = 16;
@@ -743,6 +743,8 @@ export interface BtnOpts {
   /** 文字前的小图标（视频、金币…） */
   icon?: string;
   iconSize?: number;
+  /** Candy theme: thick dark same-hue outline instead of the cream rim (price buttons on card strips) */
+  outlined?: boolean;
   /** 用一张艺术字图代替文字（主按钮「开始」；只在有对应语言的图时给）。label 仍然要给，读屏和回退用 */
   art?: { path: string; w: number; h: number };
   onTap?: () => void;
@@ -760,8 +762,17 @@ export interface Btn {
 }
 
 /** 平面按钮：纯色圆角方块 + 底下一道同色系的粗边；按下整体缩一点并压暗 */
+const OUTLINED: Record<BtnColor, string> = {
+  green: 'skin/c_obtn_green',
+  blue: 'skin/c_obtn_blue',
+  yellow: 'skin/c_obtn_yellow',
+  red: 'skin/c_obtn_red',
+  gray: 'skin/c_obtn_gray',
+};
+
 export function button(parent: Node | null, o: BtnOpts): Btn {
-  const n = plate(parent, BTN_SKIN[o.color], o.w, o.h, 'button');
+  const skinOf = (c: BtnColor): string => (o.outlined ? OUTLINED[c] : BTN_SKIN[c]);
+  const n = plate(parent, skinOf(o.color), o.w, o.h, 'button');
   const fs = o.fontSize ?? Math.round(o.h * 0.4);
   let color = o.color;
   let pressed = false;
@@ -798,10 +809,10 @@ export function button(parent: Node | null, o: BtnOpts): Btn {
   layout();
   const skin = () => {
     const c = b.enabled ? color : 'gray';
-    setPlate(n, BTN_SKIN[c]);
+    setPlate(n, skinOf(c));
     const sp = n.getChildByName('skin')?.getComponent(Sprite);
     if (sp) sp.color = pressed ? PRESSED : COLOR.white;
-    const k = partInk(BTN_SKIN[c]);
+    const k = partInk(skinOf(c));
     if (k && inks.get(n) !== k) {
       inks.set(n, k);
       reink(n);

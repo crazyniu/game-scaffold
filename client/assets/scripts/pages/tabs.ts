@@ -54,12 +54,14 @@ function candy(): boolean {
   return App.config.home.tabStyle !== 'glass';
 }
 /** Candy bar: band height above the half-sunk safe area, selected tile width / rise above the band, icon sizes, name size */
-const C_BAR_H = 120;
+const C_BAR_H = 128;
 const C_SEL_W = 226;
-const C_SEL_UP = 30;
+const C_SEL_UP = 40;
 const C_SEL_ICON = 118;
 const C_ICON = 104;
 const C_NAME = 36;
+/** How high the selected tab's name sits above the band's bottom edge */
+const C_NAME_UP = 30;
 /** Tab names under the selected candy tile */
 const TAB_NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'UI_TAB_COLLECTION', pictures: 'PIC_TITLE', home: 'UI_TAB_HOME', levels: 'MAP_TITLE', rank: 'TAB_RANK' };
 
@@ -227,11 +229,13 @@ function drawCandy(n: Node, ids: TabId[], top: number): void {
       const sel = img(n, 'skin/c_tab_sel', Math.min(C_SEL_W, w - 8), selH, `tab_${id}`);
       at(sel, x, bottom + selH / 2);
       const icon = img(sel, TAB_ICON[id], C_SEL_ICON, C_SEL_ICON, 'icon');
-      const nameY = cy - selH / 2 - bottom - C_BAR_H * 0.24;
-      at(icon, 0, nameY + C_SEL_ICON / 2 + 4);
+      // Name in the lower part of the band, icon above it poking over the band's top (as in the reference)
+      const bandBottom = Math.max(bottom, Screen.bottom - sink());
+      const nameY = bandBottom + C_NAME_UP - (bottom + selH / 2);
+      at(icon, 0, nameY + C_NAME / 2 + C_SEL_ICON / 2 - 6);
       const l = text(sel, tr(TAB_NAME[id]), C_NAME, { sharp: 2 });
       fit(l, (Math.min(C_SEL_W, w - 8) - 24) / l.node.scale.x, C_NAME * 2, 40);
-      at(l.node, 0, nameY - 8);
+      at(l.node, 0, nameY);
       fx.popIn(sel, 0, 0.22);
       onTap(sel, () => buzz('light'), { press: 0.97, sound: TAB_SOUND });
       return;

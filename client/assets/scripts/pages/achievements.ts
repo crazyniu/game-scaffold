@@ -46,6 +46,13 @@ const LIST_TOP = (): number => headBottom(true) - 8;
 export class AchievementsPage extends Page {
   private coins!: Capsule;
   private list!: Scroller;
+  /**
+   * Rows on screen with the state each was drawn in. A claim or a refresh rebuilds only the rows whose state changed, in place:
+   * rebuilding the whole list on every claim (and again when the reward popup closed) stuttered on phones (Animal Out #241).
+   * The order is settled by a full draw (page shown, or an achievement newly reached)
+   */
+  private rows: { def: AchievementDef; node: Node; state: string; y: number }[] = [];
+  private doneCount = -1;
 
   build(root: Node): void {
     pageBg(root);
@@ -66,7 +73,33 @@ export class AchievementsPage extends Page {
   override adsChanged(): void {}
 
   override refresh(): void {
-    this.draw();
+    this.update();
+  }
+
+  /** What a row shows that can change while the page is open: done, claimable, progress */
+  private state(d: AchievementDef, f: Achievements.Facts): string {
+    const s = App.save.data;
+    const has = Achievements.has(s, d.id);
+    const cur = has ? d.need : Math.min(d.need, Achievements.value(s, d.kind, f, App.config.home.achievements));
+    return `${has ? 1 : 0}${Achievements.canClaim(s, d) ? 1 : 0}:${cur}`;
+  }
+
+  /** Coins, then only the rows whose state changed; a newly reached achievement redraws all (summary and order change) */
+  private update(): void {
+    const s = App.save.data;
+    const cfg = App.config.home.achievements;
+    this.coins.set(fmtCoins(s.coins));
+    if (cfg.list.filter((d) => Achievements.has(s, d.id)).length !== this.doneCount) return this.draw();
+    const f = facts();
+    const W = Screen.innerW - M * 2;
+    for (const r of this.rows) {
+      const st = this.state(r.def, f);
+      if (st === r.state) continue;
+      r.node.destroy();
+      r.node = this.row(this.list.content, r.def, W, f);
+      at(r.node, 0, r.y);
+      r.state = st;
+    }
   }
 
   private draw(): void {
@@ -80,6 +113,7 @@ export class AchievementsPage extends Page {
     let y = -4;
     // Summary: done n / total
     const done = cfg.list.filter((d) => Achievements.has(s, d.id)).length;
+    this.doneCount = done;
     const sum = glassPanel(list, W, SUM_H, 'summary');
     at(sum, 0, y - SUM_H / 2);
     const head = text(sum, tr('ACH_DONE_N', done, cfg.list.length), 36, { align: 'left' });
@@ -89,14 +123,18 @@ export class AchievementsPage extends Page {
     at(bar.node, 0, -26);
     bar.set(cfg.list.length ? done / cfg.list.length : 0);
     y -= SUM_H + GAP;
+    this.rows = [];
     for (const d of Achievements.order(s, cfg, f)) {
-      at(this.row(list, d, W), 0, y - ROW_H / 2);
+      const ry = y - ROW_H / 2;
+      const node = this.row(list, d, W, f);
+      at(node, 0, ry);
+      this.rows.push({ def: d, node, state: this.state(d, f), y: ry });
       y -= ROW_H + GAP;
     }
     this.list.setContentHeight(-y + bottomPad());
   }
 
-  private row(parent: Node, d: AchievementDef, W: number): Node {
+  private row(parent: Node, d: AchievementDef, W: number, f: Achievements.Facts): Node {
     const s = App.save.data;
     const cfg = App.config.home.achievements;
     const has = Achievements.has(s, d.id);
@@ -118,7 +156,7 @@ export class AchievementsPage extends Page {
     const desc = text(r, tr(`ACH_DESC_${d.kind.toUpperCase()}`, need), 24, { align: 'left', color: INK.sub });
     fit(desc, tw, 24, 16);
     at(desc.node, x0, 10);
-    const cur = has ? d.need : Math.min(d.need, Achievements.value(s, d.kind, facts(), cfg));
+    const cur = has ? d.need : Math.min(d.need, Achievements.value(s, d.kind, f, cfg));
     const pb = progressBar(r, tw, 26, has ? 'yellow' : 'green');
     at(pb.node, x0 + tw / 2, -30);
     pb.set(d.need > 0 ? cur / d.need : 1);
@@ -155,6 +193,7 @@ export class AchievementsPage extends Page {
     App.save.write();
     sfx('chest');
     App.platform.track('achievement_claim', { id });
+    this.update(); // just this row turns into the check
     // Coins in the prize get the usual watch-ad x2 (every coin reward has it, docs/01 §7)
     rewardPopup(prizeItems(prizes), { title: achievementName(id), coins: prizeCoins(prizes), onClose: () => ui.refresh() });
   }

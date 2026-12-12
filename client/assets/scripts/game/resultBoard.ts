@@ -18,12 +18,12 @@ const BOARD_W = 640;
 const BOARD_H = 700;
 const BOARD_GAP = 40;
 /** Inside the board (y from its centre): the main hero, then the coins inset and the next-chest inset */
-const HERO_Y = 150;
-const HERO_SCALE = 0.62;
+const HERO_Y = 198;
+const HERO_SCALE = 0.55;
 const INSET_W = 540;
 const INSET_H = 138;
-const COINS_Y = -40;
-const CHEST_Y = -200;
+const COINS_Y = -55;
+const CHEST_Y = -220;
 const CHEST = 112;
 const BAR_W = 330;
 const BAR_H = 44;
@@ -135,8 +135,8 @@ function chestRow(b: Node, c: ResultCtx): void {
   const x = -INSET_W / 2 + 24 + CHEST + 20 + BAR_W / 2;
   const left = prog.need - prog.have;
   const tip = prog.got ? `+${r.milestone}` : left === 1 ? tr('WIN_CHEST_IN_1') : tr('WIN_CHEST_IN', left);
-  const tl = text(box2, tip, 30, { sharp: 2 });
-  fit(tl, BAR_W, 30, 20);
+  const tl = text(box2, tip, 32);
+  fit(tl, BAR_W, 32, 22);
   at(tl.node, x, 28);
   const bar = progressBar(box2, BAR_W, BAR_H, 'green');
   bar.set(prog.have / prog.need);

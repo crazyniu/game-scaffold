@@ -53,7 +53,7 @@ export class ResultLabPage extends Page {
   build(root: Node): void {
     pageBg(root);
     pageHead(root, '结算画面', { plate: false });
-    this.list = pageScroller(root, Screen.innerW, [], headBottom(false, true) - 8).list;
+    this.list = pageScroller(root, Screen.innerW, [], headBottom(false) - 8).list;
   }
 
   override show(): void {

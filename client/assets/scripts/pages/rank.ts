@@ -109,7 +109,7 @@ export class RankPage extends Page {
     this.view = v;
     headTitle(v, tr('RANK_TITLE'), { plate: false });
     const left = Math.max(1, c.open.rank - App.save.data.level);
-    const y = (headBottom(false, true) + barClear()) / 2;
+    const y = (headBottom(false) + barClear()) / 2;
     const cup = img(v, 'clay/ic_rank', 280, 280, 'cup');
     at(cup, 0, y + 90);
     at(img(cup, 'kit/ic_lock', 96, 96, 'lock'), 100, -100);
@@ -166,7 +166,7 @@ export class RankPage extends Page {
     // 「排行榜也不用一起滑，所有页面都是一样的」）；在固定的那一截上上下拖也滑榜单
     headTitle(v, tr('RANK_TITLE'), { plate: false });
     const pw = panelW();
-    const top = headBottom(false, true) - 12;
+    const top = headBottom(false) - 12;
     this.tabs(v, pw, top - TABS_H / 2);
     this.hint(v, pw, top - TABS_H - HINT_H / 2);
     const listTop = top - TABS_H - HINT_H;

@@ -2,15 +2,10 @@
 // 有标题时底板往上长 HEAD，蓝色标题牌骑在上沿正中；右上角红色关闭键压在板角上。标题区加在 h 之外，内容坐标不受影响。
 import { Node, tween } from 'cc';
 import { popIn, popOut, stop } from './fx';
-import { COLOR, blockInput, box, candyUi, DARK_INK, fit, img, keyButton, LIGHT_INK, onTap, opacity, plate, resizePlate, setInk, slice, text, textWidth, tint } from './kit';
+import { COLOR, blockInput, box, fit, keyButton, LIGHT_INK, onTap, opacity, plate, resizePlate, setInk, slice, text, textWidth, tint } from './kit';
 
 /** 标题区高度 */
 export const HEAD = 64;
-/** Title ribbon height and how far its top rises above the board */
-const RIBBON_H = 104;
-const RIBBON_UP = 26;
-/** Close key size */
-const CLOSE = 92;
 import { Screen } from './screen';
 
 export interface PopupOpts {
@@ -60,35 +55,24 @@ export function closeAllPopups(): void {
 }
 
 /**
- * A popup board drawn into body (also used by pages that show a board, e.g. the board result screen): the frame in the
- * theme's look and, with a title, the title plate (theme 1) or ribbon (candy) on its top edge; content inks follow the
- * board (candy: white outlined text on the blue face; theme 1: dark blue text on the white board). The frame grows up by
- * HEAD for the title, so content still centres on body.
+ * A popup board drawn into body (also used by pages that show a board, e.g. the board result screen): the white frame and,
+ * with a title, the blue title plate on its top edge; content takes dark blue text. The frame grows up by HEAD for the
+ * title, so content still centres on body.
  */
 export function boardFrame(body: Node, w: number, h: number, title?: string): void {
   const head = title !== undefined ? HEAD : 0;
-  setInk(body, candyUi() ? DARK_INK : LIGHT_INK);
+  setInk(body, LIGHT_INK);
   const frame = slice(body, 'skin/f_popup', w, h + head, 'frame');
   frame.setPosition(0, head / 2, 0);
   frame.setSiblingIndex(0);
   if (title === undefined) return;
-  if (!candyUi()) {
-    // 标题牌按字宽撑开，骑在框的上沿（主题 1）
-    const bar = plate(body, 'skin/f_plate_blue', 260, 88, 'title');
-    bar.setPosition(0, h / 2 + head - 8, 0);
-    const l = text(bar, title, 46);
-    l.node.setPosition(0, 5, 0);
-    fit(l, w - 150 - 96, 46, 28);
-    resizePlate(bar, Math.min(w - 150, Math.max(260, textWidth(l) + 96)), 88);
-    return;
-  }
-  // Title ribbon (candy theme): sized to the text, its top a little above the board's top edge, sides slanting in
-  const bar = plate(body, 'skin/c_ribbon', 300, RIBBON_H, 'title');
-  bar.setPosition(0, h / 2 + head + RIBBON_UP - RIBBON_H / 2, 0);
-  const l = text(bar, title, 50, { sharp: 2 });
-  l.node.setPosition(0, RIBBON_H * 0.07, 0);
-  fit(l, w - 170 - 120, 100, 56);
-  resizePlate(bar, Math.min(w - 150, Math.max(300, textWidth(l) + 150)), RIBBON_H);
+  // 标题牌按字宽撑开，骑在框的上沿
+  const bar = plate(body, 'skin/f_plate_blue', 260, 88, 'title');
+  bar.setPosition(0, h / 2 + head - 8, 0);
+  const l = text(bar, title, 46);
+  l.node.setPosition(0, 5, 0);
+  fit(l, w - 150 - 96, 46, 28);
+  resizePlate(bar, Math.min(w - 150, Math.max(260, textWidth(l) + 96)), 88);
 }
 
 export function openPopup(o: PopupOpts): Popup {
@@ -127,17 +111,9 @@ export function openPopup(o: PopupOpts): Popup {
       p.close();
       o.onX?.();
     };
-    let x: Node;
-    if (candyUi()) {
-      // Close key: the red round key with the X baked in (candy theme), over the board's top-right corner
-      x = img(body, 'skin/c_close', CLOSE, CLOSE, 'key');
-      onTap(x, onX, { press: 0.92 });
-      x.setPosition(o.w / 2 - 14, o.h / 2 + head - 14, 0);
-    } else {
-      // 关闭键：红色图标键 + 白叉，压在底板的右上角（主题 1）
-      x = keyButton(body, 'red', 'kit/ic_x', 72, onX, 0.5);
-      x.setPosition(o.w / 2 - 18, o.h / 2 + head - 18, 0);
-    }
+    // 关闭键：红色图标键 + 白叉，压在底板的右上角
+    const x = keyButton(body, 'red', 'kit/ic_x', 72, onX, 0.5);
+    x.setPosition(o.w / 2 - 18, o.h / 2 + head - 18, 0);
     x.name = 'close';
   }
   if (o.tapOutside) onTap(dim, () => p.close(), { press: 0, sound: null });

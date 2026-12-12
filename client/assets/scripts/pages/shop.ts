@@ -78,10 +78,12 @@ export class ShopPage extends Page {
     const rowH = 168;
     const ids = Skills.ids(eco);
     const ads = App.platform.hasCapability('ads');
-    const lifeInGrid = ids.length % 2 === 1;
+    // lives off (economy.json lives.enabled, the scaffold default): no life card or row
+    const lives = Lives.on(eco);
+    const lifeInGrid = lives && ids.length % 2 === 1;
     const slots = ids.length + (lifeInGrid ? 1 : 0);
     const rows = Math.ceil(slots / 2);
-    const bottomRow = !lifeInGrid || ads;
+    const bottomRow = lives ? !lifeInGrid || ads : ads;
     // 页头下面一行：充值页入口（能充值才有）。微信小游戏里金币条在胶囊那一行下面，再往下让出那一行
     const headY = headBottom(true) - 14;
     const STORE_H = 112;
@@ -109,7 +111,7 @@ export class ShopPage extends Page {
       this.rows.push(this.lifeCard(root, x, y, cardW, cardH));
     }
     const rowY = y0 - rows * (cardH + G) - rowH / 2;
-    if (lifeInGrid) {
+    if (lifeInGrid || !lives) {
       if (ads) this.rows.push(this.adRow(root, 0, rowY, Screen.innerW - M * 2, rowH));
     } else if (ads) {
       this.rows.push(this.lifeRow(root, -cx, rowY, cardW, rowH));
@@ -308,14 +310,16 @@ export class ShopPage extends Page {
       c.owned.string = open ? tr('UI_OWNED', Skills.count(s, c.id)) : '';
       fitPair(c.name, c.owned, c.room, 38, 26);
     }
-    Lives.refresh(s, eco, t);
-    const unlimited = Lives.isUnlimited(s, t);
-    const full = unlimited || Lives.count(s, eco, t) >= eco.lives.max;
-    this.lifeCount.string = unlimited ? '∞' : `${Lives.count(s, eco, t)}/${eco.lives.max}`;
-    fitPair(this.lifeTitle, this.lifeCount, this.smallRoom, 36, 26);
-    this.lifeBtn.setEnabled(!full);
-    if (this.lifeBtn.icon) this.lifeBtn.icon.active = !full;
-    this.lifeBtn.setLabel(full ? tr('UI_FULL') : fmt(eco.lives.buyOneCoins));
+    if (Lives.on(eco) && this.lifeCount?.isValid) {
+      Lives.refresh(s, eco, t);
+      const unlimited = Lives.isUnlimited(s, t);
+      const full = unlimited || Lives.count(s, eco, t) >= eco.lives.max;
+      this.lifeCount.string = unlimited ? '∞' : `${Lives.count(s, eco, t)}/${eco.lives.max}`;
+      fitPair(this.lifeTitle, this.lifeCount, this.smallRoom, 36, 26);
+      this.lifeBtn.setEnabled(!full);
+      if (this.lifeBtn.icon) this.lifeBtn.icon.active = !full;
+      this.lifeBtn.setLabel(full ? tr('UI_FULL') : fmt(eco.lives.buyOneCoins));
+    }
     if (!this.adBtn) return;
     const left = Meta.freeCoinLeft(s, eco, today());
     this.adLeft.string = tr('SHOP_AD_LEFT', left, eco.freeCoin.daily);

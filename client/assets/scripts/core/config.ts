@@ -151,6 +151,8 @@ export interface EconomyConfig {
   combo: ComboConfig;
   rarities: Rarity[];
   lives: {
+    /** Lives in use (missing = on; scaffold default false, as in Animal Out: starting a level is free, losing costs nothing) */
+    enabled?: boolean;
     max: number;
     regenSeconds: number;
     freeUntilLevel: number;
@@ -204,7 +206,15 @@ export interface EconomyConfig {
     unlimitedSeconds: number;
     prizes: WheelPrize[];
   };
+  /** Replays of cleared levels that still pay coins each day; negative = no limit (scaffold default, as in Animal Out) */
   replay: { rewardedPerDay: number };
+  /**
+   * Progress chests (Animal Out): clearing one of these levels for the first time gives `coins`; the result page shows a bar
+   * to the next one and the level path puts a chest beside these stops (core/meta/milestones.ts)
+   */
+  milestones?: { levels: number[]; coins: number };
+  /** Result page "watch an ad" multiplier for the level's coins (Animal Out x4; missing = adCoinMultiplier) */
+  winAdTimes?: number;
 }
 
 export interface AdsConfig {
@@ -335,6 +345,8 @@ export interface HomeConfig extends SideConfig {
   tabs: string[];
   /** Progress pictures (scaffold #28; replaced the milestone bar) */
   pictures: PicturesConfig;
+  /** Level path on the levels tab (core/meta/levelMap.ts, pages/levels.ts; from Animal Out) */
+  map: import('./meta/levelMap').MapConfig;
   rank: RankConfig;
   avatars: AvatarConfig;
   achievements: AchievementsConfig;

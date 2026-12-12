@@ -18,6 +18,7 @@ import { language, tr } from '../ui/i18n';
 import { artNumber, at, blockInput, box, Capsule, capsule, COLOR, fit, fxImg, iconButton, img, keyButton, lazyImg, onTap, opacity, recycleFx, resizeSlice, setSlice, size, slice, text, textWidth, tint } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import { gameFrames, loadFrames } from '../ui/res';
+import { WIN_FRAMES } from './winTitle';
 import { popupCount } from '../ui/popup';
 import { skillName } from '../ui/popups';
 import { Page, ui } from '../ui/shell';
@@ -225,6 +226,8 @@ export class GamePage extends Page {
       const frames = config.cards.slice(0, lv.kinds).map((c) => `card/${c.id}`);
       await loadFrames([...frames, ...gameFrames()]).catch(() => loadFrames(frames));
       if (gen !== this.loadGen) return;
+      // result page pictures load in the background now, so the win doesn't wait for them
+      void loadFrames([...WIN_FRAMES]).catch(() => undefined);
       this.lv = lv;
       this.frames = frames;
     } catch (e) {

@@ -81,7 +81,9 @@ Per `docs/03`: set the style first (§2), then draw from the list. These are **p
 | App icon | `art/approved/logo/logo_1024.png` -> `./run.sh native-icons` | The new game's |
 | Home showcase | `game/homeShow.ts` (sample: a code-drawn floating island holding the cards from `homeDeco.hero` in `game_ui.json`) | The game's own hero and scene |
 | Coin, chest, card back, avatar, entry icons, booster icons, level-type icons | `resources/ui/icon/*` | Reuse where possible; redraw those that clash with the new theme (replace with the same name) |
-| Characters on both sides of the result page | `card/c01`, `card/c02` used by `game/result.ts` | The mascot |
+| Cheering heroes on the result page | the `homeDeco.hero` cards, drawn by `heroes()` in `game/result.ts` | The mascot (Animal Out: a 3D cow waving with animals of the level) |
+| Result page title and background (Animal Out's "GREAT!" letters and warm sky) | `resources/ui/win/{g,r,e,a,t,x}.png`, `bg.jpg` (`LETTERS` widths in `game/winTitle.ts`) | The game's own title letters and background, or keep them if they fit the theme |
+| Level path pictures (Animal Out's farm: trees, hay, ponds, fences, flowers, lawn decor, grass texture, stop discs) | `resources/ui/map/*.png`; colours and seasons in `home.json` `map` | The game's own world along the path (same names), or keep them for a farm / nature theme |
 
 Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resources/ui/skin/f_*`, `j_btn_*`) are code-drawn: for a new theme colour edit the colours in `tools/art/flat_skin.py` and rerun, no Codex. After adding images run `./run.sh art-compress` and `./run.sh meta`.
 

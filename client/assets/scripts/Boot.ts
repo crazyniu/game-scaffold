@@ -18,7 +18,6 @@ import { mockAdView } from './ui/mockAd';
 import { CollectPage } from './pages/collect';
 import { DailyPage } from './pages/daily';
 import { LevelsPage } from './pages/levels';
-import { MapPage } from './pages/map';
 import { RankPage } from './pages/rank';
 import { TasksPage } from './pages/tasks';
 import { WheelPage } from './pages/wheel';
@@ -280,7 +279,6 @@ export class Boot extends Component {
     ui.register('pictures', () => new PicturesPage());
     ui.register('rank', () => new RankPage());
     ui.register('levels', () => new LevelsPage());
-    ui.register('map', () => new MapPage());
     ui.register('daily', () => new DailyPage());
     ui.register('wheel', () => new WheelPage());
     ui.register('adtest', () => new AdTestPage());

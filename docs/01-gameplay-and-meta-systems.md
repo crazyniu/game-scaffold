@@ -125,6 +125,8 @@ Settings: music, sound, vibration, language (`docs/10` §8), privacy policy, pri
 
 ### 4.14 Leaderboards, achievements, avatars (moved from Animal Out 2026-12-10)
 
+**Off by default** (owner 2026-12-12): the leaderboard and achievements only appear in a later update, once the app has many players and good traffic. The code ships and stays ready; switching them on = adding `rank` and `achievements` to `side` in `home.json` (keys show from their `open` level). Until then nothing on home shows them.
+
 All data lives on the platform (Play Games Services on Android, Game Center on iOS), no own server; the game only submits scores, reads boards and reports achievements. Rules `core/meta/rank.ts`, `achievements.ts`, `avatar.ts`; submitting scores and achievements `game/honors.ts`; leaderboard page `pages/rank.ts`; profile `pages/sidePages.ts`; settings `rank`, `achievements`, `avatars` in `config/home.json`; console IDs in `ios.gameCenter`, `android.playGames` in `game.json`; console setup in `store/game-services.md`.
 
 | Board | Score | Reset |
@@ -143,29 +145,16 @@ All data lives on the platform (Play Games Services on Android, Game Center on i
 - **Avatars**: AI-drawn round avatars (`resources/ui/avatar/<id>.png`, 192 x 192, front-facing, looking at the player, solid background), picked on the profile page; the player's own row and what others see on real platform boards both use it (the avatar number travels with the score). The order of `avatars.list` is the avatar number; after launch only append. No custom nicknames (no server); names come from the platform account.
 - **Profile page**: via the avatar button top-left on home. Card (avatar, name, platform account and level, "Sign in" when signed out), stats (levels, total, this week, best combo, collection, achievements), avatar picker.
 
-### 4.15 Progress pictures (scaffold #28, meta loop #31, owner 2026-12-10)
-
-Every cleared level reveals one piece of a big picture; a finished picture gives a reward and the next one starts (idea from peer sort games; no layout or art copied). It gives every level a visible step towards something bigger and replaced the home milestone bar.
-
-- **Rules** (`core/meta/pictures.ts`, config `pictures` in `home.json`): `cols` x `rows` pieces per picture (4 x 5 = 20 = one chapter). Pieces follow the cleared level count (`level - 1`): replaying old levels adds nothing, cloud saves need no merge. `list` is the picture order (`ui/picture/<id>.jpg`, 4:5); after the last picture the list starts over. Pieces open in a fixed shuffled order per picture (spread over the picture, not row by row).
-- **Reward**: `reward` (default 100 coins + 2 random boosters; with 10 levels a day that is about 50 coins + 1 booster a day, `eco-sim` "picture") per finished picture, claimed on the reveal popup (coins x2 by ad in the reward popup like every coin source). Closed with X: the gallery shows a green Claim and home's strip a red dot until claimed.
-- **Home strip** (`pages/pictures.ts` `homeStrip`): centred under the coin bar where the milestone bar was: the current picture's thumbnail (72 wide, covered pieces dark) and a green bar "n/20"; tap opens the gallery. Both home layouts (#30).
-- **Reveal on the way home** (`revealOnHome`, before the daily gift): when levels were cleared since the last visit, a popup shows the current picture; the new pieces pop open one by one with stars and a sound, the bar counts up; then "Continue". A finished picture fills up, shows "Picture complete!" and a breathing green Claim.
-- **Gallery page** (`pictures`): "Finished x / N" with a bar (and Claim when a reward waits), then the pictures two per row on glass cards: finished in colour with a check, the current one with its covered pieces and "n%", later ones grey with a lock.
-- **Save** `home.pictures`: `seen` (cleared count home already revealed) and `claimed` (finished pictures rewarded); -1 = not started. Started when the save loads (`services/app.ts`): a new player at 0, so the first win is revealed (a new player first sees home after level 1); an old save at its current progress, no replay of past levels, no reward for pictures "finished" before the update.
-- **Art**: Codex Luna, one per chapter, brief `art/briefs/pictures.md`; the scaffold ships 6 samples (640 x 800 JPG, about 190 KB each). Each game draws its own world, same rules (full-bleed, details spread evenly, no text).
-
 ## 5. Meta system entry points
 
 | Entry | Where | Unlock |
 |---|---|---|
 | Market (free gift, daily challenge, wheel, tasks also possible) | Frosted round buttons in the home left column (`side` in `home.json`; grey with a lock before unlock) | `open`, `features` in `home.json` |
-| Shop (coins, bundles, Remove Ads, Restore purchases), gallery (progress pictures; collection instead when a game turns the album on), level select, leaderboard | Bottom tab bar, five tabs (`tabs` in `home.json`; no shop without IAP, no leaderboard without platform boards or the simulated board) | Shop from the start, others `features` / `open` |
+| Shop (coins, bundles, Remove Ads, Restore purchases), level select (collection when a game turns the album on) | Bottom tab bar, three tabs Shop · Home · Levels (`tabs` in `home.json`; no shop without IAP) | Shop from the start, others `features` / `open` |
 | Play | Below the home showcase, level number on the button | From the start |
-| Progress picture strip (replaced the milestone bar, #28) | Below the coin bar on home; tap opens the gallery | `pictures` in `home.json` (§4.15) |
 | Settings | Top right on home and in level | From the start |
-| Coins | Right of the avatar top-left on home (tap opens the shop); top right on sub-pages | From the start |
-| Profile | Avatar top-left on home | From the start |
+| Coins | Top left on home (tap opens the shop; right of the avatar when `avatarKey` is on); top right on sub-pages | From the start |
+| Profile | Avatar top-left on home, only with `avatarKey` in `home.json` (off by default, owner 2026-12-12: nothing shows the avatar without a leaderboard) | From the start |
 
 **New players go straight into a level**: only on the player's **very first** launch (save `opens` still 0), while progress is within level `directStart` in `game_ui.json` (inclusive) and a life is available, launching skips home and enters the current level. Every later launch opens on home, even if level 1 was not cleared (owner 2026-12-10). `opens` goes up by one before the first page shows; saves from before the field count as opened.
 
@@ -173,9 +162,9 @@ Every cleared level reveals one piece of a big picture; a finished picture gives
 
 Coins are "not enough without ads, doubled with ads": an active player earns enough per day for one or two boosters; to use more, watch ads (shop coins, result doubling, boosters straight from ads). Run before and after changing coins, prices or rewards:
 
-**The loop** (meta loop decision 2026-12-10, scaffold #31): play levels -> get stuck -> use a booster -> boosters cost coins -> coins run short -> watch an ad (x2, ad coins, ad booster, daily gift) or buy. Meta features only make players play more levels (progress picture, achievements, leaderboard, daily tasks) or give coins / ads a reason (market, lives, skins). Rewards are mostly boosters, coin rewards stay small, one free daily handout (the daily gift, itself an ad). Free gift page, wheel, weekly task tiers and the card album are off by default; the level chest is only on hard / super hard levels.
+**The loop** (meta loop decision 2026-12-10, scaffold #31): play levels -> get stuck -> use a booster -> boosters cost coins -> coins run short -> watch an ad (x2, ad coins, ad booster, daily gift) or buy. Meta features only make players play more levels (achievements and leaderboard in a later update, daily tasks) or give coins / ads a reason (market, lives, skins). Rewards are mostly boosters, coin rewards stay small, one free daily handout (the daily gift, itself an ad). Free gift page, wheel, weekly task tiers and the card album are off by default; the level chest is only on hard / super hard levels.
 
-Sample numbers (`./run.sh eco-sim`, 10 wins a day, 2026-12-10): **without ads** ~305 coins a day (levels ~145, tasks ~57, daily challenge ~55, progress pictures ~50), about 2.9 boosters at in-level prices, plus ~5 free boosters (hard-level chests 2.5, daily challenge 1.5, pictures 1); a player who wins half the time and uses two boosters per loss needs ~11 a day and gets ~8, so ads or purchases pay for the rest. **With ads** (16 a day: result x2 every win, 5 ad coins, the daily gift) ~1,090 coins and ~8.5 free boosters: a surplus, paid for in ads. The output lists coins and boosters per source; check that no single free source dominates.
+Sample numbers (`./run.sh eco-sim`, 10 wins a day, 2026-12-12, no progress pictures): **without ads** ~272 coins a day (levels ~165, tasks ~57, daily challenge ~51), about 2.5 boosters at in-level prices, plus ~1.7 free boosters (daily challenge 1.5); a player using ~5 boosters a day gets about 4, so ads or purchases pay for the rest. **With ads** (16 a day: result x2 every win, 5 ad coins, the daily gift) ~1,057 coins and ~5 free boosters: a surplus, paid for in ads. The output lists coins and boosters per source; check that no single free source dominates.
 
 ```bash
 ./run.sh eco-sim                 # daily earn, spend, ads watched

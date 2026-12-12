@@ -302,15 +302,6 @@ ACH_DESC_SIGNIN,领 %d 天每日礼包,Claim the Daily Gift on %d days,領 %d �
 ACH_DESC_TOOL,用一次道具,Use a booster,用一次道具,アイテムを使う,아이템 사용하기,Benutze ein Hilfsmittel,Utilise un bonus,Usa un potenciador,Use um reforço,Usa un aiuto,Используйте бустер,Bir güçlendirici kullan,Gunakan booster,একটি বুস্টার ব্যবহার করো,Dùng một vật phẩm,ใช้ไอเท็มช่วย,एक बूस्टर इस्तेमाल करें,استخدم معززًا
 ACH_DESC_HONOR,完成 %d 个成就,Complete %d achievements,完成 %d 個成就,実績を%d個達成,업적 %d개 달성,Schaffe %d Erfolge,Obtiens %d succès,Consigue %d logros,Conclua %d conquistas,Ottieni %d obiettivi,Получите достижений: %d,%d başarım tamamla,Raih %d pencapaian,%dটি অর্জন পূর্ণ করো,Đạt %d thành tựu,ทำความสำเร็จ %d รายการ,%d उपलब्धियां पूरी करें,حقق %d إنجازات
 ACH_IN_PROGRESS,进行中,In progress,進行中,進行中,진행 중,Läuft,En cours,En curso,Em andamento,In corso,В процессе,Devam ediyor,Berjalan,চলছে,Đang làm,กำลังทำ,जारी,قيد التقدم
-PIC_TITLE,图册,Gallery,圖冊,ギャラリー,갤러리,Galerie,Galerie,Galería,Galeria,Galleria,Галерея,Galeri,Galeri,গ্যালারি,Bộ tranh,แกลเลอรี,गैलरी,المعرض
-PIC_DONE_N,已完成 %d/%d,Finished %d/%d,已完成 %d/%d,完成 %d/%d,완성 %d/%d,Fertig %d/%d,Terminées %d/%d,Completadas %d/%d,Concluídas %d/%d,Completate %d/%d,Готово %d/%d,Tamamlanan %d/%d,Selesai %d/%d,সম্পূর্ণ %d/%d,Hoàn thành %d/%d,เสร็จแล้ว %d/%d,पूरी %d/%d,مكتملة %d/%d
-PIC_COMPLETE,拼图完成！,Picture complete!,拼圖完成！,絵が完成！,그림 완성!,Bild fertig!,Image terminée !,¡Imagen completa!,Imagem completa!,Immagine completa!,Картина готова!,Resim tamam!,Gambar selesai!,ছবি সম্পূর্ণ!,Hoàn thành tranh!,ภาพเสร็จแล้ว!,तस्वीर पूरी!,اكتملت الصورة!
-PIC_P1,草地,Meadow,草地,草原,초원,Wiese,Prairie,Pradera,Campo,Prato,Луг,Çayır,Padang Rumput,তৃণভূমি,Đồng cỏ,ทุ่งหญ้า,घास का मैदान,المرج
-PIC_P2,森林,Forest,森林,森,숲,Wald,Forêt,Bosque,Floresta,Bosco,Лес,Orman,Hutan,বন,Khu rừng,ป่า,जंगल,الغابة
-PIC_P3,海滩,Beach,海灘,ビーチ,해변,Strand,Plage,Playa,Praia,Spiaggia,Пляж,Plaj,Pantai,সৈকত,Bãi biển,ชายหาด,समुद्र तट,الشاطئ
-PIC_P4,城堡,Castle,城堡,お城,성,Burg,Château,Castillo,Castelo,Castello,Замок,Kale,Kastil,দুর্গ,Lâu đài,ปราสาท,महल,القلعة
-PIC_P5,糖果园,Candy Garden,糖果園,おかしの庭,사탕 정원,Zuckergarten,Jardin sucré,Jardín dulce,Jardim doce,Giardino dolce,Сладкий сад,Şeker Bahçesi,Taman Permen,মিষ্টি বাগান,Vườn kẹo,สวนขนม,मिठाई बाग़,حديقة الحلوى
-PIC_P6,珊瑚礁,Coral Reef,珊瑚礁,サンゴ礁,산호초,Korallenriff,Récif,Arrecife,Recife,Barriera corallina,Риф,Mercan Resifi,Terumbu Karang,প্রবাল প্রাচীর,Rạn san hô,แนวปะการัง,मूंगा चट्टान,الشعاب المرجانية
 UI_TAB_HOME,主页,Home,主頁,ホーム,홈,Start,Accueil,Inicio,Início,Home,Главная,Ana Sayfa,Beranda,হোম,Trang chủ,หน้าหลัก,होम,الرئيسية
 STORE_N_STARTER,新手礼包,Starter Pack,新手禮包,スターターパック,스타터 팩,Starterpaket,Pack de départ,Pack inicial,Pacote inicial,Pacchetto iniziale,Стартовый набор,Başlangıç Paketi,Paket Pemula,স্টার্টার প্যাক,Gói khởi đầu,แพ็กเริ่มต้น,स्टार्टर पैक,حزمة البداية
 STORE_N_TOOLS,道具礼包,Booster Pack,道具禮包,ブースターパック,부스터 팩,Booster-Paket,Pack de bonus,Pack de potenciadores,Pacote de reforços,Pacchetto potenziamenti,Набор бустеров,Güçlendirici Paketi,Paket Booster,বুস্টার প্যাক,Gói hỗ trợ,แพ็กตัวช่วย,बूस्टर पैक,حزمة المعززات

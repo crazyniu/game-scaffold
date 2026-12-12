@@ -11,19 +11,17 @@
 // 页面 show() 里 showTabs(这一页)，hide() 里 hideTabs(这一页)；栏每次 show 现画（语言、屏幕尺寸、有哪几个页签变了都跟着变）。
 import { Color, Node } from 'cc';
 import * as Achievements from '../core/meta/achievements';
-import * as Pictures from '../core/meta/pictures';
 import { App } from '../services/app';
 import { buzz } from '../services/audio';
 import * as fx from '../ui/fx';
-import { tr } from '../ui/i18n';
-import { at, blockInput, box, candyUi, fit, img, onTap, redDot, slice, text, tint } from '../ui/kit';
+import { at, blockInput, box, img, onTap, redDot, slice, tint } from '../ui/kit';
 import { storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { PAGE_BOTTOM, ui } from '../ui/shell';
 import { sideState } from './side';
 
-export type TabId = 'store' | 'collect' | 'pictures' | 'home' | 'levels' | 'rank';
-const KNOWN: TabId[] = ['store', 'collect', 'pictures', 'home', 'levels', 'rank'];
+export type TabId = 'store' | 'collect' | 'home' | 'levels' | 'rank';
+const KNOWN: TabId[] = ['store', 'collect', 'home', 'levels', 'rank'];
 
 /**
  * Home layout (`layout` in config/home.json, scaffold #30): "tabs" (default) = this bar under home and the tab pages;
@@ -34,9 +32,9 @@ export function tabsOn(): boolean {
 }
 
 /** 页签对应的页面（ui.register 的名字） */
-export const TAB_PAGE: Record<TabId, string> = { store: 'store', collect: 'collect', pictures: 'pictures', home: 'home', levels: 'levels', rank: 'rank' };
+export const TAB_PAGE: Record<TabId, string> = { store: 'store', collect: 'collect', home: 'home', levels: 'levels', rank: 'rank' };
 /** 图标（ui/clay/ic_*，Codex 单独出的大图缩的，client/tools/clay_icons.py；每款游戏换成自己的） */
-export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', pictures: 'clay/ic_pictures', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
+export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', home: 'clay/ic_home', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
 
 /**
  * Tab tap feedback (owner 2026-12-10: tabs need sound and vibration): the bubbly pop (random pitch, services/audio.ts)
@@ -44,41 +42,8 @@ export const TAB_ICON: Record<TabId, string> = { store: 'clay/ic_store', collect
  */
 const TAB_SOUND = 'pop';
 
-/**
- * Bar look (home.json `tabStyle`, owner 2026-12-12: keep both to swap later):
- * candy = blue band with a cream top line, the selected tab a raised blue tile reaching to the screen bottom with a larger
- * icon and its name under it, the others icon only (from the owner's reference);
- * glass = the 2026-12-10 look below (dark frosted band, gold cell, icon only)
- */
-function candy(): boolean {
-  const style = App.config.home.tabStyle;
-  return style ? style === 'candy' : candyUi();
-}
-/**
- * Candy bar, from the reference's own layout (its "BottomPanel": 720-wide canvas matched on width, so x750/720; heights are
- * above the band's bottom edge, which is the half-sunk safe area here): band 150 tall; the selected tile 300 wide reaching
- * 175 up; tabs 250 apart; the other icons 100 at 55; the selected icon about 150 at 113 with its name under it (cap 34 ->
- * our font 52) at 37
- */
-const CR = 750 / 720;
-const C_BAR_H = 150 * CR;
-const C_SEL_W = 300 * CR;
-const C_SEL_UP = 25 * CR;
-const C_PITCH = 250 * CR;
-const C_ICON = 100 * CR;
-const C_ICON_Y = 55 * CR;
-const C_SEL_ICON = 150 * CR;
-const C_SEL_ICON_Y = 113 * CR;
-const C_NAME = 52;
-const C_NAME_Y = 37 * CR;
-/** Tab names under the selected candy tile */
-const TAB_NAME: Record<TabId, string> = { store: 'UI_TAB_SHOP', collect: 'UI_TAB_COLLECTION', pictures: 'PIC_TITLE', home: 'UI_TAB_HOME', levels: 'MAP_TITLE', rank: 'TAB_RANK' };
-
 /** 栏在安全区上面多高 */
-const GLASS_BAR_H = 150;
-function barH(): number {
-  return candy() ? C_BAR_H : GLASS_BAR_H;
-}
+const BAR_H = 150;
 /** 没选中的图标多大 */
 const ICON_S = 96;
 /** 选中的金色格子多宽、多高，探出栏上沿多少；格子上的图标多大 */
@@ -108,13 +73,13 @@ function sink(): number {
 /** 栏的上沿（不算探出去的金色格子）：页面的内容排到这上面为止 */
 export function barTop(): number {
   if (!tabsOn()) return Screen.bottom;
-  return Screen.bottom - sink() + barH();
+  return Screen.bottom - sink() + BAR_H;
 }
 
 /** 选中的金色格子探出去的顶：贴着栏放的东西（排行榜固定的自己那一行）排到这上面 */
 export function barClear(): number {
   if (!tabsOn()) return Screen.bottom + PAGE_BOTTOM;
-  return barTop() + (candy() ? C_SEL_UP : SEL_UP);
+  return barTop() + SEL_UP;
 }
 
 /**
@@ -125,9 +90,9 @@ export function tabPad(): number {
   return barClear() + Screen.H / 2 + 8;
 }
 
-/** The tab pages this build has besides home (simple layout: one home key each; the gallery has the picture strip on home instead) */
+/** The tab pages this build has besides home (simple layout: one home key each) */
 export function pageTabs(): TabId[] {
-  return shown().filter((id) => id !== 'home' && (tabsOn() || id !== 'pictures'));
+  return shown().filter((id) => id !== 'home');
 }
 
 /** This page is one of the bar's tabs in this build (then it has no back key and shows the bar) */
@@ -178,12 +143,6 @@ function draw(): void {
   const top = barTop();
   const n = box('tabs', ui.bars, Screen.W, Screen.H);
   bar = n;
-  if (candy()) {
-    drawCandy(n, ids, top);
-    void updateDots();
-    return;
-  }
-  const BAR_H = GLASS_BAR_H;
   // 底：从屏幕最下沿到栏的上沿；挡住点按，点在栏的空处不漏到下面的列表
   const h = top + Screen.H / 2;
   const base = tint(n, Screen.W + 4, h, BASE, 'base');
@@ -222,50 +181,6 @@ function draw(): void {
   void updateDots();
 }
 
-/** Candy bar (owner 2026-12-12): blue band from the screen bottom up to `top`, cream line on top; selected = raised tile */
-function drawCandy(n: Node, ids: TabId[], top: number): void {
-  const h = top + Screen.H / 2;
-  const base = img(n, 'skin/c_tabbar', Screen.W + 4, h, 'base');
-  at(base, 0, top - h / 2);
-  blockInput(base);
-  const w = Math.min(C_PITCH, Screen.innerW / ids.length);
-  const bottom = -Screen.H / 2;
-  const bandBottom = Math.max(bottom, Screen.bottom - sink());
-  ids.forEach((id, i) => {
-    const x = (i - (ids.length - 1) / 2) * w;
-    if (id === current) {
-      const selH = top + C_SEL_UP - bottom;
-      const sel = img(n, 'skin/c_tab_sel', C_SEL_W, selH, `tab_${id}`);
-      at(sel, x, bottom + selH / 2);
-      const icon = img(sel, TAB_ICON[id], C_SEL_ICON, C_SEL_ICON, 'icon');
-      // big icon poking over the band's top, its name under it in the band (as in the reference)
-      const y0 = bandBottom - (bottom + selH / 2);
-      at(icon, 0, y0 + C_SEL_ICON_Y);
-      const l = text(sel, tr(TAB_NAME[id]), C_NAME, { sharp: 2 });
-      fit(l, C_SEL_W - 24, C_NAME * 2, 40);
-      at(l.node, 0, y0 + C_NAME_Y);
-      fx.popIn(sel, 0, 0.22);
-      onTap(sel, () => buzz('light'), { press: 0.97, sound: TAB_SOUND });
-      return;
-    }
-    const slot = box(`tab_${id}`, n, w, C_BAR_H);
-    at(slot, x, bandBottom + C_BAR_H / 2);
-    const icon = img(slot, TAB_ICON[id], C_ICON, C_ICON, 'icon');
-    at(icon, 0, C_ICON_Y - C_BAR_H / 2);
-    onTap(
-      slot,
-      () => {
-        buzz('light');
-        go(id);
-      },
-      { press: 0.9, sound: TAB_SOUND },
-    );
-    const dot = redDot(icon, C_ICON / 2 - 8, C_ICON / 2 - 8, 28);
-    dot.active = false;
-    dots.set(id, dot);
-  });
-}
-
 /** 红点：不在主页时，礼包、集市有东西可领就亮「主页」（排行榜没到关也不变灰、不上锁） */
 async function updateDots(): Promise<void> {
   for (const [id, dot] of dots) {
@@ -274,7 +189,6 @@ async function updateDots(): Promise<void> {
       dot.active =
         App.config.home.side.some((s) => (s === 'gift' || s === 'market') && sideState(s).dot) ||
         (App.config.home.side.includes('achievements') && Achievements.claimable(App.save.data, App.config.home.achievements) > 0);
-    else if (id === 'pictures') dot.active = Pictures.unclaimed(App.save.data, App.config.home.pictures) > 0;
   }
 }
 

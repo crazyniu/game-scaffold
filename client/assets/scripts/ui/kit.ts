@@ -60,14 +60,7 @@ export const INK = {
   amber: hex('#D98200'),
 };
 
-/** Candy theme (owner 2026-12-12): every surface carries white text with a near-black outline, as in the reference */
-export const OUTLINE = hex('#1A1428');
-/** White text on dark parts; its outline follows the UI theme (navy in theme 1, near-black in candy; setUiTheme) */
-const ON_DARK: Ink = { text: COLOR.white, accent: COLOR.yellow, glyph: null, outline: OUTLINE };
-/** Cream cards and tan cells: the same white outlined text (reference), progress bars take the light track */
-const ON_CREAM: Ink = { text: COLOR.white, accent: COLOR.yellow, glyph: null, outline: OUTLINE };
-/** White counter pill (coins): dark red digits, no outline */
-const ON_PILL: Ink = { text: hex('#6C1617'), accent: hex('#6C1617'), glyph: null, outline: null };
+const ON_DARK: Ink = { text: COLOR.white, accent: COLOR.yellow, glyph: null, outline: COLOR.navy };
 const ON_LIGHT: Ink = { text: INK.ink, accent: INK.amber, glyph: hex('#3F8DFF'), outline: null };
 /** 平面的彩色部件：白字不描边，下面压一道和部件下边同色的实色 */
 const flatInk = (o: string, accent: Color = COLOR.white): Ink => ({ text: COLOR.white, accent, glyph: null, outline: null, depth: hex(o) });
@@ -106,96 +99,7 @@ const PART_INK: Record<string, Ink> = {
   'skin/f_node_blue': ON_BLUE,
   'skin/f_node_purple': flatInk('#6B3CC4'),
   'skin/f_node_gray': ON_GRAY,
-  'skin/c_pill': ON_PILL,
-  'skin/c_card': ON_CREAM,
-  'skin/c_inset_tan': ON_CREAM,
 };
-
-/**
- * Candy theme (docs/09 §2, owner 2026-12-12): the flat and frosted parts the pages name are drawn with the candy
- * bitmaps instead (tools/art/candy_skin.py). Pages keep using the old names; only this table and the few
- * layouts that differ (popup ribbon, tab bar, page head, shop cards, settings) know about the theme.
- */
-const CANDY_PARTS: Record<string, string> = {
-  'skin/j_btn_green': 'skin/c_btn_green',
-  'skin/j_btn_blue': 'skin/c_btn_blue',
-  'skin/j_btn_amber': 'skin/c_btn_yellow',
-  'skin/j_btn_red': 'skin/c_btn_red',
-  'skin/j_btn_gray': 'skin/c_btn_gray',
-  'skin/f_plate_blue': 'skin/c_btn_blue',
-  'skin/f_dock': 'skin/c_pill',
-  'skin/f_hud': 'skin/c_pill_dark',
-  'skin/f_card': 'skin/c_card',
-  'skin/f_card_s': 'skin/c_card',
-  'skin/f_popup': 'skin/c_popup',
-  'skin/f_inset': 'skin/c_inset',
-  'skin/f_block': 'skin/c_cell_blue',
-  'skin/f_block_s': 'skin/c_cell_blue',
-  'skin/f_block_gold': 'skin/c_cell_gold',
-  'skin/f_block_gold_s': 'skin/c_cell_gold',
-  'skin/f_key_blue': 'skin/c_round_blue',
-  'skin/f_key_green': 'skin/c_round_green',
-  'skin/f_key_red': 'skin/c_round_red',
-  'skin/f_dot': 'skin/c_dot',
-  'skin/f_check': 'skin/c_check',
-  'clay/glass': 'skin/c_card',
-  'clay/glass_cell': 'skin/c_inset_tan',
-};
-
-/**
- * UI theme (owner 2026-12-12): 1 = the frosted / flat look from before, 2 = candy. Release builds fix one
- * (home.json `theme`); test builds can switch in settings to compare (home.json `themeSwitch`, the player's pick in
- * save settings.theme). Set before any page is drawn (Boot.ts); switching redraws every page (onUiTheme)
- */
-export interface UiThemeDef {
-  id: number;
-  /** Shown in the test-build theme picker only (a debug tool: written here, not in strings.csv) */
-  name: string;
-  /** Bitmaps drawn instead of the theme 1 part names (empty = the theme 1 parts themselves) */
-  parts: Record<string, string>;
-  /** Text outline colour on dark parts, and the outline width as a fraction of the font size (1 / div) */
-  outline: Color;
-  outlineDiv: number;
-}
-/** Every theme this scaffold has; a new one is added here (and its layouts branch on uiTheme where they differ) */
-export const UI_THEMES: UiThemeDef[] = [
-  { id: 1, name: '主题 1 · 磨砂', parts: {}, outline: COLOR.navy, outlineDiv: 18 },
-  { id: 2, name: '主题 2 · 糖果', parts: CANDY_PARTS, outline: OUTLINE, outlineDiv: 8 },
-];
-let theme = 2;
-let themeDef: UiThemeDef = UI_THEMES[1];
-const themeListeners = new Set<() => void>();
-export function uiTheme(): number {
-  return theme;
-}
-/** The candy theme is on */
-export function candyUi(): boolean {
-  return theme === 2;
-}
-/** Switch to theme n (unknown ids keep the current one) and tell the listeners (every page is redrawn) */
-export function setUiTheme(n: number): void {
-  const def = UI_THEMES.find((t) => t.id === n);
-  if (!def || def.id === theme) return;
-  theme = def.id;
-  themeDef = def;
-  ON_DARK.outline = def.outline;
-  for (const f of themeListeners) f();
-}
-/** Called after the theme changed (Boot.ts redraws every page) */
-export function onUiTheme(f: () => void): void {
-  themeListeners.add(f);
-}
-
-/** The bitmap actually drawn for a part name (candy theme swaps in its own bitmaps) */
-export function skinPath(p: string): string {
-  return themeDef.parts[p] ?? p;
-}
-
-/** Text ink of a part (old or candy name) */
-function partInk(p: string): Ink | undefined {
-  const q = skinPath(p);
-  return PART_INK[q] ?? (q.startsWith('skin/c_') ? ON_DARK : PART_INK[p]);
-}
 
 const inks = new WeakMap<Node, Ink>();
 /** 单色图标节点（跟着面染色） */
@@ -261,12 +165,12 @@ export function at(n: Node, x: number, y: number): Node {
 
 /** 普通图片。不给尺寸就按图的显示尺寸；只给宽就按比例。图还没读（卡面、背景）就先占位、读到再显示 */
 export function img(parent: Node | null, path: string, w?: number, h?: number, name = path): Node {
-  path = skinPath(IMG_ALIAS[path] ?? path);
+  path = IMG_ALIAS[path] ?? path;
   const n = box(name, parent);
   const sp = n.addComponent(Sprite);
   sp.sizeMode = Sprite.SizeMode.CUSTOM;
   showFrame(n, path, w, h);
-  const k = partInk(path);
+  const k = PART_INK[path];
   if (k) inks.set(n, k);
   // 平面的白色图标：在白色容器里染成蓝色，在彩色部件上保持白色
   if (path.startsWith('skin/f_g_')) {
@@ -289,7 +193,7 @@ export function setFrame(n: Node, f: SpriteFrame | null, w?: number, h?: number)
 }
 
 export function setImg(n: Node, path: string, w?: number, h?: number): void {
-  showFrame(n, skinPath(IMG_ALIAS[path] ?? path), w, h);
+  showFrame(n, IMG_ALIAS[path] ?? path, w, h);
 }
 
 /** 节点最后一次要显示的图（按调用编号）：晚到的旧图不覆盖新图；对象池复用的节点换了尺寸，旧的回调也不会按旧尺寸改回去 */
@@ -455,7 +359,7 @@ function nineFor(path: string, w: number, h: number): string {
 export function slice(parent: Node | null, path: string, w: number, h: number, name = path): Node {
   const alias = ALIAS[path];
   if (alias?.[1] === 'plate') return plate(parent, alias[0], w, h, name);
-  path = skinPath(alias ? nineFor(alias[0], w, h) : path);
+  if (alias) path = nineFor(alias[0], w, h);
   const n = box(name, parent, w, h);
   const skin = box('skin', n, w * RES, h * RES);
   skin.setScale(1 / RES, 1 / RES, 1);
@@ -464,7 +368,7 @@ export function slice(parent: Node | null, path: string, w: number, h: number, n
   sp.sizeMode = Sprite.SizeMode.CUSTOM;
   sp.spriteFrame = frame(path);
   size(skin, w * RES, h * RES);
-  const k = partInk(path);
+  const k = PART_INK[path];
   if (k) inks.set(n, k);
   return n;
 }
@@ -485,7 +389,7 @@ export function setSlice(n: Node, path: string): void {
   }
   const skin = n.getChildByName('skin');
   const sp = skin?.getComponent(Sprite);
-  if (sp) sp.spriteFrame = frame(skinPath(path));
+  if (sp) sp.spriteFrame = frame(path);
 }
 
 /**
@@ -493,7 +397,6 @@ export function setSlice(n: Node, path: string): void {
  * 所以圆角、描边、高光在任何尺寸下都不变形（按钮越高圆角越大）。docs/03「界面部件」
  */
 export function plate(parent: Node | null, path: string, w: number, h: number, name = path): Node {
-  path = skinPath(path);
   const n = box(name, parent, w, h);
   const skin = box('skin', n);
   const sp = skin.addComponent(Sprite);
@@ -502,7 +405,7 @@ export function plate(parent: Node | null, path: string, w: number, h: number, n
   sp.spriteFrame = frame(path);
   plates.add(n);
   resizePlate(n, w, h);
-  const k = partInk(path);
+  const k = PART_INK[path];
   if (k) inks.set(n, k);
   return n;
 }
@@ -520,7 +423,7 @@ export function resizePlate(n: Node, w: number, h: number): void {
 export function setPlate(n: Node, path: string): void {
   const sp = n.getChildByName('skin')?.getComponent(Sprite);
   if (!sp) return;
-  sp.spriteFrame = frame(skinPath(path));
+  sp.spriteFrame = frame(path);
   const t = n.getComponent(UITransform) as UITransform;
   resizePlate(n, t.width, t.height);
 }
@@ -554,7 +457,8 @@ export interface TextOpts {
  * 文字（docs/03）：颜色、描边按所在的面自动取——深色底与按钮上白字加深色描边，浅色卡片上深藏青字不描边；
  * 写 COLOR.white / COLOR.yellow 也按面换成对应的正文色 / 强调色；outline: null 强制不描边
  */
-/** 厚度投影是字号的几分之一（描边粗细按主题，UiThemeDef.outlineDiv） */
+/** 描边、厚度投影各是字号的几分之一 */
+const OUTLINE_DIV = 18;
 const SHADOW_DIV = 26;
 /** 平面按钮上的字，下面那道实色是字号的几分之一 */
 const FLAT_DEPTH_DIV = 16;
@@ -581,7 +485,7 @@ export function text(parent: Node | null, s: string, fontSize: number, o: TextOp
     l.enableOutline = true;
     l.outlineColor = outline;
     // 描边约字号的 1/18（原来 1/12，字看着太粗太重）；字体本身已经是最粗的一档，描边只负责和底色分开
-    l.outlineWidth = o.outlineWidth !== undefined ? Math.round(o.outlineWidth * k) : Math.max(2, Math.round(fontSize / themeDef.outlineDiv));
+    l.outlineWidth = o.outlineWidth !== undefined ? Math.round(o.outlineWidth * k) : Math.max(2, Math.round(fontSize / OUTLINE_DIV));
   }
   // 描边字下面压一道更深的硬投影，字像有厚度一样立起来；小字不加，免得糊
   if (o.shadow ?? (!!outline && design >= 28)) {
@@ -787,8 +691,6 @@ export interface BtnOpts {
   /** 文字前的小图标（视频、金币…） */
   icon?: string;
   iconSize?: number;
-  /** Candy theme: thick dark same-hue outline instead of the cream rim (price buttons on card strips) */
-  outlined?: boolean;
   /** 用一张艺术字图代替文字（主按钮「开始」；只在有对应语言的图时给）。label 仍然要给，读屏和回退用 */
   art?: { path: string; w: number; h: number };
   onTap?: () => void;
@@ -806,17 +708,8 @@ export interface Btn {
 }
 
 /** 平面按钮：纯色圆角方块 + 底下一道同色系的粗边；按下整体缩一点并压暗 */
-const OUTLINED: Record<BtnColor, string> = {
-  green: 'skin/c_obtn_green',
-  blue: 'skin/c_obtn_blue',
-  yellow: 'skin/c_obtn_yellow',
-  red: 'skin/c_obtn_red',
-  gray: 'skin/c_obtn_gray',
-};
-
 export function button(parent: Node | null, o: BtnOpts): Btn {
-  const skinOf = (c: BtnColor): string => (o.outlined && theme === 2 ? OUTLINED[c] : BTN_SKIN[c]);
-  const n = plate(parent, skinOf(o.color), o.w, o.h, 'button');
+  const n = plate(parent, BTN_SKIN[o.color], o.w, o.h, 'button');
   const fs = o.fontSize ?? Math.round(o.h * 0.4);
   let color = o.color;
   let pressed = false;
@@ -853,10 +746,10 @@ export function button(parent: Node | null, o: BtnOpts): Btn {
   layout();
   const skin = () => {
     const c = b.enabled ? color : 'gray';
-    setPlate(n, skinOf(c));
+    setPlate(n, BTN_SKIN[c]);
     const sp = n.getChildByName('skin')?.getComponent(Sprite);
     if (sp) sp.color = pressed ? PRESSED : COLOR.white;
-    const k = partInk(skinOf(c));
+    const k = PART_INK[BTN_SKIN[c]];
     if (k && inks.get(n) !== k) {
       inks.set(n, k);
       reink(n);
@@ -973,40 +866,6 @@ export function capsule(parent: Node, w: number, h: number, iconPath: string | n
   return { node: n, label, icon, set };
 }
 
-/**
- * Coin counter (candy theme, owner 2026-12-12): white pill with dark red digits and a big coin overlapping its left end.
- * Width fits "9999" (COINS_SHOWN_MAX) so it never jumps
- */
-/**
- * Candy coin pill (theme 2), sizes from the reference's own layout (its Unity canvas is 720 wide, matched on width, so
- * every value is x750/720): coin 70 -> 73 on the left, the plate 122x46 -> 127x48 whose centre sits one coin width right of
- * the coin's centre and 2 lower, the digits (TMP 29.6, Mikado cap 0.743 -> our font cap 0.671: 34) 5 right and 4 up in it,
- * dark red, no outline. The plate keeps its width whatever the number (it shrinks the digits instead)
- */
-export const COIN_PILL = { coin: 73, w: 127, h: 48, font: 34, textW: 104, textDx: 5, textDy: 4, plateDy: -2, edge: 62 };
-/** Node width of the pill: half the coin on the left, the coin's width to the plate's centre, half the plate */
-const PILL_W = COIN_PILL.coin / 2 + COIN_PILL.coin + COIN_PILL.w / 2;
-/** How far the coin's centre sits from the pill node's centre (left of it) */
-export const PILL_COIN_X = PILL_W / 2 - COIN_PILL.coin / 2;
-
-export function coinPill(parent: Node, s: string): Capsule {
-  const P = COIN_PILL;
-  const n = box('capsule', parent, PILL_W, P.coin);
-  const coinX = -PILL_COIN_X;
-  const plateN = slice(n, 'skin/c_pill', P.w, P.h, 'plate');
-  at(plateN, coinX + P.coin, P.plateDy);
-  const icon = img(n, 'icon/coin', P.coin, P.coin, 'icon');
-  at(icon, coinX, 0);
-  const label = text(plateN, s, P.font, { sharp: 2 });
-  at(label.node, P.textDx, P.textDy);
-  const set = (v: string): void => {
-    label.string = v;
-    fit(label, P.textW, P.font * 2, 36);
-  };
-  set(s);
-  return { node: n, label, icon, set };
-}
-
 // ---------------------------------------------------------------- 进度条
 
 export interface Bar {
@@ -1017,8 +876,7 @@ export interface Bar {
 /** 进度条：底槽 + 从左往右长的填充（填充最短也有一个高度宽，圆头不变形） */
 export function progressBar(parent: Node, w: number, h: number, color: 'green' | 'yellow' | 'blue' = 'green'): Bar {
   // 浅色卡片上用浅蓝凹槽，深色底上用深色半透明槽
-  const ink = inkOf(parent);
-  const track = slice(parent, ink === ON_LIGHT || ink === ON_CREAM ? 'kit/bar_track_light' : 'kit/bar_track', w, h, 'bar');
+  const track = slice(parent, inkOf(parent) === ON_LIGHT ? 'kit/bar_track_light' : 'kit/bar_track', w, h, 'bar');
   const fill = slice(track, `kit/bar_${color}`, w, h, 'fill');
   const set = (frac: number) => {
     const f = Math.max(0, Math.min(1, frac));

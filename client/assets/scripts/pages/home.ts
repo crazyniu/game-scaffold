@@ -23,12 +23,11 @@ import { today } from '../services/clock';
 import * as fx from '../ui/fx';
 import { coinBar, coinBarTopLeft, glassKey } from '../ui/glass';
 import { tr } from '../ui/i18n';
-import { at, box, Btn, button, candyUi, Capsule, fit, fmtCoins, img, keyButton, lazyImg, redDot, sizeOf, text } from '../ui/kit';
+import { at, box, Btn, button, Capsule, fit, fmtCoins, img, keyButton, lazyImg, redDot, sizeOf, text } from '../ui/kit';
 import { openPopup } from '../ui/popup';
 import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
-import { homeStrip, revealOnHome } from './pictures';
 import { arriveHome, gateOpen, openSide, sideState, SideId } from './side';
 import { barTop, hideTabs, pageTabs, refreshTabs, showTabs, TAB_ICON, TAB_PAGE, TabId, tabsOn } from './tabs';
 
@@ -40,17 +39,10 @@ const SIDE_STEP = 150;
 const SIDE_TOP = 210;
 /** 入口键最下面一个离开始键至少这么远（矮屏上键距跟着收一点） */
 const SIDE_CLEAR = 24;
-/** 开始键多宽多高、中心最少比页签栏的上沿高多少（让开探出栏的金色格子）、字号（主题 1） */
-const GLASS_PLAY = { w: 460, h: 132, above: 140, font: 60 };
-/**
- * Theme 2 Play button from the reference's own layout ("PlayButton" 350x150, its centre 260 above the bottom of a 720-wide
- * canvas whose bar is 150 tall, so 110 above the bar; x750/720); the words "Level 1" there are cap 45 -> our font 70
- */
-const CANDY_PLAY = { w: 365, h: 156, above: 115, font: 70 };
-const play = (): typeof GLASS_PLAY => (candyUi() ? CANDY_PLAY : GLASS_PLAY);
-/** Progress picture strip (pages/pictures.ts, scaffold #28; replaced the milestone bar): how far below the coin bar row, how tall */
-const PRIZE_DY = 92;
-const PRIZE_H = 90;
+/** 开始键多宽多高、中心最少比页签栏的上沿高多少（让开探出栏的金色格子）、字号 */
+const PLAY = { w: 460, h: 132, above: 140, font: 60 };
+/** The showcase starts this far below the coin bar row */
+const SHOW_TOP = 60;
 
 /** 头像键的中心 x：和下面那列入口键对齐 */
 function faceX(): number {
@@ -95,7 +87,6 @@ export class HomePage extends Page {
   /** 开始键的壳（呼吸放在壳上，按钮自己按下时要缩放，两样动画不能抢同一个节点） */
   private playShell!: Node;
   private tag: Node | null = null;
-  private prize!: { node: Node; refresh: () => void };
   private face: Node | null = null;
   private hudY = 0;
   private keys: SideKey[] = [];
@@ -117,19 +108,15 @@ export class HomePage extends Page {
     watchCoins(this.coins);
     at(keyButton(root, 'blue', 'kit/ic_gear', 76, () => settingsPopup('home')), Screen.right - 58, hudY);
 
-    // Progress picture strip: the current picture's thumbnail with its covered pieces and a bar "n/20"; tap opens the gallery
-    this.prize = homeStrip(root);
-    at(this.prize.node, 0, hudY - PRIZE_DY);
-
     // 开始键：栅栏（展示区下沿）和页签栏中间；键上直接写关号
     const shell = box('play', root);
     this.playShell = shell;
-    at(shell, 0, candyUi() ? barTop() + play().above : Math.max(barTop() + play().above, Screen.bottom + Screen.H * 0.27));
-    this.play = button(shell, { color: 'green', w: play().w, h: play().h, label: tr('UI_LEVEL', 1), fontSize: play().font, onTap: () => Flow.startLevel(App.save.data.level) });
+    at(shell, 0, Math.max(barTop() + PLAY.above, Screen.bottom + Screen.H * 0.27));
+    this.play = button(shell, { color: 'green', w: PLAY.w, h: PLAY.h, label: tr('UI_LEVEL', 1), fontSize: PLAY.font, onTap: () => Flow.startLevel(App.save.data.level) });
 
-    // 展示区：进度条下面到开始键上面
-    const top = hudY - PRIZE_DY - PRIZE_H / 2 - 10;
-    const bottom = shell.position.y + play().h / 2 + 20;
+    // 展示区：金币条下面到开始键上面
+    const top = hudY - SHOW_TOP;
+    const bottom = shell.position.y + PLAY.h / 2 + 20;
     this.showcase.build(root, { top, bottom, k: Math.max(0.84, Math.min(1.22, (top - bottom) / 732)) });
 
     for (const id of App.config.home.side) {
@@ -190,10 +177,9 @@ export class HomePage extends Page {
     const kind = levelKind(lvl);
     if (kind !== 'normal') {
       const t = (this.tag = kindTag(this.play.node, kind, 44, 'tag'));
-      at(t, play().w / 2 - 18 - (t.getComponent(UITransform) as UITransform).width / 2, play().h / 2 - 4);
+      at(t, PLAY.w / 2 - 18 - (t.getComponent(UITransform) as UITransform).width / 2, PLAY.h / 2 - 4);
     }
     this.faceKey();
-    this.prize.refresh();
     for (const k of this.keys) {
       const st = this.state(k.def.id);
       k.node.active = st.open || !HIDDEN_UNTIL_OPEN.includes(k.def.id);
@@ -249,17 +235,16 @@ export class HomePage extends Page {
     this.face = k;
   }
 
-  /** Home arrival: new picture pieces first (pages/pictures.ts), then the daily gift (pages/side.ts) */
+  /** Home arrival: the daily gift (pages/side.ts) */
   private arrive(): void {
-    const next = (): void => void arriveHome(() => this.refresh());
-    if (!revealOnHome(next, () => this.refresh())) next();
+    void arriveHome(() => this.refresh());
   }
 
   /** 入口键从上往下挨着放；矮屏上最下面一个离开始键不到 SIDE_CLEAR 时，键距收小一点 */
   private layoutKeys(): void {
     const x = Screen.left + 24 + SIDE / 2;
     const top = Screen.top - SIDE_TOP + Screen.lift;
-    const floor = this.playShell.position.y + play().h / 2 + SIDE_CLEAR + SIDE / 2;
+    const floor = this.playShell.position.y + PLAY.h / 2 + SIDE_CLEAR + SIDE / 2;
     const shown = this.keys.filter((k) => k.node.active);
     const n = shown.length;
     const step = n > 1 ? Math.min(SIDE_STEP, (top - floor) / (n - 1)) : SIDE_STEP;

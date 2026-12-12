@@ -37,6 +37,9 @@ export const BOARD_RESULT: ResultStyle = { id: 'board', name: '面板（弹窗�
 function draw(o: Node, c: ResultCtx): void {
   const r = c.d.result;
   const got = r.coins;
+  const extra = got * (c.times - 1);
+  const claimed = c.adState === 'claimed';
+  const earned = claimed ? got + extra : got;
   pageBg(o);
 
   const purse = coinBar(o, fmtCoins(c.coins));
@@ -69,7 +72,7 @@ function draw(o: Node, c: ResultCtx): void {
   at(line, 0, bonus > 0 ? 14 : 0);
   const coinW = 84;
   const coin = img(line, 'icon/coin', coinW, coinW, 'coin');
-  const plus = text(line, r.rewarded ? `+${got}` : tr('UI_REPLAY_NO_REWARD'), r.rewarded ? 66 : 34, { sharp: 2 });
+  const plus = text(line, r.rewarded ? `+${earned}` : tr('UI_REPLAY_NO_REWARD'), r.rewarded ? 66 : 34, { sharp: 2 });
   const lineUp = (): void => {
     const pw = textWidth(plus);
     let x = -(coinW + 14 + pw) / 2;
@@ -94,15 +97,14 @@ function draw(o: Node, c: ResultCtx): void {
     return;
   }
   const shell = box('double', o);
-  const extra = got * (c.times - 1);
   at(shell, 0, rowA);
-  fx.breathe(shell, 0.04, 1.2);
+  if (!c.adState) fx.breathe(shell, 0.04, 1.2);
   const ad: Btn = button(shell, {
     color: 'yellow',
     w: 470,
     h: AD_HALF * 2,
-    icon: 'kit/ic_video',
-    label: tr('WIN_TIMES', c.times),
+    icon: claimed ? undefined : 'kit/ic_video',
+    label: claimed ? `+${extra}` : tr('WIN_TIMES', c.times),
     fontSize: 48,
     onTap: async () => {
       if (!ad.enabled || !(await c.watch()) || !ad.enabled) return;
@@ -116,6 +118,7 @@ function draw(o: Node, c: ResultCtx): void {
       flyToPurse(o, b, line, coin, purse, fmtCoins(c.coins + extra), coinsBox);
     },
   });
+  if (c.adState) ad.setEnabled(false);
 }
 
 /**

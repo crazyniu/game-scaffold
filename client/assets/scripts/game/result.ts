@@ -32,7 +32,7 @@ export function shippedResultStyle(): string | undefined {
 }
 
 /** The numbers a layout needs, for the real page and the gallery */
-export function resultCtx(d: Flow.WinData, o: { again: boolean; preview: ResultCtx['preview']; double: boolean; rowB: number; next(): void; home(): void; watch(): Promise<boolean> }): ResultCtx {
+export function resultCtx(d: Flow.WinData, o: { again: boolean; preview: ResultCtx['preview']; double: boolean; adState?: ResultCtx['adState']; rowB: number; next(): void; home(): void; watch(): Promise<boolean> }): ResultCtx {
   const eco = App.config.eco;
   return { d, coins: App.save.data.coins, times: Math.max(2, Math.round(eco.winAdTimes ?? eco.adCoinMultiplier)), ...o };
 }
@@ -46,6 +46,9 @@ export class ResultPage extends Page {
   private d!: ResultArg;
   /** "Watch an ad" exposure: one per visit */
   private offer = new AdOffer('rv_double_coin');
+  private readonly winAds = new WeakMap<Flow.WinData, 'watching' | 'claimed'>();
+  private visible = false;
+  private drawId = 0;
 
   build(): void {}
 
@@ -56,6 +59,7 @@ export class ResultPage extends Page {
   }
 
   override hide(): void {
+    this.visible = false;
     hideBanner();
     this.offer.end();
   }
@@ -66,6 +70,7 @@ export class ResultPage extends Page {
   override show(arg?: unknown): void {
     this.offer.end();
     this.d = arg as ResultArg;
+    this.visible = true;
     this.draw();
   }
 
@@ -76,6 +81,7 @@ export class ResultPage extends Page {
   }
 
   private draw(again = false): void {
+    const drawId = ++this.drawId;
     const d = this.d;
     const preview = d.preview ?? null;
     const s = App.save.data;
@@ -96,15 +102,27 @@ export class ResultPage extends Page {
       again,
       preview,
       double,
+      adState: preview ? undefined : this.winAds.get(d),
       rowB,
       next: () => leave(true),
       home: () => leave(false),
       watch: async () => {
         if (preview) return true;
-        if (!(await watchAd('rv_double_coin'))) return false;
-        s.coins += got * (c.times - 1);
-        App.save.write();
-        return true;
+        if (this.winAds.has(d) || App.save.data !== s) return false;
+        this.winAds.set(d, 'watching');
+        let granted = false;
+        try {
+          granted = (await watchAd('rv_double_coin')) && App.save.data === s;
+          if (granted) {
+            this.winAds.set(d, 'claimed');
+            s.coins += got * (c.times - 1);
+            App.save.write();
+          }
+        } finally {
+          if (!granted) this.winAds.delete(d);
+          if (this.visible && this.d === d && this.drawId !== drawId) this.draw(true);
+        }
+        return granted && this.visible && this.d === d && this.drawId === drawId;
       },
     });
     resultStyle(d.style ?? shippedResultStyle()).draw(o, c);

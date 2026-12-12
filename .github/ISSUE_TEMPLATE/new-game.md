@@ -51,6 +51,7 @@ Each item says where to change it and which doc to follow. All items must be tic
 - [ ] **C10** Achievement and leaderboard icons: `store/achievements/*.png`, `store/leaderboards/*.png` (scaffold ships Animal Out's)
 - [ ] **C11** Studio splash registered as Cocos custom splash (`studio/README.md`)
 - [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`
+- [ ] **C13** Level path pictures `resources/ui/map/*.png` + `home.json` `map` colours, and the result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)
 
 ## D. Copy
 

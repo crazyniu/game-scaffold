@@ -5,6 +5,7 @@ import { _decorator, Camera, Canvas, Color, Component, Game, Label, Layers, Node
 import { DEBUG } from 'cc/env';
 import { GamePage } from './game/gameView';
 import { ResultPage } from './game/result';
+import { ResultLabPage } from './pages/resultLab';
 import { HomePage } from './pages/home';
 import { AdTestPage } from './pages/adtest';
 import { LabPage } from './devtools/labPage';
@@ -18,7 +19,6 @@ import { mockAdView } from './ui/mockAd';
 import { CollectPage } from './pages/collect';
 import { DailyPage } from './pages/daily';
 import { LevelsPage } from './pages/levels';
-import { MapPage } from './pages/map';
 import { RankPage } from './pages/rank';
 import { TasksPage } from './pages/tasks';
 import { WheelPage } from './pages/wheel';
@@ -29,7 +29,7 @@ import { App } from './services/app';
 import { now, today } from './services/clock';
 import { initAudio, sfx, startMusic } from './services/audio';
 import { loadStrings, matchLanguage, onLanguage, tr } from './ui/i18n';
-import { fitLog, setTapSound } from './ui/kit';
+import { fitLog, onUiTheme, setTapSound, setUiTheme } from './ui/kit';
 import * as Popups from './ui/popups';
 import { livesPopup, settingsPopup, switchLanguage } from './ui/popups';
 import { closeAllPopups } from './ui/popup';
@@ -55,6 +55,13 @@ function startLanguage(): string {
   const saved = App.save.data.settings.lang;
   if (saved && langs.includes(saved)) return saved;
   return matchLanguage(App.platform.systemLanguage(), langs);
+}
+
+/** UI theme to start with (kit uiTheme): the one picked in settings when this build can switch, else home.json `theme` */
+function startTheme(store: boolean): number {
+  const home = App.config.home;
+  const picked = App.save.data.settings.theme;
+  return home.themeSwitch === true && !store && picked !== undefined ? picked : (home.theme ?? 2);
 }
 
 /** 设计分辨率：750×1334 竖屏，适配宽度（docs/09） */
@@ -122,6 +129,7 @@ export class Boot extends Component {
           this.shape = Screen.measure(App.platform);
           lang = startLanguage();
           view.setLanguage(lang, App.platform.hasCapability('health_notice'));
+          setUiTheme(startTheme((await loadPlatformConfig()).release === true));
           void loadPlatformConfig().then((c) => {
             view.setVersion(c.version);
             // 测试模式（设置标题 10 秒内连点 10 下，devtools/testMode.ts）：难度调试页、机器人代打、广告测试都藏在里面。
@@ -280,12 +288,14 @@ export class Boot extends Component {
     ui.register('pictures', () => new PicturesPage());
     ui.register('rank', () => new RankPage());
     ui.register('levels', () => new LevelsPage());
-    ui.register('map', () => new MapPage());
     ui.register('daily', () => new DailyPage());
     ui.register('wheel', () => new WheelPage());
     ui.register('adtest', () => new AdTestPage());
     ui.register('lab', () => new LabPage(labHooks));
+    ui.register('resultlab', () => new ResultLabPage());
     onLanguage(() => ui.rebuild(topActions));
+    // Theme switch in test builds (settings): every page redrawn in the other theme, like a language change
+    onUiTheme(() => ui.rebuild(topActions));
     // 调试构建：控制台里 gsDebug.ui.go('tasks')、gsDebug.Popups.livesPopup() 直接打开页面、弹窗（截图审查用，./run.sh cdp eval）
     if (DEBUG) (globalThis as unknown as Record<string, unknown>).gsDebug = { ui, App, Popups, Flow, dailyGiftPopup, closeAllPopups, fitLog, setLanguage: switchLanguage };
     // 调试：直接进关（./run.sh level N、./run.sh auto）；没给关卡号就进当前关

@@ -5,6 +5,7 @@ import { bestBonusFor } from './combo';
 import * as Daily from './daily';
 import * as Features from './features';
 import * as Lives from './lives';
+import * as Milestones from './milestones';
 import * as Skills from './skills';
 import * as Tasks from './tasks';
 import * as Wheel from './wheel';
@@ -37,6 +38,8 @@ export interface WinResult {
   chest_ok: boolean;
   /** 第一次过了礼包关送的技能（docs/01）；没送就没有这一项 */
   gift?: string[];
+  /** Coins from a progress chest (first clear of a `milestones` level, already added); 0 = none */
+  milestone: number;
 }
 
 export function win(save: SaveData, eco: EconomyConfig, args: WinArgs): WinResult {
@@ -46,7 +49,7 @@ export function win(save: SaveData, eco: EconomyConfig, args: WinArgs): WinResul
   const replay = levelId < save.level;
   let rewarded = true;
   if (replay) {
-    rewarded = daily.replay < eco.replay.rewardedPerDay;
+    rewarded = eco.replay.rewardedPerDay < 0 || daily.replay < eco.replay.rewardedPerDay;
     daily.replay += 1;
   }
   const res: WinResult = {
@@ -63,6 +66,7 @@ export function win(save: SaveData, eco: EconomyConfig, args: WinArgs): WinResul
     wheel_spin: false,
     unlimited: 0,
     chest_ok: rewarded && chestFor(eco, args),
+    milestone: 0,
   };
   if (rewarded) {
     res.coins_base = args.boss ? (eco.bossCoins ?? eco.challengeCoins) : args.challenge ? eco.challengeCoins : eco.levelCoins;
@@ -76,8 +80,10 @@ export function win(save: SaveData, eco: EconomyConfig, args: WinArgs): WinResul
     res.first_win = true;
     res.wheel_spin = true;
     Wheel.addSpins(save, eco.wheel.firstWinSpins);
-    res.unlimited = eco.lives.firstWinUnlimitedSeconds;
-    Lives.grantUnlimited(save, res.unlimited, args.now);
+    if (Lives.on(eco)) {
+      res.unlimited = eco.lives.firstWinUnlimitedSeconds;
+      Lives.grantUnlimited(save, res.unlimited, args.now);
+    }
   }
   // 每日任务「过关」：重玩也算（docs/01）
   Tasks.add(save, eco, args.day, 'win');
@@ -91,6 +97,8 @@ export function win(save: SaveData, eco: EconomyConfig, args: WinArgs): WinResul
     res.level_up = true;
     res.new_features = Features.newlyUnlocked(eco, old, levelId + 1);
     res.new_skills = Skills.syncUnlocks(save, eco);
+    res.milestone = Milestones.coinsFor(eco, levelId);
+    save.coins += res.milestone;
     const gift = Skills.grantGift(save, eco, levelId);
     if (gift.length > 0) res.gift = gift;
   }

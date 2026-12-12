@@ -29,7 +29,7 @@ import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
 import { homeStrip, revealOnHome } from './pictures';
-import { arriveHome, openSide, sideState, SideId } from './side';
+import { arriveHome, gateOpen, openSide, sideState, SideId } from './side';
 import { barTop, hideTabs, pageTabs, refreshTabs, showTabs, TAB_ICON, TAB_PAGE, TabId, tabsOn } from './tabs';
 
 /** 头像键多大（设置键是 76 的蓝圆键，头像键是磨砂圆键、大一点） */
@@ -66,9 +66,15 @@ const SIDE_DEFS: Record<string, SideDef> = {
   daily: { id: 'daily', icon: 'icon/entry_daily', name: 'UI_TAB_DAILY' },
   wheel: { id: 'wheel', icon: 'icon/entry_wheel', name: 'H_FEAT_WHEEL' },
   tasks: { id: 'tasks', icon: 'icon/tab_tasks', name: 'UI_TAB_TASKS' },
-  achievements: { id: 'achievements', icon: 'clay/ic_rank', name: 'ACH_TITLE' },
+  achievements: { id: 'achievements', icon: 'icon/task_win', name: 'ACH_TITLE' },
+  rank: { id: 'rank', icon: 'clay/ic_rank', name: 'RANK_TITLE' },
 };
 const OWN_SIDE = ['gift', 'market'];
+/**
+ * Keys that stay hidden (not greyed with a lock) until their level in home.json `open` (owner 2026-12-12: leaderboard and
+ * achievements join late in the game; the code is there from the start, the keys only appear once open)
+ */
+const HIDDEN_UNTIL_OPEN = ['rank', 'achievements'];
 
 interface SideKey {
   def: SideDef;
@@ -122,7 +128,7 @@ export class HomePage extends Page {
 
     for (const id of App.config.home.side) {
       const def = SIDE_DEFS[id];
-      if (!def || (!OWN_SIDE.includes(id) && id !== 'achievements' && App.featureOff(id))) continue;
+      if (!def || (!OWN_SIDE.includes(id) && !HIDDEN_UNTIL_OPEN.includes(id) && App.featureOff(id))) continue;
       const b = glassKey(root, def.icon, SIDE, () => this.tapSide(def), id);
       const lock = img(b, 'kit/ic_lock', 46, 46, 'lock');
       at(lock, SIDE / 2 - 18, -SIDE / 2 + 22);
@@ -147,7 +153,7 @@ export class HomePage extends Page {
     // 新玩家打开直接进关是 Boot 的 direct()（game_ui.json 的 directStart）；这里不再跳，不然从第 1 关点「主页」又被弹回关里
     this.showcase.show();
     if (!tabsOn() && this.pageKeys.map((k) => k.id).join() !== pageTabs().join()) this.buildPageKeys();
-    enterStagger([...this.keys.map((k) => k.node), ...this.pageKeys.map((k) => k.node), this.playShell], 0.05);
+    enterStagger([...this.keys.filter((k) => k.node.active).map((k) => k.node), ...this.pageKeys.map((k) => k.node), this.playShell], 0.05);
     fx.delay(this.node, 0.5, () => {
       if (!this.node.active) return;
       Tween.stopAllByTarget(this.playShell);
@@ -182,14 +188,15 @@ export class HomePage extends Page {
     }
     this.faceKey();
     this.prize.refresh();
-    this.layoutKeys();
     for (const k of this.keys) {
       const st = this.state(k.def.id);
+      k.node.active = st.open || !HIDDEN_UNTIL_OPEN.includes(k.def.id);
       k.lock.active = !st.open;
       // 没开的图标变灰（不调透明：半透明的键上再调透明，底下的背景透上来，发灰发脏）
       (k.glyph.getComponent(Sprite) as Sprite).grayscale = !st.open;
       k.dot.active = st.dot;
     }
+    this.layoutKeys();
     refreshTabs();
   }
 
@@ -199,8 +206,12 @@ export class HomePage extends Page {
     const s = App.save.data;
     const eco = App.config.eco;
     const day = today();
-    // Achievements page (scaffold #26): always open, red dot while a reward is waiting
-    if (id === 'achievements') return { open: true, dot: Achievements.claimable(s, App.config.home.achievements) > 0, at: 0 };
+    // Achievements page (scaffold #26) and leaderboard: open at their home.json `open` level; achievements dot while a reward waits
+    if (id === 'achievements' || id === 'rank') {
+      const open = gateOpen(id);
+      const dot = open && id === 'achievements' && Achievements.claimable(s, App.config.home.achievements) > 0;
+      return { open, dot, at: App.config.home.open[id] };
+    }
     const open = App.featureOpen(id);
     let dot = false;
     if (open && id === 'wheel') dot = Wheel.spinsLeft(s, eco, day) > 0;
@@ -241,9 +252,10 @@ export class HomePage extends Page {
     const x = Screen.left + 24 + SIDE / 2;
     const top = Screen.top - SIDE_TOP + Screen.lift;
     const floor = this.playShell.position.y + PLAY_H / 2 + SIDE_CLEAR + SIDE / 2;
-    const n = this.keys.length;
+    const shown = this.keys.filter((k) => k.node.active);
+    const n = shown.length;
     const step = n > 1 ? Math.min(SIDE_STEP, (top - floor) / (n - 1)) : SIDE_STEP;
-    this.keys.forEach((k, i) => at(k.node, x, top - i * step));
+    shown.forEach((k, i) => at(k.node, x, top - i * step));
     const m = this.pageKeys.length;
     const pStep = m > 1 ? Math.min(SIDE_STEP, (top - floor) / (m - 1)) : SIDE_STEP;
     this.pageKeys.forEach((k, i) => at(k.node, Screen.right - 24 - SIDE / 2, top - i * pStep));

@@ -269,12 +269,21 @@ describe('集市', () => {
 });
 
 describe('Home layout (scaffold #30)', () => {
-  it('layout is tabs or simple; tabs lists home, only known pages, five of them (owner 2026-12-10)', () => {
+  it('layout is tabs or simple; tabs default Shop · Main · Map, only known pages, no repeats (owner 2026-12-12)', () => {
     const c = cfg();
     assert.ok(c.layout === undefined || c.layout === 'tabs' || c.layout === 'simple', String(c.layout));
-    assert.ok(c.tabs.includes('home'));
-    assert.equal(c.tabs.length, 5);
-    assert.equal(new Set(c.tabs).size, 5);
+    assert.deepEqual(c.tabs, ['store', 'home', 'levels']);
+    assert.equal(new Set(c.tabs).size, c.tabs.length);
     for (const t of c.tabs) assert.ok(['store', 'collect', 'pictures', 'home', 'levels', 'rank'].includes(t), t);
+    assert.ok(c.tabStyle === undefined || c.tabStyle === 'candy' || c.tabStyle === 'glass', String(c.tabStyle));
+    assert.ok(c.theme === undefined || c.theme === 1 || c.theme === 2, String(c.theme));
+  });
+
+  it('leaderboard and achievements are home side keys with an open level (owner 2026-12-12: shown late)', () => {
+    const c = cfg();
+    for (const id of ['rank', 'achievements'] as const) {
+      assert.ok(c.side.includes(id), id);
+      assert.ok(c.open[id] > 1, id);
+    }
   });
 });

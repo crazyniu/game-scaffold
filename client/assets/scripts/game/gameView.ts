@@ -18,6 +18,7 @@ import { language, tr } from '../ui/i18n';
 import { artNumber, at, blockInput, box, Capsule, capsule, COLOR, fit, fxImg, iconButton, img, keyButton, lazyImg, onTap, opacity, recycleFx, resizeSlice, setSlice, size, slice, text, textWidth, tint } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import { gameFrames, loadFrames } from '../ui/res';
+import { WIN_FRAMES } from './winTitle';
 import { popupCount } from '../ui/popup';
 import { skillName } from '../ui/popups';
 import { Page, ui } from '../ui/shell';
@@ -225,6 +226,8 @@ export class GamePage extends Page {
       const frames = config.cards.slice(0, lv.kinds).map((c) => `card/${c.id}`);
       await loadFrames([...frames, ...gameFrames()]).catch(() => loadFrames(frames));
       if (gen !== this.loadGen) return;
+      // result page pictures load in the background now, so the win doesn't wait for them
+      void loadFrames([...WIN_FRAMES]).catch(() => undefined);
       this.lv = lv;
       this.frames = frames;
     } catch (e) {
@@ -320,7 +323,7 @@ export class GamePage extends Page {
       x0 += gearW + 10;
     }
     // 进度：消掉了几块 / 一共几块（宽度按最长的写法定，整关不变）
-    this.progress = capsule(this.stage, Math.round((196 * h) / 66), h, 'icon/star', '', Math.round((34 * h) / 66), 'skin/f_hud', `${this.total}/${this.total}`);
+    this.progress = capsule(this.stage, Math.round((196 * h) / 66), h, 'icon/task_win', '', Math.round((34 * h) / 66), 'skin/f_hud', `${this.total}/${this.total}`);
     const realW = (this.progress.node.getComponent(UITransform) as UITransform).width;
     at(this.progress.node, x0 + realW / 2, hudY);
     progressRight = x0 + realW;
@@ -408,7 +411,7 @@ export class GamePage extends Page {
   private trayTile(t: number): Node {
     const S = this.slotW() - 6;
     const n = slice(this.fly, 'kit/panel_glass', S, S, `tray${t}`);
-    img(n, this.frames[this.s.tiles[t].kind] ?? 'icon/star', S * 0.74, S * 0.74, 'art');
+    img(n, this.frames[this.s.tiles[t].kind] ?? 'icon/gift', S * 0.74, S * 0.74, 'art');
     at(n, 0, this.trayY);
     return n;
   }

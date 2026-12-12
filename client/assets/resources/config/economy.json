@@ -4,6 +4,11 @@
  "challengeCoins": 25,
  "bossCoins": 40,
  "adCoinMultiplier": 2,
+ "winAdTimes": 4,
+ "milestones": {
+  "levels": [3, 7, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50],
+  "coins": 50
+ },
  "toolStart": {
   "undo": 0,
   "hint": 0,
@@ -17,28 +22,6 @@
  "toolMaxFree": 2,
  "toolMaxFreeById": {
   "undo": 3
- },
- "stars": {
-  "twoStarLine": {
-   "normal": 1,
-   "hard": 2,
-   "boss": 3
-  },
-  "first3": {
-   "normal": {
-    "coins": 10
-   },
-   "hard": {
-    "coins": 20,
-    "card": "uncommon"
-   },
-   "boss": {
-    "coins": 30,
-    "skill": 1
-   }
-  },
-  "earlyUntil": 20,
-  "earlyCoins": 10
  },
  "dupeCoins": {
   "common": 10,
@@ -100,6 +83,7 @@
   "legend"
  ],
  "lives": {
+  "enabled": false,
   "max": 5,
   "regenSeconds": 600,
   "freeUntilLevel": 15,
@@ -301,10 +285,10 @@
  "iap": {
   "_comment": "充值的商品（docs/10 第 5.3 节）：id 要和两端商店后台建的一样；price 只给网页试玩看，真机用商店给的当地价钱；noAds 是去广告（后台建成非消耗型，其它都是消耗型）。每个游戏都要有卖金币道具的和去广告",
   "products": [
-   { "id": "pack_starter", "price": "$0.99", "coins": 500, "skills": { "undo": 1, "hint": 1, "shuffle": 1 }, "tag": "hot", "once": true },
+   { "id": "pack_starter", "name": "STORE_N_STARTER", "price": "$0.99", "coins": 500, "skills": { "undo": 1, "hint": 1, "shuffle": 1 }, "tag": "hot", "once": true },
    { "id": "remove_ads", "price": "$2.99", "noAds": true },
    { "id": "coins_s", "price": "$1.99", "coins": 1200 },
-   { "id": "pack_tools", "price": "$2.99", "skills": { "undo": 5, "hint": 5, "shuffle": 5 } },
+   { "id": "pack_tools", "name": "STORE_N_TOOLS", "price": "$2.99", "skills": { "undo": 5, "hint": 5, "shuffle": 5 } },
    { "id": "coins_m", "price": "$4.99", "coins": 3500 },
    { "id": "coins_l", "price": "$9.99", "coins": 8000, "tag": "best" },
    { "id": "coins_xl", "price": "$19.99", "coins": 18000 }
@@ -329,7 +313,7 @@
    "coinMax": 16
   },
   "challengeRareBoost": 2,
-  "kinds": ["hard", "boss"],
+  "kinds": [],
   "cardRates": {
    "common": 55,
    "uncommon": 30,
@@ -414,7 +398,7 @@
   ]
  },
  "replay": {
-  "rewardedPerDay": 5
+  "rewardedPerDay": -1
  },
  "chapters": [
   {

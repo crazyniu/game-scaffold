@@ -207,7 +207,7 @@ export class PicturesPage extends Page {
   build(root: Node): void {
     pageBg(root);
     this.coins = pageHead(root, tr('PIC_TITLE'), { coins: true, plate: false, back: !isTab('pictures') }) as Capsule;
-    this.list = pageScroller(root, Screen.innerW, [this.coins.node], headBottom(true) - 8).list;
+    this.list = pageScroller(root, Screen.innerW, [this.coins.node], headBottom(true, true) - 8).list;
   }
 
   override show(): void {

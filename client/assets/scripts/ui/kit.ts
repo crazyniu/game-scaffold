@@ -838,7 +838,7 @@ export function button(parent: Node | null, o: BtnOpts): Btn {
     const ic = icon && icon.active ? icon : null;
     const iw = ic ? sizeOf(ic).w : 0;
     // 字比按钮宽（别的语言字长）就缩小字号，两边各留 20，不伸到按钮外面
-    if (label && !art) fit(label, (o.w - 40 - (ic ? iw + gap : 0)) / label.node.scale.x, fs * 2, 28);
+    if (label && !art) fit(label, o.w - 40 - (ic ? iw + gap : 0), fs * 2, 28);
     const lw = art ? sizeOf(art).w : label ? (label.node.getComponent(UITransform) as UITransform).width * label.node.scale.x : 0;
     const total = iw + (ic && label ? gap : 0) + lw;
     let x = -total / 2;
@@ -977,15 +977,34 @@ export function capsule(parent: Node, w: number, h: number, iconPath: string | n
  * Coin counter (candy theme, owner 2026-12-12): white pill with dark red digits and a big coin overlapping its left end.
  * Width fits "9999" (COINS_SHOWN_MAX) so it never jumps
  */
-export function coinPill(parent: Node, s: string, h = 56): Capsule {
-  const c = capsule(parent, 0, h, 'icon/coin', s, Math.round(h * 0.8), 'skin/c_pill', String(COINS_SHOWN_MAX));
-  const w = sizeOf(c.node).w;
-  if (c.icon) {
-    size(c.icon, h * 1.55, h * 1.55);
-    c.icon.setPosition(-w / 2 + h * 0.2, 0, 0);
-  }
-  c.label.node.setPosition(c.label.node.position.x + h * 0.2, -1, 0);
-  return c;
+/**
+ * Candy coin pill (theme 2), sizes from the reference's own layout (its Unity canvas is 720 wide, matched on width, so
+ * every value is x750/720): coin 70 -> 73 on the left, the plate 122x46 -> 127x48 whose centre sits one coin width right of
+ * the coin's centre and 2 lower, the digits (TMP 29.6, Mikado cap 0.743 -> our font cap 0.671: 34) 5 right and 4 up in it,
+ * dark red, no outline. The plate keeps its width whatever the number (it shrinks the digits instead)
+ */
+export const COIN_PILL = { coin: 73, w: 127, h: 48, font: 34, textW: 104, textDx: 5, textDy: 4, plateDy: -2, edge: 62 };
+/** Node width of the pill: half the coin on the left, the coin's width to the plate's centre, half the plate */
+const PILL_W = COIN_PILL.coin / 2 + COIN_PILL.coin + COIN_PILL.w / 2;
+/** How far the coin's centre sits from the pill node's centre (left of it) */
+export const PILL_COIN_X = PILL_W / 2 - COIN_PILL.coin / 2;
+
+export function coinPill(parent: Node, s: string): Capsule {
+  const P = COIN_PILL;
+  const n = box('capsule', parent, PILL_W, P.coin);
+  const coinX = -PILL_COIN_X;
+  const plateN = slice(n, 'skin/c_pill', P.w, P.h, 'plate');
+  at(plateN, coinX + P.coin, P.plateDy);
+  const icon = img(n, 'icon/coin', P.coin, P.coin, 'icon');
+  at(icon, coinX, 0);
+  const label = text(plateN, s, P.font, { sharp: 2 });
+  at(label.node, P.textDx, P.textDy);
+  const set = (v: string): void => {
+    label.string = v;
+    fit(label, P.textW, P.font * 2, 36);
+  };
+  set(s);
+  return { node: n, label, icon, set };
 }
 
 // ---------------------------------------------------------------- 进度条

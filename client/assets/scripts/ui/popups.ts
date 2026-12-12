@@ -916,7 +916,7 @@ function settingsCandy(
   rows.forEach(([icon, key, field], i) => {
     const x = (i - (rows.length - 1) / 2) * (IW / rows.length);
     const l = text(inset, tr(key), 32, { sharp: 2 });
-    fit(l, (IW / rows.length - 12) / l.node.scale.x, 64, 40);
+    fit(l, IW / rows.length - 12, 64, 40);
     at(l.node, x, SET_INSET / 2 - 50);
     const k = img(inset, s.settings[field] ? 'skin/c_key_green' : 'skin/c_key_gray', SET_KEY, SET_KEY, `key_${field}`);
     at(k, x, -24);

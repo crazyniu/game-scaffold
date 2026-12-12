@@ -87,7 +87,7 @@ export function boardFrame(body: Node, w: number, h: number, title?: string): vo
   bar.setPosition(0, h / 2 + head + RIBBON_UP - RIBBON_H / 2, 0);
   const l = text(bar, title, 50, { sharp: 2 });
   l.node.setPosition(0, RIBBON_H * 0.07, 0);
-  fit(l, (w - 170 - 120) / l.node.scale.x, 100, 56);
+  fit(l, w - 170 - 120, 100, 56);
   resizePlate(bar, Math.min(w - 150, Math.max(300, textWidth(l) + 150)), RIBBON_H);
 }
 

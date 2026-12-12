@@ -340,6 +340,11 @@ export interface HomeConfig extends SideConfig {
   theme?: number;
   /** Test builds show a theme switch in home settings (ui/popups.ts themeSwitchOn); never in store builds */
   themeSwitch?: boolean;
+  /**
+   * Avatar key at home's top left (opens the profile page). Off by default (owner 2026-12-12: no leaderboard by default, so
+   * nothing shows the avatar); the coin bar takes its place
+   */
+  avatarKey?: boolean;
   /** Progress pictures (scaffold #28; replaced the milestone bar) */
   pictures: PicturesConfig;
   /** Level path on the levels tab (core/meta/levelMap.ts, pages/levels.ts; from Animal Out) */

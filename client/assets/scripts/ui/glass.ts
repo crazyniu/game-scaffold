@@ -4,21 +4,24 @@
 import { Color, Label, Node, Sprite, SpriteFrame, Texture2D, tween, Tween, UITransform, Vec3 } from 'cc';
 import * as fx from './fx';
 import { Screen } from './screen';
-import { at, box, candyUi, capsule, Capsule, coinPill, COINS_SHOWN_MAX, COLOR, fit, hex, img, keyButton, lazyImg, onTap, opacity, plate, resizePlate, sizeOf, slice, text, TextOpts, textWidth, tint } from './kit';
+import { at, box, candyUi, capsule, Capsule, COIN_PILL, coinPill, COINS_SHOWN_MAX, COLOR, fit, hex, img, keyButton, lazyImg, onTap, opacity, PILL_COIN_X, plate, resizePlate, sizeOf, slice, text, TextOpts, textWidth, tint } from './kit';
 
 /** 顶栏金币条的高（主题 1 / 糖果） */
 export const COIN_H = 60;
-const COIN_PILL_H = 58;
 
-/** Coin bar on home and the result page: the candy coin pill (kit.coinPill); on home a tap opens the shop */
-/** How far the coin bar's coin sticks out on its left (theme 2 pill: the coin overhangs the pill) */
-export function coinBarLead(): number {
-  return candyUi() ? COIN_PILL_H * 0.6 : 0;
+/**
+ * Puts a coin bar at the screen's top left. Theme 2 as in the reference: the coin's centre COIN_PILL.edge in from the left
+ * and down from the top (its coin sits at (60, 60) of a 720x1280 canvas); theme 1 the dark capsule 24 in, 64 down
+ */
+export function coinBarTopLeft(c: Capsule): void {
+  if (candyUi()) at(c.node, Screen.left + COIN_PILL.edge + PILL_COIN_X, Screen.top - COIN_PILL.edge + Screen.lift);
+  else at(c.node, Screen.left + 24 + sizeOf(c.node).w / 2, Screen.top - 64 + Screen.lift);
 }
 
+/** Coin bar on home and the result page: the candy coin pill (kit.coinPill); on home a tap opens the shop */
 export function coinBar(parent: Node, s: string, onShop?: () => void): Capsule {
   if (candyUi()) {
-    const c = coinPill(parent, s, COIN_PILL_H);
+    const c = coinPill(parent, s);
     if (onShop) onTap(c.node, onShop);
     return c;
   }
@@ -38,7 +41,7 @@ export function coinBar(parent: Node, s: string, onShop?: () => void): Capsule {
 /** 顶栏中间的关号：白字、深绿描边，直接压在场景上；太长（别的语言）缩到 maxW */
 export function levelLabel(parent: Node, s: string, maxW: number): Label {
   const l = text(parent, s, 46, { outline: hex('#27461A'), sharp: 2 });
-  fit(l, maxW / l.node.scale.x, 92, 44);
+  fit(l, maxW, 92, 44);
   return l;
 }
 

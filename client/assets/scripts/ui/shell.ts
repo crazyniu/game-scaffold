@@ -9,7 +9,7 @@ import { App } from '../services/app';
 import { now } from '../services/clock';
 import { bannerBusy } from './banner';
 import { fadeIn, popIn } from './fx';
-import { COINS_SHOWN_MAX, COLOR, Capsule, at, candyUi, capsule, coinPill, fmtCoins, hex, blockInput, box, fit, img, keyButton, onTap, opacity, pageTitle, plate, setImg, size, slice, text, tint, resizePlate, textWidth } from './kit';
+import { COIN_PILL, COINS_SHOWN_MAX, COLOR, Capsule, PILL_COIN_X, at, candyUi, capsule, coinPill, fmtCoins, hex, blockInput, box, fit, img, keyButton, onTap, opacity, pageTitle, plate, setImg, size, slice, text, tint, resizePlate, textWidth } from './kit';
 import { closeAllPopups, initPopups, popupCount } from './popup';
 import { Screen } from './screen';
 import { Scroller } from './scroll';
@@ -28,7 +28,12 @@ const HEAD_KEY = 88;
 const HEAD_KEY_CAP = 76;
 const HEAD_TITLE = 76;
 /** 不垫标题牌的标题字号 */
-const BARE_TITLE: Record<number, number> = { 1: 50, 2: 62 };
+/**
+ * Bare title size per theme. Theme 2 from the reference: its title (TMP 66.8, Mikado cap 0.743) sits on the awning 85 below
+ * the top of its 720-wide canvas -> our font (cap 0.671) 77, 88 below the top
+ */
+const BARE_TITLE: Record<number, number> = { 1: 50, 2: 77 };
+const CANDY_TITLE_Y = 88;
 /** Awning stripes: width of one dark + light pair, how far the scallops reach below the content top line */
 const AWNING_PAIR = 168;
 const AWNING_OVER = 6;
@@ -51,12 +56,10 @@ export const HEAD_BOTTOM = 136;
 
 /** 金币条：宽、高、字号 */
 const COINS_W = 196;
-const COINS_H = 40;
+const COINS_H = COIN_PILL.coin;
 /** 主题 1 的金币条（深色信息条）高 */
 const GLASS_COINS_H = 64;
 const coinsH = (): number => (candyUi() ? COINS_H : GLASS_COINS_H);
-/** Candy coin pill: how far its coin sits in from the screen edge (top left on tab pages) */
-const COINS_IN = 62;
 
 /** 微信小游戏里子页面的金币条放在胶囊那一行下面：它的中线 */
 function coinsRowY(): number {
@@ -128,10 +131,11 @@ export function pageHead(
     return c;
   }
   // Candy coin pill (kit.coinPill): top left where there is no back key (tab pages, as in the reference), else top right
-  const c = coinPill(parent, fmtCoins(App.save.data.coins), COINS_H);
+  const c = coinPill(parent, fmtCoins(App.save.data.coins));
   const cw = (c.node.getComponent(UITransform) as UITransform).width;
   const left = o.back === false && !Screen.cap;
-  at(c.node, left ? Screen.left + COINS_IN + COINS_H * 0.2 + cw / 2 : Screen.right - 24 - cw / 2, Screen.cap ? coinsRowY() : y);
+  if (left) at(c.node, Screen.left + COIN_PILL.edge + PILL_COIN_X, Screen.top - COIN_PILL.edge + Screen.lift);
+  else at(c.node, Screen.right - 24 - cw / 2, Screen.cap ? coinsRowY() : y);
   watchCoins(c);
   return c;
 }
@@ -159,7 +163,7 @@ export function headTitle(parent: Node, title: string, o: { coins?: boolean; pla
     // 标题居中，两边让开返回键和金币条（按宽的那边对称着让）
     const side = 24 + Math.max(key, o.coins ? COINS_W : 0) + 16;
     const t = bareTitle(parent, title, Screen.innerW - side * 2);
-    at(t, 0, y);
+    at(t, 0, candyUi() ? y - (CANDY_TITLE_Y - HEAD_Y) : y);
     return t;
   }
   const t = pageTitle(parent, title, HEAD_TITLE);
@@ -201,7 +205,7 @@ function bareTitle(parent: Node, s: string, maxW: number): Node {
     return l.node;
   }
   const l = text(parent, s, BARE_TITLE[2], { sharp: 2 });
-  fit(l, maxW / l.node.scale.x, BARE_TITLE[2] * 2, 60);
+  fit(l, maxW, BARE_TITLE[2] * 2, 60);
   l.node.name = 'title';
   return l.node;
 }

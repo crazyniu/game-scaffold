@@ -21,28 +21,76 @@ import { Page, enterStagger, headBottom, pageHead, pageScroller, ui } from '../u
 import { hideTabs, refreshTabs, showTabs, tabPad, tabsOn } from './tabs';
 
 const M = 20;
-const G = 22;
-/** Candy shop (owner 2026-12-12, from the reference): offer card size, its coloured strip, the card's baked shadow, price button */
-const CARD_W = 620;
-const CARD_H = 310;
-const STRIP_H = 92;
-const CARD_SHADOW = 14;
-const PRICE_W = 215;
-const PRICE_H = 80;
-/** Offer card contents: picture, item icons and their counts in the tan cell, strip name and price font */
-const ART = 196;
-const ITEM = 76;
-const ITEM_FONT = 38;
-const NAME_FONT = 48;
-const PRICE_FONT = 44;
-const COIN_H = 320;
-/** Section head: block height, plate width and height, title font, gold line; corner sash size; strip colours of the offer cards in turn */
-const SEC_H = 104;
-const SEC_W = 600;
-const SEC_PLATE_H = 70;
-const SEC_FONT = 46;
-const SEC_LINE = 26;
-const SASH = 190;
+/**
+ * Candy shop (theme 2): every size and offset below is the reference's own layout (its Unity scene, 720-wide canvas matched
+ * on width, so x750/720; fonts converted from its Mikado Black, cap 0.743 of the size, to ours, cap 0.671: x1.153).
+ * Offer card ("Packege" 720x360 in its list): cream top 660x230 (+50), the coloured strip under it 680x130 (-130), so the
+ * strip is 20 wider than the card; in the top the picture 300 (-140,-10) and the tan cell 300x190 (+160,-5) with the items;
+ * on the strip the name (-115,+13, 44.5 left aligned) and the green price button 230x85 (+195,+10, 44.5); the sash 180 at
+ * (-246,+27). Cards follow each other every 360 (no gap: the strip's lower edge is its shadow)
+ */
+const R = 750 / 720;
+const FONT = R * (0.743 / 0.671);
+const CARD_W = 660 * R;
+const CARD_TOP_H = 230 * R;
+const STRIP_W = 680 * R;
+const STRIP_H = 130 * R;
+const CARD_PITCH = 360 * R;
+const ART = 300 * R;
+const CELL_W = 300 * R;
+const CELL_H = 190 * R;
+const CELL_X = 160 * R;
+const ART_X = -140 * R;
+const NAME_X = -115 * R;
+const NAME_W = 350 * R;
+const NAME_FONT = Math.round(44.5 * FONT);
+const PRICE_X = 195 * R;
+const PRICE_W = 230 * R;
+const PRICE_H = 85 * R;
+const PRICE_FONT = Math.round(44.5 * FONT);
+const LINE_UP = 13 * R;
+/** Items in the tan cell: boosters 80x65 at (+-70, +40) with "x2" (36) at (+35,-20) from each; the coin pile 120 at (0,-40) */
+const ITEM_DX = 70 * R;
+const ITEM_DY = 40 * R;
+const ITEM = 80 * R;
+const ITEM_COIN = 120 * R;
+const ITEM_FONT = Math.round(36 * FONT);
+const COUNT_DX = 35 * R;
+const COUNT_DY = -20 * R;
+/** Corner sash 180 at (-246,+27) of the card top, its word (about 23) along the band */
+const SASH = 180 * R;
+const SASH_X = -246 * R;
+const SASH_Y = 27 * R;
+const SASH_FONT = Math.round(23 * FONT);
+/**
+ * Section head ("Title", 80 tall in the list): the gold line 36 across the whole page, the rim plate 650x80, the coloured
+ * plate inside 635x62 (+3), its words 44.5. The list starts with the first head's centre 250 below the screen top
+ */
+const SEC_H = 80 * R;
+const SEC_W = 650 * R;
+const SEC_LINE = 36 * R;
+const SEC_FONT = Math.round(44.5 * FONT);
+const SEC_FIRST = 250 * R;
+/** Gap before the coin packs' head ("Border (1)" 35) */
+const SEC_GAP = 35 * R;
+/**
+ * Coin packs: a grid of 3 every 220 across and 310 down; each a cream top 210x180 with the coins (180, +20) and the amount
+ * (52, -54), a red strip 217x120 at -150 with the price button 175x80 (+5)
+ */
+const COIN_PITCH_X = 220 * R;
+const COIN_PITCH_Y = 310 * R;
+const COIN_TOP_W = 210 * R;
+const COIN_TOP_H = 180 * R;
+const COIN_STRIP_W = 217 * R;
+const COIN_STRIP_H = 120 * R;
+const COIN_STRIP_Y = -150 * R;
+const COIN_ART = 180 * R;
+const COIN_ART_Y = 20 * R;
+const COIN_AMOUNT_Y = -54 * R;
+const COIN_FONT = Math.round(52 * FONT);
+const COIN_PRICE_W = 175 * R;
+const COIN_PRICE_H = 80 * R;
+const COIN_PRICE_FONT = Math.round(36 * FONT);
 const STRIPS = ['blue', 'orange', 'purple'];
 /** 滚动区的上沿（屏幕坐标）：标题下面 */
 const LIST_TOP = (): number => headBottom(true, true) - 8;
@@ -101,8 +149,8 @@ export class StorePage extends Page {
     const noAds = all.find((p) => p.noAds && App.platform.hasCapability('ads'));
     const packs = all.filter((p) => !p.noAds && p.skills);
     const coins = all.filter((p) => !p.noAds && !p.skills);
-    const W = candyUi() ? Math.min(CARD_W, Screen.innerW - M * 2) : Screen.innerW - M * 2;
-    let y = candyUi() ? this.layCandy(noAds, packs, coins, W) : this.layGlass(noAds, packs, coins, W);
+    const W = Screen.innerW - M * 2;
+    let y = candyUi() ? this.layCandy(noAds, packs, coins) : this.layGlass(noAds, packs, coins, W);
     if (all.length === 0) {
       const l = text(list, tr('STORE_NONE'), 30);
       at(l.node, 0, y - 120);
@@ -122,19 +170,20 @@ export class StorePage extends Page {
   }
 
   /** Candy theme (theme 2): offer cards with coloured strips under a section head, then the coin packs; returns where it ended */
-  private layCandy(noAds: IapProduct | undefined, packs: IapProduct[], coins: IapProduct[], W: number): number {
-    // 内容的原点在滚动区上沿（标题下面）正中，往下排
-    let y = -8;
+  private layCandy(noAds: IapProduct | undefined, packs: IapProduct[], coins: IapProduct[]): number {
+    // the content's origin is the list's top edge (under the head); the first section head sits SEC_FIRST below the screen top
+    let y = Screen.top + Screen.lift - SEC_FIRST + SEC_H / 2 - LIST_TOP();
     const offers = [...(noAds ? [noAds] : []), ...packs];
-    y = this.section(tr('STORE_BUNDLES'), y, offers.length);
+    y = this.section(tr('STORE_BUNDLES'), y, offers.length, 'orange');
     offers.forEach((p, i) => {
-      at(this.offerCard(p, W, STRIPS[i % STRIPS.length]), 0, y - CARD_H / 2);
-      y -= CARD_H + G;
+      at(this.offerCard(p, STRIPS[i % STRIPS.length]), 0, y - CARD_PITCH / 2);
+      y -= CARD_PITCH;
     });
-    y = this.section(tr('STORE_COINPACKS'), y, coins.length);
-    const cw = (W - G) / 2;
-    coins.forEach((p, i) => at(this.coinPack(p, cw, i), (i % 2 === 0 ? -1 : 1) * (cw + G) * 0.5, y - COIN_H / 2 - Math.floor(i / 2) * (COIN_H + G)));
-    y -= Math.ceil(coins.length / 2) * (COIN_H + G);
+    if (offers.length) y -= SEC_GAP;
+    y = this.section(tr('STORE_COINPACKS'), y, coins.length, 'red');
+    // grid cells are COIN_PITCH_Y tall from y; a pack's cream top is centred in its cell's top 220
+    coins.forEach((p, i) => at(this.coinPack(p, i), ((i % 3) - 1) * COIN_PITCH_X, y - (220 * R) / 2 - Math.floor(i / 3) * COIN_PITCH_Y));
+    y -= Math.ceil(coins.length / 3) * COIN_PITCH_Y;
     return y;
   }
 
@@ -158,103 +207,105 @@ export class StorePage extends Page {
     return y;
   }
 
-  /** Section head (candy theme, owner 2026-12-12): orange plate with a gold rim sitting on a gold line across the page */
-  private section(title: string, y: number, n: number): number {
+  /** Section head (candy theme): gold line across the page, the rim plate with the coloured plate and its title on it */
+  private section(title: string, y: number, n: number, color: 'orange' | 'red'): number {
     if (n === 0) return y;
     const cy = y - SEC_H / 2;
     at(img(this.list.content, 'skin/c_section_line', Screen.W, SEC_LINE, 'line'), 0, cy);
-    const w = Math.min(SEC_W, Screen.innerW - M * 2);
-    const plateN = plate(this.list.content, 'skin/c_section', w, SEC_PLATE_H, 'section');
+    const plateN = plate(this.list.content, color === 'red' ? 'skin/c_section_red' : 'skin/c_section', SEC_W, SEC_H, 'section');
     const l = text(plateN, title, SEC_FONT, { sharp: 2 });
-    fit(l, (w - 90) / l.node.scale.x, SEC_FONT * 2, 60);
-    at(l.node, 0, 3);
+    fit(l, SEC_W - 120, SEC_FONT * 2, 60);
+    at(l.node, 0, 3 * R);
     at(plateN, 0, cy);
     return y - SEC_H;
   }
 
   /**
-   * Offer card (bundles and Remove Ads; candy theme from the owner's reference): cream card, picture on the left, a tan cell
-   * on the right listing what is inside, a coloured strip at the bottom with the name and a green price button, a corner sash
+   * Offer card (bundles and Remove Ads): cream top with the picture on the left and the tan cell of items on the right,
+   * the coloured strip under it with the name and the green price button, a corner sash (sizes: see CARD_* above)
    */
-  private offerCard(p: IapProduct, w: number, strip: string): Node {
-    const n = box(`store_${p.id}`, this.list.content, w, CARD_H);
-    slice(n, 'skin/c_card', w, CARD_H, 'card');
-    const stripY = -CARD_H / 2 + CARD_SHADOW + STRIP_H / 2;
-    const topY = (CARD_H / 2 + stripY + STRIP_H / 2) / 2;
-    const topH = CARD_H / 2 - (stripY + STRIP_H / 2);
-    const art = box('art', n);
-    at(art, -w / 4 + 4, topY);
-    if (p.noAds) noAdsIcon(art, ART * 0.86);
-    else at(img(art, p.coins ? 'icon/gift' : 'icon/chest', ART, ART, 'pic'), 0, 0);
-    const cellW = w / 2 - 22;
-    const cell = slice(n, 'clay/glass_cell', cellW, topH - 26, 'inset');
-    at(cell, w / 4 - 8, topY);
+  private offerCard(p: IapProduct, strip: string): Node {
+    const h = CARD_TOP_H + STRIP_H;
+    const n = box(`store_${p.id}`, this.list.content, STRIP_W, h);
+    const topY = h / 2 - CARD_TOP_H / 2;
+    const top = slice(n, 'skin/c_card', CARD_W, CARD_TOP_H, 'card');
+    at(top, 0, topY);
+    const art = box('art', top);
+    at(art, ART_X, -10 * R);
+    if (p.noAds) noAdsIcon(art, ART * 0.8);
+    else at(img(art, p.coins ? 'icon/gift' : 'icon/chest', ART * 0.82, ART * 0.82, 'pic'), 0, 0);
+    const cell = slice(top, 'clay/glass_cell', CELL_W, CELL_H, 'inset');
+    at(cell, CELL_X, -5 * R);
     if (p.noAds) {
       ['NOADS_LINE1', 'NOADS_LINE2'].forEach((key, i) => {
-        const l = text(cell, tr(key), 26, { width: cellW - 30 });
-        at(l.node, 0, 28 - i * 58);
+        const l = text(cell, tr(key), 26, { width: CELL_W - 30 });
+        at(l.node, 0, 34 - i * 66);
       });
     } else {
       const skills = Object.entries(p.skills ?? {});
-      const sw = (cellW - 20) / Math.max(1, skills.length);
-      const rowY = p.coins ? 34 : 0;
+      const rowY = p.coins ? ITEM_DY : 0;
+      // two boosters at +-70 as in the reference; three spread over the cell
+      const dx = skills.length > 2 ? (CELL_W - ITEM) / 2 - 6 : ITEM_DX;
       skills.forEach(([id, k], i) => {
-        const x = -cellW / 2 + 10 + sw * (i + 0.5);
-        at(img(cell, skillIcon(id), ITEM, ITEM, 'icon'), x - 8, rowY + 6);
-        at(text(cell, `x${k}`, ITEM_FONT, { sharp: 2 }).node, x + 26, rowY - 24);
+        const x = skills.length === 1 ? 0 : -dx + (2 * dx * i) / (skills.length - 1);
+        at(img(cell, skillIcon(id), ITEM, ITEM, 'icon'), x, rowY);
+        at(text(cell, `x${k}`, ITEM_FONT, { sharp: 2 }).node, x + COUNT_DX, rowY + COUNT_DY);
       });
       if (p.coins) {
-        at(img(cell, 'icon/coin', ITEM * 0.9, ITEM * 0.9, 'coin'), -44, -44);
-        const l = text(cell, fmt(p.coins), ITEM_FONT + 6, { align: 'left', sharp: 2 });
-        at(l.node, -12, -48);
+        at(img(cell, 'icon/coin', ITEM_COIN * 0.6, ITEM_COIN * 0.6, 'coin'), 0, -ITEM_DY);
+        const l = text(cell, fmt(p.coins), ITEM_FONT, { sharp: 2 });
+        at(l.node, COUNT_DX + 10, -ITEM_DY + COUNT_DY);
       }
     }
-    const bar = slice(n, `skin/c_strip_${strip}`, w, STRIP_H, 'strip');
-    at(bar, 0, stripY);
+    const bar = slice(n, `skin/c_strip_${strip}`, STRIP_W, STRIP_H, 'strip');
+    at(bar, 0, -h / 2 + STRIP_H / 2);
     const name = text(bar, tr(p.noAds ? 'NOADS_TITLE' : (p.name ?? 'STORE_BUNDLES')), NAME_FONT, { align: 'left', sharp: 2 });
-    fit(name, (w - PRICE_W - 80) / name.node.scale.x, NAME_FONT * 2, 60);
-    at(name.node, -w / 2 + 38, 4);
-    this.price(bar, p, w / 2 - PRICE_W / 2 - 18, 4, PRICE_W, PRICE_H);
-    this.tag(n, p, w, CARD_H);
+    fit(name, NAME_W, NAME_FONT * 2, 56);
+    at(name.node, NAME_X - NAME_W / 2, LINE_UP);
+    this.price(bar, p, PRICE_X, 10 * R, PRICE_W, PRICE_H, PRICE_FONT);
+    this.tag(top, p);
     return n;
   }
 
-  /** 金币包：上面一堆金币和数量，下面蓝色条上价钱 */
-  private coinPack(p: IapProduct, w: number, i: number): Node {
-    const n = box(`store_${p.id}`, this.list.content, w, COIN_H);
-    slice(n, 'skin/c_card', w, COIN_H, 'card');
-    const glow = img(n, 'kit/fx_glow', 230, 230, 'glow');
+  /** Coin pack: cream top with a pile of coins and the amount, red strip under it with the price */
+  private coinPack(p: IapProduct, i: number): Node {
+    const n = box(`store_${p.id}`, this.list.content, COIN_STRIP_W, COIN_TOP_H);
+    slice(n, 'skin/c_card', COIN_TOP_W, COIN_TOP_H, 'card');
+    const glow = img(n, 'kit/fx_glow', COIN_ART, COIN_ART, 'glow');
     (glow.getComponent(Sprite) as Sprite).color = hex('#FFD34D');
-    at(glow, 0, 70);
-    // 越贵堆得越高：一层一层往上摞
+    at(glow, 0, COIN_ART_Y);
+    // the dearer, the higher the pile: rows of coins stacked up
     const pile = box('pile', n);
-    at(pile, 0, 66);
-    const rows = [[2], [3], [3, 2], [4, 3, 2]][Math.min(i, 3)];
-    const s = 68;
+    at(pile, 0, COIN_ART_Y + 6);
+    const rows = [[2], [3], [3, 2], [4, 3, 2], [4, 3, 2], [4, 4, 3, 2]][Math.min(i, 5)];
+    const s = 58;
     rows.forEach((k, r) => {
-      for (let c = 0; c < k; c++) at(img(pile, 'icon/coin', s, s, 'coin'), (c - (k - 1) / 2) * 50, r * 38 - (rows.length - 1) * 19);
+      for (let c = 0; c < k; c++) at(img(pile, 'icon/coin', s, s, 'coin'), (c - (k - 1) / 2) * 40, r * 26 - (rows.length - 1) * 13);
     });
-    const l = text(n, fmt(p.coins ?? 0), 44, { sharp: 2 });
-    at(l.node, 0, -22);
-    fit(l, (w - 40) / l.node.scale.x, 88, 56);
-    const bar = slice(n, 'skin/c_strip_blue', w, STRIP_H, 'strip');
-    at(bar, 0, -COIN_H / 2 + CARD_SHADOW + STRIP_H / 2);
-    this.price(bar, p, 0, 4, w - 50, PRICE_H - 6);
-    this.tag(n, p, w, COIN_H);
+    const l = text(n, fmt(p.coins ?? 0), COIN_FONT, { sharp: 2 });
+    at(l.node, 0, COIN_AMOUNT_Y);
+    fit(l, COIN_TOP_W - 16, COIN_FONT * 2, 56);
+    const bar = slice(n, 'skin/c_strip_red', COIN_STRIP_W, COIN_STRIP_H, 'strip');
+    at(bar, 0, COIN_STRIP_Y);
+    this.price(bar, p, 0, 5 * R, COIN_PRICE_W, COIN_PRICE_H, COIN_PRICE_FONT);
+    this.tag(n, p, COIN_TOP_W, COIN_TOP_H);
     return n;
   }
 
   /** Corner sash (candy theme): purple "best value", red "popular"; the word runs along the sash */
-  private tag(n: Node, p: IapProduct, w: number, h: number): void {
+  private tag(n: Node, p: IapProduct, w = CARD_W, h = CARD_TOP_H): void {
     if (!p.tag) return;
-    const sash = img(n, p.tag === 'hot' ? 'skin/c_sash_red' : 'skin/c_sash_purple', SASH, SASH, 'tag');
-    at(sash, -w / 2 + SASH / 2 - 8, h / 2 - SASH / 2 + 8);
+    const k = w < CARD_W ? 0.62 : 1;
+    const size = SASH * k;
+    const sash = img(n, p.tag === 'hot' ? 'skin/c_sash_red' : 'skin/c_sash_purple', size, size, 'tag');
+    if (k === 1) at(sash, SASH_X, SASH_Y);
+    else at(sash, -w / 2 + size / 2 - 8, h / 2 - size / 2 + 8);
     // the word sits on the band's middle line (candy_skin.py sash(): band from 0.56 to 0.86 of the side)
     const word = box('word', sash);
-    at(word, -SASH * 0.145, SASH * 0.145);
+    at(word, -size * 0.145, size * 0.145);
     word.angle = 45;
-    const l = text(word, tr(p.tag === 'hot' ? 'STORE_HOT' : 'STORE_BEST'), 32, { sharp: 2 });
-    fit(l, (SASH * 0.78) / l.node.scale.x, 64, 40);
+    const l = text(word, tr(p.tag === 'hot' ? 'STORE_HOT' : 'STORE_BEST'), Math.round(SASH_FONT * Math.max(0.75, k)), { sharp: 2 });
+    fit(l, size * 0.78, l.fontSize, 32);
   }
 
   private glassSection(title: string, y: number, n: number): number {

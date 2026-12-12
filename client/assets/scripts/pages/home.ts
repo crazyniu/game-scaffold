@@ -21,9 +21,9 @@ import { kindTag, levelKind } from '../game/levelKind';
 import { App } from '../services/app';
 import { today } from '../services/clock';
 import * as fx from '../ui/fx';
-import { coinBar, glassKey } from '../ui/glass';
+import { coinBar, coinBarTopLeft, glassKey } from '../ui/glass';
 import { tr } from '../ui/i18n';
-import { at, box, Btn, button, Capsule, fit, fmtCoins, img, keyButton, lazyImg, redDot, sizeOf, text } from '../ui/kit';
+import { at, box, Btn, button, candyUi, Capsule, fit, fmtCoins, img, keyButton, lazyImg, redDot, sizeOf, text } from '../ui/kit';
 import { openPopup } from '../ui/popup';
 import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
@@ -40,10 +40,14 @@ const SIDE_STEP = 150;
 const SIDE_TOP = 210;
 /** 入口键最下面一个离开始键至少这么远（矮屏上键距跟着收一点） */
 const SIDE_CLEAR = 24;
-/** 开始键多宽多高、中心最少比页签栏的上沿高多少（让开探出栏的金色格子） */
-const PLAY_W = 460;
-const PLAY_H = 132;
-const PLAY_ABOVE = 140;
+/** 开始键多宽多高、中心最少比页签栏的上沿高多少（让开探出栏的金色格子）、字号（主题 1） */
+const GLASS_PLAY = { w: 460, h: 132, above: 140, font: 60 };
+/**
+ * Theme 2 Play button from the reference's own layout ("PlayButton" 350x150, its centre 260 above the bottom of a 720-wide
+ * canvas whose bar is 150 tall, so 110 above the bar; x750/720); the words "Level 1" there are cap 45 -> our font 70
+ */
+const CANDY_PLAY = { w: 365, h: 156, above: 115, font: 70 };
+const play = (): typeof GLASS_PLAY => (candyUi() ? CANDY_PLAY : GLASS_PLAY);
 /** Progress picture strip (pages/pictures.ts, scaffold #28; replaced the milestone bar): how far below the coin bar row, how tall */
 const PRIZE_DY = 92;
 const PRIZE_H = 90;
@@ -107,7 +111,9 @@ export class HomePage extends Page {
     const hudY = Screen.top - 64 + Screen.lift;
     this.hudY = hudY;
     this.coins = coinBar(root, '', storeOpen() ? () => ui.go('store') : undefined);
-    at(this.coins.node, faceX() + FACE_KEY / 2 + 14 + sizeOf(this.coins.node).w / 2, hudY);
+    // with the avatar key (home.json avatarKey) the coin bar sits right of it; without, at the top left like every page
+    if (App.config.home.avatarKey) at(this.coins.node, faceX() + FACE_KEY / 2 + 14 + sizeOf(this.coins.node).w / 2, hudY);
+    else coinBarTopLeft(this.coins);
     watchCoins(this.coins);
     at(keyButton(root, 'blue', 'kit/ic_gear', 76, () => settingsPopup('home')), Screen.right - 58, hudY);
 
@@ -118,12 +124,12 @@ export class HomePage extends Page {
     // 开始键：栅栏（展示区下沿）和页签栏中间；键上直接写关号
     const shell = box('play', root);
     this.playShell = shell;
-    at(shell, 0, Math.max(barTop() + PLAY_ABOVE, Screen.bottom + Screen.H * 0.27));
-    this.play = button(shell, { color: 'green', w: PLAY_W, h: PLAY_H, label: tr('UI_LEVEL', 1), fontSize: 60, onTap: () => Flow.startLevel(App.save.data.level) });
+    at(shell, 0, candyUi() ? barTop() + play().above : Math.max(barTop() + play().above, Screen.bottom + Screen.H * 0.27));
+    this.play = button(shell, { color: 'green', w: play().w, h: play().h, label: tr('UI_LEVEL', 1), fontSize: play().font, onTap: () => Flow.startLevel(App.save.data.level) });
 
     // 展示区：进度条下面到开始键上面
     const top = hudY - PRIZE_DY - PRIZE_H / 2 - 10;
-    const bottom = shell.position.y + PLAY_H / 2 + 20;
+    const bottom = shell.position.y + play().h / 2 + 20;
     this.showcase.build(root, { top, bottom, k: Math.max(0.84, Math.min(1.22, (top - bottom) / 732)) });
 
     for (const id of App.config.home.side) {
@@ -184,7 +190,7 @@ export class HomePage extends Page {
     const kind = levelKind(lvl);
     if (kind !== 'normal') {
       const t = (this.tag = kindTag(this.play.node, kind, 44, 'tag'));
-      at(t, PLAY_W / 2 - 18 - (t.getComponent(UITransform) as UITransform).width / 2, PLAY_H / 2 - 4);
+      at(t, play().w / 2 - 18 - (t.getComponent(UITransform) as UITransform).width / 2, play().h / 2 - 4);
     }
     this.faceKey();
     this.prize.refresh();
@@ -236,6 +242,8 @@ export class HomePage extends Page {
   /** 左上角的头像键：自己挑的头像（core/meta/avatar.ts），点了进个人资料页 */
   private faceKey(): void {
     this.face?.destroy();
+    this.face = null;
+    if (!App.config.home.avatarKey) return;
     const k = glassKey(this.root, `avatar/${Avatar.current(App.config.home.avatars, App.save.data)}`, FACE_KEY, () => ui.go('profile'), 'face');
     at(k, faceX(), this.hudY);
     this.face = k;
@@ -251,7 +259,7 @@ export class HomePage extends Page {
   private layoutKeys(): void {
     const x = Screen.left + 24 + SIDE / 2;
     const top = Screen.top - SIDE_TOP + Screen.lift;
-    const floor = this.playShell.position.y + PLAY_H / 2 + SIDE_CLEAR + SIDE / 2;
+    const floor = this.playShell.position.y + play().h / 2 + SIDE_CLEAR + SIDE / 2;
     const shown = this.keys.filter((k) => k.node.active);
     const n = shown.length;
     const step = n > 1 ? Math.min(SIDE_STEP, (top - floor) / (n - 1)) : SIDE_STEP;

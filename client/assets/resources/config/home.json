@@ -16,6 +16,7 @@
   "tabs": ["store", "home", "levels"],
   "theme": 2,
   "themeSwitch": true,
+  "avatarKey": false,
   "map": {
     "_comment": "Level path (core/meta/levelMap.ts, pages/levels.ts, docs/09 level select; from Animal Out): step height between stops, swing how far the road swings, wave radians per stop, phase start; every levels per block, seasons the season of each block in turn (pictures ui/map/*); ahead stops shown past the next level (to the end of that block); per block: props roadside scenery, decor smaller lawn decor, patches light/dark patches, tufts grass tufts, blooms flower patches (leaves in autumn, snow lumps in winter); ground and road colour per season, shade tint of the dark grass layer",
     "step": 150,

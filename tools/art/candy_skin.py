@@ -488,19 +488,19 @@ def section_line(h):
     return im.resize((2, h), Image.LANCZOS)
 
 
-def section(h):
-    """Section plate: orange face with gold rim and an orange-brown outline."""
+def section(h, face=(242, 73, 6), low=(200, 60, 4), edge=(190, 70, 8)):
+    """Section plate: coloured face (orange; red for the coin packs' head) with gold rim and a darker outline."""
     cap = round(h * 0.62)
     w = cap * 2 + 4
     W, H = w * SS, h * SS
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     r = H * 0.40
-    fill(im, (190, 70, 8), mask_rr(W, H, (0, 0, W - 1, H - 1), r))
+    fill(im, edge, mask_rr(W, H, (0, 0, W - 1, H - 1), r))
     t = round(H * 0.03)
     paste(im, vgrad(W, H, GOLD, GOLD_LOW), mask_rr(W, H, (t, t, W - 1 - t, H - 1 - t), r - t))
     i = round(H * 0.11)
-    fill(im, (200, 60, 4), mask_rr(W, H, (i, i, W - 1 - i, H - 1 - i), r - i))
-    fill(im, (242, 73, 6), mask_rr(W, H, (i, i, W - 1 - i, H - 1 - i - round(H * 0.08)), r - i))
+    fill(im, low, mask_rr(W, H, (i, i, W - 1 - i, H - 1 - i), r - i))
+    fill(im, face, mask_rr(W, H, (i, i, W - 1 - i, H - 1 - i - round(H * 0.08)), r - i))
     return down(im, w, h), [0, 0, cap, cap]
 
 
@@ -514,43 +514,46 @@ def check(s):
 
 
 def build():
+    """Every part as a thunk (name -> () -> (image, slice border)): drawing them all takes minutes, --only draws a few."""
     parts = {}
     for k in BUTTONS:
-        parts[f'c_btn_{k}'] = bevel_plate(300, k)
-        parts[f'c_obtn_{k}'] = bevel_plate(300, k, 'outlined')
-        parts[f'c_key_{k}'] = (bevel_part(240, 240, k, radius=0.31), None)
-        parts[f'c_round_{k}'] = (bevel_part(240, 240, k, radius=0.5), None)
-    im, b = board(480, 110)
-    parts['c_popup'] = (im, [b + 40] * 4)
-    im, b = board(360, 84, cream=14, gold=9)
-    parts['c_panel'] = (im, [b + 30] * 4)
-    parts['c_inset'] = (inset(300, 300, 66, INSET, INSET_EDGE), [80, 80, 80, 80])
-    parts['c_inset_tan'] = (inset(300, 300, 66, (219, 178, 134), (190, 140, 96), 0.05), [80, 80, 80, 80])
-    parts['c_card'] = (card(330, 330, 80), [100, 130, 100, 100])
+        parts[f'c_btn_{k}'] = lambda k=k: bevel_plate(300, k)
+        parts[f'c_obtn_{k}'] = lambda k=k: bevel_plate(300, k, 'outlined')
+        parts[f'c_key_{k}'] = lambda k=k: (bevel_part(240, 240, k, radius=0.31), None)
+        parts[f'c_round_{k}'] = lambda k=k: (bevel_part(240, 240, k, radius=0.5), None)
+    parts['c_popup'] = lambda: (lambda im, b: (im, [b + 40] * 4))(*board(480, 110))
+    parts['c_panel'] = lambda: (lambda im, b: (im, [b + 30] * 4))(*board(360, 84, cream=14, gold=9))
+    parts['c_inset'] = lambda: (inset(300, 300, 66, INSET, INSET_EDGE), [80, 80, 80, 80])
+    parts['c_inset_tan'] = lambda: (inset(300, 300, 66, (219, 178, 134), (190, 140, 96), 0.05), [80, 80, 80, 80])
+    parts['c_card'] = lambda: (card(330, 330, 80), [100, 130, 100, 100])
     for k in ('blue', 'orange', 'purple', 'green', 'red'):
         top, bot, lip = {'blue': ((2, 161, 250), (0, 104, 237), (6, 52, 170)), 'orange': ((250, 120, 10), (232, 80, 6), (160, 46, 0))}.get(k, BUTTONS[k])
-        parts[f'c_strip_{k}'] = (strip(330, 240, top, bot, lip), [30, 120, 110, 110])
-    parts['c_cell_gold'] = (raised(300, 300, (255, 226, 70), (255, 170, 10), (200, 104, 0), radius=0.24, lip_k=0.05, unit=200), [86, 96, 86, 86])
-    parts['c_cell_blue'] = (raised(300, 300, (40, 150, 255), (8, 86, 232), (6, 46, 160), radius=0.24, lip_k=0.05, unit=200), [86, 96, 86, 86])
-    parts['c_ribbon'] = (ribbon(600, 300), [0, 0, 210, 210])
-    parts['c_close'] = (close_key(240), None)
-    parts['c_section'] = section(240)
-    parts['c_section_line'] = (section_line(69), None)
-    parts['c_sash_purple'] = (sash(360, (156, 72, 232), (96, 30, 160)), None)
-    parts['c_sash_red'] = (sash(360, (222, 40, 52), (140, 16, 26)), None)
-    parts['c_sash_green'] = (sash(360, (60, 196, 20), (20, 110, 10)), None)
-    parts['c_pill'] = pill(150, (255, 252, 250), (250, 240, 236))
-    parts['c_pill_dark'] = pill(150, (30, 26, 34), (18, 16, 22), rim=(255, 196, 30), shade=False)
-    parts['c_awning'] = (awning(504, 540), None)
-    parts['c_tabbar'] = (tab_bar(330), None)
-    parts['c_tab_sel'] = (tab_sel(300, 390), None)
-    parts['c_check'] = (check(150), None)
-    parts['c_dot'] = (bevel_part(90, 90, 'red', radius=0.5), None)
+        parts[f'c_strip_{k}'] = lambda top=top, bot=bot, lip=lip: (strip(330, 240, top, bot, lip), [30, 120, 110, 110])
+    parts['c_cell_gold'] = lambda: (raised(300, 300, (255, 226, 70), (255, 170, 10), (200, 104, 0), radius=0.24, lip_k=0.05, unit=200), [86, 96, 86, 86])
+    parts['c_cell_blue'] = lambda: (raised(300, 300, (40, 150, 255), (8, 86, 232), (6, 46, 160), radius=0.24, lip_k=0.05, unit=200), [86, 96, 86, 86])
+    parts['c_ribbon'] = lambda: (ribbon(600, 300), [0, 0, 210, 210])
+    parts['c_close'] = lambda: (close_key(240), None)
+    parts['c_section'] = lambda: section(240)
+    parts['c_section_red'] = lambda: section(240, (232, 36, 40), (178, 16, 20), (150, 26, 20))
+    parts['c_section_line'] = lambda: (section_line(69), None)
+    parts['c_sash_purple'] = lambda: (sash(360, (156, 72, 232), (96, 30, 160)), None)
+    parts['c_sash_red'] = lambda: (sash(360, (222, 40, 52), (140, 16, 26)), None)
+    parts['c_sash_green'] = lambda: (sash(360, (60, 196, 20), (20, 110, 10)), None)
+    parts['c_pill'] = lambda: pill(150, (255, 252, 250), (250, 240, 236))
+    parts['c_pill_dark'] = lambda: pill(150, (30, 26, 34), (18, 16, 22), rim=(255, 196, 30), shade=False)
+    parts['c_awning'] = lambda: (awning(504, 540), None)
+    parts['c_tabbar'] = lambda: (tab_bar(330), None)
+    parts['c_tab_sel'] = lambda: (tab_sel(300, 390), None)
+    parts['c_check'] = lambda: (check(150), None)
+    parts['c_dot'] = lambda: (bevel_part(90, 90, 'red', radius=0.5), None)
     return parts
 
 
 def main():
     parts = build()
+    # --only a,b: write just these parts, keep every other file and slice border as it is
+    only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+    parts = {name: make() for name, make in parts.items() if only is None or name in only}
     if '--sheet' in sys.argv:
         out = Path(sys.argv[sys.argv.index('--sheet') + 1])
         cols, cell = 7, 330
@@ -567,11 +570,14 @@ def main():
         return
     OUT.mkdir(parents=True, exist_ok=True)
     slices = json.loads(SLICES.read_text()) if SLICES.exists() else {}
-    for name in [n for n in slices if n.startswith('c_')]:
-        del slices[name]
-    for old in OUT.glob('c_*.png'):
-        old.unlink()
+    if only is None:
+        for name in [n for n in slices if n.startswith('c_')]:
+            del slices[name]
+        for old in OUT.glob('c_*.png'):
+            old.unlink()
     for name, (im, b) in parts.items():
+        if only is not None and name not in only:
+            continue
         im.save(OUT / f'{name}.png')
         if b:
             slices[name] = b

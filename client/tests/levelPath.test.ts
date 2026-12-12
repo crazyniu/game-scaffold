@@ -86,9 +86,9 @@ describe('Animal Out result rules', () => {
     assert.equal(Settle.win(s, ECO, { level: 50, challenge: false, day: 100, now: NOW }).unlimited, 0);
   });
 
-  it('no level chests and no stars by default', () => {
+  it('no level chests and no stars (owner 2026-12-12: coins are the only currency, no star rating)', () => {
     assert.deepEqual(ECO.chest.kinds, []);
-    assert.equal(ECO.stars, undefined);
+    assert.equal((ECO as unknown as Record<string, unknown>).stars, undefined);
     assert.ok((ECO.winAdTimes ?? 0) >= 2);
   });
 });

@@ -106,7 +106,7 @@ export class DailyPage extends Page {
       const c = img(panel, 'kit/orb', 84, 84, `d${i}`);
       at(c, (i - (n - 1) / 2) * gap, 72);
       const last = i === n - 1;
-      const ic = img(c, last ? 'icon/chest_daily' : 'icon/star', last ? 62 : 50, last ? 62 : 50, 'ic');
+      const ic = img(c, last ? 'icon/chest_daily' : 'icon/coin', last ? 62 : 50, last ? 62 : 50, 'ic');
       if (i >= streak && !last) {
         const sp = ic.getComponent(Sprite) as Sprite;
         sp.grayscale = true;

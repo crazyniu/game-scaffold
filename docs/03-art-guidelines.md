@@ -22,7 +22,7 @@ This is not only a rule: WeChat, Google Play and the App Store remove apps, even
 | UI theme colour | Default is dark frosted panels over an AI-drawn background (`docs/09` §5-7, the set Animal Out accepted on a device): a new theme swaps the background images (`resources/ui/bg/home.jpg` home, `ui/bg/page.jpg` other pages (made from home by `client/tools/clay_shapes.py`), 9:16, calm middle) and icon art (tab bar, home side buttons, shop, gifts; one icon per image, drawn at 1024 square then scaled, §5); flat parts in the level shell and popups change the colour table in `tools/art/flat_skin.py` and `INK`, `PART_INK` in `ui/kit.ts`, then regenerate the part images |
 | Style anchor | `art/style/anchor.png`: the owner picks one of 3 sample sets; every later image carries it as reference |
 
-The scaffold UI is **flat solid colour** (rejected: glossy jelly, full-width dark bottom bar, big-radius pill buttons, full-page white cards with blue text, light translucent glass, thick candy outlines); new games keep it and don't redesign.
+Theme 1 of the scaffold UI is **flat solid colour** (rejected: glossy jelly, full-width dark bottom bar, big-radius pill buttons, full-page white cards with blue text, light translucent glass, thick candy outlines); new games keep it and don't redesign. Theme 2 (candy, default since 2026-12-12, `docs/09` top) is the owner's chosen exception: its frames are drawn by `tools/art/candy_skin.py` (PIL, colours measured from the owner's reference; change the script and rerun it, then `./run.sh art-compress` and `./run.sh meta`), never by Codex, so every frame keeps one style.
 
 ## 3. Asset specs
 

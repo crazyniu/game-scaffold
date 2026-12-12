@@ -12,22 +12,13 @@ import * as Meta from '../assets/scripts/core/meta/meta';
 import * as PlayerData from '../assets/scripts/core/meta/playerData';
 import * as Settle from '../assets/scripts/core/meta/settle';
 import * as Skills from '../assets/scripts/core/meta/skills';
-import * as Stars from '../assets/scripts/core/meta/stars';
 import * as Tasks from '../assets/scripts/core/meta/tasks';
 import * as Wheel from '../assets/scripts/core/meta/wheel';
 import { Rng } from '../assets/scripts/core/rng/rng';
-import type { EconomyConfig } from '../assets/scripts/core/config';
 import { join } from 'node:path';
 import { CONFIG, ads, cards, eco as loadEco, fresh, readJson } from './helpers';
 
 const ECO = loadEco();
-/** The star rules a game can turn on (economy.json `stars`; off in the scaffold since 2026-12-12, as in Animal Out) */
-const STARS: NonNullable<EconomyConfig['stars']> = {
-  twoStarLine: { normal: 1, hard: 2, boss: 3 },
-  first3: { normal: { coins: 10 }, hard: { coins: 20, card: 'uncommon' }, boss: { coins: 30, skill: 1 } },
-  earlyUntil: 20,
-  earlyCoins: 10,
-};
 const CARDS = cards();
 const NOW = 3_000_000;
 const DAY = 100;
@@ -282,10 +273,6 @@ describe('转盘、任务、宝箱、星级、收藏、每日挑战', () => {
     for (let i = 0; i < 30; i++) assert.notEqual(LevelChest.open(s, ECO, CARDS, 2, false, rng).kind, 'card');
   });
 
-  it('星级：不用道具三颗星', () => {
-    assert.equal(Stars.starsFor(ECO, 'normal', 0), 3);
-  });
-
   it('收藏：每一册的卡都在 cards.json 里，开放后卡池只出开放的册子', () => {
     const ids = new Set(CARDS.map((c) => c.id));
     for (const b of ECO.album.books) for (const id of b.cards) assert.ok(ids.has(id), `${id} 不在 cards.json`);
@@ -325,8 +312,8 @@ describe('转盘、任务、宝箱、星级、收藏、每日挑战', () => {
     const s = PlayerData.load({ version: -1 }, ECO);
     assert.equal(s.level, 1);
     const raw = JSON.parse(JSON.stringify(PlayerData.create(ECO))) as Record<string, unknown>;
-    delete raw.stars;
-    assert.deepEqual(PlayerData.load(raw, ECO).stars, {});
+    delete raw.tools;
+    assert.deepEqual(PlayerData.load(raw, ECO).tools, PlayerData.create(ECO).tools);
   });
 
   it('读档：类型不对的字段改好，写成字符串的数字转回来，救不回来的用默认值，别的照旧', () => {
@@ -426,13 +413,6 @@ describe('Meta loop defaults (scaffold #29)', () => {
       const got = Tasks.claim(t, ECO, CARDS, 'day', k, DAY, NOW, rng);
       assert.ok(got.length > 0 && got.every((p) => p.kind !== 'card'));
     }
-    const st = fresh(ECO, 60);
-    const before = Object.values(st.tools).reduce((a, b) => a + b, 0);
-    // stars are off by default (Animal Out); a game that turns them on gets boosters instead of cards while the album is off
-    const se = { ...ECO, stars: STARS };
-    const r = Stars.record(st, se, 40, 'hard', 0, Album.pool(se, CARDS, 60), rng, false);
-    assert.equal(r.first3?.card, null);
-    assert.equal(Object.values(st.tools).reduce((a, b) => a + b, 0) - before, (STARS.first3.hard.skill ?? 0) + (STARS.first3.hard.card ? 1 : 0));
   });
 
   it('album on: the same rewards still give cards', () => {

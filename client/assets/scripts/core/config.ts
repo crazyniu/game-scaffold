@@ -120,16 +120,6 @@ export interface EconomyConfig {
   bossCoins?: number;
   /** 全部免费的那几关（skills.freeAllUntil 以前）某几个技能单独的每关次数上限（撤销 3 次，docs/01） */
   toolMaxFreeById?: Record<string, number>;
-  /**
-   * 星级和首次三星（docs/01）：twoStarLine 用了几个道具以内两星；first3 第一次拿三星多送的（coins 金币、card 卡的稀有度、skill 几个随机技能），
-   * 第 earlyUntil 关以前金币只给 earlyCoins
-   */
-  stars?: {
-    twoStarLine: Record<'normal' | 'hard' | 'boss', number>;
-    first3: Record<'normal' | 'hard' | 'boss', { coins: number; card?: string; skill?: number }>;
-    earlyUntil: number;
-    earlyCoins: number;
-  };
   adCoinMultiplier: number;
   toolStart: Record<string, number>;
   toolPrice: Record<string, number>;
@@ -326,7 +316,8 @@ export interface GameUiConfig {
   unlockGuide: { delay: number; lockSeconds: number; sparks: number };
   /**
    * 过关的演出时间（秒）：celebrate 局内庆祝多久后进结算页；其余是结算页上的时间点和时长：
-   * cardIn、ribbonAt、starAt、starGap、chestAt、chestShake、coinsAt、coinsRoll、buttonsAt
+   * cardIn、ribbonAt、starAt、starGap、chestAt、chestShake、coinsAt、coinsRoll、buttonsAt；style = the result screen layout
+   * this game ships (game/resultStyles.ts: sky, board; the test-build gallery pages/resultLab.ts shows them all)
    */
   win: Record<string, number | string>;
   /** 技能、数量角标最多显示到几 */
@@ -343,6 +334,12 @@ export interface HomeConfig extends SideConfig {
   /** Home layout (scaffold #30): 'tabs' (default, bottom tab bar) or 'simple' (no bar, tab pages as home keys) */
   layout?: 'tabs' | 'simple';
   tabs: string[];
+  /** Look of the bottom tab bar (owner 2026-12-12: keep both to swap later): 'candy' (default) or 'glass' */
+  tabStyle?: 'candy' | 'glass';
+  /** UI theme (owner 2026-12-12): 1 = frosted / flat, 2 = candy (ui/kit.ts uiTheme); store builds always use this one */
+  theme?: number;
+  /** Test builds show a theme switch in home settings (ui/popups.ts themeSwitchOn); never in store builds */
+  themeSwitch?: boolean;
   /** Progress pictures (scaffold #28; replaced the milestone bar) */
   pictures: PicturesConfig;
   /** Level path on the levels tab (core/meta/levelMap.ts, pages/levels.ts; from Animal Out) */

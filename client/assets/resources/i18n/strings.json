@@ -135,7 +135,6 @@
   "RANK_RESET_IN": "%d 天后重置",
   "RANK_TITLE": "排行榜",
   "RESULT_PERFECT": "完美！一个道具都没用",
-  "RESULT_TRY_3STAR": "不用道具就能拿 3 星",
   "REVIVE_CLOCK": "时间 +30 秒",
   "REVIVE_TITLE": "继续闯关？",
   "REVIVE_TRAY": "撤回最后三块",
@@ -305,7 +304,10 @@
   "ACH_IN_PROGRESS": "进行中",
   "PIC_TITLE": "图册",
   "PIC_DONE_N": "已完成 %d/%d",
-  "PIC_COMPLETE": "拼图完成！"
+  "PIC_COMPLETE": "拼图完成！",
+  "UI_TAB_HOME": "主页",
+  "STORE_N_STARTER": "新手礼包",
+  "STORE_N_TOOLS": "道具礼包"
  },
  "en": {
   "ADS_LEFT": "%d left",
@@ -443,7 +445,6 @@
   "RANK_RESET_IN": "Resets in %dd",
   "RANK_TITLE": "Leaderboard",
   "RESULT_PERFECT": "Perfect! No boosters used",
-  "RESULT_TRY_3STAR": "Win without boosters for 3 stars",
   "REVIVE_CLOCK": "+30s on the clock",
   "REVIVE_TITLE": "Continue?",
   "REVIVE_TRAY": "Put back the last 3 tiles",
@@ -613,7 +614,10 @@
   "ACH_IN_PROGRESS": "In progress",
   "PIC_TITLE": "Gallery",
   "PIC_DONE_N": "Finished %d/%d",
-  "PIC_COMPLETE": "Picture complete!"
+  "PIC_COMPLETE": "Picture complete!",
+  "UI_TAB_HOME": "Home",
+  "STORE_N_STARTER": "Starter Pack",
+  "STORE_N_TOOLS": "Booster Pack"
  },
  "zh_TW": {
   "ADS_LEFT": "剩 %d 次",
@@ -751,7 +755,6 @@
   "RANK_RESET_IN": "%d 天後重置",
   "RANK_TITLE": "排行榜",
   "RESULT_PERFECT": "完美！一個道具都沒用",
-  "RESULT_TRY_3STAR": "不用道具就能拿 3 星",
   "REVIVE_CLOCK": "時間 +30 秒",
   "REVIVE_TITLE": "繼續闖關？",
   "REVIVE_TRAY": "撤回最後三塊",
@@ -921,7 +924,10 @@
   "ACH_IN_PROGRESS": "進行中",
   "PIC_TITLE": "圖冊",
   "PIC_DONE_N": "已完成 %d/%d",
-  "PIC_COMPLETE": "拼圖完成！"
+  "PIC_COMPLETE": "拼圖完成！",
+  "UI_TAB_HOME": "主頁",
+  "STORE_N_STARTER": "新手禮包",
+  "STORE_N_TOOLS": "道具禮包"
  },
  "ja": {
   "ADS_LEFT": "残り %d 回",
@@ -1059,7 +1065,6 @@
   "RANK_RESET_IN": "残り%d日",
   "RANK_TITLE": "ランキング",
   "RESULT_PERFECT": "パーフェクト！アイテムなし",
-  "RESULT_TRY_3STAR": "アイテムなしで星3つ",
   "REVIVE_CLOCK": "時間 +30秒",
   "REVIVE_TITLE": "つづける？",
   "REVIVE_TRAY": "最後の3つを戻す",
@@ -1229,7 +1234,10 @@
   "ACH_IN_PROGRESS": "進行中",
   "PIC_TITLE": "ギャラリー",
   "PIC_DONE_N": "完成 %d/%d",
-  "PIC_COMPLETE": "絵が完成！"
+  "PIC_COMPLETE": "絵が完成！",
+  "UI_TAB_HOME": "ホーム",
+  "STORE_N_STARTER": "スターターパック",
+  "STORE_N_TOOLS": "ブースターパック"
  },
  "ko": {
   "ADS_LEFT": "%d회 남음",
@@ -1367,7 +1375,6 @@
   "RANK_RESET_IN": "%d일 후 초기화",
   "RANK_TITLE": "랭킹",
   "RESULT_PERFECT": "퍼펙트! 아이템 없이 클리어",
-  "RESULT_TRY_3STAR": "아이템 없이 깨면 별 3개",
   "REVIVE_CLOCK": "시간 +30초",
   "REVIVE_TITLE": "계속할까요?",
   "REVIVE_TRAY": "마지막 3개 되돌리기",
@@ -1537,7 +1544,10 @@
   "ACH_IN_PROGRESS": "진행 중",
   "PIC_TITLE": "갤러리",
   "PIC_DONE_N": "완성 %d/%d",
-  "PIC_COMPLETE": "그림 완성!"
+  "PIC_COMPLETE": "그림 완성!",
+  "UI_TAB_HOME": "홈",
+  "STORE_N_STARTER": "스타터 팩",
+  "STORE_N_TOOLS": "부스터 팩"
  },
  "de": {
   "ADS_LEFT": "Noch %d",
@@ -1675,7 +1685,6 @@
   "RANK_RESET_IN": "Neu in %d T.",
   "RANK_TITLE": "Rangliste",
   "RESULT_PERFECT": "Perfekt! Ganz ohne Extras",
-  "RESULT_TRY_3STAR": "Ohne Extras gibt es 3 Sterne",
   "REVIVE_CLOCK": "+30 Sek.",
   "REVIVE_TITLE": "Weitermachen?",
   "REVIVE_TRAY": "Letzte 3 Steine zurück",
@@ -1845,7 +1854,10 @@
   "ACH_IN_PROGRESS": "Läuft",
   "PIC_TITLE": "Galerie",
   "PIC_DONE_N": "Fertig %d/%d",
-  "PIC_COMPLETE": "Bild fertig!"
+  "PIC_COMPLETE": "Bild fertig!",
+  "UI_TAB_HOME": "Start",
+  "STORE_N_STARTER": "Starterpaket",
+  "STORE_N_TOOLS": "Booster-Paket"
  },
  "fr": {
   "ADS_LEFT": "Reste %d",
@@ -1983,7 +1995,6 @@
   "RANK_RESET_IN": "Reset dans %d j",
   "RANK_TITLE": "Classement",
   "RESULT_PERFECT": "Parfait ! Sans aucun bonus",
-  "RESULT_TRY_3STAR": "Gagne sans bonus pour 3 étoiles",
   "REVIVE_CLOCK": "+30 s au chrono",
   "REVIVE_TITLE": "Continuer ?",
   "REVIVE_TRAY": "Reposer les 3 dernières tuiles",
@@ -2153,7 +2164,10 @@
   "ACH_IN_PROGRESS": "En cours",
   "PIC_TITLE": "Galerie",
   "PIC_DONE_N": "Terminées %d/%d",
-  "PIC_COMPLETE": "Image terminée !"
+  "PIC_COMPLETE": "Image terminée !",
+  "UI_TAB_HOME": "Accueil",
+  "STORE_N_STARTER": "Pack de départ",
+  "STORE_N_TOOLS": "Pack de bonus"
  },
  "es": {
   "ADS_LEFT": "Quedan %d",
@@ -2291,7 +2305,6 @@
   "RANK_RESET_IN": "Reinicio en %d d",
   "RANK_TITLE": "Clasificación",
   "RESULT_PERFECT": "¡Perfecto! Sin potenciadores",
-  "RESULT_TRY_3STAR": "Gana sin potenciadores: 3 estrellas",
   "REVIVE_CLOCK": "+30 s al reloj",
   "REVIVE_TITLE": "¿Continuar?",
   "REVIVE_TRAY": "Devolver las 3 últimas fichas",
@@ -2461,7 +2474,10 @@
   "ACH_IN_PROGRESS": "En curso",
   "PIC_TITLE": "Galería",
   "PIC_DONE_N": "Completadas %d/%d",
-  "PIC_COMPLETE": "¡Imagen completa!"
+  "PIC_COMPLETE": "¡Imagen completa!",
+  "UI_TAB_HOME": "Inicio",
+  "STORE_N_STARTER": "Pack inicial",
+  "STORE_N_TOOLS": "Pack de potenciadores"
  },
  "pt": {
   "ADS_LEFT": "Restam %d",
@@ -2599,7 +2615,6 @@
   "RANK_RESET_IN": "Reinicia em %d d",
   "RANK_TITLE": "Ranking",
   "RESULT_PERFECT": "Perfeito! Sem reforços",
-  "RESULT_TRY_3STAR": "Vença sem reforços: 3 estrelas",
   "REVIVE_CLOCK": "+30 s no relógio",
   "REVIVE_TITLE": "Continuar?",
   "REVIVE_TRAY": "Devolver as 3 últimas peças",
@@ -2769,7 +2784,10 @@
   "ACH_IN_PROGRESS": "Em andamento",
   "PIC_TITLE": "Galeria",
   "PIC_DONE_N": "Concluídas %d/%d",
-  "PIC_COMPLETE": "Imagem completa!"
+  "PIC_COMPLETE": "Imagem completa!",
+  "UI_TAB_HOME": "Início",
+  "STORE_N_STARTER": "Pacote inicial",
+  "STORE_N_TOOLS": "Pacote de reforços"
  },
  "it": {
   "ADS_LEFT": "Ne restano %d",
@@ -2907,7 +2925,6 @@
   "RANK_RESET_IN": "Reset tra %d g",
   "RANK_TITLE": "Classifica",
   "RESULT_PERFECT": "Perfetto! Senza aiuti",
-  "RESULT_TRY_3STAR": "Vinci senza aiuti: 3 stelle",
   "REVIVE_CLOCK": "+30 s al timer",
   "REVIVE_TITLE": "Continuare?",
   "REVIVE_TRAY": "Rimetti le ultime 3 tessere",
@@ -3077,7 +3094,10 @@
   "ACH_IN_PROGRESS": "In corso",
   "PIC_TITLE": "Galleria",
   "PIC_DONE_N": "Completate %d/%d",
-  "PIC_COMPLETE": "Immagine completa!"
+  "PIC_COMPLETE": "Immagine completa!",
+  "UI_TAB_HOME": "Home",
+  "STORE_N_STARTER": "Pacchetto iniziale",
+  "STORE_N_TOOLS": "Pacchetto potenziamenti"
  },
  "ru": {
   "ADS_LEFT": "Осталось %d",
@@ -3215,7 +3235,6 @@
   "RANK_RESET_IN": "Сброс через %d д.",
   "RANK_TITLE": "Рейтинг",
   "RESULT_PERFECT": "Идеально! Без бонусов",
-  "RESULT_TRY_3STAR": "Без бонусов — 3 звезды",
   "REVIVE_CLOCK": "+30 с к таймеру",
   "REVIVE_TITLE": "Продолжить?",
   "REVIVE_TRAY": "Вернуть 3 последние фишки",
@@ -3385,7 +3404,10 @@
   "ACH_IN_PROGRESS": "В процессе",
   "PIC_TITLE": "Галерея",
   "PIC_DONE_N": "Готово %d/%d",
-  "PIC_COMPLETE": "Картина готова!"
+  "PIC_COMPLETE": "Картина готова!",
+  "UI_TAB_HOME": "Главная",
+  "STORE_N_STARTER": "Стартовый набор",
+  "STORE_N_TOOLS": "Набор бустеров"
  },
  "tr": {
   "ADS_LEFT": "%d hak kaldı",
@@ -3523,7 +3545,6 @@
   "RANK_RESET_IN": "%d gün kaldı",
   "RANK_TITLE": "Sıralama",
   "RESULT_PERFECT": "Mükemmel! Güçlendiricisiz",
-  "RESULT_TRY_3STAR": "Güçlendiricisiz kazan: 3 yıldız",
   "REVIVE_CLOCK": "Süreye +30 sn",
   "REVIVE_TITLE": "Devam mı?",
   "REVIVE_TRAY": "Son 3 taşı geri koy",
@@ -3693,7 +3714,10 @@
   "ACH_IN_PROGRESS": "Devam ediyor",
   "PIC_TITLE": "Galeri",
   "PIC_DONE_N": "Tamamlanan %d/%d",
-  "PIC_COMPLETE": "Resim tamam!"
+  "PIC_COMPLETE": "Resim tamam!",
+  "UI_TAB_HOME": "Ana Sayfa",
+  "STORE_N_STARTER": "Başlangıç Paketi",
+  "STORE_N_TOOLS": "Güçlendirici Paketi"
  },
  "id": {
   "ADS_LEFT": "Sisa %d",
@@ -3831,7 +3855,6 @@
   "RANK_RESET_IN": "Reset %d hari lagi",
   "RANK_TITLE": "Peringkat",
   "RESULT_PERFECT": "Sempurna! Tanpa booster",
-  "RESULT_TRY_3STAR": "Menang tanpa booster untuk 3 bintang",
   "REVIVE_CLOCK": "Waktu +30 detik",
   "REVIVE_TITLE": "Lanjutkan?",
   "REVIVE_TRAY": "Kembalikan 3 ubin terakhir",
@@ -4001,7 +4024,10 @@
   "ACH_IN_PROGRESS": "Berjalan",
   "PIC_TITLE": "Galeri",
   "PIC_DONE_N": "Selesai %d/%d",
-  "PIC_COMPLETE": "Gambar selesai!"
+  "PIC_COMPLETE": "Gambar selesai!",
+  "UI_TAB_HOME": "Beranda",
+  "STORE_N_STARTER": "Paket Pemula",
+  "STORE_N_TOOLS": "Paket Booster"
  },
  "bn": {
   "ADS_LEFT": "আর %d বার",
@@ -4139,7 +4165,6 @@
   "RANK_RESET_IN": "%d দিন পরে রিসেট",
   "RANK_TITLE": "লিডারবোর্ড",
   "RESULT_PERFECT": "দারুণ! কোনো বুস্টার লাগেনি",
-  "RESULT_TRY_3STAR": "বুস্টার ছাড়া জিতলে ৩ তারা",
   "REVIVE_CLOCK": "সময় +30 সেকেন্ড",
   "REVIVE_TITLE": "চালিয়ে যাবে?",
   "REVIVE_TRAY": "শেষ 3টা টাইল ফেরত",
@@ -4309,7 +4334,10 @@
   "ACH_IN_PROGRESS": "চলছে",
   "PIC_TITLE": "গ্যালারি",
   "PIC_DONE_N": "সম্পূর্ণ %d/%d",
-  "PIC_COMPLETE": "ছবি সম্পূর্ণ!"
+  "PIC_COMPLETE": "ছবি সম্পূর্ণ!",
+  "UI_TAB_HOME": "হোম",
+  "STORE_N_STARTER": "স্টার্টার প্যাক",
+  "STORE_N_TOOLS": "বুস্টার প্যাক"
  },
  "vi": {
   "ADS_LEFT": "Còn %d",
@@ -4447,7 +4475,6 @@
   "RANK_RESET_IN": "Làm mới sau %d ngày",
   "RANK_TITLE": "Bảng xếp hạng",
   "RESULT_PERFECT": "Hoàn hảo! Không dùng vật phẩm",
-  "RESULT_TRY_3STAR": "Thắng không dùng vật phẩm để được 3 sao",
   "REVIVE_CLOCK": "Thêm 30 giây",
   "REVIVE_TITLE": "Chơi tiếp?",
   "REVIVE_TRAY": "Trả lại 3 ô cuối",
@@ -4617,7 +4644,10 @@
   "ACH_IN_PROGRESS": "Đang làm",
   "PIC_TITLE": "Bộ tranh",
   "PIC_DONE_N": "Hoàn thành %d/%d",
-  "PIC_COMPLETE": "Hoàn thành tranh!"
+  "PIC_COMPLETE": "Hoàn thành tranh!",
+  "UI_TAB_HOME": "Trang chủ",
+  "STORE_N_STARTER": "Gói khởi đầu",
+  "STORE_N_TOOLS": "Gói hỗ trợ"
  },
  "th": {
   "ADS_LEFT": "เหลือ %d",
@@ -4755,7 +4785,6 @@
   "RANK_RESET_IN": "รีเซ็ต​ใน %d วัน",
   "RANK_TITLE": "อันดับ",
   "RESULT_PERFECT": "เพ​อร์เฟกต์! ไม่​ใช้​ไอ​เท​ม​เลย",
-  "RESULT_TRY_3STAR": "ผ่าน​โดย​ไม่​ใช้​ไอ​เท​มรับ 3 ดาว",
   "REVIVE_CLOCK": "เวลา +30 วินาที",
   "REVIVE_TITLE": "เล่น​ต่อ​ไหม?",
   "REVIVE_TRAY": "คืน​ไทล์ 3 อัน​ล่าสุด",
@@ -4925,7 +4954,10 @@
   "ACH_IN_PROGRESS": "กำลัง​ทำ",
   "PIC_TITLE": "แกล​เลอ​รี",
   "PIC_DONE_N": "เสร็จ​แล้ว %d/%d",
-  "PIC_COMPLETE": "ภาพ​เสร็จ​แล้ว!"
+  "PIC_COMPLETE": "ภาพ​เสร็จ​แล้ว!",
+  "UI_TAB_HOME": "หน้า​หลัก",
+  "STORE_N_STARTER": "แพ็ก​เริ่ม​ต้น",
+  "STORE_N_TOOLS": "แพ็ก​ตัว​ช่วย"
  },
  "hi": {
   "ADS_LEFT": "%d बाकी",
@@ -5063,7 +5095,6 @@
   "RANK_RESET_IN": "%d दिन में रीसेट",
   "RANK_TITLE": "लीडरबोर्ड",
   "RESULT_PERFECT": "परफ़ेक्ट! कोई बूस्टर नहीं",
-  "RESULT_TRY_3STAR": "बिना बूस्टर जीतें, 3 स्टार पाएँ",
   "REVIVE_CLOCK": "+30 सेकंड",
   "REVIVE_TITLE": "जारी रखें?",
   "REVIVE_TRAY": "आख़िरी 3 टाइलें वापस",
@@ -5233,7 +5264,10 @@
   "ACH_IN_PROGRESS": "जारी",
   "PIC_TITLE": "गैलरी",
   "PIC_DONE_N": "पूरी %d/%d",
-  "PIC_COMPLETE": "तस्वीर पूरी!"
+  "PIC_COMPLETE": "तस्वीर पूरी!",
+  "UI_TAB_HOME": "होम",
+  "STORE_N_STARTER": "स्टार्टर पैक",
+  "STORE_N_TOOLS": "बूस्टर पैक"
  },
  "ar": {
   "ADS_LEFT": "باقي %d",
@@ -5371,7 +5405,6 @@
   "RANK_RESET_IN": "يُعاد بعد %d يوم",
   "RANK_TITLE": "المتصدرون",
   "RESULT_PERFECT": "رائع! بلا أي معزز",
-  "RESULT_TRY_3STAR": "افز دون معززات لتنال 3 نجوم",
   "REVIVE_CLOCK": "+30 ثانية",
   "REVIVE_TITLE": "هل تتابع؟",
   "REVIVE_TRAY": "أعد آخر 3 بلاطات",
@@ -5541,6 +5574,9 @@
   "ACH_IN_PROGRESS": "قيد التقدم",
   "PIC_TITLE": "المعرض",
   "PIC_DONE_N": "مكتملة %d/%d",
-  "PIC_COMPLETE": "اكتملت الصورة!"
+  "PIC_COMPLETE": "اكتملت الصورة!",
+  "UI_TAB_HOME": "الرئيسية",
+  "STORE_N_STARTER": "حزمة البداية",
+  "STORE_N_TOOLS": "حزمة المعززات"
  }
 }

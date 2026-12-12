@@ -39,7 +39,7 @@ client/
       Boot.ts             # startup: canvas, loading page, platform, config, save, copy, fonts, page registration
       core/               # pure logic: no cc import, no time, storage or Math.random
         demo/             #   sample gameplay (replaced by the new game's, docs/02)
-        meta/             #   meta systems: lives, coins, wallet, IAP, boosters, stars, chests, daily gift, tasks, wheel, collection, daily challenge, combos, leaderboards, achievements, save structure
+        meta/             #   meta systems: lives, coins, wallet, IAP, boosters, chests, daily gift, tasks, wheel, collection, daily challenge, combos, leaderboards, achievements, save structure
         rng/  util.ts  config.ts (config table types)
       services/           # app (global entry), config, save, audio, clock, launch (debug parameters)
       platform/           # platform layer: PlatformBase interface + debug / wechat / native implementations

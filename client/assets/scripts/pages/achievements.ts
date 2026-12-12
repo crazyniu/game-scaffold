@@ -32,8 +32,8 @@ const BTN_W = 168;
 /** Icon per achievement kind (each game swaps in its own) */
 const KIND_ICON: Record<Achievements.Kind, string> = {
   level: 'icon/entry_levels',
-  released: 'icon/star',
-  clean: 'icon/first3',
+  released: 'icon/task_win',
+  clean: 'icon/task_combo',
   combo: 'icon/task_combo',
   collection: 'icon/tab_collect',
   signin: 'icon/gift',
@@ -41,7 +41,7 @@ const KIND_ICON: Record<Achievements.Kind, string> = {
   honor: 'clay/ic_rank',
 };
 
-const LIST_TOP = (): number => headBottom(true) - 8;
+const LIST_TOP = (): number => headBottom(true, true) - 8;
 
 export class AchievementsPage extends Page {
   private coins!: Capsule;

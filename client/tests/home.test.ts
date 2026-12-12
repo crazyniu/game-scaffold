@@ -274,15 +274,15 @@ describe('Home layout (scaffold #30)', () => {
     assert.ok(c.layout === undefined || c.layout === 'tabs' || c.layout === 'simple', String(c.layout));
     assert.deepEqual(c.tabs, ['store', 'home', 'levels']);
     assert.equal(new Set(c.tabs).size, c.tabs.length);
-    for (const t of c.tabs) assert.ok(['store', 'collect', 'pictures', 'home', 'levels', 'rank'].includes(t), t);
-    assert.ok(c.tabStyle === undefined || c.tabStyle === 'candy' || c.tabStyle === 'glass', String(c.tabStyle));
-    assert.ok(c.theme === undefined || c.theme === 1 || c.theme === 2, String(c.theme));
+    for (const t of c.tabs) assert.ok(['store', 'collect', 'home', 'levels', 'rank'].includes(t), t);
   });
 
-  it('leaderboard and achievements are home side keys with an open level (owner 2026-12-12: shown late)', () => {
+  it('leaderboard and achievements are off by default, ready to switch on in a later update (owner 2026-12-12)', () => {
     const c = cfg();
     for (const id of ['rank', 'achievements'] as const) {
-      assert.ok(c.side.includes(id), id);
+      assert.ok(!c.side.includes(id), id);
+      assert.ok(!c.tabs.includes(id as never), id);
+      // keys added back to `side` later stay hidden until this level
       assert.ok(c.open[id] > 1, id);
     }
   });

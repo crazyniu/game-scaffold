@@ -95,7 +95,7 @@ abstract class SidePage extends Page {
     this.view = v;
     this.day = today();
     this.coins.set(fmtCoins(App.save.data.coins));
-    const top = headBottom(true, true) - 12;
+    const top = headBottom(true) - 12;
     const avail = top - Screen.foot - 8;
     const col = box('col', v);
     const used = this.draw(col, this.cfg!, avail);

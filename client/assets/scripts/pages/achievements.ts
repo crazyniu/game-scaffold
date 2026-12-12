@@ -41,7 +41,7 @@ const KIND_ICON: Record<Achievements.Kind, string> = {
   honor: 'clay/ic_rank',
 };
 
-const LIST_TOP = (): number => headBottom(true, true) - 8;
+const LIST_TOP = (): number => headBottom(true) - 8;
 
 export class AchievementsPage extends Page {
   private coins!: Capsule;

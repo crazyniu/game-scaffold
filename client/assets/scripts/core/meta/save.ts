@@ -1,4 +1,3 @@
-import type { PicturesSave } from './pictures';
 import type { StatsSave } from './rank';
 // 存档结构，见 core/meta/save.ts。存档就是一个可直接转 JSON 的对象。
 
@@ -54,8 +53,6 @@ export interface HomeSave {
   achieved: string[];
   /** Achievements whose in-game reward was claimed (scaffold #26) */
   achClaimed: string[];
-  /** Progress pictures (core/meta/pictures.ts, scaffold #28): what home already revealed, pictures rewarded */
-  pictures: PicturesSave;
   /** 挑的头像（core/meta/avatar.ts）；空 = 没挑过，用第一个 */
   avatar: string;
 }
@@ -83,7 +80,7 @@ export interface SaveData {
   ads: { interstitialAt: number; interstitialLevel: number; rewardedAt: number };
   seenTips: Record<string, boolean>;
   fails: { level: number; count: number };
-  settings: { sound: boolean; music: boolean; vibrate: boolean; lang?: string; /** UI theme picked in settings (test builds only; kit uiTheme) */ theme?: number };
+  settings: { sound: boolean; music: boolean; vibrate: boolean; lang?: string };
   /** 头像换成的收藏卡 id；没有 = 用平台头像（docs/01） */
   avatar?: string;
   /** 每关拿过最好几颗星（docs/01），键是关卡号 */

@@ -13,7 +13,6 @@ import * as Features from '../../assets/scripts/core/meta/features';
 import * as DailyChallenge from '../../assets/scripts/core/meta/dailyChallenge';
 import * as LevelChest from '../../assets/scripts/core/meta/levelChest';
 import * as Meta from '../../assets/scripts/core/meta/meta';
-import * as Pictures from '../../assets/scripts/core/meta/pictures';
 import * as PlayerData from '../../assets/scripts/core/meta/playerData';
 import * as Settle from '../../assets/scripts/core/meta/settle';
 import * as Home from '../../assets/scripts/core/meta/home';
@@ -110,8 +109,6 @@ function run(seed: number): Tally {
       if (ADS && won1 && won1.coins > 0) earn('levelsX2', () => Settle.doubleCoins(save, eco, won1) > 0 && t.ads++);
       if (won1?.chest_ok) earn('chest', () => LevelChest.open(save, eco, cards, level, kind !== 'normal', rng));
       Tasks.add(save, eco, day, 'clear', 10);
-      // progress picture finished (home.json pictures): reward claimed on the way home
-      if (Pictures.unclaimed(save, home.pictures) > 0) earn('picture', () => Pictures.claim(save, home.pictures, now, eco, rng));
     }
     if (DailyChallenge.canStartFree(save, day) && DailyChallenge.enter(save, eco, day, 'free') && rng.randf() < WIN)
       earn('daily', () => DailyChallenge.win(save, eco, cards, day, now, rng, 4, day));

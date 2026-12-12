@@ -345,6 +345,10 @@ export interface HomeConfig extends SideConfig {
   tabs: string[];
   /** Look of the bottom tab bar (owner 2026-12-12: keep both to swap later): 'candy' (default) or 'glass' */
   tabStyle?: 'candy' | 'glass';
+  /** UI theme (owner 2026-12-12): 1 = frosted / flat, 2 = candy (ui/kit.ts uiTheme); store builds always use this one */
+  theme?: number;
+  /** Test builds show a theme switch in home settings (ui/popups.ts themeSwitchOn); never in store builds */
+  themeSwitch?: boolean;
   /** Progress pictures (scaffold #28; replaced the milestone bar) */
   pictures: PicturesConfig;
   /** Level path on the levels tab (core/meta/levelMap.ts, pages/levels.ts; from Animal Out) */

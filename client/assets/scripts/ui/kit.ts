@@ -62,6 +62,7 @@ export const INK = {
 
 /** Candy theme (owner 2026-12-12): every surface carries white text with a near-black outline, as in the reference */
 export const OUTLINE = hex('#1A1428');
+/** White text on dark parts; its outline follows the UI theme (navy in theme 1, near-black in candy; setUiTheme) */
 const ON_DARK: Ink = { text: COLOR.white, accent: COLOR.yellow, glyph: null, outline: OUTLINE };
 /** Cream cards and tan cells: the same white outlined text (reference), progress bars take the light track */
 const ON_CREAM: Ink = { text: COLOR.white, accent: COLOR.yellow, glyph: null, outline: OUTLINE };
@@ -141,9 +142,35 @@ const THEME: Record<string, string> = {
   'clay/glass_cell': 'skin/c_inset_tan',
 };
 
-/** The bitmap actually drawn for a part name under the candy theme */
+/**
+ * UI theme (owner 2026-12-12): 1 = the frosted / flat look from before, 2 = candy. Release builds fix one
+ * (home.json `theme`); test builds can switch in settings to compare (home.json `themeSwitch`, the player's pick in
+ * save settings.theme). Set before any page is drawn (Boot.ts); switching redraws every page (onUiTheme)
+ */
+let theme = 2;
+const themeListeners = new Set<() => void>();
+export function uiTheme(): number {
+  return theme;
+}
+/** The candy theme is on */
+export function candyUi(): boolean {
+  return theme === 2;
+}
+export function setUiTheme(n: number): void {
+  const t = n === 1 ? 1 : 2;
+  if (t === theme) return;
+  theme = t;
+  ON_DARK.outline = t === 2 ? OUTLINE : COLOR.navy;
+  for (const f of themeListeners) f();
+}
+/** Called after the theme changed (Boot.ts redraws every page) */
+export function onUiTheme(f: () => void): void {
+  themeListeners.add(f);
+}
+
+/** The bitmap actually drawn for a part name (candy theme swaps in its own bitmaps) */
 export function skinPath(p: string): string {
-  return THEME[p] ?? p;
+  return theme === 2 ? (THEME[p] ?? p) : p;
 }
 
 /** Text ink of a part (old or candy name) */
@@ -510,7 +537,7 @@ export interface TextOpts {
  * 写 COLOR.white / COLOR.yellow 也按面换成对应的正文色 / 强调色；outline: null 强制不描边
  */
 /** 描边、厚度投影各是字号的几分之一 */
-const OUTLINE_DIV = 8;
+const OUTLINE_DIV = { 1: 18, 2: 8 } as Record<number, number>;
 const SHADOW_DIV = 26;
 /** 平面按钮上的字，下面那道实色是字号的几分之一 */
 const FLAT_DEPTH_DIV = 16;
@@ -537,7 +564,7 @@ export function text(parent: Node | null, s: string, fontSize: number, o: TextOp
     l.enableOutline = true;
     l.outlineColor = outline;
     // 描边约字号的 1/18（原来 1/12，字看着太粗太重）；字体本身已经是最粗的一档，描边只负责和底色分开
-    l.outlineWidth = o.outlineWidth !== undefined ? Math.round(o.outlineWidth * k) : Math.max(2, Math.round(fontSize / OUTLINE_DIV));
+    l.outlineWidth = o.outlineWidth !== undefined ? Math.round(o.outlineWidth * k) : Math.max(2, Math.round(fontSize / OUTLINE_DIV[theme]));
   }
   // 描边字下面压一道更深的硬投影，字像有厚度一样立起来；小字不加，免得糊
   if (o.shadow ?? (!!outline && design >= 28)) {
@@ -771,7 +798,7 @@ const OUTLINED: Record<BtnColor, string> = {
 };
 
 export function button(parent: Node | null, o: BtnOpts): Btn {
-  const skinOf = (c: BtnColor): string => (o.outlined ? OUTLINED[c] : BTN_SKIN[c]);
+  const skinOf = (c: BtnColor): string => (o.outlined && theme === 2 ? OUTLINED[c] : BTN_SKIN[c]);
   const n = plate(parent, skinOf(o.color), o.w, o.h, 'button');
   const fs = o.fontSize ?? Math.round(o.h * 0.4);
   let color = o.color;
@@ -934,13 +961,13 @@ export function capsule(parent: Node, w: number, h: number, iconPath: string | n
  * Width fits "9999" (COINS_SHOWN_MAX) so it never jumps
  */
 export function coinPill(parent: Node, s: string, h = 56): Capsule {
-  const c = capsule(parent, 0, h, 'icon/coin', s, Math.round(h * 0.68), 'skin/c_pill', String(COINS_SHOWN_MAX));
+  const c = capsule(parent, 0, h, 'icon/coin', s, Math.round(h * 0.8), 'skin/c_pill', String(COINS_SHOWN_MAX));
   const w = sizeOf(c.node).w;
   if (c.icon) {
-    size(c.icon, h * 1.5, h * 1.5);
+    size(c.icon, h * 1.55, h * 1.55);
     c.icon.setPosition(-w / 2 + h * 0.2, 0, 0);
   }
-  c.label.node.setPosition(c.label.node.position.x + h * 0.12, -1, 0);
+  c.label.node.setPosition(c.label.node.position.x + h * 0.2, -1, 0);
   return c;
 }
 

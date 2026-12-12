@@ -276,6 +276,7 @@ describe('Home layout (scaffold #30)', () => {
     assert.equal(new Set(c.tabs).size, c.tabs.length);
     for (const t of c.tabs) assert.ok(['store', 'collect', 'pictures', 'home', 'levels', 'rank'].includes(t), t);
     assert.ok(c.tabStyle === undefined || c.tabStyle === 'candy' || c.tabStyle === 'glass', String(c.tabStyle));
+    assert.ok(c.theme === undefined || c.theme === 1 || c.theme === 2, String(c.theme));
   });
 
   it('leaderboard and achievements are home side keys with an open level (owner 2026-12-12: shown late)', () => {

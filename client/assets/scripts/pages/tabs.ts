@@ -16,7 +16,7 @@ import { App } from '../services/app';
 import { buzz } from '../services/audio';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
-import { at, blockInput, box, fit, img, onTap, redDot, slice, text, tint } from '../ui/kit';
+import { at, blockInput, box, candyUi, fit, img, onTap, redDot, slice, text, tint } from '../ui/kit';
 import { storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { PAGE_BOTTOM, ui } from '../ui/shell';
@@ -51,15 +51,16 @@ const TAB_SOUND = 'pop';
  * glass = the 2026-12-10 look below (dark frosted band, gold cell, icon only)
  */
 function candy(): boolean {
-  return App.config.home.tabStyle !== 'glass';
+  const style = App.config.home.tabStyle;
+  return style ? style === 'candy' : candyUi();
 }
 /** Candy bar: band height above the half-sunk safe area, selected tile width / rise above the band, icon sizes, name size */
 const C_BAR_H = 128;
-const C_SEL_W = 226;
-const C_SEL_UP = 40;
-const C_SEL_ICON = 118;
-const C_ICON = 104;
-const C_NAME = 36;
+const C_SEL_W = 250;
+const C_SEL_UP = 30;
+const C_SEL_ICON = 124;
+const C_ICON = 92;
+const C_NAME = 42;
 /** How high the selected tab's name sits above the band's bottom edge */
 const C_NAME_UP = 30;
 /** Tab names under the selected candy tile */

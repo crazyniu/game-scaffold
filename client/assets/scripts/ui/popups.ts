@@ -14,7 +14,7 @@ import { adNow, now, today } from '../services/clock';
 import * as fx from './fx';
 import { noAdsIcon } from './noAds';
 import { LANGUAGE_NAMES, language, setLanguage, tr } from './i18n';
-import { at, box, Btn, button, COLOR, DARK_INK, fit, fmt, hex, img, INK, onTap, opacity, setImg, setInk, slice, text, textWidth, twoLines } from './kit';
+import { at, box, Btn, button, candyUi, COLOR, DARK_INK, setUiTheme, uiTheme, fit, fmt, hex, img, INK, onTap, opacity, setImg, setInk, slice, text, textWidth, twoLines } from './kit';
 
 import { openPopup, Popup } from './popup';
 import { fontFor, uiFont, useFont } from './res';
@@ -734,6 +734,8 @@ export function giftPopup(ids: string[], count: number, onDone: () => void): voi
 /** 主页打开 = 设置：三个开关 + 语言；局内打开 = 暂停：三个开关 +「回主页」「重试」（docs/09） */
 /** 两段切换键上的短名字（「简体中文」放不下） */
 const SEG_NAME: Record<string, string> = { zh_CN: '中文', en: 'English' };
+/** 语言选择里没选中那一段的字色（主题 1） */
+const SEG_DIM = hex('#5E86C0');
 
 /** 换语言的选择序号：字体要等读（首次读韩文字体要几秒），读的时候又选了别的语言，先选的那次晚到的结果不能盖掉后选的 */
 let switchSeq = 0;
@@ -791,9 +793,8 @@ function languagePopup(): void {
   });
 }
 
-/** 暂停弹窗的高（不算标题牌）；给了 onGuide（玩法说明）再高 PAUSE_GUIDE_H */
-export const PAUSE_H = 450;
-export const PAUSE_GUIDE_H = 104;
+/** Candy pause popup height (no title; plus SET_BTN with the guide button) */
+const PAUSE_H = 450;
 
 /** Candy settings popup (owner 2026-12-12): width, padding, switch inset height and key size, gap, button rows */
 const SET_W = 600;
@@ -804,7 +805,69 @@ const SET_GAP = 30;
 const SET_BTN = 104;
 const SET_BIG = 116;
 
+
+/** Settings popup: the candy layout (theme 2) or the frosted / flat one (theme 1); see kit uiTheme */
 export function settingsPopup(
+  mode: 'home' | 'pause',
+  o: { onHome?: () => void; onRetry?: () => void; onClose?: () => void; /** 暂停时多一个「玩法说明」键（游戏给了才有） */ onGuide?: () => void } = {},
+): void {
+  (candyUi() ? settingsCandy : settingsGlass)(mode, o);
+}
+
+/** 隐藏入口：标题「设置」10 秒内连点 10 下打开测试模式（再连点 10 下关上），重开设置就出（或收起）测试按钮，不弹任何字。点着没声音、不缩放，看不出能点 */
+function testModeTitle(p: Popup, mode: 'home' | 'pause', o: Parameters<typeof settingsPopup>[1]): void {
+  const titleBar = mode === 'home' ? p.body.getChildByName('title') : null;
+  if (!titleBar) return;
+  onTap(
+    titleBar,
+    () => {
+      if (!TestMode.tap(Date.now())) return;
+      // 开着再连点 10 下就关上；不出任何字，别人看不出有这回事
+      TestMode.set(!TestMode.isOn());
+      p.close();
+      settingsPopup(mode, o);
+    },
+    { press: 0, sound: null },
+  );
+}
+
+/**
+ * UI theme switch (owner 2026-12-12: to compare theme 1 and theme 2): home settings in every build but the store
+ * builds, when home.json `themeSwitch` is on. Store builds use home.json `theme` and never show it.
+ * A debug tool like the lab button, so its words are written here, not in strings.csv
+ */
+function themeSwitchOn(mode: 'home' | 'pause'): boolean {
+  return mode === 'home' && App.config.home.themeSwitch === true && TestMode.available();
+}
+
+/** The switch button at the popup's bottom (y = its centre): saves the pick and redraws every page in the other theme */
+function themeButton(p: Popup, y: number, w: number, h: number): void {
+  const other = uiTheme() === 1 ? 2 : 1;
+  const b = button(p.body, {
+    color: 'yellow',
+    w,
+    h,
+    label: `界面主题 ${uiTheme()} → 换成主题 ${other}`,
+    fontSize: 30,
+    onTap: () => {
+      p.close();
+      App.save.data.settings.theme = other;
+      App.save.write();
+      setUiTheme(other);
+    },
+  });
+  at(b.node, 0, y);
+}
+
+/** 暂停弹窗的高（不算标题牌；横幅让不让开看它，game/flow.ts） */
+export function pauseHeight(): number {
+  return candyUi() ? PAUSE_H : GLASS_PAUSE_H;
+}
+/** Theme 1 pause popup: height, and the extra height of the guide button row */
+const GLASS_PAUSE_H = 528;
+const GLASS_PAUSE_GUIDE_H = 112;
+
+function settingsCandy(
   mode: 'home' | 'pause',
   o: { onHome?: () => void; onRetry?: () => void; onClose?: () => void; /** 暂停时多一个「玩法说明」键（游戏给了才有） */ onGuide?: () => void } = {},
 ): void {
@@ -813,25 +876,13 @@ export function settingsPopup(
   const test = mode === 'home' && TestMode.isOn();
   const adTest = test && App.platform.hasCapability('ad_test');
   const labOn = test && lab.enabled;
-  const extra = (adTest ? SET_BTN : 0) + (App.platform.hasCapability('privacy_options') ? SET_BTN : 0) + (App.platform.hasCapability('privacy_policy') ? SET_BTN : 0) + (labOn ? SET_BTN : 0);
+  const themeOn = themeSwitchOn(mode);
+  const extra = (themeOn ? SET_BTN : 0) + (adTest ? SET_BTN : 0) + (App.platform.hasCapability('privacy_options') ? SET_BTN : 0) + (App.platform.hasCapability('privacy_policy') ? SET_BTN : 0) + (labOn ? SET_BTN : 0);
   // Candy settings (owner 2026-12-12, from the reference): an inset with the switches as square keys, then buttons
   const h = SET_PAD + SET_INSET + (mode === 'pause' ? SET_GAP + (o.onGuide ? SET_BTN : 0) + SET_BIG : SET_GAP + SET_BTN + extra) + SET_PAD;
   const p = openPopup({ w: SET_W, h, title: tr(mode === 'pause' ? 'PAUSE_TITLE' : 'UI_SETTINGS'), onClose: o.onClose });
-  // 隐藏入口：标题「设置」10 秒内连点 10 下打开测试模式（再连点 10 下关上），重开设置就出（或收起）测试按钮，不弹任何字。点着没声音、不缩放，看不出能点
-  const titleBar = mode === 'home' ? p.body.getChildByName('title') : null;
-  if (titleBar) {
-    onTap(
-      titleBar,
-      () => {
-        if (!TestMode.tap(Date.now())) return;
-        // 开着再连点 10 下就关上；不出任何字，别人看不出有这回事
-        TestMode.set(!TestMode.isOn());
-        p.close();
-        settingsPopup(mode, o);
-      },
-      { press: 0, sound: null },
-    );
-  }
+  testModeTitle(p, mode, o);
+  if (themeOn) themeButton(p, h / 2 - h + SET_PAD + (SET_BTN - 16) / 2, SET_W - 100, SET_BTN - 16);
   const rows: [string, string, keyof typeof s.settings][] = [
     ['kit/ic_music', 'H_MUSIC', 'music'],
     ['kit/ic_sound', 'H_SOUND', 'sound'],
@@ -914,6 +965,123 @@ export function settingsPopup(
     at(retry.node, -bw / 2 - 15, y - (SET_BIG - 8) / 2 - 8);
     const home = button(p.body, { color: 'red', w: bw, h: SET_BIG - 8, label: tr('H_TO_HOME'), fontSize: 42, onTap: () => (p.close(), o.onHome?.()) });
     at(home.node, bw / 2 + 15, y - (SET_BIG - 8) / 2 - 8);
+  }
+}
+
+function settingsGlass(
+  mode: 'home' | 'pause',
+  o: { onHome?: () => void; onRetry?: () => void; onClose?: () => void; /** 暂停时多一个「玩法说明」键（游戏给了才有） */ onGuide?: () => void } = {},
+): void {
+  const s = App.save.data;
+  // 测试用的按钮（广告测试、难度调试 · 机器人代打）只在测试模式里出（devtools/testMode.ts：设置标题 10 秒内连点 10 下，上架包没有）
+  const test = mode === 'home' && TestMode.isOn();
+  const adTest = test && App.platform.hasCapability('ad_test');
+  const labOn = test && lab.enabled;
+  const themeOn = themeSwitchOn(mode);
+  const extra = (themeOn ? 112 : 0) + (adTest ? 112 : 0) + (App.platform.hasCapability('privacy_options') ? 112 : 0) + (App.platform.hasCapability('privacy_policy') ? 112 : 0) + (labOn ? 112 : 0);
+  const h = mode === 'pause' ? GLASS_PAUSE_H + (o.onGuide ? GLASS_PAUSE_GUIDE_H : 0) : 512 + extra;
+  const p = openPopup({ w: 620, h, title: tr(mode === 'pause' ? 'PAUSE_TITLE' : 'UI_SETTINGS'), onClose: o.onClose });
+  testModeTitle(p, mode, o);
+  if (themeOn) themeButton(p, -h / 2 + 88, 556, 88);
+  const rows: [string, string, keyof typeof s.settings][] = [
+    ['kit/ic_music', 'H_MUSIC', 'music'],
+    ['kit/ic_sound', 'H_SOUND', 'sound'],
+    ['kit/ic_vibrate', 'H_VIBRATION', 'vibrate'],
+  ];
+  let y = h / 2 - 32 - 48;
+  for (const [icon, key, field] of rows) {
+    const row = slice(p.body, 'kit/row', 556, 96, 'row');
+    at(row, 0, y);
+    const ic = img(row, icon, 48, 48, 'icon');
+    at(ic, -556 / 2 + 24 + 24, 0);
+    const l = text(row, tr(key), 32, { align: 'left' });
+    at(l.node, -556 / 2 + 96, 0);
+    const tg = img(row, s.settings[field] ? 'skin/f_toggle_on' : 'skin/f_toggle_off', 116, 55, 'toggle');
+    at(tg, 196, 0);
+    onTap(
+      row,
+      () => {
+        (s.settings as unknown as Record<string, boolean>)[field] = !s.settings[field];
+        const on = s.settings[field];
+        setImg(tg, on ? 'skin/f_toggle_on' : 'skin/f_toggle_off', 116, 55);
+        // 开 = 两个音往上，关 = 两个音往下；开关把手顿一下；打开震动时震一下让人知道是什么手感
+        sfx(on ? 'toggleOn' : 'toggleOff');
+        fx.squash(tg, 0.88);
+        if (field === 'vibrate' && on) buzz('medium');
+        App.save.write();
+        applySettings();
+      },
+      { sound: null },
+    );
+    y -= 96 + 16;
+  }
+  if (mode === 'home') {
+    const row = slice(p.body, 'kit/row', 556, 96, 'lang');
+    at(row, 0, y);
+    const ic = img(row, 'kit/ic_globe', 48, 48, 'icon');
+    at(ic, -556 / 2 + 48, 0);
+    const l = text(row, tr('H_LANGUAGE'), 32, { align: 'left' });
+    at(l.node, -556 / 2 + 96, 0);
+    const langs = App.platform.languages;
+    if (langs.length === 2) {
+      // 只有两种语言（微信：简体、英文）：一个两段的切换键
+      const seg = slice(row, 'kit/seg_bg', 256, 64, 'seg');
+      at(seg, 556 / 2 - 16 - 128, 0);
+      const on = slice(seg, 'kit/seg_on', 128, 64, 'on');
+      const names = langs.map((c, i) => {
+        const t = text(seg, SEG_NAME[c] ?? LANGUAGE_NAMES[c] ?? c, 26);
+        at(t.node, i === 0 ? -64 : 64, 2);
+        return t;
+      });
+      const place = () => {
+        const first = language() === langs[0];
+        at(on, first ? -64 : 64, 0);
+        // 深色凹槽里，选中的一段是蓝色果冻；没选中的字淡一点
+        names[0].color = first ? COLOR.white : SEG_DIM;
+        names[1].color = first ? SEG_DIM : COLOR.white;
+      };
+      place();
+      onTap(seg, () => void switchLanguage(language() === langs[0] ? langs[1] : langs[0]));
+    } else {
+      // 语言多（App）：右边写当前语言，点了弹语言列表
+      const cur = text(row, `${LANGUAGE_NAMES[language()] ?? language()}  ›`, 30, { align: 'right' });
+      at(cur.node, 556 / 2 - 28, 0);
+      onTap(row, () => languagePopup());
+    }
+    y -= 96 + 16;
+    // No Restore purchases here (owner 2026-12-10): the shop page has it at the bottom (Apple 3.1.1), and it is rarely used
+    // 隐私政策：不管有没有广告都要能打开（苹果 5.1.1、Google Play 用户数据政策，docs/06 第 1 节）
+    if (App.platform.hasCapability('privacy_policy')) {
+      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('UI_PRIVACY_POLICY'), fontSize: 32, onTap: () => App.platform.openPrivacyPolicy() });
+      at(b.node, 0, y - 8);
+      y -= 112;
+    }
+    // 广告的隐私选项（欧洲等地要能随时改同意，docs/10 第 5 节）
+    if (App.platform.hasCapability('privacy_options')) {
+      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('UI_PRIVACY_OPTIONS'), fontSize: 32, onTap: () => App.platform.openPrivacyOptions() });
+      at(b.node, 0, y - 8);
+      y -= 112;
+    }
+    if (adTest) {
+      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('UI_AD_TEST'), fontSize: 32, onTap: () => (p.close(), ui.go('adtest')) });
+      at(b.node, 0, y - 8);
+      y -= 112;
+    }
+    // 难度调试页（测试模式才有，devtools/；调试用，字直接写）：看路线、试玩、机器人代打（从这关起）都在里面
+    if (labOn) {
+      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: '难度调试 · 机器人代打', fontSize: 32, onTap: () => (p.close(), ui.go('lab')) });
+      at(b.node, 0, y - 8);
+    }
+  } else {
+    if (o.onGuide) {
+      const g = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('GUIDE_TITLE'), fontSize: 32, onTap: () => (p.close(), o.onGuide?.()) });
+      at(g.node, 0, y - 8);
+      y -= GLASS_PAUSE_GUIDE_H;
+    }
+    const home = button(p.body, { color: 'blue', w: 270, h: 112, label: tr('H_TO_HOME'), fontSize: 40, onTap: () => (p.close(), o.onHome?.()) });
+    at(home.node, -143, y - 24);
+    const retry = button(p.body, { color: 'green', w: 270, h: 112, label: tr('H_RETRY'), fontSize: 40, onTap: () => (p.close(), o.onRetry?.()) });
+    at(retry.node, 143, y - 24);
   }
 }
 

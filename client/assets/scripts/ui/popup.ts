@@ -2,7 +2,7 @@
 // 有标题时底板往上长 HEAD，蓝色标题牌骑在上沿正中；右上角红色关闭键压在板角上。标题区加在 h 之外，内容坐标不受影响。
 import { Node, tween } from 'cc';
 import { popIn, popOut, stop } from './fx';
-import { COLOR, blockInput, box, DARK_INK, fit, img, onTap, opacity, plate, resizePlate, setInk, slice, text, textWidth, tint } from './kit';
+import { COLOR, blockInput, box, candyUi, DARK_INK, fit, img, keyButton, LIGHT_INK, onTap, opacity, plate, resizePlate, setInk, slice, text, textWidth, tint } from './kit';
 
 /** 标题区高度 */
 export const HEAD = 64;
@@ -68,8 +68,8 @@ export function openPopup(o: PopupOpts): Popup {
   tween(op).to(0.18, { opacity: 255 }).start();
   const head = o.title !== undefined ? HEAD : 0;
   const body = box('body', root, o.w, o.h);
-  // Candy board (owner 2026-12-12): vivid blue face, so content takes white outlined text
-  setInk(body, DARK_INK);
+  // Candy board (owner 2026-12-12): vivid blue face, so content takes white outlined text; theme 1 白色底板：深蓝字、不描边
+  setInk(body, candyUi() ? DARK_INK : LIGHT_INK);
   // 框的皮往上长出标题区；内容仍以 body 中心为原点
   const frame = slice(body, 'skin/f_popup', o.w, o.h + head, 'frame');
   frame.setPosition(0, head / 2, 0);
@@ -92,7 +92,15 @@ export function openPopup(o: PopupOpts): Popup {
       o.onClose?.();
     },
   };
-  if (o.title !== undefined) {
+  if (o.title !== undefined && !candyUi()) {
+    // 标题牌按字宽撑开，骑在框的上沿（主题 1）
+    const bar = plate(body, 'skin/f_plate_blue', 260, 88, 'title');
+    bar.setPosition(0, o.h / 2 + head - 8, 0);
+    const l = text(bar, o.title, 46);
+    l.node.setPosition(0, 5, 0);
+    fit(l, o.w - 150 - 96, 46, 28);
+    resizePlate(bar, Math.min(o.w - 150, Math.max(260, textWidth(l) + 96)), 88);
+  } else if (o.title !== undefined) {
     // Title ribbon (candy theme): sized to the text, its top a little above the board's top edge, sides slanting in
     const bar = plate(body, 'skin/c_ribbon', 300, RIBBON_H, 'title');
     bar.setPosition(0, o.h / 2 + head + RIBBON_UP - RIBBON_H / 2, 0);
@@ -102,19 +110,23 @@ export function openPopup(o: PopupOpts): Popup {
     resizePlate(bar, Math.min(o.w - 150, Math.max(300, textWidth(l) + 150)), RIBBON_H);
   }
   if (!o.noClose) {
-    // Close key: the red round key with the X baked in (candy theme), over the board's top-right corner
-    const x = img(body, 'skin/c_close', CLOSE, CLOSE, 'key');
-    onTap(
-      x,
-      () => {
-        // 收起的那一小会儿里再点一下不算
-        if (closed) return;
-        p.close();
-        o.onX?.();
-      },
-      { press: 0.92 },
-    );
-    x.setPosition(o.w / 2 - 14, o.h / 2 + head - 14, 0);
+    const onX = (): void => {
+      // 收起的那一小会儿里再点一下不算
+      if (closed) return;
+      p.close();
+      o.onX?.();
+    };
+    let x: Node;
+    if (candyUi()) {
+      // Close key: the red round key with the X baked in (candy theme), over the board's top-right corner
+      x = img(body, 'skin/c_close', CLOSE, CLOSE, 'key');
+      onTap(x, onX, { press: 0.92 });
+      x.setPosition(o.w / 2 - 14, o.h / 2 + head - 14, 0);
+    } else {
+      // 关闭键：红色图标键 + 白叉，压在底板的右上角（主题 1）
+      x = keyButton(body, 'red', 'kit/ic_x', 72, onX, 0.5);
+      x.setPosition(o.w / 2 - 18, o.h / 2 + head - 18, 0);
+    }
     x.name = 'close';
   }
   if (o.tapOutside) onTap(dim, () => p.close(), { press: 0, sound: null });

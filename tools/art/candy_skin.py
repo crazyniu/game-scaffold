@@ -239,7 +239,7 @@ def sash(s, face, edge):
     S = s * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    a, b = 0.40, 0.80
+    a, b = 0.56, 0.86
 
     def band(k0, k1, color):
         d.polygon([(0, k0 * S), (k0 * S, 0), (k1 * S, 0), (0, k1 * S)], fill=color)
@@ -340,7 +340,7 @@ def pill(h, face_top, face_bot, rim=None, shade=True):
 def card(w, h, r):
     """Cream card body (strip and inset go on top); navy drop shadow baked under it."""
     W, H, R = w * SS, h * SS, r * SS
-    sh = round(H * 0.035)
+    sh = 42 * SS
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     fill(im, (8, 41, 149), mask_rr(W, H, (0, sh, W - 1, H - 1), R))
     fill(im, (214, 172, 128), mask_rr(W, H, (0, 0, W - 1, H - 1 - sh), R))
@@ -352,7 +352,7 @@ def strip(w, h, top, bot, lip):
     """Card footer strip: square top, rounded bottom corners, light top line, darker lip."""
     W, H = w * SS, h * SS
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    r = round(H * 0.40)
+    r = 80 * SS
     corners = (False, False, True, True)
     fill(im, lip, mask_rr(W, H, (0, 0, W - 1, H - 1), r, corners))
     lp = round(H * 0.10)
@@ -408,7 +408,7 @@ def build():
     parts['c_panel'] = (im, [b + 30] * 4)
     parts['c_inset'] = (inset(300, 300, 66, INSET, INSET_EDGE), [80, 80, 80, 80])
     parts['c_inset_tan'] = (inset(300, 300, 66, (219, 178, 134), (190, 140, 96), 0.05), [80, 80, 80, 80])
-    parts['c_card'] = (card(330, 330, 80), [100, 110, 100, 100])
+    parts['c_card'] = (card(330, 330, 80), [100, 130, 100, 100])
     for k in ('blue', 'orange', 'purple', 'green', 'red'):
         top, bot, lip = {'blue': ((2, 161, 250), (0, 104, 237), (6, 52, 170)), 'orange': ((250, 120, 10), (232, 80, 6), (160, 46, 0))}.get(k, BUTTONS[k])
         parts[f'c_strip_{k}'] = (strip(330, 240, top, bot, lip), [30, 120, 110, 110])

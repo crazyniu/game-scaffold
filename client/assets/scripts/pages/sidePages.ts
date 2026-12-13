@@ -10,7 +10,7 @@ import * as Home from '../core/meta/home';
 import * as Rank from '../core/meta/rank';
 import { takeFreeCoin } from '../core/meta/meta';
 import * as Honors from '../game/honors';
-import { bottomPad, glassCell, glassPanel, halo, pageBg, textPill } from '../ui/glass';
+import { bottomPad, contentW, glassCell, glassPanel, halo, pageBg, textPill } from '../ui/glass';
 import type { GamePlayer } from '../platform/platformBase';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
@@ -24,8 +24,6 @@ import { enterStagger, headBottom, Page, pageHead, pageHeight, pageScroller, ui 
 import { drawReward, gotItems, propIcon, propName } from './side';
 import { hideTabs, refreshTabs, showTabs, TabId, tabPad, tabsOn } from './tabs';
 
-/** 内容多宽、格子之间隔多少 */
-const panelW = (): number => Math.min(702, Screen.innerW - 32);
 /** 大卡片之间隔多少（礼包的横卡、集市的货） */
 const CARD_GAP = 18;
 
@@ -154,7 +152,7 @@ export class GiftPage extends SidePage {
     // 每个礼包看一次广告；这一版没有广告就直接领
     const hasAds = offerAd('rv_gift');
     const opened = Home.giftOpened(s, day);
-    const pw = panelW();
+    const pw = contentW();
     let busy = false;
     const open = async (i: number): Promise<void> => {
       if (busy || !this.still(day, s) || Home.giftOpened(s, day) !== i) return;
@@ -239,7 +237,7 @@ export class MarketPage extends SidePage {
     // 进了货就算今天看过了（入口的红点灭）
     const slots = Home.marketSlots(s, c, day);
     App.save.write();
-    const pw = panelW();
+    const pw = contentW();
     // 倒计时：一条深色的小条，宽度按最长的写法定（数字跳的时候不抖）；紧贴着标题下面（用户 2026-12-10：原来太靠下）
     this.clock = capsule(col, 0, 56, 'kit/ic_timer', tr('MARKET_NEW', untilMidnight()), 28, 'skin/f_hud', tr('MARKET_NEW', '00:00:00'));
     at(this.clock.node, 0, -24);
@@ -405,7 +403,7 @@ export class ProfilePage extends SidePage {
   }
 
   protected draw(col: Node, c: HomeConfig, _avail: number): number {
-    const pw = panelW();
+    const pw = contentW();
     let y = 0;
     y = this.card(col, c, pw, y);
     y = this.stats(col, c, pw, y - CARD_GAP);

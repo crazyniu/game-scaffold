@@ -11,7 +11,7 @@ import type { HomeConfig } from '../core/config';
 import * as Rank from '../core/meta/rank';
 import * as RankDemo from '../core/meta/rankDemo';
 import * as Honors from '../game/honors';
-import { glassCell, glassKey, glassPanel, pageBg, textPill } from '../ui/glass';
+import { contentW, glassCell, glassKey, glassPanel, pageBg, textPill } from '../ui/glass';
 import type { RankEntry, RankList } from '../platform/platformBase';
 import { App } from '../services/app';
 import { tr } from '../ui/i18n';
@@ -22,8 +22,6 @@ import { enterStagger, headBottom, headTitle, Page, pageHead, pageHeight, pageSc
 import { barClear, hideTabs, refreshTabs, showTabs, tabsOn } from './tabs';
 import { gateOpen } from './side';
 
-/** 内容多宽 */
-const panelW = (): number => Math.min(702, Screen.innerW - 32);
 /** 页签那一条多高、页签下面那行小字（这个榜排的是什么、周榜还有多久重置）多高 */
 const TABS_H = 92;
 const HINT_H = 56;
@@ -115,7 +113,7 @@ export class RankPage extends Page {
     at(img(cup, 'kit/ic_lock', 96, 96, 'lock'), 100, -100);
     const l = text(v, left === 1 ? tr('RANK_LOCK_LEFT_1') : tr('RANK_LOCK_LEFT', left), 40);
     at(l.node, 0, y - 120);
-    fit(l, panelW() - 40, 40, 26);
+    fit(l, contentW() - 40, 40, 26);
   }
 
   /** 这一页没有广告入口 */
@@ -165,7 +163,7 @@ export class RankPage extends Page {
     // 标题、两个页签、说明、左右上角的头像键和成就键、底下自己那一行固定不动，只滑榜单（用户 2026-12-09 晚：
     // 「排行榜也不用一起滑，所有页面都是一样的」）；在固定的那一截上上下拖也滑榜单
     headTitle(v, tr('RANK_TITLE'), { plate: false });
-    const pw = panelW();
+    const pw = contentW();
     const top = headBottom(false) - 12;
     this.tabs(v, pw, top - TABS_H / 2);
     this.hint(v, pw, top - TABS_H - HINT_H / 2);
@@ -250,7 +248,7 @@ export class RankPage extends Page {
 
   /** 列表位置上的一句话（加载中、没人上榜、读不到、没登录），可以带一颗按钮 */
   private notice(v: Node, listTop: number, msg: string, label?: string, tap?: () => void): void {
-    const pw = panelW();
+    const pw = contentW();
     const h = label ? 300 : 200;
     const p = glassPanel(v, pw, h, 'notice');
     at(p, 0, listTop - 24 - h / 2);

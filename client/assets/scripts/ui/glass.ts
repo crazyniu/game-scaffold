@@ -55,6 +55,14 @@ export function textPill(parent: Node, skin: string, msg: string, size: number, 
  * 换主页背景时跟着重做：client/tools/clay_shapes.py），铺满整屏。不用纯色底，要和游戏的场景搭（Animal Out 用户 2026-12-07）。
  * 页头用 pageHead(root, 标题, { coins, plate: false })：标题不垫标题牌
  */
+/**
+ * Content width of every outside page: SIDE_M on each side, the store page's margins (Animal Out owner 2026-12-13:
+ * "every outside page keeps the same left and right margins, taken from the store page"; other pages used to cap at
+ * 702 with 24 margins, which left wider gaps than the store on wide screens)
+ */
+export const SIDE_M = 20;
+export const contentW = (): number => Screen.innerW - SIDE_M * 2;
+
 export function pageBg(root: Node): Node {
   // 图是 9:16；屏更长、更宽都铺满
   const h = Math.max(Screen.H, (Screen.W * 16) / 9) + 4;

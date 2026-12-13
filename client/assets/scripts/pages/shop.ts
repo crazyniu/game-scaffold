@@ -16,6 +16,7 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { Btn, COLOR, Capsule, at, hex, button, fitPair, fmt, fmtCoins, img, lazyImg, opacity, plate, slice, text } from '../ui/kit';
 import { AdOffer, adsOn, coinsFly, skillName, spend, storeOpen, watchAd } from '../ui/popups';
+import { contentW } from '../ui/glass';
 import { Screen } from '../ui/screen';
 import { PAGE_BOTTOM, Page, enterStagger, headBottom, pageHead, ui } from '../ui/shell';
 
@@ -71,9 +72,8 @@ export class ShopPage extends Page {
     // 技能是单数：生命做成同样大的卡补在技能卡的最后一格，最下面一行只有「免费金币」（没有广告时这一行不要）；
     // 技能是双数：最下面一行生命、免费金币并排（没有广告时生命占满一行）。
     // 技能加到 6 个以后第三排卡被最下面那一行压住了、撤销和提示没有名字
-    const M = 20;
     const G = 16;
-    const cardW = (Screen.innerW - M * 2 - G) / 2;
+    const cardW = (contentW() - G) / 2;
     const y1 = Screen.bottom + PAGE_BOTTOM;
     const rowH = 168;
     const ids = Skills.ids(eco);
@@ -88,7 +88,7 @@ export class ShopPage extends Page {
     const headY = headBottom(true) - 14;
     const STORE_H = 112;
     if (storeOpen()) {
-      const w = Screen.innerW - M * 2;
+      const w = contentW();
       const row = button(root, { color: 'yellow', w, h: STORE_H - 16, icon: 'icon/gift', iconSize: 76, label: tr('STORE_TITLE'), fontSize: 38, onTap: () => ui.go('store') });
       at(row.node, 0, headY - STORE_H / 2 + 4);
       this.rows.push(row.node);
@@ -112,12 +112,12 @@ export class ShopPage extends Page {
     }
     const rowY = y0 - rows * (cardH + G) - rowH / 2;
     if (lifeInGrid || !lives) {
-      if (ads) this.rows.push(this.adRow(root, 0, rowY, Screen.innerW - M * 2, rowH));
+      if (ads) this.rows.push(this.adRow(root, 0, rowY, contentW(), rowH));
     } else if (ads) {
       this.rows.push(this.lifeRow(root, -cx, rowY, cardW, rowH));
       this.rows.push(this.adRow(root, cx, rowY, cardW, rowH));
     } else {
-      this.rows.push(this.lifeRow(root, 0, rowY, Screen.innerW - M * 2, rowH));
+      this.rows.push(this.lifeRow(root, 0, rowY, contentW(), rowH));
     }
   }
 

@@ -12,7 +12,7 @@ import { App } from '../services/app';
 import { sfx } from '../services/audio';
 import { now } from '../services/clock';
 import * as fx from '../ui/fx';
-import { bottomPad, glassCell, glassPanel, pageBg } from '../ui/glass';
+import { bottomPad, contentW, glassCell, glassPanel, pageBg } from '../ui/glass';
 import { tr } from '../ui/i18n';
 import { at, button, Capsule, COLOR, fit, fmtCoins, img, INK, progressBar, text } from '../ui/kit';
 import { prizeCoins, prizeItems, rewardPopup } from '../ui/popups';
@@ -23,7 +23,6 @@ import { enterStagger, headBottom, Page, pageHead, pageScroller, ui } from '../u
 /** Row height, gap between rows, side margin */
 const ROW_H = 176;
 const GAP = 14;
-const M = 24;
 /** Summary panel at the top ("Done 4/13" + bar) */
 const SUM_H = 120;
 const ICON = 112;
@@ -91,7 +90,7 @@ export class AchievementsPage extends Page {
     this.coins.set(fmtCoins(s.coins));
     if (cfg.list.filter((d) => Achievements.has(s, d.id)).length !== this.doneCount) return this.draw();
     const f = facts();
-    const W = Screen.innerW - M * 2;
+    const W = contentW();
     for (const r of this.rows) {
       const st = this.state(r.def, f);
       if (st === r.state) continue;
@@ -109,7 +108,7 @@ export class AchievementsPage extends Page {
     this.coins.set(fmtCoins(s.coins));
     const list = this.list.content;
     list.destroyAllChildren();
-    const W = Screen.innerW - M * 2;
+    const W = contentW();
     let y = -4;
     // Summary: done n / total
     const done = cfg.list.filter((d) => Achievements.has(s, d.id)).length;

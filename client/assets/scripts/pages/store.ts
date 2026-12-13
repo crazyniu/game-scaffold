@@ -8,7 +8,7 @@
 // 卡片是深色磨砂面板，标题不垫标题牌；价钱按钮、角标、金币条是底座的。底下是页签栏（pages/tabs.ts），不放返回键。
 import { Node, Sprite, UITransform } from 'cc';
 import type { IapProduct } from '../core/meta/iap';
-import { glassCell, glassPanel, pageBg } from '../ui/glass';
+import { contentW, glassCell, glassPanel, pageBg } from '../ui/glass';
 import { App } from '../services/app';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
@@ -20,7 +20,6 @@ import type { Scroller } from '../ui/scroll';
 import { Page, enterStagger, headBottom, pageHead, pageScroller, ui } from '../ui/shell';
 import { hideTabs, refreshTabs, showTabs, tabPad, tabsOn } from './tabs';
 
-const M = 20;
 const G = 16;
 const NOADS_H = 210;
 const PACK_H = 250;
@@ -77,7 +76,7 @@ export class StorePage extends Page {
     const noAds = all.find((p) => p.noAds && App.platform.hasCapability('ads'));
     const packs = all.filter((p) => !p.noAds && p.skills);
     const coins = all.filter((p) => !p.noAds && !p.skills);
-    const W = Screen.innerW - M * 2;
+    const W = contentW();
     // 内容的原点在滚动区上沿（标题下面）正中，往下排
     let y = -4;
     if (noAds) {

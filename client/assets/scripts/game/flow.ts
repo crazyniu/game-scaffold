@@ -685,12 +685,12 @@ function autoStart(level: number): void {
   ui.go('game', { level });
 }
 
-/** 代打：结算页的卡翻完后停一会儿，自己点「下一关」（和真人点一样走 afterResult：礼包、插屏照常出）；打完最后一关回主页 */
-export function autoNext(d: WinData): void {
-  if (!App.flags.autoplay) return;
+/** After the card reveal, the robot waits before taking the same Next path as a player or returning Home. */
+export function autoNext(d: WinData, current: () => boolean): void {
+  if (!App.flags.autoplay || !current()) return;
   fx.delay(ui.fx, 1.6, () => {
-    // 等的时候有人点了「下一关」或回主页，就不再替他点
-    if (ui.pageName !== 'result') return;
+    // A new visit to the same page must not inherit the previous visit's action.
+    if (!App.flags.autoplay || !current() || ui.pageName !== 'result') return;
     if (d.level >= autoLast()) {
       App.flags.autoplay = false;
       ui.go('home');

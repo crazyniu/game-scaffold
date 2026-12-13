@@ -10,7 +10,7 @@ import * as Home from '../core/meta/home';
 import * as Rank from '../core/meta/rank';
 import { takeFreeCoin } from '../core/meta/meta';
 import * as Honors from '../game/honors';
-import { glassCell, glassPanel, halo, pageBg, textPill } from '../ui/glass';
+import { bottomPad, glassCell, glassPanel, halo, pageBg, textPill } from '../ui/glass';
 import type { GamePlayer } from '../platform/platformBase';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
@@ -20,9 +20,9 @@ import { tr } from '../ui/i18n';
 import { at, box, button, capsule, Capsule, COLOR, fit, fmt, fmtCoins, img, lazyImg, onTap, opacity, sizeOf, slice, text } from '../ui/kit';
 import { coinsFly, needCoins, offerAd, rewardPopup, watchAd } from '../ui/popups';
 import { Screen } from '../ui/screen';
-import { enterStagger, headBottom, Page, pageHead, ui } from '../ui/shell';
+import { enterStagger, headBottom, Page, pageHead, pageHeight, pageScroller, ui } from '../ui/shell';
 import { drawReward, gotItems, propIcon, propName } from './side';
-import { hideTabs, refreshTabs, showTabs, TabId, tabsOn } from './tabs';
+import { hideTabs, refreshTabs, showTabs, TabId, tabPad, tabsOn } from './tabs';
 
 /** 内容多宽、格子之间隔多少 */
 const panelW = (): number => Math.min(702, Screen.innerW - 32);
@@ -31,7 +31,7 @@ const CARD_GAP = 18;
 
 /**
  * 两页共用的骨架：背景、页头、每秒看一眼日期（过了零点整页按新的一天重画）。
- * 内容画在一根从页头下面往下排的柱子里（draw 返回一共用了多高），矮屏放不下就整根缩小
+ * 内容画在一根从页头下面往下排的柱子里（draw 返回一共用了多高），矮屏放不下就上下滑（不缩小，左右和别的页一样宽）
  */
 abstract class SidePage extends Page {
   protected abstract readonly titleKey: string;
@@ -99,10 +99,18 @@ abstract class SidePage extends Page {
     const avail = top - Screen.foot - 8;
     const col = box('col', v);
     const used = this.draw(col, this.cfg!, avail);
-    const k = Math.min(1, avail / Math.max(1, used));
-    col.setScale(k, k, 1);
-    // 不满一屏的：整列往下挪一点，空出来的上面留三成半、下面留六成半（全顶在上面，下半屏是空的）
-    at(col, 0, top - Math.max(0, avail - used * k) * 0.35);
+    if (used <= avail) {
+      // 不满一屏的：整列往下挪一点，空出来的上面留三成半、下面留六成半（全顶在上面，下半屏是空的）
+      at(col, 0, top - (avail - used) * 0.35);
+    } else {
+      // 一屏放不下的上下滑，不缩小（2026-12-13 Animal Out 用户：缩了以后左右空得比别的页宽，「左右两边的间距改为和其他页面一样」）；
+      // 滚动区从页头下面一直到屏幕最下沿，滑到底停在安全区（在页签栏的页：栏）上面；金币条、返回键放回最上层，照样点得到
+      const keep = [this.coins.node, this.root.getChildByName('back')].filter((n): n is Node => !!n);
+      const { list, page } = pageScroller(v, Screen.W, keep, top);
+      col.parent = page;
+      at(col, 0, top);
+      list.setContentHeight(pageHeight(top - used, this.tab ? tabPad() : bottomPad(), top));
+    }
     if (enter) enterStagger(col.children.slice());
   }
 

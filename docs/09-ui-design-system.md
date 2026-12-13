@@ -157,7 +157,7 @@ simple
 - **Text**: white outlined text on backgrounds and frosted panels. No unnecessary small text; whatever an icon, dot or badge can say isn't written. At least 40 between a button and the name above it.
 - **Buttons**: green primary action (claim, buy, price), yellow with a video icon for watch-ad, grey when unavailable. **The watch-ad reward button is the most prominent**: next to other buttons it sits on top, one size larger, always breathing (`fx.breathe`); the other is smaller and still.
 - **Glow behind things** `halo`: a slowly rotating ray glow behind today's reward and the current gift box.
-- Content width 702 (24 margin each side); content shorter than a screen shifts down a bit (35% space above, 65% below), and scales down proportionally on short screens; scrollable pages follow §5. Pages check the date every second and redraw for the new day after midnight.
+- Content width 702 (24 margin each side); content shorter than a screen shifts down a bit (35% space above, 65% below), and on short screens it scrolls up and down from under the page head instead of scaling down (scaling made the side margins wider than on other pages; Animal Out owner 2026-12-13: "make the left and right margins the same as the other pages"); scrollable pages follow §5. Pages check the date every second and redraw for the new day after midnight.
 
 | Page | Top to bottom |
 |---|---|

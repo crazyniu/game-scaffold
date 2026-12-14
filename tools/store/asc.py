@@ -35,6 +35,7 @@ Usage (Python 3.9+, node on PATH):
       overrides by id; products that already have one are skipped. Dry run unless --apply.
 """
 import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -97,6 +98,12 @@ def call(method: str, path: str, body=None):
                 time.sleep(3 * (attempt + 1))
                 continue
             raise ApiError(e.code, text, method, path) from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            # a dropped or slow connection: repeat reads and idempotent writes; a POST may have gone through, so not it
+            if method == 'POST' or attempt == 3:
+                raise
+            print(f'  (network: {e}; retrying {method} {path[:60]})', file=sys.stderr)
+            time.sleep(5 * (attempt + 1))
     raise RuntimeError('unreachable')
 
 
@@ -616,9 +623,10 @@ def shots(apply: bool, langs: list) -> None:
                 continue
             sid = sets.get(display)
             have = get_all(f'/v1/appScreenshotSets/{sid}/appScreenshots') if sid else []
-            done = [h['attributes'].get('fileName') for h in have
+            # same names AND same bytes: new images keep the names 1.jpg… so a name match alone skipped them
+            done = [(h['attributes'].get('fileName'), h['attributes'].get('sourceFileChecksum')) for h in have
                     if (h['attributes'].get('assetDeliveryState') or {}).get('state') == 'COMPLETE']
-            if done == [f.name for f in files]:
+            if done == [(f.name, hashlib.md5(f.read_bytes()).hexdigest()) for f in files]:
                 print(' ', loc, display, len(files), 'already there')
                 continue
             print(' ', loc, display, f'{len(have)} -> {len(files)}', '' if apply else '[dry]')

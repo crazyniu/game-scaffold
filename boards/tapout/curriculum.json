@@ -1,11 +1,11 @@
 {
  "about": "Plan for boards/tapout/levels (README \"Making levels\"). levels[n-1] = [units, grade] for level n. tools/tapout/build.ts reads this; change it here and rebuild.",
+ "retired": {"rope": "owner 2026-12-14: keep a mechanic only if it makes a level harder, not just longer. Measured on levels 1-50 after the holder fix: a rope adds 1-21 taps to free its unit, but with the countdown given time for them the casual lose rate does not rise (20 ropes: -0.14 to +0.05, within the noise of 96 plays). Levels carry no ropes; the rule stays in the code."},
  "intro": {
   "duck": 6,
   "large": 8,
   "timer": 10,
   "bomb": 15,
-  "rope": 18,
   "patrol": 22,
   "sleeper": 25,
   "mud": 28,
@@ -167,6 +167,6 @@
    "tries": [10, 10],
    "fewerUnits": 6
   },
-  "dropOrder": ["mud", "large", "cage", "duck", "train", "patrol", "rope", "sleeper", "turner"]
+  "dropOrder": ["mud", "large", "cage", "duck", "train", "patrol", "sleeper", "turner"]
  }
 }

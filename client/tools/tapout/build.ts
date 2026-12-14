@@ -45,6 +45,8 @@ interface Curriculum {
     minDig: number[][];
   };
   levels: number[][];
+  /** mechanics no level carries any more (the rules stay in the code), with the reason */
+  retired?: Record<string, string>;
   /** from level `from` on: more mechanics on a level and casual plays may lose more (owner: harder after level 50) */
   late?: {
     from: number;
@@ -86,8 +88,9 @@ const MISSING = args.includes('--missing');
 const REMAKE = args.includes('--remake');
 /** --copies: build only the levels that are still mirror copies (a second pass after a range was built) */
 const COPIES = args.includes('--copies');
-/** --failing: build only the levels that no longer pass checkLevel (after a new check, e.g. ropes that do nothing) */
+/** --failing: build only the levels that no longer pass checkLevel or carry a retired mechanic (curriculum.retired) */
 const FAILING = args.includes('--failing');
+const RETIRED = new Set(Object.keys(C.retired ?? {}));
 
 type Src = { cols: number; rows: number; units: BoardLevel['units']; obstacles: { type: string }[]; overlays: BoardLevel['overlays']; mirrorOf?: unknown };
 const SOURCES: Src[] = [];
@@ -376,16 +379,16 @@ for (let n = from; n <= to; n++) {
     if (MISSING) return true;
     const b = JSON.parse(readFileSync(file, 'utf8')) as BoardLevel;
     if (COPIES) return !b.copyOf;
-    if (FAILING) return b.copyOf !== undefined || checkLevel(b, n).length === 0;
+    if (FAILING) return b.copyOf !== undefined || (checkLevel(b, n).length === 0 && !(b.has ?? []).some((m) => RETIRED.has(m)));
     return !(b.copyOf && b.difficulty.grade < (C.late?.remakeBelow ?? 0));
   };
   if ((MISSING || REMAKE || COPIES || FAILING) && keep()) {
     for (const m of (JSON.parse(readFileSync(file, 'utf8')) as BoardLevel).has ?? []) seen.set(m as Mechanic, n);
     continue;
   }
-  // --failing repairs a level: the mechanics it already has, not a fresh draw (a range built in chunks lacks the levels before it)
+  // --failing repairs a level: the mechanics it already has but the retired ones, not a fresh draw (a range built in chunks lacks the levels before it)
   const old = FAILING && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as BoardLevel) : null;
-  const want = old ? new Set((old.has ?? []) as Mechanic[]) : draw(n, seen);
+  const want = old ? new Set(((old.has ?? []) as Mechanic[]).filter((m) => !RETIRED.has(m))) : draw(n, seen);
   const t0 = Date.now();
   let best: Made | null = null;
   const why: string[] = [];

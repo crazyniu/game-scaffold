@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 (night, last): ropes retired
+
+The owner: 「我现在能看到的是有绳子拴在一起的动物，这个绳子本身好像是没有什么作用的」, then 「你感觉能增加难度的话，就保留。如果只是增加步数，没增加难度的话，就不要」.
+
+- Why the rope did nothing: the tied unit sits deep inside and its holder was any unit 3–7 cells off that can't leave at once; about 60% of holders (72 of 119 in levels 1–200) went anyway while the tied unit was dug out, so the rope was gone before it could hold. A holder rule (`goneDigging`, `ropeAnchor`, a check) fixed that, but measured after the fix a rope still only adds taps, not losses (GAMEPLAY §3).
+- `curriculum.retired` lists the rope; `intro` no longer has it (level 18 teaches nothing new). `board-build --failing` rebuilds only the levels that fail a check or carry a retired mechanic, with the other mechanics they had. The levels with ropes were rebuilt without them (1–50 on the dev machine, 51–200 on the Mac); 201–1500 copies rewritten.
+
 ## 2026-12-14 (night, later): levels 51–200 built harder
 
 The owner: 「50关以后难度就要高点了」「50关以后不要生成太简单的关卡」「那你就Mac上面生成51~200」.

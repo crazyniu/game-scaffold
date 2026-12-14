@@ -84,6 +84,8 @@ const TRIES = triesAt >= 0 ? Number(args[triesAt + 1]) : 24;
 const MISSING = args.includes('--missing');
 /** --remake: build only the mirror copies that are too easy (graded below late.remakeBelow); the other levels stay */
 const REMAKE = args.includes('--remake');
+/** --copies: build only the levels that are still mirror copies (a second pass after a range was built) */
+const COPIES = args.includes('--copies');
 
 type Src = { cols: number; rows: number; units: BoardLevel['units']; obstacles: { type: string }[]; overlays: BoardLevel['overlays']; mirrorOf?: unknown };
 const SOURCES: Src[] = [];
@@ -371,9 +373,10 @@ for (let n = from; n <= to; n++) {
     if (!existsSync(file)) return false;
     if (MISSING) return true;
     const b = JSON.parse(readFileSync(file, 'utf8')) as BoardLevel;
+    if (COPIES) return !b.copyOf;
     return !(b.copyOf && b.difficulty.grade < (C.late?.remakeBelow ?? 0));
   };
-  if ((MISSING || REMAKE) && keep()) {
+  if ((MISSING || REMAKE || COPIES) && keep()) {
     for (const m of (JSON.parse(readFileSync(file, 'utf8')) as BoardLevel).has ?? []) seen.set(m as Mechanic, n);
     continue;
   }

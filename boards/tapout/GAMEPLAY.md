@@ -39,7 +39,7 @@ Countdowns, bombs, large units, ducks, mud, sleepers, tied units and train leade
 
 ## 4. Tiers and grades
 
-`tier: hard` levels (20, 30, 40, 50, then every tenth level up to 1500: the copies of 51–1500 keep the tier of the level they copy) use more of the mechanics already shown, more countdowns (more of them held), 10 s of slack instead of 15 and bombs with not one spare bump. Show "Hard" before the level starts and pay more coins. The `difficulty.grade` (1–10) is for the people making levels: to copy a level's difficulty, pick or build levels of the same grade.
+`tier: hard` levels (20, 30, 40, 50, then every tenth level up to 1500; the mirror copies after 200 keep the tier of the level they copy, which is hard on every tenth level too). From level 51 every level is harder: plan grade 9, never below 8 (README "After level 50") use more of the mechanics already shown, more countdowns (more of them held), 10 s of slack instead of 15 and bombs with not one spare bump. Show "Hard" before the level starts and pay more coins. The `difficulty.grade` (1–10) is for the people making levels: to copy a level's difficulty, pick or build levels of the same grade.
 
 ## 5. No two pieces do the same job
 

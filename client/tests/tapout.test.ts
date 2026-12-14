@@ -8,7 +8,7 @@ import { footprint, dirOf } from '../assets/scripts/core/tapout/board';
 import { Game } from '../assets/scripts/core/tapout/rules';
 import { measure } from '../assets/scripts/core/tapout/metrics';
 import { checkLevel } from '../assets/scripts/core/tapout/check';
-import { aimedTaps, idle } from '../assets/scripts/core/tapout/matters';
+import { aimedTaps, idle, onRim } from '../assets/scripts/core/tapout/matters';
 import { ROOT } from './helpers';
 
 /** a unit of `size` facing `f` with its top-left cell at x, y */
@@ -182,6 +182,14 @@ describe('every piece matters (README "Every piece matters")', () => {
     assert.equal(aimedTaps({ ...L6, units }, 0), 3);
     // head to head: one of them has to bump first
     assert.equal(aimedTaps({ ...L6, units: [u(0, 0, 'right'), u(2, 0, 'left')] }, 0), Infinity);
+  });
+  it('onRim: the frame round all units is the outside; countdowns, bombs, larges, ducks and mud stay off it', () => {
+    const herd = { units: [u(1, 1, 'right'), u(4, 1, 'down'), u(1, 5, 'left'), u(2, 3, 'up')] };
+    // frame: x 1..4, y 1..5
+    assert.ok(onRim(herd, 1, 1, 2, 1));
+    assert.ok(onRim(herd, 4, 3));
+    assert.ok(onRim(herd, 0, 3));
+    assert.ok(!onRim(herd, 2, 3, 1, 2));
   });
   it('a duck nobody ever runs into does nothing', () => {
     const lone = L([u(0, 0, 'right'), u(0, 4, 'up')], [{ type: 'block', x: 5, y: 3, w: 1, h: 1, facing: 'left' }]);

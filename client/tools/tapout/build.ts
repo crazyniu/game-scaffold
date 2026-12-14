@@ -11,7 +11,7 @@ import { BoardLevel, FORMAT } from '../../assets/scripts/core/tapout/board';
 import { addCage, addDucks, addMud, makeLarge, makePatrol, makeTrain, Mechanic, MECHANICS, present, strip } from '../../assets/scripts/core/tapout/adders';
 import { checkLevel } from '../../assets/scripts/core/tapout/check';
 import { centre, cut, flip, fromSource, Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
-import { aimedTaps, idle, INSIDE, largeWorks, quickOut } from '../../assets/scripts/core/tapout/matters';
+import { aimedTaps, idle, INSIDE, largeWorks, onRim, quickOut } from '../../assets/scripts/core/tapout/matters';
 import { measure } from '../../assets/scripts/core/tapout/metrics';
 import { design, DesignPlan } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
@@ -38,6 +38,7 @@ interface Curriculum {
     sleepBombs: Tiered;
     bombs: Tiered;
     pace: number;
+    rescueShare: number;
     slack: Record<'intro' | 'normal' | 'hard', number>;
     margin: Record<'intro' | 'normal' | 'hard', number>;
     minDig: number[][];
@@ -115,17 +116,19 @@ function draw(n: number, seen: Map<Mechanic, number>): Set<Mechanic> {
 function dropIdle(l: Layout): void {
   // ducks side by side read as one thing: keep the first of each heap
   l.obstacles = l.obstacles.filter((b, k) => !l.obstacles.slice(0, k).some((a) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= 1));
+  // pieces on the rim of the herd look outside (owner: "they must sit inside")
+  l.obstacles = l.obstacles.filter((b) => !onRim(l, b.x, b.y));
   for (let changed = true; changed; ) {
     changed = false;
     const quick = quickOut(l);
-    const bad = l.units.findIndex((u, i) => (u.size === 'large' && (!largeWorks(l, i) || aimedTaps(l, i) < INSIDE)) || (u.role === 'leader' && quick.has(i)));
+    const bad = l.units.findIndex((u, i) => (u.size === 'large' && (!largeWorks(l, i) || aimedTaps(l, i) < INSIDE || onRim(l, u.x, u.y, u.w, u.h))) || (u.role === 'leader' && quick.has(i)));
     if (bad >= 0) {
       const u = l.units[bad];
       l.units = l.units.filter((v, j) => j !== bad && !(u.train !== undefined && v.train === u.train));
       changed = true;
       continue;
     }
-    if (l.units.some((u, i) => u.role === 'clearer' && quick.has(i))) {
+    if (l.units.some((u, i) => u.role === 'clearer' && quick.has(i)) || l.overlays.some((o) => o.type === 'hazard' && onRim(l, o.x, o.y))) {
       l.overlays = l.overlays.filter((o) => o.type !== 'hazard');
       for (const u of l.units) if (u.role === 'clearer') u.role = 'plain';
       changed = true;
@@ -185,6 +188,7 @@ function planFor(n: number, want: Set<Mechanic>, rng: Rng): DesignPlan {
     slack: P.slack[intro('timer') ? 'intro' : tier],
     margin: P.margin[intro('bomb') ? 'intro' : tier],
     minDig: row(P.minDig, n)[0] || 2,
+    rescueShare: P.rescueShare,
     cageDurability: C.cageDurability,
   };
 }
@@ -203,10 +207,12 @@ function attempt(n: number, t: number, want: Set<Mechanic>): Made | string {
     const wins = windows(Math.round(units * 1.1), l)[0];
     rng.shuffle(wins);
     // a window whose plain layout clears by taking only free units (before the bump lesson) or that the solver clears
-    const pickWin = wins.slice(0, 24).find((w) => {
+    // the solver's usual effort first; on big layouts, where it often gives up too soon, once more with more effort
+    const ok = (cap: number) => (w: number[]) => {
       const c = centre(cut(l, w));
-      return easy ? peels(c) : solve(Game.from(c), { cap: 1500, secPerTap: 2 }).won;
-    });
+      return easy ? peels(c) : solve(Game.from(c), { cap, secPerTap: 2 }).won;
+    };
+    const pickWin = wins.slice(0, 24).find(ok(1500)) ?? (easy ? undefined : wins.slice(0, 12).find(ok(5000)));
     if (!pickWin) return `source ${source}: no ${easy ? 'bump-free' : 'solvable'} window of ~${units}`;
     win = pickWin;
     l = centre(cut(l, win));

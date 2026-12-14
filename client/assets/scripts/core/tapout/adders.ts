@@ -7,7 +7,7 @@
 import { Rng } from '../rng/rng';
 import { BoardObstacle, BoardUnit, DIRS, dirOf, DX, DY, Facing } from './board';
 import { laneCells, Layout, pruneBlocks } from './layout';
-import { aimedTaps, INSIDE, largeWorks, openAhead, quickOut } from './matters';
+import { aimedTaps, INSIDE, largeWorks, onRim, openAhead, quickOut } from './matters';
 
 export type Mechanic = 'duck' | 'large' | 'timer' | 'bomb' | 'rope' | 'patrol' | 'sleeper' | 'mud' | 'turner' | 'train' | 'cage';
 export const MECHANICS: readonly Mechanic[] = ['duck', 'large', 'timer', 'bomb', 'rope', 'patrol', 'sleeper', 'mud', 'turner', 'train', 'cage'];
@@ -84,6 +84,7 @@ export function addDucks(l: Layout, k: number, rng: Rng): number {
       if (!empty(o, c)) continue;
       const x = c % l.cols;
       const y = Math.floor(c / l.cols);
+      if (onRim(l, x, y)) continue;
       // not right next to another duck: ducks in a heap read as one thing
       if (l.obstacles.some((b) => Math.abs(b.x - x) + Math.abs(b.y - y) <= 1)) continue;
       const nb = duckAt(l, o, c, rng);
@@ -136,7 +137,7 @@ export function addMud(l: Layout, cells: number, rng: Rng): boolean {
     const runs: number[][] = [];
     for (let k = 0; k + cells <= lane.length; k++) {
       const run = lane.slice(k, k + cells);
-      if (!run.every((c) => empty(o, c))) continue;
+      if (!run.every((c) => empty(o, c) && !onRim(l, c % l.cols, Math.floor(c / l.cols)))) continue;
       if (!run.some((c) => (owners.get(c) ?? []).some((j) => j !== i))) continue;
       if (!run.some((c) => (ahead.get(c) ?? []).some((j) => j !== i))) continue;
       runs.push(run);
@@ -207,7 +208,7 @@ export function makeLarge(l: Layout, rng: Rng): boolean {
     for (const d of votes.length > 0 ? [votes[0], votes[0] ^ 2] : shuffled(rng, axis)) {
       const big: BoardUnit = { size: 'large', role: 'plain', x: s.x, y: s.y, w: s.w, h: s.h, facing: DIRS[d] };
       const units = l.units.filter((_, j) => !s.parts.includes(j)).concat([big]);
-      if (!largeWorks({ ...l, units }, units.length - 1) || aimedTaps({ ...l, units }, units.length - 1) < INSIDE) continue;
+      if (onRim(l, s.x, s.y, s.w, s.h) || !largeWorks({ ...l, units }, units.length - 1) || aimedTaps({ ...l, units }, units.length - 1) < INSIDE) continue;
       l.units = units;
       return true;
     }

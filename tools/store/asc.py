@@ -16,6 +16,9 @@ Usage (Python 3.9+, node on PATH):
       store/listing.md App Store texts (name, subtitle, description, keywords, promo text, review notes),
       category Games → Puzzle + Casual, age rating, copyright, version string (game.json version), price free,
       every territory but mainland China, IAP products from economy.json with store/iap.json texts and USD prices.
+      After the first release: when no version is open, a new one is made at game.json's version (the previous one
+      must be out of review: App Store Connect allows one version in progress), and each locale's "What's New" comes
+      from listing.md "## Release notes" (es-MX uses es; a locale without notes gets the English).
       The review contact is copied from another app of the account (default Animal Out), never printed.
       Not covered by the API, done in the web console: App Privacy labels. Store screenshots: shots below.
   python3 tools/store/asc.py shots [--apply] [--langs=en,de,...]
@@ -244,12 +247,25 @@ def rel(kind: str, rid: str) -> dict:
     return {'data': {'type': kind, 'id': rid}}
 
 
+EDITABLE = ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED')
+# a version Apple has approved at least once: from then on "What's New" exists and a new version can follow
+RELEASED = ('ACCEPTED', 'PENDING_APPLE_RELEASE', 'PENDING_DEVELOPER_RELEASE', 'PROCESSING_FOR_DISTRIBUTION',
+            'READY_FOR_DISTRIBUTION', 'READY_FOR_SALE', 'REPLACED_WITH_NEW_VERSION', 'DEVELOPER_REMOVED_FROM_SALE',
+            'REMOVED_FROM_SALE')
+
+
+def version_state(v: dict) -> str:
+    return v['attributes'].get('appVersionState') or v['attributes'].get('appStoreState') or ''
+
+
+def ios_versions(aid: str) -> list:
+    return get_all(q(f'/v1/apps/{aid}/appStoreVersions', **{'filter[platform]': 'IOS'}))
+
+
 def editable_version(aid: str) -> dict:
-    versions = get_all(q(f'/v1/apps/{aid}/appStoreVersions', **{'filter[platform]': 'IOS'}))
-    open_ = [v for v in versions if (v['attributes'].get('appVersionState') or v['attributes'].get(
-        'appStoreState')) in ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED')]
+    open_ = [v for v in ios_versions(aid) if version_state(v) in EDITABLE]
     if not open_:
-        sys.exit('no editable App Store version (prepare a new version in App Store Connect first)')
+        sys.exit('no editable App Store version (asc.py setup makes one once the last version is approved)')
     return open_[0]
 
 
@@ -289,8 +305,11 @@ class Setup:
         self.age_rating(info)
         self.info_localizations(info)
         version = self.version()
-        self.version_localizations(version)
-        self.review_detail(version)
+        if version:
+            self.version_localizations(version)
+            self.review_detail(version)
+        else:
+            print('  [dry] (texts, What\'s New and review notes of the new version follow with --apply)')
         self.price()
         self.availability()
         self.iaps()
@@ -340,8 +359,21 @@ class Setup:
                 self.write(f'{loc} {", ".join(diff)}', 'PATCH', f'/v1/appInfoLocalizations/{have[loc]["id"]}', {
                     'data': {'type': 'appInfoLocalizations', 'id': have[loc]['id'], 'attributes': diff}})
 
-    def version(self) -> dict:
-        v = editable_version(self.aid)
+    def version(self):
+        versions = ios_versions(self.aid)
+        self.released = any(version_state(v) in RELEASED for v in versions)
+        open_ = [v for v in versions if version_state(v) in EDITABLE]
+        if not open_:
+            busy = [f'{v["attributes"]["versionString"]} {version_state(v)}' for v in versions
+                    if version_state(v) not in RELEASED]
+            if busy:
+                sys.exit(f'no editable version and {", ".join(busy)} is still in progress: wait for Apple')
+            made = self.write(f'new version {self.game["version"]}', 'POST', '/v1/appStoreVersions', {'data': {
+                'type': 'appStoreVersions',
+                'attributes': {'platform': 'IOS', 'versionString': self.game['version'], 'copyright': COPYRIGHT},
+                'relationships': {'app': rel('apps', self.aid)}}})
+            return made['data'] if made else None
+        v = open_[0]
         want = {'versionString': self.game['version'], 'copyright': COPYRIGHT}
         diff = {k: val for k, val in want.items() if v['attributes'].get(k) != val}
         if diff:
@@ -353,10 +385,16 @@ class Setup:
     def version_localizations(self, v: dict) -> None:
         have = {l['attributes']['locale']: l for l in
                 get_all(f'/v1/appStoreVersions/{v["id"]}/appStoreVersionLocalizations')}
+        notes = {}
+        if self.released:  # Apple refuses "What's New" on an app's first version
+            import export  # tools/store/export.py: the one parser of listing.md "## Release notes"
+            notes = export.release_notes((ROOT / 'store/listing.md').read_text())
         for lang, f in self.listing.items():
             loc = LOCALE[lang]
             want = {'description': f['Description'], 'keywords': f['Keywords'],
                     'promotionalText': f['Promotional Text'], 'supportUrl': WEBSITE, 'marketingUrl': WEBSITE}
+            if notes:
+                want['whatsNew'] = notes.get(lang) or notes.get(lang.split('_')[0]) or notes['en']
             if loc not in have:
                 self.write(f'{loc} description/keywords/promo (new)', 'POST', '/v1/appStoreVersionLocalizations', {
                     'data': {'type': 'appStoreVersionLocalizations', 'attributes': {'locale': loc, **want},

@@ -22,7 +22,7 @@ This is not only a rule: WeChat, Google Play and the App Store remove apps, even
 | UI theme colour | Default is dark frosted panels over an AI-drawn background (`docs/09` §5-7, the set Animal Out accepted on a device): a new theme swaps the background images (`resources/ui/bg/home.jpg` home, `ui/bg/page.jpg` other pages (made from home by `client/tools/clay_shapes.py`), 9:16, calm middle) and icon art (tab bar, home side buttons, shop, gifts; one icon per image, drawn at 1024 square then scaled, §5); flat parts in the level shell and popups change the colour table in `tools/art/flat_skin.py` and `INK`, `PART_INK` in `ui/kit.ts`, then regenerate the part images |
 | Style anchor | `art/style/anchor.png`: the owner picks one of 3 sample sets; every later image carries it as reference |
 
-The scaffold UI is **flat solid colour** (rejected: glossy jelly, full-width dark bottom bar, big-radius pill buttons, full-page white cards with blue text, light translucent glass, thick candy outlines); new games keep it and don't redesign.
+The scaffold UI is **flat solid colour** (rejected: glossy jelly, full-width dark bottom bar, big-radius pill buttons, full-page white cards with blue text, light translucent glass, thick candy outlines); new games keep it and don't redesign, **unless the owner has approved a concept image for the game's screens: then the concept wins and its parts are Codex pictures (§5.0)**.
 
 ## 3. Asset specs
 
@@ -91,6 +91,16 @@ Brief template:
 - Style reference: art/style/anchor.png (texture and proportions only)
 - Forbidden: text, watermark, background, ground shadows, realistic textures, any existing game's characters
 ```
+
+## 5.0 Building a screen to an approved concept image (Yarn Sort, owner 2026-12-14)
+
+When the owner has approved a concept image for a screen (`docs/ux/img/concept-*.jpg`), **that image is the spec**. Yarn Sort's first level-screen pass was rejected (「和设计图差距很大……按钮的风格非常丑……都是发光的毛线……需要做图的时候就用 Codex 来生图」) because it reinterpreted the concept instead of copying it. Rules:
+
+1. **Every visible picture comes from Codex with the concept attached** (`--image=<concept>`): pieces, buttons, keys, bars, plaques, frames, header bands. The brief says "copy EXACTLY the <part> in the reference" and names where it is in the reference. **No code-drawn widget faces** (`flat_skin.py` flat or "candy" faces) on a game that has its own concept; code draws only lines, dashes, glows and effects.
+2. **Copy the material**: if the concept is matte wool, the brief says "matte, NO shiny highlights, NO white shine spots, NO gloss". Add nothing the concept doesn't show (gloss, colour tints per chapter, extra textures, labels).
+3. **Copy the arrangement too**, not just the pictures: what sits left of what (Yarn Sort: the needle's knob first, then the ball), compartments, where the tag sits, header band, how big keys and pieces are relative to the screen width.
+4. **Sets in one sheet**: a set of same-kind pieces (16 stitches, 16 balls, a key set) is one Codex image, a strict N x N grid on pure white, then cut with `tools/art/sheet_cut.py` (white touching the cell edge becomes transparent with a soft edge; `--bottom` stands pieces on the bottom). One run per set keeps shape and lighting identical; empty buttons and bars ("no text on it") are cut and three- or nine-sliced; other colours of one button are hue-turned from it.
+5. **Before showing the owner**: screenshot the web build at the concept's aspect, put it side by side with the concept at the same height, list every difference (shape, size, position, material, missing parts) and fix them; report what still differs and why (e.g. a functional badge the concept lacks).
 
 ## 5.1 3D models (when the game uses 3D)
 

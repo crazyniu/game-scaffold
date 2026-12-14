@@ -60,6 +60,72 @@ export function openAhead(l: Layout): Map<number, number[]> {
   return out;
 }
 
+/** a countdown, bomb or large unit needs at least this many aimed taps to get out (or a bump): it sits inside */
+export const INSIDE = 3;
+
+/**
+ * How many taps a player needs to get unit i out when aiming only at it, without a single bump: tap what stands first
+ * in its way if that can leave, else free that one the same way, and so on (a duck in the way: free its line). Chain
+ * run-outs and trains count as one tap, as in the game. Infinity when it can't be done without a bump (or it is caged,
+ * asleep, behind mud): the piece sits deep in the puzzle. Owner 2026-12-14: a large animal that is out after two taps
+ * "has no meaning".
+ */
+export function aimedTaps(l: Layout, i: number): number {
+  const g = Game.from(l);
+  let taps = 0;
+  const busy = new Set<string>();
+  const lead = (j: number): number => (g.units[j].role === 'follower' ? g.trains[g.units[j].train][0] : j);
+  const firstIn = (x: number, y: number, d: number): { unit: number; block: number } | null => {
+    for (let cx = x + dx(d), cy = y + dy(d); cx >= 0 && cy >= 0 && cx < g.cols && cy < g.rows; cx += dx(d), cy += dy(d)) {
+      const c = cy * g.cols + cx;
+      const v = g.grid[c];
+      if (v > 0) return { unit: lead(v - 1), block: -1 };
+      if (v < 0) return { unit: -1, block: -v - 1 };
+      if (g.hazard[c] !== 0 || g.cageAt[c] !== 0) return { unit: -1, block: -1 };
+    }
+    return null;
+  };
+  const clearBlock = (k: number): boolean => {
+    const key = `b${k}`;
+    if (busy.has(key)) return false;
+    busy.add(key);
+    for (let guard = 0; guard < 200 && !g.blocks[k].gone && g.status === 'play'; guard++) {
+      const b = g.blocks[k];
+      const f = firstIn(b.x, b.y, b.dir);
+      if (!f) break; // free line: it leaves after the next tap anyway
+      if (f.unit >= 0 ? !out(f.unit) : f.block >= 0 ? !clearBlock(f.block) : true) break;
+    }
+    busy.delete(key);
+    return g.blocks[k].gone || firstIn(g.blocks[k].x, g.blocks[k].y, g.blocks[k].dir) === null;
+  };
+  const out = (j: number): boolean => {
+    const key = `u${j}`;
+    if (busy.has(key)) return false;
+    busy.add(key);
+    for (let guard = 0; guard < 200 && !g.units[j].gone && g.status === 'play'; guard++) {
+      if (g.refusal(j)) break;
+      const r = g.reach(j);
+      if (r.out) {
+        g.tap(j);
+        g.elapse(2);
+        taps++;
+        continue;
+      }
+      if (r.hit >= 0 ? !out(lead(r.hit)) : r.block >= 0 ? !clearBlock(r.block) : true) break;
+      if (r.block >= 0 && !g.blocks[r.block].gone) {
+        // its line is free now: the block leaves with the next tap; that tap is the aimed one
+        const before = g.taps;
+        g.tap(j);
+        g.elapse(2);
+        if (g.taps > before) taps++;
+      }
+    }
+    busy.delete(key);
+    return g.units[j].gone;
+  };
+  return out(lead(i)) ? taps : Infinity;
+}
+
 /** a large unit doing its job: blocked at the start and in somebody's way at the start */
 export function largeWorks(l: Layout, i: number): boolean {
   return !quickOut(l).has(i) && blockingAtStart(l).has(i);

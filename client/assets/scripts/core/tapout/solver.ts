@@ -45,7 +45,7 @@ export function bumpMoves(g: Game): number[] {
     if (r.out) continue;
     const hit = r.hit >= 0 ? g.units[r.hit] : null;
     if (r.steps > 0 || u.role === 'turner' || hit?.asleep) out.push(i);
-    else if (patrols && wait < 0 && u.role !== 'bomb' && hit?.role !== 'bomb') wait = i;
+    else if (patrols && wait < 0 && !u.bomb && !hit?.bomb) wait = i;
   }
   if (wait >= 0) out.push(wait);
   return out;
@@ -77,7 +77,7 @@ export function takeExits(g: Game, path: number[], secPerTap: number): boolean {
 
 function urgency(g: Game, i: number): number {
   const u = g.units[i];
-  return u.role === 'timer' ? u.seconds : 1e9 + i;
+  return u.timed ? u.seconds : 1e9 + i;
 }
 
 export function solve(start: Game, opt: SolveOptions = SOLVE_DEFAULT): Solution {

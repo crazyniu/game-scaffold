@@ -7,10 +7,10 @@
 import { Rng } from '../rng/rng';
 import { BoardObstacle, BoardUnit, DIRS, dirOf, DX, DY, Facing } from './board';
 import { laneCells, Layout, pruneBlocks } from './layout';
-import { largeWorks, openAhead, quickOut } from './matters';
+import { aimedTaps, INSIDE, largeWorks, openAhead, quickOut } from './matters';
 
-export type Mechanic = 'duck' | 'large' | 'timer' | 'bomb' | 'patrol' | 'sleeper' | 'mud' | 'turner' | 'train' | 'cage';
-export const MECHANICS: readonly Mechanic[] = ['duck', 'large', 'timer', 'bomb', 'patrol', 'sleeper', 'mud', 'turner', 'train', 'cage'];
+export type Mechanic = 'duck' | 'large' | 'timer' | 'bomb' | 'rope' | 'patrol' | 'sleeper' | 'mud' | 'turner' | 'train' | 'cage';
+export const MECHANICS: readonly Mechanic[] = ['duck', 'large', 'timer', 'bomb', 'rope', 'patrol', 'sleeper', 'mud', 'turner', 'train', 'cage'];
 
 interface Occ {
   unit: Map<number, number>;
@@ -200,14 +200,14 @@ export function makeLarge(l: Layout, rng: Rng): boolean {
     }
   }
   // a spot where the large unit is blocked at the start and stands right in front of somebody: not at the edge facing
-  // out, not off to the side where nobody runs into it
+  // out, not off to the side where nobody runs into it, and inside (INSIDE aimed taps or a bump to get out)
   for (const s of shuffled(rng, spots)) {
     const axis = s.h > s.w ? [0, 2] : [1, 3];
     const votes = s.parts.map((j) => dirOf(l.units[j].facing)).filter((d) => axis.includes(d));
     for (const d of votes.length > 0 ? [votes[0], votes[0] ^ 2] : shuffled(rng, axis)) {
       const big: BoardUnit = { size: 'large', role: 'plain', x: s.x, y: s.y, w: s.w, h: s.h, facing: DIRS[d] };
       const units = l.units.filter((_, j) => !s.parts.includes(j)).concat([big]);
-      if (!largeWorks({ ...l, units }, units.length - 1)) continue;
+      if (!largeWorks({ ...l, units }, units.length - 1) || aimedTaps({ ...l, units }, units.length - 1) < INSIDE) continue;
       l.units = units;
       return true;
     }
@@ -286,16 +286,17 @@ export function makeTrain(l: Layout, units: number, rng: Rng): boolean {
 
 /** what a layout already has of each layout mechanic */
 export function present(l: Layout): Record<Mechanic, number> {
-  const n = { duck: 0, large: 0, timer: 0, bomb: 0, patrol: 0, sleeper: 0, mud: 0, turner: 0, train: 0, cage: 0 };
+  const n = { duck: 0, large: 0, timer: 0, bomb: 0, rope: 0, patrol: 0, sleeper: 0, mud: 0, turner: 0, train: 0, cage: 0 };
   n.duck = l.obstacles.length;
   for (const u of l.units) {
     if (u.size === 'large') n.large++;
     if (u.role === 'patrol') n.patrol++;
     if (u.role === 'leader') n.train++;
     if (u.role === 'clearer') n.mud++;
-    if (u.role === 'bomb') n.bomb++;
-    if (u.role === 'timer') n.timer++;
+    if (u.role === 'bomb' || (u.bumps !== undefined && (u.role === 'sleeper' || u.role === 'tied'))) n.bomb++;
+    if (u.role === 'timer' || (u.seconds !== undefined && (u.role === 'sleeper' || u.role === 'tied'))) n.timer++;
     if (u.role === 'sleeper') n.sleeper++;
+    if (u.role === 'tied') n.rope++;
     if (u.role === 'turner') n.turner++;
   }
   n.cage = l.overlays.filter((o) => o.type === 'cage').length;

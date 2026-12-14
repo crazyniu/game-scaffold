@@ -5,17 +5,19 @@
 import { BoardLevel, dirOf, FORMAT, footprint } from './board';
 import { MECHANICS, present } from './adders';
 import { pruneBlocks } from './layout';
-import { idle } from './matters';
+import { aimedTaps, idle, INSIDE } from './matters';
 import { grade } from './metrics';
 import { wokenByBump } from './roles';
 import { Game } from './rules';
-import { solve, SOLVE_DEFAULT } from './solver';
+import { SOLVE_DEFAULT } from './solver';
 
 const ROLES_BY_SIZE: Record<string, string[]> = {
-  small: ['plain', 'bomb', 'timer', 'sleeper', 'turner', 'clearer', 'patrol'],
+  small: ['plain', 'bomb', 'timer', 'sleeper', 'tied', 'turner', 'clearer', 'patrol'],
   large: ['plain'],
   tiny: ['leader', 'follower'],
 };
+
+export { INSIDE };
 
 export function checkLevel(b: BoardLevel, n: number, firstEasy = 5): string[] {
   const bad: string[] = [];
@@ -33,8 +35,16 @@ export function checkLevel(b: BoardLevel, n: number, firstEasy = 5): string[] {
     if (fp.w !== u.w || fp.h !== u.h) bad.push(`unit ${i}: footprint`);
     const allowed: string[] = ROLES_BY_SIZE[u.size] ?? [];
     if (!allowed.includes(u.role)) bad.push(`unit ${i}: ${u.size} ${u.role}`);
-    if (u.role === 'bomb' && !(u.bumps !== undefined && u.bumps >= 1 && u.bumps <= 3)) bad.push(`unit ${i}: bomb bumps`);
-    if (u.role === 'timer' && !(u.seconds !== undefined && u.seconds > 0)) bad.push(`unit ${i}: timer seconds`);
+    const carrier = u.role === 'sleeper' || u.role === 'tied';
+    if (u.role === 'bomb' && u.bumps === undefined) bad.push(`unit ${i}: bomb bumps`);
+    if (u.bumps !== undefined && (!(u.role === 'bomb' || carrier) || u.bumps < 1 || u.bumps > 5)) bad.push(`unit ${i}: bumps 1–5 on a bomb, sleeper or tied unit`);
+    if (u.role === 'timer' && u.seconds === undefined) bad.push(`unit ${i}: timer seconds`);
+    if (u.seconds !== undefined && (!(u.role === 'timer' || carrier) || u.seconds <= 0)) bad.push(`unit ${i}: seconds on a timer, sleeper or tied unit`);
+    if (u.seconds !== undefined && u.bumps !== undefined) bad.push(`unit ${i}: a countdown and a bomb on one unit`);
+    if (u.role === 'tied') {
+      const a = u.rope === undefined ? undefined : b.units[u.rope];
+      if (!a || u.rope === i || a.role === 'patrol' || a.role === 'follower') bad.push(`unit ${i}: rope must be held by another unit`);
+    }
     if (u.role === 'patrol') {
       const p = u.path ?? [];
       const straight = p.length === 2 && (dirOf(u.facing) % 2 === 1 ? p.every((q) => q[1] === u.y) : p.every((q) => q[0] === u.x));
@@ -45,14 +55,20 @@ export function checkLevel(b: BoardLevel, n: number, firstEasy = 5): string[] {
   b.obstacles.forEach((o, k) => mark(o.x, o.y, `block ${k}`));
   if (bad.length) return bad;
 
-  // the reference solution clears it, and the solver finds a way too
+  // the reference solution clears it without boosters (owner: "we only guarantee the reference play")
   const g = Game.from(b);
   for (const i of b.solution) {
     g.tap(i);
     g.elapse(SOLVE_DEFAULT.secPerTap);
   }
   if (g.status !== 'won') bad.push(`reference solution ends ${g.status}`);
-  if (!solve(Game.from(b)).won) bad.push('the solver finds no way without boosters');
+  if (bad.length) return bad;
+
+  // countdowns, bombs and large units sit inside
+  b.units.forEach((u, i) => {
+    const what = u.size === 'large' ? 'large' : u.seconds !== undefined ? 'countdown' : u.bumps !== undefined ? 'bomb' : '';
+    if (what && aimedTaps(b, i) < INSIDE) bad.push(`unit ${i} (${what}) is out within ${INSIDE - 1} aimed taps`);
+  });
 
   // every piece matters
   const pruned = pruneBlocks({ cols: b.cols, rows: b.rows, units: b.units, obstacles: b.obstacles.slice(), overlays: b.overlays });
@@ -69,7 +85,7 @@ export function checkLevel(b: BoardLevel, n: number, firstEasy = 5): string[] {
   });
   const start = Game.from(b);
   b.units.forEach((u, i) => {
-    if (u.role !== 'bomb') return;
+    if (u.bumps === undefined) return;
     const hit = start.reach(i).hit >= 0 || b.units.some((_, j) => j !== i && start.reach(j).hit === i);
     if (!hit && start.reach(i).out) bad.push(`unit ${i}: a bomb nothing can bump`);
   });

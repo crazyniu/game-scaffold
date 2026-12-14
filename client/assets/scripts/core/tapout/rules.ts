@@ -5,7 +5,7 @@
 import { BoardLevel, BoardUnit, DX, DY, dirOf, Role, Size } from './board';
 
 export type Status = 'play' | 'won' | 'lost';
-export type Refusal = 'over' | 'gone' | 'patrol' | 'follower' | 'asleep' | 'caged';
+export type Refusal = 'over' | 'gone' | 'patrol' | 'follower' | 'asleep' | 'caged' | 'tied';
 
 export interface Piece {
   role: Role;
@@ -20,8 +20,14 @@ export interface Piece {
   /** bomb: bumps left */
   bumps: number;
   asleep: boolean;
-  /** timer: seconds left */
+  /** counts down (a timer, or a sleeper / tied unit carrying one) */
+  timed: boolean;
+  /** carries a bomb (a bomb, or a sleeper / tied unit carrying one): every bump it makes or takes costs one */
+  bomb: boolean;
+  /** seconds left on its countdown */
   seconds: number;
+  /** tied: the unit holding its rope while that one is on the board, else -1 */
+  rope: number;
   /** train index (leader / follower), else -1 */
   train: number;
   /** cage index while caged, else -1 */
@@ -57,6 +63,7 @@ export type Event =
   | { type: 'clear'; cell: number }
   | { type: 'leave'; block: number }
   | { type: 'open'; cage: number }
+  | { type: 'untie'; unit: number }
   | { type: 'patrol'; unit: number; x: number; y: number; dir: number };
 
 export interface Reach {
@@ -174,6 +181,7 @@ export class Game {
     if (u.role === 'follower') return 'follower';
     if (u.asleep) return 'asleep';
     if (u.cage >= 0) return 'caged';
+    if (u.rope >= 0) return 'tied';
     return null;
   }
 
@@ -219,7 +227,7 @@ export class Game {
     if (this.status !== 'play' || this.taps === 0 || sec <= 0) return [];
     const ev: Event[] = [];
     this.units.forEach((u, i) => {
-      if (u.gone || u.role !== 'timer' || this.status !== 'play') return;
+      if (u.gone || !u.timed || this.status !== 'play') return;
       u.seconds -= sec;
       if (u.seconds <= 0) {
         u.seconds = 0;
@@ -327,10 +335,10 @@ export class Game {
 
   /** a bump: bombs on either side lose one, a sleeper that was run into wakes */
   private bumped(i: number, hit: number, ev: Event[]): void {
-    if (this.units[i].role === 'bomb') this.hurt(i, ev);
+    if (this.units[i].bomb) this.hurt(i, ev);
     if (hit < 0) return;
     const h = this.units[hit];
-    if (h.role === 'bomb') this.hurt(hit, ev);
+    if (h.bomb) this.hurt(hit, ev);
     if (h.asleep && this.status === 'play') {
       h.asleep = false;
       ev.push({ type: 'wake', unit: hit });
@@ -400,6 +408,7 @@ export class Game {
 
   private afterTap(ev: Event[]): void {
     this.openCages(ev);
+    this.untie(ev);
     this.settleBlocks(ev);
     this.stepPatrols(ev);
     this.settleBlocks(ev);
@@ -414,6 +423,15 @@ export class Game {
       for (const cell of c.cells) this.cageAt[cell] = 0;
       for (const u of this.units) if (u.cage === k) u.cage = -1;
       ev.push({ type: 'open', cage: k });
+    });
+  }
+
+  /** a rope comes off once the unit holding it is out */
+  private untie(ev: Event[]): void {
+    this.units.forEach((u, i) => {
+      if (u.gone || u.rope < 0 || !this.units[u.rope].gone) return;
+      u.rope = -1;
+      ev.push({ type: 'untie', unit: i });
     });
   }
 
@@ -516,9 +534,12 @@ function piece(u: BoardUnit, cols: number, rows: number): Piece {
     h: u.h,
     dir,
     gone: false,
-    bumps: u.role === 'bomb' ? Math.max(1, Math.min(3, u.bumps ?? 3)) : 0,
+    bomb: u.role === 'bomb' || ((u.role === 'sleeper' || u.role === 'tied') && u.bumps !== undefined),
+    bumps: u.role === 'bomb' || ((u.role === 'sleeper' || u.role === 'tied') && u.bumps !== undefined) ? Math.max(1, Math.min(5, u.bumps ?? 3)) : 0,
     asleep: u.role === 'sleeper',
-    seconds: u.role === 'timer' ? Math.max(1, u.seconds ?? 120) : 0,
+    timed: u.role === 'timer' || ((u.role === 'sleeper' || u.role === 'tied') && u.seconds !== undefined),
+    seconds: Math.max(1, u.seconds ?? 120),
+    rope: u.role === 'tied' && u.rope !== undefined && u.rope >= 0 ? u.rope : -1,
     train: -1,
     cage: -1,
     lo: 0,

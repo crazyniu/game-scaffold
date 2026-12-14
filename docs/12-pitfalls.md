@@ -192,7 +192,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | In scripts, Chinese text right after `$var` breaks Mac's bash 3.2 -> write `${var}` (`check` blocks it) |
 | `git add -A` in a shared checkout committed others' files and test screenshots -> add by path |
 | A new `.glb` has no `.meta` and `check` fails; the `.meta` Cocos fills in after import has a long list of sub-items that change every time -> `./run.sh meta` writes only the outer level (`importer: gltf`); Cocos fills the sub-items on import; don't commit them |
-| Public repo -> never commit accounts, LAN addresses, keys, other games' material or unpacking traces |
+| The scaffold and the game repos are private (owner 2026-12-14, ShipJam and the scaffold were public before); still never commit accounts, keys, other games' material or unpacking traces: a repo can be made public or shared again. The LAN transfer address in `docs/05` §9 is there on purpose (owner 2026-12-14) |
 
 ## 10. Product and design rules (set one by one by Animal Out's owner; new games follow them)
 

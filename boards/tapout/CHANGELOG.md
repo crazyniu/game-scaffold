@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 (night): levels 51–1500 as mirror copies
+
+The owner: "after 50 don't generate again; copy them by the mirror convention for now, update later if we want; players don't reach level 50 yet."
+
+- Levels 51–1500 are levels 21–50 flipped (x, then y, then xy; the flip changes every 30 levels): `tools/tapout/copies.ts`, `curriculum.copies`, `copyOf` in each copy. The reference play, `has`, `difficulty` and `tier` carry over; every tenth level copies a hard one.
+- A trial of generating 51–1500 with more pressure was dropped (too slow on the dev machine, and not wanted now).
+- `write()` moved to `tools/tapout/write.ts` (shared by build and copies). Levels 1–50 unchanged.
+
 ## 2026-12-14 (evening): sleepers, tied units and train leaders off the rim too
 
 Going back over every agreement with the owner ("obstacles, small ones too, must sit inside"): the rim rule covered countdowns, bombs, larges, ducks and mud but not the other small pieces, and level 25 had a sleeper on the outer ring.

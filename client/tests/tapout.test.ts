@@ -9,6 +9,7 @@ import { Game } from '../assets/scripts/core/tapout/rules';
 import { measure } from '../assets/scripts/core/tapout/metrics';
 import { checkLevel } from '../assets/scripts/core/tapout/check';
 import { aimedTaps, idle, onRim } from '../assets/scripts/core/tapout/matters';
+import { flip } from '../assets/scripts/core/tapout/layout';
 import { ROOT } from './helpers';
 
 /** a unit of `size` facing `f` with its top-left cell at x, y */
@@ -217,7 +218,8 @@ describe('tap-out levels (boards/tapout/levels)', () => {
   it('every mechanic shows up again within a few levels of its first one, and hard levels are marked', () => {
     const intro = JSON.parse(readFileSync(join(ROOT, 'boards/tapout/curriculum.json'), 'utf8')) as { intro: Record<string, number>; hard: number[] };
     for (const b of levels) {
-      assert.equal(b.tier, intro.hard.includes(b.level) ? 'hard' : 'normal', `level ${b.level} tier`);
+      // a copy keeps the tier of the level it copies (copies test below)
+      if (!b.copyOf) assert.equal(b.tier, intro.hard.includes(b.level) ? 'hard' : 'normal', `level ${b.level} tier`);
       for (const [m, at] of Object.entries(intro.intro)) {
         if (b.level === at) assert.ok((b.has ?? []).includes(m), `level ${b.level} should show ${m}`);
         if (b.level < at) assert.ok(!(b.has ?? []).includes(m), `level ${b.level} shows ${m} before level ${at}`);
@@ -230,6 +232,24 @@ describe('tap-out levels (boards/tapout/levels)', () => {
     for (const b of levels) {
       if (b.level >= intro.timer) assert.ok(b.units.some((x) => x.seconds !== undefined), `level ${b.level} has no countdown`);
       if (b.level >= intro.bomb) assert.ok(b.units.some((x) => x.bumps !== undefined), `level ${b.level} has no bomb`);
+    }
+  });
+
+  it('levels after the made ones are mirror copies (curriculum "copies"), every tenth one hard', () => {
+    const c = (JSON.parse(readFileSync(join(ROOT, 'boards/tapout/curriculum.json'), 'utf8')) as { copies: { from: number; of: [number, number]; flips: string[] } }).copies;
+    const span = c.of[1] - c.of[0] + 1;
+    for (const b of levels) {
+      if (b.level < c.from) {
+        assert.equal(b.copyOf, undefined, `level ${b.level}`);
+        continue;
+      }
+      const at = { level: c.of[0] + ((b.level - c.from) % span), flip: c.flips[Math.floor((b.level - c.from) / span) % c.flips.length] };
+      assert.deepEqual(b.copyOf, at, `level ${b.level} copyOf`);
+      const o = levels[at.level - 1];
+      const l = flip({ cols: o.cols, rows: o.rows, units: o.units, obstacles: o.obstacles, overlays: o.overlays }, at.flip);
+      assert.deepEqual([b.units, b.obstacles, b.overlays], [l.units, l.obstacles, l.overlays], `level ${b.level} is level ${at.level} flipped ${at.flip}`);
+      assert.deepEqual([b.tier, b.has, b.difficulty, b.solution], [o.tier, o.has, o.difficulty, o.solution], `level ${b.level}`);
+      assert.equal(b.tier, b.level % 10 === 0 ? 'hard' : 'normal', `level ${b.level} tier`);
     }
   });
 

@@ -14,6 +14,13 @@
   "cage": 38
  },
  "hard": [20, 30, 40, 50],
+ "copies": {
+  "about": "Levels after the made ones are mirror copies (owner 2026-12-14: \"after 50 don't generate again; copy by the mirror convention, update later if we want\"; players don't reach level 50 yet). Level n (from..to) is level of[0] + (n - from) mod span, flipped flips[(n - from) div span mod 3]; span = of[1] - of[0] + 1 is a multiple of 10, so every tenth level copies a hard one. tools/tapout/copies.ts writes them.",
+  "from": 51,
+  "to": 1500,
+  "of": [21, 50],
+  "flips": ["x", "y", "xy"]
+ },
  "bumpLesson": 12,
  "fixed": {
   "1": {

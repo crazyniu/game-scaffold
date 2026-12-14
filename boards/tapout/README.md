@@ -7,7 +7,7 @@ README.md          this file: format, rules, difficulty, how levels are made, ch
 GAMEPLAY.md        what every piece is for and what the player must see (read before reskinning)
 CHANGELOG.md       what changed and why
 curriculum.json    the plan the levels are built from: size and grade per level, when each mechanic first shows, numbers
-levels/            the levels games read (version 2; 1–50 so far)
+levels/            the levels games read (version 2; 1–50 made, 51–1500 mirror copies of 21–50)
 source/            the 1500 hand-made layouts (version 1) the levels are made from; its own README
 tools/board.py     checker / mirror / prune for source/ (version 1)
 ```
@@ -24,10 +24,12 @@ Code, in the scaffold client (pure logic, usable by any game made from the scaff
 | `core/tapout/matters.ts` | "every piece matters": what each piece must block |
 | `core/tapout/check.ts` | the checks every level must pass |
 | `tools/tapout/build.ts` | builds `levels/` from `source/` and `curriculum.json` |
+| `tools/tapout/copies.ts` | writes the mirror copies after the made levels (`curriculum.copies`) |
 | `tests/tapout.test.ts` | the rules, and every level in `levels/` |
 
 ```bash
-./run.sh board-build 51 60                          # build levels 51–60 (never rebuild a level that is already live)
+./run.sh board-build 41 50                          # build levels 41–50 (never rebuild a level that is already live)
+(cd client && npx tsx tools/tapout/copies.ts)       # rewrite the mirror copies 51–1500 from levels 21–50
 (cd client && npx tsx --test tests/tapout.test.ts)  # rules + every level passes the checks (also part of ./run.sh check)
 ```
 
@@ -136,7 +138,9 @@ Measured by `core/tapout/metrics.ts` from the reference play and written into ev
 4. **The hard part first** (`roles.ts` `design`, numbers in `curriculum.pressure`, rows by level and tier). Turners and plain sleepers are placed (a sleeper only where a unit runs straight into it and it stands in someone's way). Then the countdowns go on units deep inside (`minDig` aimed taps), far apart; some of them are **held** (`hold`): tied to another unit nearby (3–7 cells: a rope across the board is hard to read) that can't leave at once, asleep where a unit can run into them, or caged, by whichever of rope, sleeper and cage the level shows (sleeper and cage after their first show). A countdown is never so deep that its rescue from the start takes more than half the level (`rescueShare` 0.5 of the units): a countdown freed only at the end is a timer for the whole level, not a "this one first". Sleeping bombs (`sleepBombs`) and plain ropes (`ropes`) next. The **reference play** rescues the countdowns one by one, the quickest rescue first (`focus.ts`: free whatever stands first in the countdown's way, then whatever stands in that one's way; untie it by freeing the rope's holder; wake it by running a unit into it; any out for a cage; push forward with a bump when nothing in the way can leave), then the solver clears the rest. From that play: each countdown gets `seconds = tap at which it is out × pace (3 s: a player who knows the order, thinking a little) + slack`, rounded up to 5, no two the same (`slack` 30 s on the timer's first level, 15 normal, 10 hard); `bombs` go on units that bump in it (those on the way to a countdown first, never one that left by following another out: a bomb doesn't follow), deep inside and apart, with `bumps = bumps it makes and takes + margin` (3 on the bomb's first level, 2 normal, 1 hard: not one spare bump); a sleeping bomb gets the same. The reference play must still win with the real seconds and bumps.
 5. **Accept.** Ducks nobody runs into in the reference play are lifted and the level is measured again; then every check below must pass (`checkLevel`); levels 1–5 and every level before the bump lesson need no bump, the bump lesson 1–2; a first-show level before 20 locks at most `introTrapMax` of casual plays, any level at most `trapMax` (0.6, hard 0.9: hard, not hopeless). Of the tries (`--tries`, default 24; levels 1–50 needed 48 to 160) the one closest to the planned grade and size is kept (a hard level short of its grade counts as further off).
 
-More levels: add rows to `curriculum.levels`, build only the new numbers. A level that is live is never rebuilt or renumbered: players' progress is stored by number.
+**Levels 51–1500 are mirror copies for now** (owner 2026-12-14: "after 50 don't generate again; copy them by the mirror convention, update later if we want"; players don't reach level 50 yet). `tools/tapout/copies.ts` writes level n as level 21 + (n − 51) mod 30 flipped x, then y, then xy (the flip changes every 30 levels; `curriculum.copies`): flipping changes no rule, so the reference play, `has`, `difficulty` and `tier` carry over, and a copy says what it copies in `copyOf`. The 30 copied levels are a multiple of 10 long, so every tenth level copies a hard one (60 ← 30, 70 ← 40, 80 ← 50, 90 ← 30 …). A copy repeats exactly every 90 levels; making the later levels their own (harder, other layouts) is a later step, the owner's call.
+
+More levels: add rows to `curriculum.levels`, build only the new numbers, and move `curriculum.copies.from` past them. A level that is live is never rebuilt or renumbered: players' progress is stored by number; replacing a copy with a made level is fine while players haven't reached it.
 
 ## Checks (`core/tapout/check.ts`, run by the tests)
 

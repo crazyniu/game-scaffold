@@ -235,12 +235,18 @@ describe('tap-out levels (boards/tapout/levels)', () => {
     }
   });
 
-  it('levels after the made ones are mirror copies (curriculum "copies"), every tenth one hard', () => {
-    const c = (JSON.parse(readFileSync(join(ROOT, 'boards/tapout/curriculum.json'), 'utf8')) as { copies: { from: number; of: [number, number]; flips: string[] } }).copies;
+  it('levels after 50 are built with the late plan (grade at least late.minGrade) or mirror copies (curriculum "copies"), every tenth copy hard', () => {
+    const cur = JSON.parse(readFileSync(join(ROOT, 'boards/tapout/curriculum.json'), 'utf8')) as { copies: { from: number; of: [number, number]; flips: string[] }; late: { minGrade: number } };
+    const c = cur.copies;
     const span = c.of[1] - c.of[0] + 1;
     for (const b of levels) {
       if (b.level < c.from) {
         assert.equal(b.copyOf, undefined, `level ${b.level}`);
+        continue;
+      }
+      // built anew after level 50 (build.ts, curriculum.late): not too easy (owner 2026-12-14)
+      if (!b.copyOf) {
+        assert.ok(b.difficulty.grade >= cur.late.minGrade, `level ${b.level} grade ${b.difficulty.grade}`);
         continue;
       }
       const at = { level: c.of[0] + ((b.level - c.from) % span), flip: c.flips[Math.floor((b.level - c.from) / span) % c.flips.length] };

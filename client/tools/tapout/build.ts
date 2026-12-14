@@ -45,7 +45,22 @@ interface Curriculum {
     minDig: number[][];
   };
   levels: number[][];
+  /** from level `from` on: more mechanics on a level and casual plays may lose more (owner: harder after level 50) */
+  late?: {
+    from: number;
+    max: { normal: number; hard: number };
+    trapMax: { normal: number; hard: number };
+    minGrade: number;
+    /** --remake: a mirror copy (curriculum.copies) below this grade is too easy after level 50 and is built anew */
+    remakeBelow: number;
+    goodEnough: number;
+    fallback: { tries: number[]; fewerUnits: number };
+    dropOrder: Mechanic[];
+  };
 }
+
+/** the late block when level n is in it */
+const lateAt = (n: number): Curriculum['late'] | undefined => (C.late && n >= C.late.from ? C.late : undefined);
 
 /** rows [from level, min, max] per tier */
 type Tiered = Record<'normal' | 'hard', number[][]>;
@@ -65,6 +80,12 @@ const from = nums[0] ?? 1;
 const to = nums[1] ?? C.levels.length;
 const triesAt = args.indexOf('--tries');
 const TRIES = triesAt >= 0 ? Number(args[triesAt + 1]) : 24;
+/** --missing: build only the levels that have no file yet (a second pass over a range) */
+const MISSING = args.includes('--missing');
+/** --remake: build only the mirror copies that are too easy (graded below late.remakeBelow); the other levels stay */
+const REMAKE = args.includes('--remake');
+/** --copies: build only the levels that are still mirror copies (a second pass after a range was built) */
+const COPIES = args.includes('--copies');
 
 type Src = { cols: number; rows: number; units: BoardLevel['units']; obstacles: { type: string }[]; overlays: BoardLevel['overlays']; mirrorOf?: unknown };
 const SOURCES: Src[] = [];
@@ -93,7 +114,8 @@ function draw(n: number, seen: Map<Mechanic, number>): Set<Mechanic> {
   if (n <= 5) return out;
   const hard = C.hard.includes(n);
   const fresh = MECHANICS.find((m) => C.intro[m] === n);
-  const max = hard ? C.pick.max.hard : fresh ? C.pick.max.intro : C.pick.max.normal;
+  const late = lateAt(n);
+  const max = hard ? (late ?? C.pick).max.hard : fresh ? C.pick.max.intro : (late ?? C.pick).max.normal;
   const p = hard ? C.pick.hard : fresh ? C.pick.intro : C.pick.normal;
   if (fresh) out.add(fresh);
   // the pressure is on every level from its first show; the cap counts the other mechanics
@@ -194,8 +216,10 @@ function planFor(n: number, want: Set<Mechanic>, rng: Rng): DesignPlan {
   };
 }
 
-function attempt(n: number, t: number, want: Set<Mechanic>): Made | string {
-  const [units, gradeWant] = C.levels[n - 1];
+function attempt(n: number, t: number, want: Set<Mechanic>, fewer = 0): Made | string {
+  const [planned, gradeWant] = C.levels[n - 1];
+  // a fallback round asks for a few units less (late.fallback)
+  const units = planned - fewer;
   const hard = C.hard.includes(n);
   const rng = new Rng(n * 1009 + t * 31);
   const fixed = C.fixed[String(n)];
@@ -213,7 +237,9 @@ function attempt(n: number, t: number, want: Set<Mechanic>): Made | string {
       const c = centre(cut(l, w));
       return easy ? peels(c) : solve(Game.from(c), { cap, secPerTap: 2 }).won;
     };
-    const pickWin = wins.slice(0, 24).find(ok(1500)) ?? (easy ? undefined : wins.slice(0, 12).find(ok(5000)));
+    // after level 50 fewer windows per try: a layout the solver can't clear in a few windows rarely clears in more
+    const [few, more] = lateAt(n) ? [8, 4] : [24, 12];
+    const pickWin = wins.slice(0, few).find(ok(1500)) ?? (easy ? undefined : wins.slice(0, more).find(ok(5000)));
     if (!pickWin) return `source ${source}: no ${easy ? 'bump-free' : 'solvable'} window of ~${units}`;
     win = pickWin;
     l = centre(cut(l, win));
@@ -281,7 +307,9 @@ function attempt(n: number, t: number, want: Set<Mechanic>): Made | string {
   // a first-show level, the bump lesson included: gentle (few casual plays lose)
   const fresh = MECHANICS.some((k) => C.intro[k] === n) || n === C.bumpLesson;
   // hard, not hopeless: some casual plays still win
-  if (d.trap > C.trapMax[hard ? 'hard' : 'normal']) return `source ${source}: locks ${d.trap} of casual plays`;
+  const late = lateAt(n);
+  if (late && d.grade < late.minGrade) return `source ${source}: grade ${d.grade}, below ${late.minGrade} after level ${late.from - 1}`;
+  if (d.trap > (late ?? C).trapMax[hard ? 'hard' : 'normal']) return `source ${source}: locks ${d.trap} of casual plays`;
   if (fresh && n < 20 && d.trap > C.introTrapMax) return `source ${source}: a first-show level locks ${d.trap} of casual plays`;
   const miss = (fresh ? d.trap * 10 : 0) + Math.abs(d.grade - gradeWant) * 10 + Math.abs(nUnits - units) / 4 + (hard && d.grade < gradeWant ? 15 : 0);
   const out: Made = { layout: l, source, flip: how, win, has, diff: d, solution: m.solution, miss };
@@ -328,29 +356,66 @@ for (let n = 1; n < from; n++) {
   const has = existsSync(f) ? ((JSON.parse(readFileSync(f, 'utf8')) as BoardLevel).has ?? []) : Array.from(draw(n, seen));
   for (const m of has) seen.set(m as Mechanic, n);
 }
+/** the mechanic a fallback round leaves out: the one the failed tries blame most, else the first of late.dropOrder */
+function dropOne(want: Set<Mechanic>, why: string[]): Mechanic | undefined {
+  const blame = new Map<Mechanic, number>();
+  for (const w of why) {
+    const m = /(?:could not add|after adding|lost) ([a-z]+)/.exec(w)?.[1] ?? (/ducks pruned away|idle duck/.test(w) ? 'duck' : undefined);
+    if (m && want.has(m as Mechanic) && !PRESSURE.includes(m as Mechanic)) blame.set(m as Mechanic, (blame.get(m as Mechanic) ?? 0) + 1);
+  }
+  const blamed = Array.from(blame.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return blamed ?? (C.late?.dropOrder ?? []).find((m) => want.has(m));
+}
+
 for (let n = from; n <= to; n++) {
+  const file = join(ROOT, 'levels', `level_${String(n).padStart(4, '0')}.json`);
+  const keep = (): boolean => {
+    if (!existsSync(file)) return false;
+    if (MISSING) return true;
+    const b = JSON.parse(readFileSync(file, 'utf8')) as BoardLevel;
+    if (COPIES) return !b.copyOf;
+    return !(b.copyOf && b.difficulty.grade < (C.late?.remakeBelow ?? 0));
+  };
+  if ((MISSING || REMAKE || COPIES) && keep()) {
+    for (const m of (JSON.parse(readFileSync(file, 'utf8')) as BoardLevel).has ?? []) seen.set(m as Mechanic, n);
+    continue;
+  }
   const want = draw(n, seen);
   const t0 = Date.now();
   let best: Made | null = null;
   const why: string[] = [];
-  for (let t = 0; t < TRIES; t++) {
-    const r = attempt(n, t, want);
-    if (typeof r === 'string') {
-      why.push(r);
-      if (process.env.VERBOSE) console.log(`  try ${t}: ${r}`);
-      continue;
+  const late = lateAt(n);
+  // after level 50: when nothing fits, a round with one mechanic fewer and a few units less, then another
+  const rounds = late ? [TRIES, ...late.fallback.tries] : [TRIES];
+  const dropped: Mechanic[] = [];
+  for (let round = 0, t = 0; round < rounds.length && !best; round++) {
+    if (round > 0) {
+      const m = dropOne(want, why.slice(-rounds[round - 1]));
+      if (!m) break;
+      want.delete(m);
+      dropped.push(m);
     }
-    if (process.env.VERBOSE) console.log(`  try ${t}: source ${r.source} grade ${r.diff.grade} units ${r.layout.units.length} miss ${r.miss.toFixed(1)}`);
-    if (!best || r.miss < best.miss) best = r;
-    if (best.miss < 2) break;
+    const fewer = round * (late?.fallback.fewerUnits ?? 0);
+    for (let k = 0; k < rounds[round]; k++, t++) {
+      const r = attempt(n, t, want, fewer);
+      if (typeof r === 'string') {
+        why.push(r);
+        if (process.env.VERBOSE) console.log(`  try ${t}: ${r}`);
+        continue;
+      }
+      if (process.env.VERBOSE) console.log(`  try ${t}: source ${r.source} grade ${r.diff.grade} units ${r.layout.units.length} miss ${r.miss.toFixed(1)}`);
+      if (!best || r.miss < best.miss) best = r;
+      if (best.miss < (late?.goodEnough ?? 2)) break;
+    }
   }
+  const secs = Math.round((Date.now() - t0) / 1000);
   if (!best) {
-    console.log(`✗ level ${n}: nothing fits (${Array.from(want).join(',')}): ${why.slice(-4).join(' | ')}`);
+    console.log(`✗ level ${n}: nothing fits (${Array.from(want).join(',')}${dropped.length ? `; left out ${dropped.join(',')}` : ''}): ${why.slice(-4).join(' | ')} · ${secs} s`);
     continue;
   }
   for (const m of best.has) seen.set(m, n);
   const b = toLevel(n, best);
-  writeFileSync(join(ROOT, 'levels', `level_${String(n).padStart(4, '0')}.json`), write(b));
+  writeFileSync(file, write(b));
   const d = best.diff;
-  console.log(`✓ level ${n}: grade ${d.grade} (want ${C.levels[n - 1][1]}), ${b.units.length} units, has ${best.has.join(',') || '-'}; score ${d.score} taps ${d.taps} bumps ${d.bumps} timers ${d.timers} links ${d.links} spare ${d.spare} trap ${d.trap} · ${Math.round((Date.now() - t0) / 1000)} s`);
+  console.log(`✓ level ${n}: grade ${d.grade} (want ${C.levels[n - 1][1]}), ${b.units.length} units, has ${best.has.join(',') || '-'}${dropped.length ? ` (left out ${dropped.join(',')})` : ''}; score ${d.score} taps ${d.taps} bumps ${d.bumps} timers ${d.timers} links ${d.links} spare ${d.spare} trap ${d.trap} · ${secs} s`);
 }

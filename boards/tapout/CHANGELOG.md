@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 (night, later): levels 51–200 built harder
+
+The owner: 「50关以后难度就要高点了」「50关以后不要生成太简单的关卡」「那你就Mac上面生成51~200」.
+
+- `curriculum.late` from level 51: plan grade 9 (hard 10, 8 after a hard one), 64–72 units, more countdowns, holds and bombs, up to 3 other mechanics (hard 5), `trapMax` 0.75; a try below grade 8 is never taken; fallback rounds leave out one mechanic and 6 units when nothing fits. New flags: `--missing`, `--remake` (copies below `remakeBelow`), `--copies` (whatever is still a copy).
+- Levels 51–200 built on the owner's Mac (10 builders, three passes): 148 built, grades 8 ×48, 9 ×48, 10 ×52 (hard levels: 10 ×12, 9 ×3); every one has countdowns and bombs. Levels 76 and 108 stay mirror copies (of 46 and 48, grade 8): nothing fitted in 120 tries.
+- Levels 201–1500 stay mirror copies of 21–50; `copies.ts` keeps built levels.
+
 ## 2026-12-14 (night): levels 51–1500 as mirror copies
 
 The owner: "after 50 don't generate again; copy them by the mirror convention for now, update later if we want; players don't reach level 50 yet."

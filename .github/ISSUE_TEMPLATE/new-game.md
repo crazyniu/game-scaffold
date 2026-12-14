@@ -17,6 +17,7 @@ How to use (CLAUDE.md hard rule 16):
 -->
 
 Each item says where to change it and which doc to follow. All items must be ticked before submitting to the stores.
+The base is proven (owner 2026-12-14): no test probes, screenshot tests or payment tests of the scaffold's features, only parameters replaced (`docs/06` §6); ads are AdMob alone at launch, no mediation.
 
 ## A. Identity (step 1, docs/00)
 
@@ -63,7 +64,6 @@ Each item says where to change it and which doc to follow. All items must be tic
 - [ ] **E1** Two AdMob apps (iOS, Android) created; `game.json` `ios.admobAppId`, `android.admobAppId` filled (no `ca-app-pub-3940256099942544`)
 - [ ] **E2** Six ad units (rewarded, interstitial, banner per platform) in `game.json` `ads.ios`, `ads.android`; `ads.test` keeps Google's test units
 - [ ] **E3** AdMob EU consent (GDPR) message published with the new apps ticked
-- [ ] **E4** Mediation (Unity Ads) set up per `docs/06` §4
 - [ ] **E5** `app-ads.txt` at the root of `littlejoy.dev` has this publisher's lines; both stores' developer website is `https://littlejoy.dev`
 - [ ] **E6** After the listing is public: AdMob app linked to the store, app-ads.txt shows "verified"
 - [ ] **E7** Interstitial pacing in `config/ads.json` tuned to the game's level rhythm; every coin reward can be doubled by an ad
@@ -72,21 +72,17 @@ Each item says where to change it and which doc to follow. All items must be tic
 
 - [ ] **F1** Firebase project created, both config files in `firebase/` (`docs/10` §5.1)
 - [ ] **F2** GA4 dimensions and metrics registered (`docs/05` §7 table); gameplay-specific events added
-- [ ] **F3** A store-installed build shows `first_open` and `level_start` in Firebase
 
 ## G. Save, cloud save, leaderboards, achievements (required)
 
 - [ ] **G1** Android: Play Games Services seven steps, `game.json` `android.playGamesProjectId` filled (`docs/06` §4)
 - [ ] **G2** Leaderboards and achievements created in both consoles per `store/game-services.md`; ids in `game.json` `ios.gameCenter`, `android.playGames`; `./run.sh native-apply`
-- [ ] **G3** Cloud save verified on device: uninstall/reinstall restores progress (iOS TestFlight, Android internal testing)
-- [ ] **G4** Leaderboards and achievements verified with a store-installed build
 
 ## H. IAP (required, incl. paid remove-ads and restore purchases)
 
 - [ ] **H1** Products and prices set (`economy.json` `iap.products`), **confirmed by the owner**
-- [ ] **H2** Products created in both stores (remove-ads: Android one-time, iOS non-consumable) with names/descriptions in every language; listed in `store/listing.md`
+- [ ] **H2** Products created in both stores (remove-ads: Android one-time, iOS non-consumable) with names/descriptions in every language (`store/iap.json`, App Store via `tools/store/asc.py setup`, `docs/06` §3); listed in `store/listing.md`
 - [ ] **H3** Paid apps agreement, banking and tax active (owner provides the details)
-- [ ] **H4** Sandbox purchase of each: delivered; killed right after paying -> redelivered exactly once; remove-ads takes effect at once; restore works after reinstall
 - [ ] **H5** `game_ui.json` `playtest` is `false`
 
 ## I. Privacy and compliance
@@ -99,7 +95,7 @@ Each item says where to change it and which doc to follow. All items must be tic
 
 ## J. Store images and store video (docs/13, docs/14 §8)
 
-- [ ] **J1** In-game screenshot from the phone saved as reference `store/refs/ref_game.jpg`
+- [ ] **J1** In-game screenshot (web build, `./run.sh cdp shot`) saved as reference `store/refs/ref_game.jpg`
 - [ ] **J2** Scene briefs in `store/briefs/scenes/` (common + one per image), `store/gen.sh` run (Astra ultra), **approved by the owner**
 - [ ] **J3** Headlines in `store/captions.csv`; English `store/caption.sh en` first and **approved by the owner**; the other 17 languages from the English finals, every word checked
 - [ ] **J4** `python3 tools/store/export.py` exported every size (1206x2622, 1320x2868, 1080x1920, feature graphic 1024x500)
@@ -111,12 +107,12 @@ Each item says where to change it and which doc to follow. All items must be tic
 - [ ] **K2** Name (game name + genre words), subtitle, short and full description, App Store keywords in 18 languages; `python3 tools/store/check_listing.py` passes
 - [ ] **K3** Review notes and release notes written; App Store es-MX and Google Play es-419 / zh-HK filled
 - [ ] **K4** Category, tags (5 on Google Play), developer website and contact filled
-- [ ] **K5** Discord: the game's tag added to the studio server's #bug-reports and #suggestions forums; the Settings "Discord" button opens `https://littlejoy.dev/discord` on the Android test phone (hidden on WeChat)
+- [ ] **K5** Discord: the game's tag added to the studio server's #bug-reports and #suggestions forums; the Settings "Discord" button (base, hidden on WeChat) points to `https://littlejoy.dev/discord`
 
 ## L. Build and submit (step 8, docs/06 §6)
 
 - [ ] **L1** `game.json` has no TODO, empty value or Google sample id left (`ios.team`, AdMob, ad units, privacy policy...; `wechat.*` may stay empty without a WeChat build)
-- [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; iOS archive launched once on a device, AAB installed with bundletool and checked
-- [ ] **L3** Every screen reviewed from Android device screenshots (`docs/09` §10, `docs/08` §3), accepted by the owner
+- [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; the iOS archive launched once on a device (startup only)
+- [ ] **L3** The owner played the test build installed straight on their phone (`./package.sh` iOS 2 -> 5 or the test APK; no TestFlight) and accepted it
 - [ ] **L4** `docs/06` §6 pre-submission checklist done; `docs/12` §3-6 read
 - [ ] **L5** Submitted to both stores

@@ -458,9 +458,12 @@ PLIST
   echo "✓ 已上传到 App Store Connect，处理完（15–30 分钟）在 App 的「构建版本」里能选到"
 }
 
-# Google Play 的上传密钥（docs/10 第 4 节）：签名配置写在 ~/.gradle/gradle.properties（不进仓库）。
-# 第一次打 AAB 时没有就在这里生成：密码由用户自己输入，密钥文件放在仓库外面，提醒备份（丢了要找 Google 重置）
-GRADLE_PROPS="$HOME/.gradle/gradle.properties"
+# Google Play upload key (docs/10 §4): this game's own signing settings in ~/keys/<codeName>-upload.properties, outside Git,
+# never the shared ~/.gradle/gradle.properties (another game's key sits there; from Perch Sort's package.sh, 2026-12-13).
+# Created here on the first AAB: password typed in, key file outside the repository, to be backed up (Google resets lost keys)
+KEY_PROPS="$HOME/keys/$(node -p "require('./game.json').codeName")-upload.properties"
+# 没有这个文件（第一次打 AAB）或没有这一项时输出空串：set -e + pipefail 下 grep 找不到会让整个脚本无声退出
+key_prop() { { grep -E "^$1=" "$KEY_PROPS" 2>/dev/null || true; } | tail -1 | cut -d= -f2-; }
 find_keytool() {
   local k
   for k in "$(command -v keytool 2>/dev/null)" "${JAVA_HOME:-}/bin/keytool" \
@@ -471,9 +474,9 @@ find_keytool() {
 }
 android_upload_key() {
   local store pw pw2 kt
-  store="$(grep -E '^RELEASE_STORE_FILE=' "$GRADLE_PROPS" 2>/dev/null | tail -1 | cut -d= -f2-)"
+  store="$(key_prop RELEASE_STORE_FILE)"
   if [ -n "$store" ]; then
-    [ -f "$store" ] || die "~/.gradle/gradle.properties 里的上传密钥 ${store} 不存在（换了电脑？从备份拷回来）"
+    [ -f "$store" ] || die "${KEY_PROPS} 里的上传密钥 ${store} 不存在（换了电脑？从备份拷回来）"
     echo "· 上传密钥：${store}"
     return 0
   fi
@@ -484,7 +487,7 @@ android_upload_key() {
   printf '密钥文件放哪（回车 = %s）：' "$HOME/keys/$(node -p "require('./game.json').codeName")-upload.jks"
   IFS= read -r store || exit 1
   store="${store:-$HOME/keys/$(node -p "require('./game.json').codeName")-upload.jks}"
-  [ ! -e "$store" ] || die "${store} 已经存在：要用它就手动把四个 RELEASE_ 变量写进 ~/.gradle/gradle.properties（docs/10 第 4 节）"
+  [ ! -e "$store" ] || die "${store} 已经存在：要用它就把四个 RELEASE_ 变量写进 ${KEY_PROPS}（docs/10 第 4 节）"
   while :; do
     printf '设一个密码（至少 6 位，输入时不显示）：'; IFS= read -rs pw || exit 1; echo
     printf '再输一遍：'; IFS= read -rs pw2 || exit 1; echo
@@ -495,17 +498,16 @@ android_upload_key() {
   "$kt" -genkeypair -keystore "$store" -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
     -storepass "$pw" -keypass "$pw" -dname "CN=$(node -p 'require("./game.json").name.en || "Game"' 2>/dev/null)" >/dev/null 2>&1 \
     || die "生成上传密钥失败"
-  mkdir -p "$(dirname "$GRADLE_PROPS")"
+  mkdir -p "$(dirname "$KEY_PROPS")"
   {
-    echo ""
     echo "# Google Play 上传密钥（./package.sh 生成于 $(date +%F)）"
     echo "RELEASE_STORE_FILE=$store"
     echo "RELEASE_STORE_PASSWORD=$pw"
     echo "RELEASE_KEY_ALIAS=upload"
     echo "RELEASE_KEY_PASSWORD=$pw"
-  } >> "$GRADLE_PROPS"
-  chmod 600 "$GRADLE_PROPS" "$store"
-  echo "✓ 上传密钥：${store}（签名配置写进了 ~/.gradle/gradle.properties）——现在就把这个文件和密码备份到别处"
+  } > "$KEY_PROPS"
+  chmod 600 "$KEY_PROPS" "$store"
+  echo "✓ 上传密钥：${store}（签名配置在 ${KEY_PROPS}）——现在就把这两个文件备份到别处"
 }
 
 # 16 KB 内存页（Google Play 要求，targetSdk 35 起）：AAB 里每个 .so 的 LOAD 段要按 16 KB（0x4000）对齐。
@@ -593,16 +595,22 @@ android_build() {
     project) echo "Gradle 工程：$proj" ;;
     apk) (cd "$proj" && ./gradlew assembleDebug) && echo "✓ apk：$(find "$proj" -name '*.apk' -path '*debug*' | head -1)" ;;
     aab)
-      # 签名：RELEASE_STORE_FILE 等四个变量写在 ~/.gradle/gradle.properties（不进仓库，docs/10）
-      local aab sha
+      # Signing: this game's key (KEY_PROPS) passed on the command line, which overrides any RELEASE_ value in ~/.gradle
+      local aab sha kt release
       # 先清掉上次的 AAB：只认这次打出来的那一个，不会拿到旧包
       find "$proj" -path '*/outputs/bundle/release/*.aab' -delete 2>/dev/null || true
-      (cd "$proj" && ./gradlew bundleRelease) || die "AAB 编译失败"
+      (cd "$proj" && ./gradlew bundleRelease -PRELEASE_STORE_FILE="$(key_prop RELEASE_STORE_FILE)" \
+        -PRELEASE_STORE_PASSWORD="$(key_prop RELEASE_STORE_PASSWORD)" -PRELEASE_KEY_ALIAS="$(key_prop RELEASE_KEY_ALIAS)" \
+        -PRELEASE_KEY_PASSWORD="$(key_prop RELEASE_KEY_PASSWORD)") || die "AAB 编译失败"
       aab="$(find "$proj" -path '*/outputs/bundle/release/*.aab')"
       [ -n "$aab" ] || die "没找到打好的 AAB"
       [ "$(printf '%s\n' "$aab" | wc -l | tr -d ' ')" = 1 ] || die "这次打出了不止一个 AAB，不知道传哪个：$(printf '%s' "$aab" | tr '\n' ' ')"
-      "$(find_keytool)" -printcert -rfc -jarfile "$aab" 2>/dev/null | grep -q -- '-----BEGIN CERTIFICATE-----' || die "${aab} 没有签名（检查 ~/.gradle/gradle.properties 的 RELEASE_ 变量）"
-      sha="$("$(find_keytool)" -printcert -jarfile "$aab" 2>/dev/null | grep -E 'SHA-?256' | head -1 | sed -E 's/.*SHA-?256: *//' || true)"
+      kt="$(find_keytool)"
+      "$kt" -printcert -rfc -jarfile "$aab" 2>/dev/null | grep -q -- '-----BEGIN CERTIFICATE-----' || die "${aab} 没有签名（检查 ${KEY_PROPS}）"
+      sha="$("$kt" -printcert -jarfile "$aab" 2>/dev/null | grep -E 'SHA-?256' | head -1 | sed -E 's/.*SHA-?256: *//' || true)"
+      release="$("$kt" -list -v -keystore "$(key_prop RELEASE_STORE_FILE)" -storepass "$(key_prop RELEASE_STORE_PASSWORD)" \
+        -alias "$(key_prop RELEASE_KEY_ALIAS)" 2>/dev/null | grep -E 'SHA-?256' | head -1 | sed -E 's/.*SHA-?256: *//' || true)"
+      [ -n "$release" ] && [ "$release" = "$sha" ] || die "${aab} 不是用本游戏的上传密钥签的（${KEY_PROPS}）"
       android_check_16k "$aab" "$ndk" || die "16 KB 内存页检查没过，这个 AAB 不要传（${aab}）"
       # R8 不能整包保留第三方库（Play 管理中心会提示「请使用 R8 优化」，docs/06 第 4 节）：查合并后的规则
       local r8cfg broad

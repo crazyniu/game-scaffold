@@ -23,7 +23,7 @@ Every game follows this. It comes from rules the owner set one by one for Animal
    - **the headline's top edge sits below 10% of the image height** (higher gets covered by the status bar / camera; Animal Out's first version was rejected for this);
    - headlines state no exact counts (levels, characters), so content additions need no new images.
 4. **Use the top model**: Codex `gpt-6.2-astra`, reasoning ultra, let it choose the composition, look at its output and redo (the owner disliked Luna's store images). Other bitmaps still use Luna.
-5. **Only our own reference image**: `store/refs/ref_game.jpg`, an in-game screenshot from a real phone. Never use other games' images as reference; peer images from the owner are only for ideas.
+5. **Only our own reference image**: `store/refs/ref_game.jpg`, an in-game screenshot of our own (web build, `./run.sh cdp shot`). Never use other games' images as reference; peer images from the owner are only for ideas.
 6. **Check every image**:
    - no text on scene images;
    - no broken characters (extra legs, two stuck together, broken faces);

@@ -1,0 +1,521 @@
+{
+  "_comment": "In-app purchase names and descriptions per app language (store/listing.md \"In-app purchases\"). Animal Out's App Store wording, kept for every game unless the owner asks otherwise; reword a line only when it names something the game doesn't have. App Store limits: name 30, description 55 characters. tools/store/asc.py setup reads this; ids, type and price come from economy.json iap.products.",
+  "pack_starter": {
+    "en": {
+      "name": "Starter Pack",
+      "description": "2,500 coins plus five of each booster."
+    },
+    "zh_CN": {
+      "name": "新手礼包",
+      "description": "2500 金币，外加每种道具各 5 个"
+    },
+    "zh_TW": {
+      "name": "新手禮包",
+      "description": "2500 金幣，外加每種道具各 5 個"
+    },
+    "ja": {
+      "name": "スターターパック",
+      "description": "2,500コインと各アイテム5個ずつ"
+    },
+    "ko": {
+      "name": "스타터 팩",
+      "description": "2,500코인과 아이템 각 5개"
+    },
+    "de": {
+      "name": "Startpaket",
+      "description": "2.500 Münzen und je fünf Booster."
+    },
+    "fr": {
+      "name": "Pack de départ",
+      "description": "2 500 pièces et cinq bonus de chaque type."
+    },
+    "es": {
+      "name": "Pack de inicio",
+      "description": "2500 monedas y cinco potenciadores de cada tipo."
+    },
+    "pt": {
+      "name": "Pacote inicial",
+      "description": "2.500 moedas e cinco bônus de cada tipo."
+    },
+    "it": {
+      "name": "Pacchetto iniziale",
+      "description": "2.500 monete e cinque bonus per tipo."
+    },
+    "ru": {
+      "name": "Стартовый набор",
+      "description": "2500 монет и по пять бустеров каждого вида."
+    },
+    "tr": {
+      "name": "Başlangıç Paketi",
+      "description": "2.500 altın ve her güçlendiriciden beşer tane."
+    },
+    "id": {
+      "name": "Paket Pemula",
+      "description": "2.500 koin dan masing-masing lima booster."
+    },
+    "bn": {
+      "name": "স্টার্টার প্যাক",
+      "description": "২,৫০০ কয়েন আর প্রতিটা বুস্টার ৫টা করে"
+    },
+    "vi": {
+      "name": "Gói khởi đầu",
+      "description": "2.500 xu và mỗi loại vật phẩm 5 cái."
+    },
+    "th": {
+      "name": "แพ็กเริ่มต้น",
+      "description": "2,500 เหรียญ และไอเทมทุกแบบอย่างละ 5"
+    },
+    "hi": {
+      "name": "स्टार्टर पैक",
+      "description": "2,500 कॉइन और हर बूस्टर पाँच-पाँच"
+    },
+    "ar": {
+      "name": "حزمة البداية",
+      "description": "2,500 عملة و5 معززات من كل نوع."
+    }
+  },
+  "remove_ads": {
+    "en": {
+      "name": "Remove Ads",
+      "description": "No more pop-up or banner ads."
+    },
+    "zh_CN": {
+      "name": "去广告",
+      "description": "去掉插屏和横幅广告"
+    },
+    "zh_TW": {
+      "name": "移除廣告",
+      "description": "移除插頁和橫幅廣告"
+    },
+    "ja": {
+      "name": "広告を非表示",
+      "description": "全画面広告とバナー広告を非表示"
+    },
+    "ko": {
+      "name": "광고 제거",
+      "description": "전면 광고와 배너 광고 제거"
+    },
+    "de": {
+      "name": "Werbefrei",
+      "description": "Keine Vollbild- und Bannerwerbung."
+    },
+    "fr": {
+      "name": "Sans pub",
+      "description": "Plus de pubs plein écran ni bannières."
+    },
+    "es": {
+      "name": "Quitar anuncios",
+      "description": "Sin anuncios intersticiales ni banners."
+    },
+    "pt": {
+      "name": "Remover anúncios",
+      "description": "Sem anúncios de tela cheia e banners."
+    },
+    "it": {
+      "name": "Rimuovi pubblicità",
+      "description": "Niente annunci a schermo intero e banner."
+    },
+    "ru": {
+      "name": "Без рекламы",
+      "description": "Без полноэкранной рекламы и баннеров."
+    },
+    "tr": {
+      "name": "Reklamsız",
+      "description": "Tam ekran ve banner reklam yok."
+    },
+    "id": {
+      "name": "Hapus Iklan",
+      "description": "Tanpa iklan layar penuh dan banner."
+    },
+    "bn": {
+      "name": "বিজ্ঞাপন সরাও",
+      "description": "ফুল-স্ক্রিন ও ব্যানার বিজ্ঞাপন নেই"
+    },
+    "vi": {
+      "name": "Gỡ quảng cáo",
+      "description": "Không còn quảng cáo toàn màn hình, banner."
+    },
+    "th": {
+      "name": "ลบโฆษณา",
+      "description": "ไม่มีโฆษณาเต็มจอและแบนเนอร์"
+    },
+    "hi": {
+      "name": "विज्ञापन हटाएँ",
+      "description": "फ़ुल-स्क्रीन और बैनर विज्ञापन नहीं"
+    },
+    "ar": {
+      "name": "إزالة الإعلانات",
+      "description": "بلا إعلانات ملء الشاشة أو البانر."
+    }
+  },
+  "coins_s": {
+    "en": {
+      "name": "2,400 Coins",
+      "description": "A small bag of coins."
+    },
+    "zh_CN": {
+      "name": "2400金币",
+      "description": "一小袋金币"
+    },
+    "zh_TW": {
+      "name": "2400金幣",
+      "description": "一小袋金幣"
+    },
+    "ja": {
+      "name": "2,400コイン",
+      "description": "コインがひと袋"
+    },
+    "ko": {
+      "name": "2,400코인",
+      "description": "코인 한 주머니"
+    },
+    "de": {
+      "name": "2.400 Münzen",
+      "description": "Ein kleiner Beutel Münzen."
+    },
+    "fr": {
+      "name": "2 400 pièces",
+      "description": "Une petite bourse de pièces."
+    },
+    "es": {
+      "name": "2400 monedas",
+      "description": "Una bolsita de monedas."
+    },
+    "pt": {
+      "name": "2.400 moedas",
+      "description": "Um saquinho de moedas."
+    },
+    "it": {
+      "name": "2.400 monete",
+      "description": "Un sacchetto di monete."
+    },
+    "ru": {
+      "name": "2400 монет",
+      "description": "Мешочек монет."
+    },
+    "tr": {
+      "name": "2.400 Altın",
+      "description": "Küçük bir kese altın."
+    },
+    "id": {
+      "name": "2.400 Koin",
+      "description": "Sekantong kecil koin."
+    },
+    "bn": {
+      "name": "২,৪০০ কয়েন",
+      "description": "এক থলি কয়েন"
+    },
+    "vi": {
+      "name": "2.400 Xu",
+      "description": "Một túi xu nhỏ."
+    },
+    "th": {
+      "name": "เหรียญ 2,400",
+      "description": "เหรียญหนึ่งถุงเล็ก"
+    },
+    "hi": {
+      "name": "2,400 कॉइन",
+      "description": "कॉइन की छोटी थैली"
+    },
+    "ar": {
+      "name": "2,400 عملة",
+      "description": "كيس صغير من العملات."
+    }
+  },
+  "pack_tools": {
+    "en": {
+      "name": "Booster Pack",
+      "description": "Twenty of each booster."
+    },
+    "zh_CN": {
+      "name": "道具礼包",
+      "description": "每种道具各 20 个"
+    },
+    "zh_TW": {
+      "name": "道具禮包",
+      "description": "每種道具各 20 個"
+    },
+    "ja": {
+      "name": "アイテムパック",
+      "description": "各アイテム20個ずつ"
+    },
+    "ko": {
+      "name": "아이템 선물",
+      "description": "아이템 각 20개"
+    },
+    "de": {
+      "name": "Booster-Paket",
+      "description": "Je zwanzig von jedem Booster."
+    },
+    "fr": {
+      "name": "Pack de bonus",
+      "description": "Vingt bonus de chaque type."
+    },
+    "es": {
+      "name": "Paquete de potenciadores",
+      "description": "Veinte potenciadores de cada tipo."
+    },
+    "pt": {
+      "name": "Pacote de bônus",
+      "description": "Vinte bônus de cada tipo."
+    },
+    "it": {
+      "name": "Pacchetto bonus",
+      "description": "Venti bonus per tipo."
+    },
+    "ru": {
+      "name": "Набор бустеров",
+      "description": "По двадцать бустеров каждого вида."
+    },
+    "tr": {
+      "name": "Güçlendirici Paketi",
+      "description": "Her güçlendiriciden yirmişer tane."
+    },
+    "id": {
+      "name": "Paket Booster",
+      "description": "Dua puluh dari setiap booster."
+    },
+    "bn": {
+      "name": "বুস্টার প্যাক",
+      "description": "প্রতিটা বুস্টার ২০টা করে"
+    },
+    "vi": {
+      "name": "Gói vật phẩm",
+      "description": "Mỗi loại vật phẩm 20 cái."
+    },
+    "th": {
+      "name": "แพ็กไอเทม",
+      "description": "ไอเทมทุกแบบอย่างละ 20"
+    },
+    "hi": {
+      "name": "बूस्टर पैक",
+      "description": "हर बूस्टर बीस-बीस"
+    },
+    "ar": {
+      "name": "حزمة معززات",
+      "description": "عشرون من كل معزز."
+    }
+  },
+  "coins_m": {
+    "en": {
+      "name": "7,000 Coins",
+      "description": "A pile of coins."
+    },
+    "zh_CN": {
+      "name": "7000金币",
+      "description": "一堆金币"
+    },
+    "zh_TW": {
+      "name": "7000金幣",
+      "description": "一堆金幣"
+    },
+    "ja": {
+      "name": "7,000コイン",
+      "description": "コインがどっさり"
+    },
+    "ko": {
+      "name": "7,000코인",
+      "description": "코인 한 무더기"
+    },
+    "de": {
+      "name": "7.000 Münzen",
+      "description": "Ein Haufen Münzen."
+    },
+    "fr": {
+      "name": "7 000 pièces",
+      "description": "Un tas de pièces."
+    },
+    "es": {
+      "name": "7000 monedas",
+      "description": "Un montón de monedas."
+    },
+    "pt": {
+      "name": "7.000 moedas",
+      "description": "Uma pilha de moedas."
+    },
+    "it": {
+      "name": "7.000 monete",
+      "description": "Un mucchio di monete."
+    },
+    "ru": {
+      "name": "7000 монет",
+      "description": "Куча монет."
+    },
+    "tr": {
+      "name": "7.000 Altın",
+      "description": "Bir yığın altın."
+    },
+    "id": {
+      "name": "7.000 Koin",
+      "description": "Setumpuk koin."
+    },
+    "bn": {
+      "name": "৭,০০০ কয়েন",
+      "description": "এক গাদা কয়েন"
+    },
+    "vi": {
+      "name": "7.000 Xu",
+      "description": "Một đống xu."
+    },
+    "th": {
+      "name": "เหรียญ 7,000",
+      "description": "เหรียญกองโต"
+    },
+    "hi": {
+      "name": "7,000 कॉइन",
+      "description": "कॉइन का ढेर"
+    },
+    "ar": {
+      "name": "7,000 عملة",
+      "description": "كومة من العملات."
+    }
+  },
+  "coins_l": {
+    "en": {
+      "name": "16,000 Coins",
+      "description": "A chest of coins."
+    },
+    "zh_CN": {
+      "name": "16000金币",
+      "description": "一箱金币"
+    },
+    "zh_TW": {
+      "name": "16000金幣",
+      "description": "一箱金幣"
+    },
+    "ja": {
+      "name": "16,000コイン",
+      "description": "コインがひと箱"
+    },
+    "ko": {
+      "name": "16,000코인",
+      "description": "코인 한 상자"
+    },
+    "de": {
+      "name": "16.000 Münzen",
+      "description": "Eine Truhe voller Münzen."
+    },
+    "fr": {
+      "name": "16 000 pièces",
+      "description": "Un coffre de pièces."
+    },
+    "es": {
+      "name": "16 000 monedas",
+      "description": "Un cofre de monedas."
+    },
+    "pt": {
+      "name": "16.000 moedas",
+      "description": "Um baú de moedas."
+    },
+    "it": {
+      "name": "16.000 monete",
+      "description": "Un forziere di monete."
+    },
+    "ru": {
+      "name": "16 000 монет",
+      "description": "Сундук монет."
+    },
+    "tr": {
+      "name": "16.000 Altın",
+      "description": "Bir sandık altın."
+    },
+    "id": {
+      "name": "16.000 Koin",
+      "description": "Sepeti koin."
+    },
+    "bn": {
+      "name": "১৬,০০০ কয়েন",
+      "description": "এক সিন্দুক কয়েন"
+    },
+    "vi": {
+      "name": "16.000 Xu",
+      "description": "Một rương xu."
+    },
+    "th": {
+      "name": "เหรียญ 16,000",
+      "description": "เหรียญเต็มหีบ"
+    },
+    "hi": {
+      "name": "16,000 कॉइन",
+      "description": "कॉइन से भरा संदूक"
+    },
+    "ar": {
+      "name": "16,000 عملة",
+      "description": "صندوق مليء بالعملات."
+    }
+  },
+  "coins_xl": {
+    "en": {
+      "name": "36,000 Coins",
+      "description": "A mountain of coins."
+    },
+    "zh_CN": {
+      "name": "36000金币",
+      "description": "堆成山的金币"
+    },
+    "zh_TW": {
+      "name": "36000金幣",
+      "description": "堆成山的金幣"
+    },
+    "ja": {
+      "name": "36,000コイン",
+      "description": "山盛りのコイン"
+    },
+    "ko": {
+      "name": "36,000코인",
+      "description": "산더미 같은 코인"
+    },
+    "de": {
+      "name": "36.000 Münzen",
+      "description": "Ein Berg von Münzen."
+    },
+    "fr": {
+      "name": "36 000 pièces",
+      "description": "Une montagne de pièces."
+    },
+    "es": {
+      "name": "36 000 monedas",
+      "description": "Una montaña de monedas."
+    },
+    "pt": {
+      "name": "36.000 moedas",
+      "description": "Uma montanha de moedas."
+    },
+    "it": {
+      "name": "36.000 monete",
+      "description": "Una montagna di monete."
+    },
+    "ru": {
+      "name": "36 000 монет",
+      "description": "Целая гора монет."
+    },
+    "tr": {
+      "name": "36.000 Altın",
+      "description": "Dağ gibi altın."
+    },
+    "id": {
+      "name": "36.000 Koin",
+      "description": "Segunung koin."
+    },
+    "bn": {
+      "name": "৩৬,০০০ কয়েন",
+      "description": "পাহাড়সমান কয়েন"
+    },
+    "vi": {
+      "name": "36.000 Xu",
+      "description": "Cả núi xu."
+    },
+    "th": {
+      "name": "เหรียญ 36,000",
+      "description": "เหรียญกองเป็นภูเขา"
+    },
+    "hi": {
+      "name": "36,000 कॉइन",
+      "description": "कॉइन का पूरा पहाड़"
+    },
+    "ar": {
+      "name": "36,000 عملة",
+      "description": "جبل من العملات."
+    }
+  }
+}

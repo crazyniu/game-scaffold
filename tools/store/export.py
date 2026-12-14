@@ -1,6 +1,6 @@
 """上架图导出：带标题的上架图（store/captioned/<语言>/<序号>.jpg，store/caption.sh 让 Codex 在定稿场景图上画好标题）→ 各商店、各语言要的尺寸（docs/10 第 6 节）。
 
-用法：python3 tools/store/export.py（Linux 上用 Pillow；Mac 没装 Pillow 时自动改用系统自带的 sips）
+用法：python3 tools/store/export.py [--image-langs=en]（只给这几种语言出图，文案照样每种语言都出；Linux 上用 Pillow；Mac 没装 Pillow 时自动改用系统自带的 sips）
 导出的 store/images/<商店>/ 不进仓库，要传商店时在本机跑一遍。
 只做等比缩放和裁切，不往图上加任何东西（字也是 AI 画进图里的，不要自己拼）。
 每种语言一套带标题的图（Animal Out 2026-12-09 定下的做法：字也让 AI 画，不要自己拼），顺序照 store/captions.csv；
@@ -13,8 +13,11 @@ Codex 画出来的竖图比商店的比例瘦长：带字的图标题在最上�
 同时把 store/listing.md 的文案按字段拆成文本文件，每种语言一个文件夹：
   google_play/<语言>/（另有 es_419、zh_HK 两份副本；app_store_* 另有 es_MX）  locale.txt（Play 后台的语言码）、title.txt、short_description.txt、full_description.txt
   app_store_6.9/<语言>/  locale.txt（App Store Connect 的语言）、name.txt、subtitle.txt、keywords.txt、promotional_text.txt、description.txt
+  release_notes.txt (Google Play release notes, from listing.md "## Release notes"; App Store "What's New" too from the second version)
+  app_store_6.9/review_notes.txt (App Review notes, English, the fenced block under listing.md "### Review notes")
 """
 import csv
+import re
 import subprocess
 import sys
 import tempfile
@@ -92,6 +95,11 @@ def shots() -> list:
 def main() -> None:
     rows = shots()
     langs = [(l, l) for l in LANGS] + [(name, src) for name, src, _ in PLAY_EXTRA + APPSTORE_EXTRA]
+    # --image-langs=en: screenshots only for these languages; the stores show the default language's to the others
+    # (ShipJam 2026-12-13: English images only for the first submission). The listing texts are still written for every language.
+    only = next((a.split('=', 1)[1].split(',') for a in sys.argv[1:] if a.startswith('--image-langs=')), None)
+    if only:
+        langs = [(name, src) for name, src in langs if src.split('_MX')[0] in only]
     for store, (w, h) in SIZES.items():
         plain = 0
         n = 0
@@ -139,7 +147,42 @@ def texts() -> None:
         write_play(name, data['google_play'][src], locale)
     for name, src, locale in APPSTORE_EXTRA:
         write_app(name, data['app_store'][src], locale)
-    print('文案', len(LANGS), '种语言，另加', ', '.join(x[2] for x in PLAY_EXTRA), '(Play)', ', '.join(x[2] for x in APPSTORE_EXTRA), '(App Store)')
+    md = (REPO / 'store/listing.md').read_text(encoding='utf-8')
+    notes = release_notes(md)
+    if notes.get('en'):
+        for name, src in [(l, l) for l in LANGS] + [(n, s) for n, s, _ in PLAY_EXTRA + APPSTORE_EXTRA]:
+            text = notes.get(src.split('_MX')[0]) or notes['en']
+            for store in ('google_play', 'app_store_6.9'):
+                if (OUT / store / name).is_dir():
+                    (OUT / store / name / 'release_notes.txt').write_text(text, encoding='utf-8')
+    review = review_notes(md)
+    if review and (OUT / 'app_store_6.9').is_dir():
+        (OUT / 'app_store_6.9' / 'review_notes.txt').write_text(review, encoding='utf-8')
+    print('文案', len(LANGS), '种语言，另加', ', '.join(x[2] for x in PLAY_EXTRA), '(Play)', ', '.join(x[2] for x in APPSTORE_EXTRA), '(App Store)',
+          f'; release notes {len(notes)}' if notes else '; no release notes', '; review notes' if review else '; no review notes')
+
+
+def release_notes(md: str) -> dict:
+    """listing.md "## Release notes": **<lang>** followed by a fenced block; {} when the section is missing"""
+    if '## Release notes' not in md:
+        return {}
+    part = md.split('## Release notes', 1)[1].split('\n## ', 1)[0]
+    out = {}
+    for chunk in part.split('\n**')[1:]:
+        lang, rest = chunk.split('**', 1)
+        if '```' in rest:
+            out[lang.strip()] = rest.split('```', 1)[1].split('\n', 1)[1].split('```', 1)[0].strip()
+    return out
+
+
+def review_notes(md: str) -> str:
+    """The fenced block under listing.md "### Review notes" (English); '' when there is none"""
+    if '### Review notes' not in md:
+        return ''
+    part = re.split(r'\n#{2,3} ', md.split('### Review notes', 1)[1], maxsplit=1)[0]
+    if '```\n' not in part:
+        return ''
+    return part.split('```\n', 1)[1].split('\n```', 1)[0]
 
 
 def write_play(name: str, play: dict, locale: str) -> None:

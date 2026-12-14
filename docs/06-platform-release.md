@@ -48,6 +48,15 @@ After WeChat ads are enabled, create ad units in the WeChat console and put them
 - Cloud save (on for every game, `ios.cloudSave` in `game.json`): iCloud key-value store (`docs/10` §5.2). Saves live in the user's own iCloud, inaccessible to the developer; no App Privacy entry needed.
 - Leaderboards and achievements (only when `ios.gameCenter` is filled in `game.json`, `docs/10` §5.4): Game Center. App Store Connect -> the app -> Game Center: create the two leaderboards and the achievements listed in `config/home.json` (how-to in `store/game-services.md`); **the first time they go to review with a version** (tick them in the version page's Game Center section). Names and scores come from the player's own Game Center account; the game uploads nothing else; no App Privacy entry needed.
 - Age rating: answer the App Store questionnaire truthfully (ads, in-app purchases, coin-spending random rewards all ticked); the resulting rating is whatever the questionnaire gives.
+- **App Store Connect set-up by API** (`tools/store/asc.py`, from Car Jam and ShipJam 2026-12-13): the API key cannot create the app, so the app record is made once in the web console after `python3 tools/store/asc.py bundle-id --apply` registered the bundle id (New App: bundle id `game.json` `ios.bundleId`, primary language English (U.S.), the English name from `store/listing.md`). After that, `python3 tools/store/asc.py setup` (dry run) then `--apply`, run on the Mac, where the studio's team key lives (App Manager role; `~/.appstoreconnect/config.json` + `private_keys/AuthKey_<id>.p8`, never in a repo). It writes only what differs from the repo:
+  - Text: name, subtitle, privacy URL, description, keywords and promo text for every `store/listing.md` App Store language (es-MX included), support and marketing URL `https://littlejoy.dev`, review notes (the fenced block under "Review notes"). The review contact is copied from Animal Out (`--contact-from=<bundleId>` for another app), never printed.
+  - App settings: category Games -> Puzzle + Casual, age rating answers, content rights, copyright, version string = `game.json` `version`.
+  - Price and regions: free, every territory but mainland China.
+  - IAP: products from `economy.json` (id with `ios.iapPrefix`), with `store/iap.json` names and descriptions (name 30, description **55** characters) and USD prices, available everywhere but mainland China.
+  - IAP review screenshots: `asc.py iap-shots --apply <shop.png> coins_l=<other.png> ...` (the purchase screen). The picture must be an **iPhone screenshot size**: a 900x1600 web-build shot fails with `IMAGE_INCORRECT_DIMENSIONS`; the same shot scaled to 1242x2208 (also 9:16) passes (`sips -s format png -z 2208 1242`).
+  - Store screenshots: `python3 tools/store/export.py --image-langs=en` then `asc.py shots --apply` (6.9" and 6.3" sets, English by default; locales without their own show the English ones).
+  - Still in the web console: App Privacy, picking the build, submitting. **The first IAPs go to review with the version, through the web UI** (the API answers `FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION`): see `docs/12` §4.
+  - To run it without a checkout, curl `tools/store/{asc,check_listing}.py`, `store/{listing.md,iap.json}`, `game.json` and `client/assets/resources/config/economy.json` from GitHub into a temp folder with the same paths.
 
 ## 4. Google Play
 
@@ -69,7 +78,7 @@ After WeChat ads are enabled, create ad units in the WeChat console and put them
 - Required: data safety form, content rating questionnaire, ads declaration, privacy policy link (needed even if no data is collected).
 - Lotteries and chests: coins can be bought; the wheel page's "Odds" button lists every prize and the pity rule (required by Apple and Taiwanese law). In the content rating questionnaire, tick in-app purchases and random rewards indirectly purchasable with money truthfully; if the game has nothing that spends coins on random rewards (e.g. Animal Out has no wheel or chests, and gift cells state what they give) answer "No"; "Yes" yields adult in Australia, 18+ in Brazil, USK 12 in Germany. With IAP only, Brazil's ClassInd gives 14+, everywhere else all ages (2026-12-07).
 - Cloud save (on for every game; included only when `android.playGamesProjectId` is filled in `game.json`; release builds won't build while empty): Play Games Services v2 "Saved Games". Console steps:
-  1. Play Console -> the app -> Grow -> Play Games Services -> Setup and management -> Configuration: "Create a new Play Games Services project", choosing the game's **Firebase project** as the Cloud project (the 2026-12 UI asks for a Cloud project first; use the Firebase one so OAuth and clients live in the same project). Under properties set the category to "Puzzle", icon (512x512, 32-bit PNG) and feature graphic (1024x500) reuse the store's.
+  1. Play Console -> the app -> Grow -> Play Games Services -> Setup and management -> Configuration: "Create a new Play Games Services project", choosing the game's **Firebase project** as the Cloud project (the 2026-12 UI asks for a Cloud project first; use the Firebase one so OAuth and clients live in the same project). Under properties set the category to "Puzzle", the description to the store's short description, icon (512x512, **32-bit** PNG: `store/images/icon/google_play_512.png` is 24-bit, add an alpha channel first) and feature graphic (1024x500) reuse the store's. Without these four, step 7 "Review and publish" refuses to publish (ShipJam 2026-12-14). The description box only takes real typing (a value set through accessibility doesn't count as a change); the icon and graphic go either through the browser's file picker with the window in front, or without bringing it forward by JS into the upload box (`docs/12` §4 "Putting an image into a console upload box"); then "Save changes".
   2. In "Properties" turn on **Saved Games** and save.
   3. OAuth consent screen (Google Cloud -> Google Auth Platform, the project linked to games services): app name, support email, audience "External"; branding page: home page and privacy policy URLs, authorised domains; data access adds the three scopes `games`, `games_lite`, `drive.appdata` (none sensitive, no verification; don't upload a logo, that triggers verification); finally **publish the app** under "Audience" (testing -> production). Unpublished, only test users can sign in.
   4. Google Cloud -> Clients: one Android OAuth client per signing certificate (package + SHA-1). In Play Console -> Protected by Google Play -> App signing, "Copy all certificate fingerprints -> SHA-1" gets all app-signing fingerprints at once (possibly current key, post-quantum key, pre-upgrade key); the upload key has its own (the SHA1 line of `keytool -printcert -jarfile <aab>`; the one `./package.sh` prints after building the AAB is SHA-256, not this); **create clients for all of them** (an installed build may be signed by any of them; builds installed via bundletool are signed with the upload key). The copy button only reaches the clipboard while the page is in front; otherwise click "Download certificate": `certificates.zip` holds one `.der` per app-signing key; check each with `openssl x509 -inform der -in <file> -noout -fingerprint -sha1`. The upload key is `RELEASE_STORE_FILE` in `~/.gradle/gradle.properties` (shared by several games). The two test-build keys each get a client too: debug APKs (`./package.sh` 3-1) are signed with the Android SDK debug key (on the Mac `~/.android/debug.keystore`, password `android`); builds from `./gradlew assembleRelease` in the build folder are signed with Cocos's bundled debug key (`CocosCreator.app/Contents/Resources/tools/keystore/debug.keystore`, password in `client/build/android/proj/gradle.properties`). If one is missing, that build logs `DEVELOPER_ERROR` from `PlayGamesServices[SignInAuthenticator]` with the SHA-1 printed. Note **cloud save is wired only in release builds** (`hasCloud` in `platformNative.ts`); test builds only verify the sign-in configuration; saving, loading and restoring on a new phone are verified with a build installed from the internal test track.
@@ -90,18 +99,22 @@ Already in the scaffold; look again after switching games, upgrading Cocos or ad
 - [ ] Manifest: `com.android.vending.BILLING` (IAP); Wi-Fi and portrait `required="false"`
 - [ ] Settings show "Privacy policy", and "Privacy options" in regions needing consent
 - [ ] Music, sound and vibration switched off stay off after killing and relaunching (release minification can invert `!(a ?? b)`; `./run.sh check` checks)
+- [ ] The R8 release config (test ad units) launched once on a device, checking ads, consent popup and analytics (test-ad builds collect no analytics by default; build with `GAME_STATS=1`, `docs/10` §5.1); optimisation bugs only appear in release builds. A scaffold check after these changes, not redone by each game (§6)
 
-Each game fills in and tests itself:
+Each game fills in (parameters only; base features are not retested, §6):
 
 - [ ] `privacyPolicy` in `game.json` filled, `./run.sh native-apply`, then commit `client/assets/resources/config/platform.json`: web and dev builds read it, and while empty settings show no "Privacy policy"
 - [ ] `version` and `build` in `game.json` higher than the last upload, committed before building
 - [ ] Ad units, AdMob app IDs and package name are the game's own (§6)
-- [ ] The R8 release config (test ad units) launched once on a device, checking ads, consent popup and analytics (test-ad builds collect no analytics by default; build with `GAME_STATS=1`, `docs/10` §5.1); optimisation bugs only appear in release builds
 - [ ] After uploading, check Play Console "Recommended actions"; compare anything new against the items above
 
-### Ad mediation (Unity Ads)
+### Ad mediation (later, not at launch)
 
-AdMob alone fills poorly (~25% for new apps at launch), so Android builds include the Unity Ads mediation adapter by default, bidding alongside AdMob. AppLovin MAX takes no new sign-ups, hence Unity. Account-level things (Unity account and payout details, AdMob's ad data processing terms and bidding agreement, privacy settings) are shared by all games, done once; each new game does:
+**New games launch with AdMob alone** (owner 2026-12-14: 「不需要对接 Unity，前期不用对接，等后期广告量上来之后再对接。先只用直接对接谷歌广告」). The scaffold ships no mediation adapter, so at launch there is no Unity app, Game ID, mediation group or extra app-ads.txt line to make; lower fill in the first weeks (AdMob alone fills ~25% for new apps) is accepted. Add mediation once a game's ad volume is up, and only when the owner asks. Then, with Unity Ads (AppLovin MAX takes no new sign-ups; Animal Out ran this setup):
+
+0. Android build: in `client/native/engine/android/app/build.gradle`, inside `if (GAME_ADS)`, add `implementation 'com.google.ads.mediation:unity:4.22.0.0'` and `implementation 'com.unity3d.ads:unity-ads:4.22.0'` (the adapter's pom doesn't bring the Unity SDK; same first three digits, without it R8 fails with `Missing class com.unity3d.ads.*`), with `play-services-ads` at the version that adapter needs (25.5.0 for 4.22.0.0). Only the adapter goes in code; Game ID and placements live in the AdMob console.
+
+Account-level things (Unity account and payout details, AdMob's ad data processing terms and bidding agreement, privacy settings) are shared by all games, done once; each game then does:
 
 1. Unity dashboard (cloud.unity.com -> Monetization): Add app with the Play store link, choose child-directed per the store's target age, get the game's **Game ID**; Create placement for rewarded, interstitial and banner (default names like `BP_Rewarded_Android`). iOS is a separate app with its own Game ID. Before launch tick "app isn't live" and add the store link later.
 2. AdMob "Mediation" -> Create mediation group: one per format (platform Android), only this game's ad units; add Unity Ads as a bidding source, mapping the Game ID and matching placement.
@@ -127,28 +140,38 @@ AdMob alone fills poorly (~25% for new apps at launch), so Android builds includ
 
 ## 6. Pre-submission check
 
+**Base features are not retested per game** (owner 2026-12-14: 「以后新游戏都不用测试探测、截图测试以及支付功能，因为底座本身都是没问题的，你只用把参数替换就行了」). The scaffold's ads, IAP and restore, cloud save, leaderboards and achievements, analytics and crash reports, consent and ATT, settings entries and screens were verified on devices (Animal Out, then every game since) and stay as they are. A new game only replaces the parameters (ids, keys, products, texts, art) and checks those by reading `game.json`, the config and the consoles: **no test probes** (Firebase `first_open` / DebugView, crash tests, cloud-save reinstall, leaderboard and achievement runs), **no screenshot tests** (device screenshot review of the base screens) and **no payment tests** (sandbox purchases, restore). What a game adds itself (its gameplay, art, any new page) is checked on the web build (`docs/05` §9). The device checks under "Scaffold changes" below are done once in the scaffold PR that changes those features (SDK or engine upgrade, new native code), not by each game.
+
+Each game:
+
 - [ ] §1 paperwork complete
 - [ ] Privacy policy matches actual collection; popups appear before collection
-- [ ] Fully playable with no ad fill (watch-ad taps spin, then say no ad available after a few seconds, never blocking)
-- [ ] Release builds are the iOS IPA / Android AAB from `./package.sh` (only these use real ad units; everything else uses Google test units); installed, ads show no "Test Ad" label
+- [ ] Release builds are the iOS IPA / Android AAB from `./package.sh` (only these use real ad units; everything else uses Google test units)
 - [ ] Never tap your own real ads while testing (AdMob flags invalid traffic, bans in severe cases); to try real ads on a device, add the phone under AdMob "Settings -> Test devices" first
 - [ ] Store console declarations for ads, tracking and data collection match the build (contains ads, iOS tracking permission)
 - [ ] Both stores' developer website is the one hosting app-ads.txt; AdMob shows app-ads.txt "Verified" (AdMob crawls only after launch and store linking; allow a day or two)
-- [ ] Playable offline (except the mini game's first load)
 - [ ] Size within budget
 - [ ] No test mode in release builds: tapping the settings title 10 times does nothing, no difficulty lab, robot play or ad test (`docs/10` §9); `playtest` in `game_ui.json` is `false`. Per-tier levels in `config/levels_lab/` (if any) are moved out automatically at build time
 - [ ] No look-alike art, name or icon (against `docs/03` §1)
 - [ ] The wheel page has an "Odds" button matching the config
-- [ ] IAP: products created in both consoles with prices and per-language names and descriptions; iOS paid agreement, bank and tax active
+- [ ] IAP: products created in both consoles with the ids from `economy.json`, prices and per-language names and descriptions; iOS paid agreement, bank and tax active
+- [ ] No missing copy in any language (`./run.sh check`: `client/tests/config.test.ts`)
+- [ ] No TODO in `game.json`: AdMob app IDs and ad units, WeChat appid, iOS Team ID, privacy policy, Firebase files, Play Games project and ids are all the game's own
+- [ ] With Firebase on: no "Firebase not included" / "symbols not uploaded" warnings when building release; GA4 dimensions and metrics registered per the `docs/05` §7 table
+- [ ] The iOS archive launched once on a real iPhone (`docs/05` §9): a startup check of this build's archive (missing files show up only this way), not a feature test
+- [ ] Performance budget (`docs/05` §6) for the game's own gameplay and effects
+
+Scaffold changes only (device checks done once in the scaffold PR that changes these features; a new game doesn't redo them):
+
+- [ ] Fully playable with no ad fill (watch-ad taps spin, then say no ad available after a few seconds, never blocking); playable offline (except the mini game's first load)
+- [ ] An installed release build shows ads with no "Test Ad" label
 - [ ] One sandbox purchase of each on a device: coins and boosters delivered; kill the game right after paying, relaunch, re-delivered exactly once; after buying Remove Ads the banner vanishes at once, no interstitials, watch-ad rewards still there; after uninstall + reinstall "Restore purchases" brings Remove Ads back
-- [ ] Ad consent, privacy policy and restore purchases all open from settings
-- [ ] No missing copy in any language (`client/tests/config.test.ts` checks some; open each language before submitting)
-- [ ] iOS plays normally after declining ATT
-- [ ] No TODO in `game.json`: AdMob app IDs and ad units, WeChat appid, iOS Team ID, privacy policy are all the game's own
-- [ ] With Firebase on: no "Firebase not included" / "symbols not uploaded" warnings when building release; after install the Firebase console shows `first_open`, `level_start`; GA4 dimensions and metrics registered per the `docs/05` §7 table
+- [ ] Ad consent, privacy policy and restore purchases all open from settings; iOS plays normally after declining ATT
+- [ ] After install the Firebase console shows `first_open`, `level_start`; crash reports arrive with readable stacks (`docs/10` §5.1)
 - [ ] Cloud save: with a store-installed build (Android internal test track is fine; iOS via TestFlight) play past level 3, go to background for a few seconds -> uninstall and reinstall -> open and wait ten-odd seconds; you're back at that level with "Progress restored from the cloud"; also works on another device. With a changed signature or incomplete console credentials sign-in fails silently with no cloud save, so test on a device
 - [ ] Leaderboards and achievements (with console IDs filled): with a store-installed build (Play internal test track / TestFlight) win a level -> open the leaderboard from the tab bar (when `rank.source` is `platform`), both tabs load and your row's score is right; earn an achievement (use a booster once) -> the in-game toast appears and the top-right button opens the platform's achievement UI showing it earned; sign out of the platform games account and back, the page shows "Sign in", and after signing in the board returns
 - [ ] Performance on low-end devices meets the budget
+- [ ] The R8 release config check in §4
 
 ## 7. Store images and copy
 

@@ -1,0 +1,84 @@
+# Changelog
+
+## 2026-12-14 (evening): version 2 decided
+
+The owner settled the overall rules in Animal Out ("only big and small animals, the player picks the look; useless pieces go; a 'Hard' level every 10 levels with more coins; bombs get a bump count"). Written into README "Version 2"; files and games are still version 1 until converted. Summary: size is the only thing the rules see; `tethered`, `slow`, `popup` removed; `bomb.bumps` 1–3; timers set per level from the solver and start at the first tap; patrol waits when blocked; followers follow the trail; chain run-out for every game; every level must clear without boosters (dead ends opened with a role, no unit moved); `tier: hard` on levels 20, 30, 40, ….
+
+## 2026-12-14 (evening): GAMEPLAY.md
+
+Asked by the owner (in Animal Out): describe for every piece what it is for, when it acts and what it does, and how small and large pieces play, so other games only rename. New `GAMEPLAY.md`; no rule or level changed. Its section 4 lists where the games' code differs from README "Rules" today (chain run-out, patrol waits instead of turning back, timer starts at the first move, block rule rollout) for the owner to settle.
+
+## 2026-12-14 (afternoon): blocks have a heading
+
+Rule change by the owner (asked in Car Jam: "shouldn't the scooter only leave the way it faces?"; chose "drive straight along its heading"). Every game shows the heading (a duck's head, a scooter's front, an arrow by a buoy).
+
+Rule
+- That morning a block left along any free path (fewest cells, then fewest turns), round corners. A player can't tell where such a path goes or why one block leaves and another doesn't.
+- Now every block has a `facing` and leaves straight that way as soon as its whole line to the edge is free, like a follower (README "Rules").
+
+Levels
+- All 5776 blocks got a `facing` (4411 in source levels, mirrors flipped). No other change: no unit, obstacle or overlay moved, appeared or went.
+- First `prune` (it now also faces every block without a `facing`): the nearest edge whose line is not free at the start and that faces nothing head-on (a unit in its line facing back at it, other than a turner or patrol, or a block facing back); ties go up, right, down, left.
+- Then Car Jam's solver (no boosters) turned 438 blocks in 196 levels where the level stayed stuck: a block left parked was given another heading when that let more of the level clear, also using the headings an any-path play would have cleared for it. None faces anything head-on (`check`).
+- Solvability, levels 1–300 with Car Jam's solver: 56 of the 113 levels with blocks clear (65 when blocks could leave along any path, 37 with the nearest-edge headings alone, 0 as walls); 173 of all 300.
+
+Tools
+- `check` also needs `facing` on every block (and on no other obstacle), drops a block whose line is free at the start, and reports a block facing something head-on.
+
+## 2026-12-14: blocks leave by themselves; every piece matters; one set for every game
+
+Decided by the owner after a review of all pieces ("no obstacle without any meaning… sort out how these games should change; we can change the universal board… from now on every game uses this one board, only mirrored left-right and top-bottom").
+
+Rules
+- `block` was "a wall". A permanent 1 × 1 wall in a game where units only move straight forward either traps the units that face it for good (they can only leave with boosters: with walls, none of the 113 levels with blocks among levels 1–300 cleared without boosters) or does nothing. Now a block is a small piece that leaves by itself once it has a way out (README "Rules"); ShipJam has played it that way (a buoy) since 2026-12-13. Animal Out draws it as a duck, ShipJam as a buoy, Car Jam as a scooter.
+- Before that the owner rejected "a unit knocks the block away": a piece one bump removes means nothing.
+
+Levels (`tools/board.py prune`, new; README "Every piece matters")
+- 405 source levels changed and their mirrors rebuilt, 529 in all. **No unit moved, turned, appeared or disappeared**; only obstacles, hazards and roles changed.
+- Removed 691 blocks (344 levels) that no unit's lane crosses or that had a way out from the start, 67 popups (24 levels) in no lane, and 2032 hazard cells (170 levels) that no clearer can reach (1225) or that lie only in clearers' lanes (807), which held nobody up.
+- 29 popups in 15 levels changed `startsDown` so popups sharing a lane switch together (with mixed phases one of them was always up and the lane never opened; levels 211, 236, 275, 285, 399, 579, 680, 723, 747, 795, 807, 863 and mirrors).
+- Made `plain`: 260 clearers with no hazard left in their lane (86 levels), 16 slow units 3 cells or less from their edge (11 levels), 37 tethered units nothing can ever stop (29 levels). Level 61 had only such tethered units, so tethered now first appears in level 62.
+- Left alone after checking: every sleeper can be woken, every turner and bomb can bump, every patrol crosses a lane, every cage holds units and can open.
+- `check` now also fails on any of the above and on a mirror that no longer equals its source flipped.
+
+Policy
+- Every tap-out game (Animal Out, ShipJam, Car Jam and later ones) uses this set; more levels only by mirroring. A game that reads these levels must take the 2026-12-14 files (games publish them online, so this is a level update, not an app update, except where the block rule is new to the game).
+
+## 2026-12-13 (evening): followers drive by themselves
+
+Rule change by the owner (said for Car Jam: "the small ones should follow the big one: the big one blocks their way; if there is a way, they follow by themselves"; written here so every game uses it). Levels unchanged.
+- Before: tapping the leader moved the whole train along the leader's trail, cell by cell, round corners; the train left or stopped together.
+- Now: the leader moves like `plain`. A follower is never tapped; it drives out straight along its own facing as soon as its line to the edge is clear, otherwise it stays put and goes when the line clears. Animal Out and ShipJam still have the old rule until they are updated; Car Jam has the new one.
+
+## 2026-12-13: littlejoy-board/1
+
+Rewrote all 1500 levels into a clear, self-describing format so games can read them directly. **Layouts are unchanged**: every unit, obstacle and overlay is in the same cell with the same facing as before. Checked with `tools/board.py check`: 1500 levels, 0 problems.
+
+Format
+- `width` / `height` → `cols` / `rows`; `pieces` split into `units` (tapped) and `obstacles` (never tapped); `areas` → `overlays`.
+- `category` + `mechanics` → `size` (`small` / `large` / `tiny`) + `role` (one word). Leaders and followers were `category: small` although they are 1 × 1; they are now `size: tiny`.
+- Every item carries its footprint `w`, `h`; no lookup table needed.
+- `direction` 1/2/3/4 → `facing` `down` / `right` / `up` / `left` (y = 0 is the top row). 1 × 1 obstacles and hazards had a direction with no meaning; dropped.
+- `effects` / `behaviors` (generic buff and AI-script records) replaced by plain fields: timer `cool-down` → `seconds`; patrol `move-by-path` / `movePath` with `"x,y"` strings → `path: [[x, y], …]`; popup `pop-down-up` `downState` (mixed `true` / `1`) → `startsDown: true|false`; cage `size` + direction → `w`, `h`, `params.durability` → `durability`.
+- `variant: 2` → `alt: true`. `clearHazard` → `clearer`. `popUp` → `popup`.
+- Leader / follower trains were tagged by a `skin` colour that was missing in 44 levels and shared by two or three trains in 16; replaced by `train` numbers worked out from the units' facings (every follower faces the unit ahead of it and the chain always reaches one leader).
+- Mirrored levels 1141–1500 now say which level they come from: `mirrorOf: {level, flip}` (all 360 matched: 120 `x`, 120 `y`, 120 `xy`).
+- Files renamed `level_N.json` → `levels/level_000N.json` (sorts in order).
+- New `tools/board.py` (check / show / mirror); replaces the long hand-written mirroring instructions.
+
+Data fixes
+- 710 timers had no duration: set to the default `seconds: 180`.
+- 69 patrol paths contained empty `""` placeholder points: removed.
+- Level 524: the one diagonal patrol (direction 7) is now `facing: up-left` with a 2 × 2 box and its path; its mirrors likewise.
+- Level 727: dropped `rightPieceType` (one-off, meaning unknown, nothing else used it).
+- Levels 1056 and 1426 (a mirror of 1056): removed a stray colour tag on a plain unit.
+- Dropped `sourceVersion` (no meaning for games).
+
+Rules (same day, decided by Claude at the owner's request)
+- The four undefined specials got fixed behaviours and names: `specialA` → `sleeper`, `specialB` → `tethered`, `specialC` → `slow`, `specialD` → `turner`.
+- All rules are now written in README "Rules" and hold for every game: patrol = moving wall that never loses the level, popups switch after every tap, hazard = wall until cleared, cage opens after `durability` units leave, bomb explodes on the 3rd bump, timer counts real seconds.
+- Dropped the patrol `speed` field (13 patrols): patrols step one cell per tap.
+
+Still open
+- No game has checked the levels against these exact rules with a solver yet. (2026-12-14: measured with Car Jam's solver, README "Solvability".)
+- Levels 41 / 209 and 164 / 496 are top↔bottom mirror images of each other (not identical, so `check` accepts them).

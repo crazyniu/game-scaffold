@@ -38,7 +38,11 @@ TODO: first paragraph = one-sentence hook; HOW TO PLAY 3-4 lines; FEATURES 4-5 l
 
 ### Review notes (App Review -> Notes)
 
-In English: no account login needed; how to open the shop, which purchases exist, where "Restore purchases" is; where random rewards are and where the "Odds" button is, with screenshots; when ads appear; where the privacy policy and privacy options are; saves sync via iCloud.
+In English, inside the block below (`tools/store/asc.py setup` and `export.py` take the fenced block): no account login needed; how to open the shop, which purchases exist, where "Restore purchases" is; where random rewards are and where the "Odds" button is, with screenshots; when ads appear; where the privacy policy and privacy options are; saves sync via iCloud.
+
+```
+TODO
+```
 
 ---
 
@@ -52,6 +56,18 @@ In English: no account login needed; how to open the shop, which purchases exist
 
 ```
 Same as the App Store Description
+```
+
+---
+
+## Release notes (Google Play release notes; App Store "What's New", which a first version doesn't show)
+
+One block per app language; `tools/store/export.py` writes each into `release_notes.txt` (a language without its own uses the English). App Store es-MX uses es.
+
+**en**
+
+```
+TODO
 ```
 
 ---

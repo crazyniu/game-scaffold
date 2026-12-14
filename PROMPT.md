@@ -49,7 +49,8 @@ How to work
    game.json; every other build uses Google test units. Ad entry points are always visible; if no ad is loaded yet,
    tap shows a spinner and waits. Every place that gives coins offers "watch an ad to double". Interstitial pacing
    lives in config/ads.json. Before launch: app-ads.txt on the developer site, AdMob EU consent message published
-   with the new app ticked, mediation set up; link the AdMob app to the store only after the listing is public.
+   with the new app ticked; AdMob alone, no mediation (Unity etc.) until ad volume is up and I ask; link the AdMob
+   app to the store only after the listing is public.
 6. Numbers (economy, difficulty) are proposals first: explain, run `./run.sh eco-sim`, wait for my OK. Levels must
    pass `./run.sh level-verify`; follow docs/02 for pacing (all mechanics introduced early, hard level every 5th).
 7. Art (docs/03): bitmaps come from Codex with model `gpt-5.6-luna`, reasoning effort low. Luna copies the prompt
@@ -84,6 +85,9 @@ How to work
     startup and release builds, builds handed to me. If the phone is needed and not connected, stop and tell me.
     The phone is shared: only install/uninstall/clear our own test package. Do not robot-play levels on the
     phone; code checks cover levels. Report what was checked where; anything unchecked is "not verified".
+    The base is proven: for a new game, no test probes, no screenshot tests of the base screens and no payment
+    tests; just replace the parameters (docs/06 §6). Builds for me go straight onto my phone (iPhone:
+    ./package.sh 2 -> 5), never TestFlight. Files between machines: the LAN transfer server (docs/05 §9).
 12. Git: never switch branches in a shared main checkout; do new work in its own worktree. Never `git stash` in a
     shared repo. Commit and push by path, not `git add -A`. Finished features go to main once check + CI pass.
 13. Reply in Chinese. End every report with what is still not done and how many checklist items are open.

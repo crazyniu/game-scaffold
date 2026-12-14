@@ -4,16 +4,16 @@ Full steps for making a new game from this scaffold. Run `./run.sh check` after 
 
 ## What every game ships with (nothing may be missing)
 
-The scaffold has all the code wired; a new game swaps content, fills config and creates things in the consoles. When building release packages (IPA, AAB), `tools/native/apply.mjs` checks the items marked ★ and stops if any is missing. If a game really skips one, the owner must agree and the reason goes into `optOut` in `game.json` (`ads`, `analytics`, `cloudSave`, `iap`); without a reason the build still stops.
+The scaffold has all the code wired; a new game swaps content, fills config and creates things in the consoles. **The base is proven, so a new game doesn't retest it** (owner 2026-12-14: 「以后新游戏都不用测试探测、截图测试以及支付功能，因为底座本身都是没问题的，你只用把参数替换就行了」): no test probes, no screenshot tests and no payment tests of the scaffold's features; replace the parameters and move on (`docs/06` §6). **Ads are AdMob alone at launch**, no mediation until ad volume is up (owner 2026-12-14, `docs/06` §4). When building release packages (IPA, AAB), `tools/native/apply.mjs` checks the items marked ★ and stops if any is missing. If a game really skips one, the owner must agree and the reason goes into `optOut` in `game.json` (`ads`, `analytics`, `cloudSave`, `iap`); without a reason the build still stops.
 
 | Item | Scaffold provides | New game does |
 |---|---|---|
 | Home | `pages/home.ts` final: daily-visit entries on the left, coin store and Remove Ads on the right, showcase in the middle, Play button, bottom row (`docs/09` §6) | Replace the showcase (`game/homeShow.ts`, `homeDeco` in `game_ui.json`) |
 | Splash | Studio splash on the engine splash, then the loading page (`studio/README.md`) | Confirm the Cocos custom-splash registration once; replace loading background and logo |
-| ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt |
+| ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt. No mediation at launch |
 | ★ Analytics and crash reports (Firebase) | Events, highest level, crashes (`docs/05` §7, `docs/10` §5.1) | Create the Firebase project, add both config files; register GA4 dimensions and metrics; add the gameplay's own events |
-| ★ Saves and cloud save | Local save, iCloud key-value store, Play Games Services, save-switch rules, purchases never lost (`docs/04` §6) | Play Games Services seven steps, fill `android.playGamesProjectId` (`docs/06` §4); iOS on by default; verify uninstall / reinstall on a device |
-| ★ IAP | Coin store, coin packs and bundles, delivery and re-delivery (`docs/10` §5.3) | Define products and prices (`iap.products` in `economy.json`), create them in both consoles, one sandbox purchase each |
+| ★ Saves and cloud save | Local save, iCloud key-value store, Play Games Services, save-switch rules, purchases never lost (`docs/04` §6) | Play Games Services seven steps, fill `android.playGamesProjectId` (`docs/06` §4); iOS on by default |
+| ★ IAP | Coin store, coin packs and bundles, delivery and re-delivery (`docs/10` §5.3) | Define products and prices (`iap.products` in `economy.json`), create them in both consoles (App Store: `tools/store/asc.py setup`, `docs/06` §3) |
 | ★ Paid Remove Ads | The `noAds` item in `iap.products`: home entry, big card in the coin store, Restore purchases | Set the price; Android one-time product, iOS **non-consumable** |
 | ★ Privacy policy | Opened in-app from settings | Write the web page, fill `privacyPolicy` in `game.json` |
 | Odds disclosure | "Odds" at the top right of lottery pages | Also needed for any other paid random content |
@@ -91,9 +91,9 @@ Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resource
 
 `i18n/strings.csv`: game name, card names, chapter names, gameplay help and hints, task names. Write each language the way local casual games do, not word for word; if it doesn't fit, shorten it, never shrink the font (`docs/10` §8). Then `node client/tools/i18n.mjs` and `./run.sh font-subset` (needs the source fonts; see the top of `client/tools/font_subset.py`).
 
-## Step 7: playtest and acceptance (Android phone, owner accepts)
+## Step 7: playtest and acceptance (web build, owner accepts on the phone)
 
-**Test on the web build first, the Android phone only when necessary** (`docs/05` §9, owner 2026-12-10 evening): playtest and screenshot on the Mac's web build (`./run.sh`); build a test APK for phone-only checks (ads, IAP, cloud save, platform services, safe area, real-device startup) and for the owner's testing; if the phone is needed and isn't connected, tell the owner. For maxed resources and all levels open build the `playtest` package; robot play starts from the test-mode debug page. For the owner's testing, hand over the phone with the build installed. Screenshot every screen and review it against `docs/09` §10 and the `docs/08` §3 checklist.
+**Test on the web build first, the phone only when necessary** (`docs/05` §9, owner 2026-12-10 evening): playtest the game's own gameplay and art on the Mac's web build (`./run.sh`). The scaffold's screens and features (ads, IAP, cloud save, platform services, settings, shop...) are not screenshot-reviewed or retested (owner 2026-12-14, `docs/06` §6); a page the game adds or changes itself is reviewed on the web build against `docs/09` §10 and the `docs/08` §3 checklist. For maxed resources and all levels open build the `playtest` package; robot play starts from the test-mode debug page. For the owner's testing install the test build straight on the owner's phone (iPhone: `./package.sh` 2 -> 5; Android: test APK through `adb`), never through TestFlight or a test track; if the phone is needed and isn't connected, tell the owner.
 
 ## Step 8: release (owner handles accounts and paperwork, AI builds)
 
@@ -105,7 +105,7 @@ Against "What every game ships with" above and `docs/06`:
 4. Cloud save: iOS on by default; Android: Play Games Services per the seven steps in `docs/06` §4, fill the project ID (`docs/10` §5.2).
 5. IAP: paid apps agreement, bank and tax (owner supplies details); create products in both stores (Remove Ads is non-consumable), record them in `store/listing.md`; turn off `playtest` in `game_ui.json`.
 6. Store copy and review notes in `store/listing.md` (keywords from peers, `docs/13` §4); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Astra ultra, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
-7. `./package.sh` (`docs/10` §4); install the app from the iOS archive on a real device and launch it once; install the AAB with bundletool on a real device and look through it.
+7. `./package.sh` (`docs/10` §4); install the app from the iOS archive on a real device and launch it once (startup only, `docs/05` §9). No feature tests of the release builds: the base is proven (`docs/06` §6).
 8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
 9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6.
 

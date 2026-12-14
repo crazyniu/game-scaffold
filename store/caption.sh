@@ -7,6 +7,7 @@
 # 原图出到 art/raw/store/captioned/（不进仓库），定稿存 JPEG 到 store/captioned/<语言>/<pos>.jpg（进仓库）；tools/store/export.py 裁成各商店尺寸。
 # 出过的跳过（看定稿 JPEG 在不在），要重画就删掉那张再跑。每张出完都要人看一遍字：AI 画外文会写错，错了删掉重跑。
 # 用法：./store/caption.sh <语言> [pos…]   例：./store/caption.sh en；./store/caption.sh ja 1 3；并行 6 个
+# 某个字老写错：HINT='…' 加一句说明跟在标题后面，例：HINT='The last character is 樁 (U+6A01), not 椿.' ./store/caption.sh zh_TW 4（ShipJam 2026-12-14：Astra、Luna 各三次都把「樁」写成「椿」，HINT 也没救回来，最后换了个词；先试 HINT，不行就改标题措辞）
 cd "$(dirname "$0")/.."
 lang="$1"; shift
 [ -z "$lang" ] && { echo "用法：./store/caption.sh <语言> [pos…]"; exit 1; }
@@ -45,7 +46,8 @@ EOF
   k="${lang}_$pos"
   codex exec --skip-git-repo-check --sandbox workspace-write -m gpt-5.6-luna -c 'model_reasoning_effort="low"' $refs -- "$PRE$extra
 HEADLINE (exact text, nothing else): $text
-
+${HINT:+$HINT
+}
 $STYLE" < /dev/null > "$OUT/$k.log" 2>&1
   # 路径里不会有空格、括号、反引号、方括号（Codex 有时把路径写成 Markdown 链接）
   p=$(grep -o "/[^][ ()\`]*/generated_images/[^][ ()\`]*\.png" "$OUT/$k.log" | tail -1)
@@ -68,6 +70,6 @@ sys.exit(0 if 0.42 < w / h < 0.5 else 1)"; then
   echo "done $k $([ -s "$dst" ] && echo ok || echo FAIL)"
 }
 export -f run
-export OUT PRE STYLE SCRIPT_NOTE lang
+export OUT PRE STYLE SCRIPT_NOTE lang HINT
 if [ $# -gt 0 ]; then poss="$*"; else poss="1 2 3 4 5 6"; fi
 echo $poss | tr ' ' '\n' | xargs -P 6 -I{} bash -c 'run {}'

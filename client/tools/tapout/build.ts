@@ -1,0 +1,303 @@
+// Builds boards/tapout/levels from the source layouts and boards/tapout/curriculum.json (README "Making levels").
+//   npx tsx tools/tapout/build.ts [from] [to] [--tries N]
+// Every level: pick a source layout (each level has its own share of the sources), flip it, cut a window of about the
+// planned size, keep / add the mechanics drawn for that level (seeded by the level number: random once, fixed after),
+// give the roles, check with the solver, measure; of several tries keep the one closest to the planned grade.
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { Rng } from '../../assets/scripts/core/rng/rng';
+import { BoardLevel, FORMAT } from '../../assets/scripts/core/tapout/board';
+import { addCage, addDucks, addMud, makeLarge, makePatrol, makeTrain, Mechanic, MECHANICS, present, strip } from '../../assets/scripts/core/tapout/adders';
+import { checkLevel } from '../../assets/scripts/core/tapout/check';
+import { centre, cut, flip, fromSource, Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
+import { idle, largeWorks, quickOut } from '../../assets/scripts/core/tapout/matters';
+import { measure } from '../../assets/scripts/core/tapout/metrics';
+import { assignRoles, RolePlan } from '../../assets/scripts/core/tapout/roles';
+import { Game } from '../../assets/scripts/core/tapout/rules';
+import { solve, takeExits } from '../../assets/scripts/core/tapout/solver';
+
+const ROOT = join(__dirname, '..', '..', '..', 'boards', 'tapout');
+const C = JSON.parse(readFileSync(join(ROOT, 'curriculum.json'), 'utf8')) as Curriculum;
+
+interface Curriculum {
+  intro: Record<Mechanic, number>;
+  hard: number[];
+  bumpLesson: number;
+  fixed: Record<string, { source: number }>;
+  pick: { normal: number; intro: number; hard: number; forceAfter: number; max: { normal: number; intro: number; hard: number } };
+  counts: Record<Mechanic, number[]>;
+  hardCounts: Record<Mechanic, number[]>;
+  timer: Record<'intro' | 'normal' | 'hard', { pace: number; slack: number; from: number }>;
+  introTrapMax: number;
+  bombBumps: Record<string, number>;
+  cageDurability: number[];
+  levels: number[][];
+}
+
+const args = process.argv.slice(2);
+const nums = args.filter((a) => /^\d+$/.test(a)).map(Number);
+const from = nums[0] ?? 1;
+const to = nums[1] ?? C.levels.length;
+const triesAt = args.indexOf('--tries');
+const TRIES = triesAt >= 0 ? Number(args[triesAt + 1]) : 24;
+
+type Src = { cols: number; rows: number; units: BoardLevel['units']; obstacles: { type: string }[]; overlays: BoardLevel['overlays']; mirrorOf?: unknown };
+const SOURCES: Src[] = [];
+for (let k = 1; k <= 1500; k++) SOURCES[k] = JSON.parse(readFileSync(join(ROOT, 'source', `level_${String(k).padStart(4, '0')}.json`), 'utf8')) as Src;
+
+// each level draws from its own share of the hand-made sources (1–1140, no mirrors): the first ~54 levels share no layout
+const ORDER: number[] = [];
+for (let k = 2; k <= 1140; k++) if (!SOURCES[k].mirrorOf && !odd(SOURCES[k])) ORDER.push(k);
+new Rng(20261214).shuffle(ORDER);
+/** sources each level may try; past the end of the list the sources come round again (another window, flip and mechanics) */
+const SHARE = 20;
+
+function odd(s: Src): boolean {
+  return s.units.some((u) => u.role === 'patrol' && ((u.path ?? []).length > 2 || u.w === u.h));
+}
+
+const LAYOUT_M: Mechanic[] = ['duck', 'large', 'patrol', 'mud', 'train', 'cage'];
+
+/**
+ * the mechanics level n shows, drawn once from the level number: the new one, then the ones not seen for longest that
+ * are due (forceAfter), then a random pick of the rest; at most pick.max of them, at least 2
+ */
+function draw(n: number, seen: Map<Mechanic, number>): Set<Mechanic> {
+  const rng = new Rng(n * 7717);
+  const out = new Set<Mechanic>();
+  if (n <= 5) return out;
+  const hard = C.hard.includes(n);
+  const fresh = MECHANICS.find((m) => C.intro[m] === n);
+  const max = hard ? C.pick.max.hard : fresh ? C.pick.max.intro : C.pick.max.normal;
+  const p = hard ? C.pick.hard : fresh ? C.pick.intro : C.pick.normal;
+  if (fresh) out.add(fresh);
+  const learned = MECHANICS.filter((m) => C.intro[m] < n);
+  const last = (m: Mechanic): number => seen.get(m) ?? C.intro[m];
+  const due = learned.filter((m) => n - last(m) > C.pick.forceAfter).sort((a, b) => last(a) - last(b));
+  for (const m of due) if (out.size < max) out.add(m);
+  for (const m of learned) if (out.size < max && !out.has(m) && rng.randf() < p) out.add(m);
+  const rest = learned.filter((m) => !out.has(m));
+  while (out.size < Math.min(2, out.size + rest.length)) out.add(rest.splice(rng.rangeI(0, rest.length - 1), 1)[0]);
+  return out;
+}
+
+/**
+ * Pieces of the source layout that would do nothing (README "Every piece matters"): large units that are free at the
+ * start or in nobody's way go, so do trains whose leader is free at the start; mud whose clearer is free is lifted;
+ * of ducks side by side only one stays.
+ */
+function dropIdle(l: Layout): void {
+  // ducks side by side read as one thing: keep the first of each heap
+  l.obstacles = l.obstacles.filter((b, k) => !l.obstacles.slice(0, k).some((a) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= 1));
+  for (let changed = true; changed; ) {
+    changed = false;
+    const quick = quickOut(l);
+    const bad = l.units.findIndex((u, i) => (u.size === 'large' && !largeWorks(l, i)) || (u.role === 'leader' && quick.has(i)));
+    if (bad >= 0) {
+      const u = l.units[bad];
+      l.units = l.units.filter((v, j) => j !== bad && !(u.train !== undefined && v.train === u.train));
+      changed = true;
+      continue;
+    }
+    if (l.units.some((u, i) => u.role === 'clearer' && quick.has(i))) {
+      l.overlays = l.overlays.filter((o) => o.type !== 'hazard');
+      for (const u of l.units) if (u.role === 'clearer') u.role = 'plain';
+      changed = true;
+    }
+  }
+}
+
+function windows(target: number, src: Layout): number[][][] {
+  const all: number[][] = [];
+  for (const [w, h] of [[12, 18], [12, 16], [12, 14], [12, 12], [12, 10], [12, 8], [12, 6], [10, 14], [10, 12], [10, 10], [8, 10]]) {
+    for (let y0 = 0; y0 + h <= 18; y0 += 1) for (let x0 = 0; x0 + w <= 12; x0 += 2) all.push([x0, y0, x0 + w - 1, y0 + h - 1]);
+  }
+  const scored = all.map((win) => ({ win, n: cut(src, win).units.length }));
+  return [scored.filter((s) => Math.abs(s.n - target) <= Math.max(3, target * 0.12)).map((s) => s.win)];
+}
+
+interface Made {
+  layout: Layout;
+  source: number;
+  flip: string;
+  win: number[];
+  has: Mechanic[];
+  diff: NonNullable<ReturnType<typeof measure>['difficulty']>;
+  solution: number[];
+  miss: number;
+}
+
+function attempt(n: number, t: number, want: Set<Mechanic>): Made | string {
+  const [units, gradeWant] = C.levels[n - 1];
+  const hard = C.hard.includes(n);
+  const rng = new Rng(n * 1009 + t * 31);
+  const fixed = C.fixed[String(n)];
+  const source = fixed ? fixed.source : ORDER[((n - 1) * SHARE + (t % SHARE)) % ORDER.length];
+  const how = fixed ? '' : rng.pick(['', 'x', 'y', 'xy']);
+  let l = flip(fromSource(SOURCES[source]), how);
+  let win = [0, 0, l.cols - 1, l.rows - 1];
+  const easy = n < C.bumpLesson;
+  if (!fixed) {
+    const wins = windows(Math.round(units * 1.1), l)[0];
+    rng.shuffle(wins);
+    // a window whose plain layout clears by taking only free units (before the bump lesson) or that the solver clears
+    const pickWin = wins.slice(0, 24).find((w) => {
+      const c = centre(cut(l, w));
+      return easy ? peels(c) : solve(Game.from(c), { cap: 1500, secPerTap: 2 }).won;
+    });
+    if (!pickWin) return `source ${source}: no ${easy ? 'bump-free' : 'solvable'} window of ~${units}`;
+    win = pickWin;
+    l = centre(cut(l, win));
+  } else l = centre(l);
+  const counts = hard ? C.hardCounts : C.counts;
+  const max: Partial<Record<Mechanic, number>> = {};
+  for (const m of MECHANICS) max[m] = counts[m][1];
+  strip(l, new Set(Array.from(want).filter((m) => LAYOUT_M.includes(m))), max, rng);
+  dropIdle(l);
+  pruneBlocks(l);
+  const have = present(l);
+  // still clears: without a bump before the bump lesson, else the solver finds a way
+  const fits = (t: Layout): boolean => (easy ? peels(t) : solve(Game.from(t), { cap: 1500, secPerTap: 2 }).won);
+  for (const m of LAYOUT_M) {
+    if (!want.has(m)) continue;
+    const need = rng.rangeI(counts[m][0], counts[m][1]);
+    // a mechanic that breaks the level is put somewhere else (up to 4 places) before the try is given up
+    let done = false;
+    for (let k = 0; k < 4 && !done; k++) {
+      const t = copy(l);
+      let ok = true;
+      if (m === 'large') for (let j = have.large; j < need && ok; j++) ok = makeLarge(t, rng);
+      if (m === 'train' && have.train === 0) ok = makeTrain(t, need, rng);
+      if (m === 'patrol' && have.patrol === 0) ok = makePatrol(t, rng);
+      if (m === 'mud' && have.mud === 0) ok = addMud(t, need, rng);
+      if (m === 'cage' && have.cage === 0) ok = addCage(t, rng.rangeI(C.cageDurability[0], Math.max(C.cageDurability[0], Math.min(C.cageDurability[1], Math.floor(t.units.length / 6)))), rng);
+      if (m === 'duck' && have.duck < counts.duck[0]) ok = addDucks(t, need - have.duck, rng) >= counts.duck[0] - have.duck;
+      if (!ok) return `source ${source}: could not add ${m}`;
+      pruneBlocks(t);
+      if (m === 'duck' && t.obstacles.length === 0) continue;
+      if (!fits(t)) continue;
+      l = t;
+      done = true;
+    }
+    if (!done) return `source ${source}: layout not solvable after adding ${m}`;
+  }
+  pruneBlocks(l);
+  if (want.has('duck') && l.obstacles.length === 0) return `source ${source}: ducks pruned away`;
+  const plan: RolePlan = {};
+  const tier = hard ? 'hard' : 'normal';
+  if (want.has('turner')) plan.turner = { count: 1 };
+  if (want.has('sleeper')) plan.sleeper = { count: rng.rangeI(counts.sleeper[0], counts.sleeper[1]) };
+  if (want.has('timer')) plan.timer = { count: rng.rangeI(counts.timer[0], counts.timer[1]), ...C.timer[C.intro.timer === n ? 'intro' : tier] };
+  if (want.has('bomb')) plan.bomb = { count: rng.rangeI(counts.bomb[0], counts.bomb[1]), bumps: C.bombBumps[String(n)] ?? C.bombBumps[tier], soft: C.intro.bomb === n };
+  try {
+    l = assignRoles(l, plan, n * 13 + t);
+  } catch (e) {
+    return `source ${source}: ${(e as Error).message}`;
+  }
+  let m = measure({ level: n, ...l });
+  if (!m.difficulty) return `source ${source}: not solvable with roles`;
+  // ducks nobody ever runs into go (that does not change the reference play), then measure again
+  for (let round = 0; round < 3; round++) {
+    const lazy = new Set(idle(l, m.solution).map((s) => /^block (\d+) never/.exec(s)).filter((x) => x !== null).map((x) => Number((x as RegExpExecArray)[1])));
+    if (lazy.size === 0) break;
+    l.obstacles = l.obstacles.filter((_, k) => !lazy.has(k));
+    pruneBlocks(l);
+    m = measure({ level: n, ...l });
+    if (!m.difficulty) return `source ${source}: not solvable without the idle ducks`;
+  }
+  const still = idle(l, m.solution);
+  if (still.length) return `source ${source}: ${still[0]}`;
+  const d = m.difficulty;
+  if (n <= 5 && (d.bumps > 0 || d.trap > 0)) return `source ${source}: level ${n} must need no bump and lock nobody`;
+  if (n < C.bumpLesson && d.bumps > 0) return `source ${source}: needs a bump before level ${C.bumpLesson}`;
+  if (n === C.bumpLesson && (d.bumps < 1 || d.bumps > 2)) return `source ${source}: the bump lesson needs 1–2 bumps (${d.bumps})`;
+  const has = MECHANICS.filter((k) => present(l)[k] > 0);
+  const lacking = Array.from(want).filter((k) => !has.includes(k));
+  if (lacking.length) return `source ${source}: lost ${lacking.join(',')}`;
+  const nUnits = l.units.filter((u) => u.role !== 'patrol').length;
+  // a first-show level, the bump lesson included: gentle (few casual plays lose)
+  const fresh = MECHANICS.some((k) => C.intro[k] === n) || n === C.bumpLesson;
+  if (fresh && n < 20 && d.trap > C.introTrapMax) return `source ${source}: a first-show level locks ${d.trap} of casual plays`;
+  const miss = (fresh ? d.trap * 10 : 0) + Math.abs(d.grade - gradeWant) * 10 + Math.abs(nUnits - units) / 4 + (hard && d.grade < gradeWant ? 15 : 0);
+  const made: Made = { layout: l, source, flip: how, win, has, diff: d, solution: m.solution, miss };
+  const bad = checkLevel(toLevel(n, made), n);
+  if (bad.length) return `source ${source}: ${bad[0]}`;
+  return made;
+}
+
+function toLevel(n: number, best: Made): BoardLevel {
+  const fresh = MECHANICS.find((k) => C.intro[k] === n);
+  return {
+    format: FORMAT,
+    level: n,
+    cols: best.layout.cols,
+    rows: best.layout.rows,
+    tier: C.hard.includes(n) ? 'hard' : 'normal',
+    ...(fresh ? { teaches: fresh } : n === C.bumpLesson ? { teaches: 'bump' } : n === 1 ? { teaches: 'tap' } : {}),
+    has: best.has,
+    difficulty: best.diff,
+    solution: best.solution,
+    source: { set: 'littlejoy-board/1', level: best.source, ...(best.flip ? { flip: best.flip } : {}), cut: best.win },
+    units: best.layout.units,
+    obstacles: best.layout.obstacles,
+    overlays: best.layout.overlays,
+  };
+}
+
+function copy(l: Layout): Layout {
+  return { cols: l.cols, rows: l.rows, units: l.units.map((u) => ({ ...u })), obstacles: l.obstacles.map((o) => ({ ...o })), overlays: l.overlays.map((o) => ({ ...o })) };
+}
+
+/** clears by tapping only units that can leave: no bump needed */
+function peels(l: Layout): boolean {
+  const g = Game.from(l);
+  takeExits(g, [], 0);
+  return g.status === 'won';
+}
+
+/** one unit / obstacle / overlay per line, like the source files */
+function write(b: BoardLevel): string {
+  const list = (a: unknown[]): string => (a.length === 0 ? '[]' : `[\n    ${a.map((x) => JSON.stringify(x)).join(',\n    ')}\n  ]`);
+  const head = { ...b } as Record<string, unknown>;
+  delete head.units;
+  delete head.obstacles;
+  delete head.overlays;
+  const lines = Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
+  lines.push(`  "units": ${list(b.units)}`, `  "obstacles": ${list(b.obstacles)}`, `  "overlays": ${list(b.overlays)}`);
+  return `{\n${lines.join(',\n')}\n}\n`;
+}
+
+mkdirSync(join(ROOT, 'levels'), { recursive: true });
+const seen = new Map<Mechanic, number>();
+// what the levels before `from` show: their files when built (so one level rebuilds exactly as in a full run), else the draw
+for (let n = 1; n < from; n++) {
+  const f = join(ROOT, 'levels', `level_${String(n).padStart(4, '0')}.json`);
+  const has = existsSync(f) ? ((JSON.parse(readFileSync(f, 'utf8')) as BoardLevel).has ?? []) : Array.from(draw(n, seen));
+  for (const m of has) seen.set(m as Mechanic, n);
+}
+for (let n = from; n <= to; n++) {
+  const want = draw(n, seen);
+  const t0 = Date.now();
+  let best: Made | null = null;
+  const why: string[] = [];
+  for (let t = 0; t < TRIES; t++) {
+    const r = attempt(n, t, want);
+    if (typeof r === 'string') {
+      why.push(r);
+      if (process.env.VERBOSE) console.log(`  try ${t}: ${r}`);
+      continue;
+    }
+    if (process.env.VERBOSE) console.log(`  try ${t}: source ${r.source} grade ${r.diff.grade} units ${r.layout.units.length} miss ${r.miss.toFixed(1)}`);
+    if (!best || r.miss < best.miss) best = r;
+    if (best.miss < 2) break;
+  }
+  if (!best) {
+    console.log(`✗ level ${n}: nothing fits (${Array.from(want).join(',')}): ${why.slice(-4).join(' | ')}`);
+    continue;
+  }
+  for (const m of best.has) seen.set(m, n);
+  const b = toLevel(n, best);
+  writeFileSync(join(ROOT, 'levels', `level_${String(n).padStart(4, '0')}.json`), write(b));
+  const d = best.diff;
+  console.log(`✓ level ${n}: grade ${d.grade} (want ${C.levels[n - 1][1]}), ${b.units.length} units, has ${best.has.join(',') || '-'}; score ${d.score} taps ${d.taps} bumps ${d.bumps} depth ${d.depth} trap ${d.trap} · ${Math.round((Date.now() - t0) / 1000)} s`);
+}

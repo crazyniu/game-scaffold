@@ -14,7 +14,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LEVELS = os.path.join(ROOT, 'levels')
+LEVELS = os.path.join(ROOT, 'source')
 FORMAT = 'littlejoy-board/1'
 
 FACINGS = ('up', 'down', 'left', 'right', 'up-left', 'up-right', 'down-left', 'down-right')

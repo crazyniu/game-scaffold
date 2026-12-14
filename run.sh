@@ -62,6 +62,9 @@ Development (Linux or CI, Node 22+):
   level-publish [--to N] [--total N] [--dry-run] [--status] [--live V]
                         Online levels (docs/15): run the level checks, then upload the level files to R2 as packs +
                         manifest (only changed packs); --status shows the live version, --live V rolls back or forward
+  board-build [from] [to] [--tries N]
+                        Shared tap-out board (boards/tapout): build version-2 levels from curriculum.json and the
+                        source layouts; every level passes the board checks (boards/tapout/README.md "Making levels")
   eco-sim [--from=130]  Coin economy: simulate an active player for some days; coins earned and spent per day, ads
                         watched (options in tools/economy/sim.ts)
   meta                  Add missing .meta files under client/assets (commit the result)
@@ -412,6 +415,10 @@ case "$cmd" in
   level-pick)
     need_node_modules
     (cd client && npx tsx tools/level/pick.ts "$@")
+    ;;
+  board-build)
+    need_node_modules
+    (cd client && npx tsx tools/tapout/build.ts "$@")
     ;;
   eco-sim)
     need_node_modules

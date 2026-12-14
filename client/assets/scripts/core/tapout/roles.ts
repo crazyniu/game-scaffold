@@ -6,7 +6,7 @@
 import { Rng } from '../rng/rng';
 import { BoardUnit } from './board';
 import { Layout } from './layout';
-import { focusSolve, rescue } from './focus';
+import { focusSolve, goneDigging, rescue } from './focus';
 import { aimedTaps, onRim } from './matters';
 import { Game } from './rules';
 import { solve, SOLVE_DEFAULT } from './solver';
@@ -347,8 +347,11 @@ export function design(base: Layout, plan: DesignPlan, seed: number): Designed |
 function ropeAnchor(l: Layout, i: number, used: number[], rng: Rng): number {
   const g = Game.from(l);
   const u = l.units[i];
+  // not one that goes anyway while i is dug out: that rope would do nothing (owner 2026-12-14)
+  const dug = goneDigging(g, i, CAP);
+  if (!dug) return -1;
   const far = (j: number): number => Math.abs(l.units[j].x - u.x) + Math.abs(l.units[j].y - u.y);
-  const pool = shuffled(rng, candidates(l)).filter((j) => j !== i && !used.includes(j) && !g.canExit(j) && far(j) >= 3);
+  const pool = shuffled(rng, candidates(l)).filter((j) => j !== i && !used.includes(j) && !g.canExit(j) && !dug.has(j) && far(j) >= 3);
   const near = pool.filter((j) => far(j) <= 7);
   if (near.length) return near[0];
   pool.sort((a, b) => far(a) - far(b));

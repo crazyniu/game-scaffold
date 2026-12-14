@@ -31,6 +31,7 @@ Code, in the scaffold client (pure logic, usable by any game made from the scaff
 ./run.sh board-build 41 50                          # build levels 41–50 (never rebuild a level that is already live)
 (cd client && npx tsx tools/tapout/copies.ts)       # rewrite the mirror copies after 50 from levels 21–50 (built levels stay)
 ./run.sh board-build 201 400 --tries 16 --remake     # build anew only the copies graded below late.remakeBelow
+./run.sh board-build 1 200 --failing                # build anew only the levels that fail checkLevel (after a new check)
 (cd client && npx tsx --test tests/tapout.test.ts)  # rules + every level passes the checks (also part of ./run.sh check)
 ```
 
@@ -110,7 +111,8 @@ A piece that changes nothing is clutter (owner 2026-12-14: "a large animal on th
 - a **turner**, **clearer** or train **leader** can't leave with the first tap (else nothing to turn, the mud gone with one tap, a train that is just a long unit);
 - a **duck**, a **patrol** and the **mud** are, at some point of the reference play, the first thing in front of a unit still on the board (somebody really has to wait for them); a duck also passes `pruneBlocks` (in someone's lane, line not free at the start, not only waiting for units that leave on the first tap);
 - a **sleeper** stands in someone's way and the reference play wakes it with a bump;
-- a **cage** holds at least one unit.
+- a **cage** holds at least one unit;
+- a **rope** holds: its holder does not go anyway while the tied unit is dug out (`goneDigging` in `core/tapout/focus.ts`: the focused play digs the tied unit out with its rope cut and countdowns and bombs off; the holder must still be on the board when it leaves). Else the player frees the holder on the way without noticing, and the rope has come off by the time the tied unit could go (owner 2026-12-14: 「这个绳子本身好像是没有什么作用的」). The build picks the holder by this rule (`ropeAnchor`).
 
 ## Difficulty
 

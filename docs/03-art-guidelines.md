@@ -92,6 +92,10 @@ Brief template:
 - Forbidden: text, watermark, background, ground shadows, realistic textures, any existing game's characters
 ```
 
+## 4.9 Banned look: glossy "jelly" highlights (owner 2026-12-14, all games)
+
+Never use the **glossy jelly / "Web 2.0" glass-highlight look**: a button, key or bar whose face is a top-to-bottom gradient with a **semi-transparent white band (gloss highlight) over its upper third**, and pieces with **white specular shine spots** that make them look like shiny plastic (Yarn Sort's rejected first pass: code-drawn "candy" buttons, yarn balls and stitches with white shine). Neither in code (`flat_skin.py` or any other drawing) nor in Codex pictures: briefs say "matte, NO gloss, NO white highlight band, NO shine spots". Buttons and keys follow the game's approved concept (§5.0) or the scaffold's flat parts.
+
 ## 5.0 Building a screen to an approved concept image (Yarn Sort, owner 2026-12-14)
 
 When the owner has approved a concept image for a screen (`docs/ux/img/concept-*.jpg`), **that image is the spec**. Yarn Sort's first level-screen pass was rejected (「和设计图差距很大……按钮的风格非常丑……都是发光的毛线……需要做图的时候就用 Codex 来生图」) because it reinterpreted the concept instead of copying it. Rules:

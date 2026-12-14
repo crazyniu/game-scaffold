@@ -1,24 +1,15 @@
 /**
- * Giving units their roles on a version-2 layout (boards/tapout/README.md "Placing roles"). Every role must matter:
- * a bomb someone can run into, a timer that cannot simply go first, a sleeper that a unit naturally runs into, a turner
- * that leaves the other way. Every choice is checked with the solver; the level stays solvable without boosters.
+ * Giving units their roles on a version-2 layout (boards/tapout/README.md "Making levels", step 4). Every role must
+ * matter: a sleeper that a unit naturally runs into, a turner that leaves the other way; countdowns and bombs deep
+ * inside, set from the reference play (`design`).
  */
 import { Rng } from '../rng/rng';
 import { BoardUnit } from './board';
 import { Layout } from './layout';
-import { quickOut } from './matters';
+import { focusSolve, rescue } from './focus';
+import { aimedTaps } from './matters';
 import { Game } from './rules';
-import { casualTap } from './metrics';
 import { solve, SOLVE_DEFAULT } from './solver';
-
-export interface RolePlan {
-  /** bombs: how many, bumps each (1–3) */
-  bomb?: { count: number; bumps: number; soft?: boolean };
-  /** timers: how many; seconds = taps until it can be out × pace + slack; it may leave no earlier than `from` of the level */
-  timer?: { count: number; pace: number; slack: number; from: number };
-  sleeper?: { count: number };
-  turner?: { count: number };
-}
 
 const CAP = { cap: 3000, secPerTap: SOLVE_DEFAULT.secPerTap };
 
@@ -42,99 +33,9 @@ export function candidates(l: Layout): number[] {
   return out;
 }
 
-/** how often each unit is in a bump (moving or run into) over casual playthroughs */
-export function exposure(l: Layout, runs: number, seed: number): number[] {
-  const count = l.units.map(() => 0);
-  const rng = new Rng(seed);
-  const start = Game.from(l);
-  for (let r = 0; r < runs; r++) {
-    const g = start.clone();
-    for (let t = 0; t < 400 && g.status === 'play'; t++) {
-      const pick = casualTap(g, rng, 0.75);
-      if (pick < 0) break;
-      for (const ev of g.tap(pick)) {
-        if (ev.type !== 'bump') continue;
-        count[ev.unit]++;
-        if (ev.hit >= 0) count[ev.hit]++;
-      }
-      if (g.stuck()) break;
-    }
-  }
-  return count;
-}
-
 function solvable(l: Layout): number[] | null {
   const s = solve(Game.from(l), CAP);
   return s.won ? s.taps : null;
-}
-
-/** tap index (1-based) at which unit i is out when the solution is replayed, or -1 */
-function outAt(l: Layout, taps: number[], i: number): number {
-  const g = Game.from(l);
-  for (let t = 0; t < taps.length; t++) {
-    g.tap(taps[t]);
-    g.elapse(CAP.secPerTap);
-    if (g.units[i].gone) return t + 1;
-  }
-  return -1;
-}
-
-export function assignRoles(base: Layout, plan: RolePlan, seed: number): Layout {
-  let l = clone(base);
-  const rng = new Rng(seed * 2654435761);
-  if (plan.turner) l = placeTurners(l, plan.turner.count, rng);
-  if (plan.sleeper) l = placeSleepers(l, plan.sleeper.count, rng);
-  if (plan.timer) l = placeTimers(l, plan.timer, rng);
-  if (plan.bomb) l = placeBombs(l, plan.bomb, seed);
-  return l;
-}
-
-function placeBombs(l: Layout, p: { count: number; bumps: number; soft?: boolean }, seed: number): Layout {
-  const exp = exposure(l, 30, seed);
-  const quick = quickOut(l);
-  // a bomb that can leave with the first tap is no danger: it is simply tapped first
-  let order = candidates(l)
-    .filter((i) => exp[i] > 0 && !quick.has(i))
-    .sort((a, b) => exp[b] - exp[a] || a - b);
-  // a first bomb: one that does get bumped now and then, not the most exposed
-  if (p.soft) order = order.slice(Math.floor(order.length / 2)).concat(order.slice(0, Math.floor(order.length / 2)));
-  let placed = 0;
-  for (const i of order) {
-    if (placed >= p.count) break;
-    const t = clone(l);
-    t.units[i] = { ...t.units[i], role: 'bomb', bumps: p.bumps };
-    if (!solvable(t)) continue;
-    l = t;
-    placed++;
-  }
-  if (placed < p.count) throw new Error(`bombs: placed ${placed} of ${p.count}`);
-  return l;
-}
-
-function placeTimers(l: Layout, p: { count: number; pace: number; slack: number; from: number }, rng: Rng): Layout {
-  const quick = quickOut(l);
-  const pool = shuffled(rng, candidates(l).filter((i) => !quick.has(i))).slice(0, 40);
-  const found: { i: number; at: number }[] = [];
-  for (const i of pool) {
-    const t = clone(l);
-    t.units[i] = { ...t.units[i], role: 'timer', seconds: 99999 };
-    const taps = solvable(t);
-    if (!taps) continue;
-    const at = outAt(t, taps, i);
-    if (at < Math.max(3, taps.length * p.from)) continue;
-    if (found.some((f) => Math.abs(f.at - at) < 4)) continue;
-    found.push({ i, at });
-  }
-  found.sort((a, b) => a.at - b.at);
-  if (found.length < p.count) throw new Error(`timers: found ${found.length} of ${p.count}`);
-  for (const f of found.slice(0, p.count)) {
-    const seconds = Math.ceil((f.at * p.pace + p.slack) / 5) * 5;
-    const t = clone(l);
-    t.units[f.i] = { ...t.units[f.i], role: 'timer', seconds };
-    if (!solvable(t)) throw new Error(`timer on unit ${f.i} (${seconds} s) does not clear`);
-    l = t;
-  }
-  return l;
 }
 
 /** units whose tap would stop against unit i (someone runs into it), not counting patrols and followers */
@@ -209,4 +110,230 @@ export function roleCounts(units: BoardUnit[]): Record<string, number> {
   const out: Record<string, number> = {};
   for (const u of units) out[u.role] = (out[u.role] ?? 0) + 1;
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Version 2 design (owner 2026-12-14): the difficulty is the order, the time and the bumps. Countdowns sit inside and
+// are often held (tied to another unit, asleep, caged); bombs sit on units that must bump in the reference play and get
+// only the bumps it needs plus a margin; sleepers can carry a bomb (waking costs one). The reference play rescues the
+// countdowns one by one (focus.ts); seconds and bumps are set from it, so it always wins.
+
+export interface DesignPlan {
+  /** countdowns */
+  timers: number;
+  /** of them, held by: a rope to another unit, sleep, a cage (each needs its mechanic on the level) */
+  hold: { rope: number; sleeper: number; cage: number };
+  /** plain ropes: a unit tied to another (no countdown) */
+  ropes: number;
+  /** sleepers carrying a bomb (not a countdown) */
+  sleepBombs: number;
+  /** bombs on units that bump in the reference play */
+  bombs: number;
+  /** plain sleepers and turners */
+  sleepers: number;
+  turners: number;
+  /** countdown seconds = tap at which it is out in the reference play × pace + slack, rounded up to 5 */
+  pace: number;
+  slack: number;
+  /** bumps of a bomb = bumps it makes and takes in the reference play + margin (1: not one spare bump) */
+  margin: number;
+  /** a countdown or bomb needs at least this many aimed taps to get out, or a bump (matters.ts aimedTaps) */
+  minDig: number;
+  /** cage: outs before it opens */
+  cageDurability: number[];
+}
+
+export interface Designed {
+  layout: Layout;
+  solution: number[];
+}
+
+const FAR = 4;
+
+/** units far enough from every unit in `picked` */
+function apart(l: Layout, i: number, picked: number[]): boolean {
+  const u = l.units[i];
+  return picked.every((j) => Math.abs(l.units[j].x - u.x) + Math.abs(l.units[j].y - u.y) >= FAR);
+}
+
+export function design(base: Layout, plan: DesignPlan, seed: number): Designed | string {
+  const rng = new Rng(seed * 2654435761);
+  let l = clone(base);
+  try {
+    if (plan.turners) l = placeTurners(l, plan.turners, rng);
+    if (plan.sleepers) l = placeSleepers(l, plan.sleepers, rng);
+  } catch (e) {
+    return (e as Error).message;
+  }
+  const deep = (t: Layout, i: number): boolean => aimedTaps(t, i) >= plan.minDig;
+  let why = 'no countdown spot';
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const t = clone(l);
+    const g0 = Game.from(t);
+    const pool = shuffled(rng, candidates(t)).filter((i) => deep(t, i));
+    const used: number[] = [];
+    const take = (ok: (i: number) => boolean): number => {
+      const i = pool.find((k) => !used.includes(k) && apart(t, k, used) && ok(k));
+      if (i === undefined) return -1;
+      used.push(i);
+      return i;
+    };
+    const runsInto = (i: number): boolean => wakers(g0, i).length > 0;
+    // countdowns and what holds them
+    const timers: number[] = [];
+    const holds = ([] as string[]).concat(Array(plan.hold.rope).fill('rope'), Array(plan.hold.sleeper).fill('sleeper'), Array(plan.hold.cage).fill('cage'));
+    let failed = '';
+    for (let k = 0; k < plan.timers && !failed; k++) {
+      const hold = holds[k] ?? '';
+      const i = take((c) => hold !== 'sleeper' || runsInto(c));
+      if (i < 0) {
+        failed = `countdown ${k + 1}: no deep spot`;
+        break;
+      }
+      timers.push(i);
+      const u = t.units[i];
+      if (hold === 'sleeper') t.units[i] = { ...u, role: 'sleeper', seconds: 99999 };
+      else if (hold === 'rope') {
+        const anchor = ropeAnchor(t, i, used, rng);
+        if (anchor < 0) {
+          failed = 'no unit to hold a rope';
+          break;
+        }
+        t.units[i] = { ...u, role: 'tied', rope: anchor, seconds: 99999 };
+      } else {
+        t.units[i] = { ...u, role: 'timer', seconds: 99999 };
+        if (hold === 'cage') t.overlays.push({ type: 'cage', x: u.x, y: u.y, w: u.w, h: u.h, durability: rng.rangeI(plan.cageDurability[0], plan.cageDurability[1]) });
+      }
+    }
+    if (failed) {
+      why = failed;
+      continue;
+    }
+    // sleeping bombs (bumps set after the reference play)
+    const sleepB: number[] = [];
+    for (let k = 0; k < plan.sleepBombs; k++) {
+      const i = take(runsInto);
+      if (i < 0) break;
+      sleepB.push(i);
+      t.units[i] = { ...t.units[i], role: 'sleeper', bumps: 5 };
+    }
+    if (sleepB.length < plan.sleepBombs) {
+      why = 'no spot for a sleeping bomb';
+      continue;
+    }
+    // plain ropes
+    for (let k = 0; k < plan.ropes && !failed; k++) {
+      const i = take(() => true);
+      const anchor = i < 0 ? -1 : ropeAnchor(t, i, used, rng);
+      if (anchor < 0) failed = 'no spot for a rope';
+      else t.units[i] = { ...t.units[i], role: 'tied', rope: anchor };
+    }
+    if (failed) {
+      why = failed;
+      continue;
+    }
+    // the reference play: countdowns rescued one by one, the shortest rescue first
+    const start = Game.from(t);
+    const alone = timers.map((i) => {
+      const g = start.clone();
+      const path: number[] = [];
+      return rescue(g, i, path, CAP) ? path.length : 1e9;
+    });
+    if (alone.some((x) => x >= 1e9)) {
+      why = 'a countdown cannot be rescued';
+      continue;
+    }
+    const order = timers.slice().sort((a, b) => alone[timers.indexOf(a)] - alone[timers.indexOf(b)]);
+    const taps = focusSolve(start, order, CAP);
+    if (!taps) {
+      why = 'no reference play';
+      continue;
+    }
+    // what the reference play does: when each unit is out, how often each bumps and is run into
+    const g = Game.from(t);
+    const out = t.units.map(() => -1);
+    const made = t.units.map(() => 0);
+    const hits = t.units.map(() => 0);
+    // units that left by following another out (only plain units do: one with a bomb would stay)
+    const chained = new Set<number>();
+    let autoWake = false;
+    taps.forEach((tap, n) => {
+      for (const ev of g.tap(tap).concat(g.elapse(CAP.secPerTap))) {
+        if (ev.type === 'exit' && ev.chain) chained.add(ev.unit);
+        if (ev.type === 'bump') {
+          made[ev.unit]++;
+          hits[ev.unit]++;
+          if (ev.hit >= 0) hits[ev.hit]++;
+        }
+        if (ev.type === 'wake' && ev.auto) autoWake = true;
+      }
+      g.units.forEach((u, i) => {
+        if (u.gone && out[i] < 0) out[i] = n + 1;
+      });
+    });
+    if (g.status !== 'won' || autoWake) {
+      why = autoWake ? 'a sleeper wakes by itself' : 'reference play does not win';
+      continue;
+    }
+    // seconds: tight, and never two the same
+    const secs: number[] = [];
+    for (const i of order) {
+      let s = Math.ceil((out[i] * plan.pace + plan.slack) / 5) * 5;
+      while (secs.includes(s)) s += 5;
+      secs.push(s);
+      t.units[i] = { ...t.units[i], seconds: s };
+    }
+    // sleeping bombs: the bump that wakes it and every other one it takes, plus the margin
+    let bad = '';
+    for (const i of sleepB) {
+      const b = hits[i] + plan.margin;
+      if (b > 5) bad = 'a sleeping bomb would need more than 5 bumps';
+      t.units[i] = { ...t.units[i], bumps: Math.min(5, b) };
+    }
+    if (bad) {
+      why = bad;
+      continue;
+    }
+    // bombs on units that must bump in the reference play, those on the way to a countdown first
+    const lastRescue = Math.max(...order.map((i) => out[i]));
+    const bumpers = candidates(t)
+      .filter((i) => made[i] > 0 && !used.includes(i) && !chained.has(i) && hits[i] + plan.margin <= 5 && deep(l, i))
+      .sort((a, b) => Number(out[b] <= lastRescue) - Number(out[a] <= lastRescue) || hits[b] - hits[a] || a - b);
+    const bombs: number[] = [];
+    for (const i of bumpers) {
+      if (bombs.length >= plan.bombs) break;
+      if (!apart(t, i, bombs)) continue;
+      bombs.push(i);
+      t.units[i] = { ...t.units[i], role: 'bomb', bumps: hits[i] + plan.margin };
+    }
+    if (bombs.length < plan.bombs) {
+      why = `bombs: ${bombs.length} of ${plan.bombs} units bump in the reference play`;
+      continue;
+    }
+    // the reference play still wins with the real seconds and bumps
+    const check = Game.from(t);
+    let end = '';
+    for (const tap of taps) {
+      for (const ev of check.tap(tap).concat(check.elapse(CAP.secPerTap))) if (ev.type === 'boom' || ev.type === 'timeout') end = `${ev.type} of unit ${ev.unit}`;
+    }
+    if (check.status !== 'won') {
+      why = `reference play loses with the real seconds and bumps (${end || check.status})`;
+      continue;
+    }
+    return { layout: t, solution: taps };
+  }
+  return why;
+}
+
+/** a unit to hold the rope of unit i: not free at once, not i's neighbour, not a piece of another role; near (3–7 cells:
+ * a rope across the board is hard to read), else the nearest one further off */
+function ropeAnchor(l: Layout, i: number, used: number[], rng: Rng): number {
+  const g = Game.from(l);
+  const u = l.units[i];
+  const far = (j: number): number => Math.abs(l.units[j].x - u.x) + Math.abs(l.units[j].y - u.y);
+  const pool = shuffled(rng, candidates(l)).filter((j) => j !== i && !used.includes(j) && !g.canExit(j) && far(j) >= 3);
+  const near = pool.filter((j) => far(j) <= 7);
+  if (near.length) return near[0];
+  pool.sort((a, b) => far(a) - far(b));
+  return pool.length ? pool[0] : -1;
 }

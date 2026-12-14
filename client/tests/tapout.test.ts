@@ -8,7 +8,7 @@ import { footprint, dirOf } from '../assets/scripts/core/tapout/board';
 import { Game } from '../assets/scripts/core/tapout/rules';
 import { measure } from '../assets/scripts/core/tapout/metrics';
 import { checkLevel } from '../assets/scripts/core/tapout/check';
-import { idle } from '../assets/scripts/core/tapout/matters';
+import { aimedTaps, idle } from '../assets/scripts/core/tapout/matters';
 import { ROOT } from './helpers';
 
 /** a unit of `size` facing `f` with its top-left cell at x, y */
@@ -128,6 +128,38 @@ describe('tap-out rules', () => {
   });
 });
 
+describe('tap-out rules: pieces carried by units that cannot move yet', () => {
+  it('rope: a tied unit refuses taps until the unit holding its rope is out', () => {
+    const g = game(6, 4, [u(0, 0, 'right', { role: 'tied', rope: 1 }), u(0, 2, 'right')]);
+    assert.deepEqual(g.tap(0), [{ type: 'refuse', unit: 0, why: 'tied' }]);
+    const ev = g.tap(1);
+    assert.ok(ev.some((e) => e.type === 'untie' && e.unit === 0));
+    assert.equal(g.tap(0)[0].type, 'exit');
+    assert.equal(g.status, 'won');
+  });
+
+  it('a tied or sleeping unit can carry a countdown: it runs while the unit cannot move', () => {
+    const g = game(6, 4, [u(0, 0, 'right', { role: 'tied', rope: 1, seconds: 10 }), u(4, 2, 'left'), u(0, 2, 'right')]);
+    g.tap(2); // runs into unit 1: a bump, nothing leaves, the rope stays
+    g.elapse(9);
+    assert.equal(g.status, 'play');
+    g.elapse(1);
+    assert.equal(g.status, 'lost');
+    assert.equal(g.culprit, 0);
+  });
+
+  it('a sleeping bomb: the bump that wakes it costs one, the last one explodes', () => {
+    const g = game(8, 1, [u(0, 0, 'right'), u(4, 0, 'right', { role: 'sleeper', bumps: 2 })]);
+    g.tap(0); // wakes it: 1 left
+    assert.equal(g.units[1].asleep, false);
+    assert.equal(g.units[1].bumps, 1);
+    assert.equal(g.status, 'play');
+    const h = game(8, 1, [u(0, 0, 'right'), u(4, 0, 'right', { role: 'sleeper', bumps: 1 })]);
+    h.tap(0);
+    assert.equal(h.status, 'lost');
+  });
+});
+
 describe('every piece matters (README "Every piece matters")', () => {
   const L = (units: BoardUnit[], obstacles: BoardObstacle[] = []) => ({ cols: 6, rows: 6, units, obstacles, overlays: [] as BoardOverlay[] });
   it('a large unit must be blocked at the start and right in front of somebody', () => {
@@ -143,6 +175,14 @@ describe('every piece matters (README "Every piece matters")', () => {
     assert.match(idle(L([u(0, 0, 'right', { role: 'bomb', bumps: 2 })]), []).join(), /bomb\) leaves with the first tap/);
     assert.match(idle(L([u(0, 0, 'right', { role: 'timer', seconds: 30 })]), []).join(), /timer\) leaves with the first tap/);
   });
+  it('aimedTaps: taps aimed only at a unit and whatever stands first in its way, no bump (countdowns, bombs, larges need 3)', () => {
+    const L6 = { cols: 6, rows: 6, obstacles: [] as BoardObstacle[], overlays: [] as BoardOverlay[] };
+    const units = [u(0, 0, 'right'), u(2, 0, 'down'), u(2, 2, 'right')];
+    assert.equal(aimedTaps({ ...L6, units }, 2), 1);
+    assert.equal(aimedTaps({ ...L6, units }, 0), 3);
+    // head to head: one of them has to bump first
+    assert.equal(aimedTaps({ ...L6, units: [u(0, 0, 'right'), u(2, 0, 'left')] }, 0), Infinity);
+  });
   it('a duck nobody ever runs into does nothing', () => {
     const lone = L([u(0, 0, 'right'), u(0, 4, 'up')], [{ type: 'block', x: 5, y: 3, w: 1, h: 1, facing: 'left' }]);
     assert.match(idle(lone, [0, 1]).join(), /block 0 never stops anybody/);
@@ -156,7 +196,7 @@ describe('tap-out levels (boards/tapout/levels)', () => {
   const files = readdirSync(dir).filter((f) => /^level_\d{4}\.json$/.test(f)).sort();
   const levels = files.map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as BoardLevel);
 
-  it('numbered 1..N without gaps, every level passes checkLevel (solvable without boosters, every piece matters, grade)', () => {
+  it('numbered 1..N without gaps, every level passes checkLevel (the reference play wins, every piece matters, grade)', () => {
     levels.forEach((b, k) => {
       assert.deepEqual(checkLevel(b, k + 1), [], `level ${k + 1}`);
     });
@@ -177,9 +217,17 @@ describe('tap-out levels (boards/tapout/levels)', () => {
     }
   });
 
+  it('countdowns and bombs on every level from their first show (the difficulty is the order, the time and the bumps)', () => {
+    const intro = (JSON.parse(readFileSync(join(ROOT, 'boards/tapout/curriculum.json'), 'utf8')) as { intro: Record<string, number> }).intro;
+    for (const b of levels) {
+      if (b.level >= intro.timer) assert.ok(b.units.some((x) => x.seconds !== undefined), `level ${b.level} has no countdown`);
+      if (b.level >= intro.bomb) assert.ok(b.units.some((x) => x.bumps !== undefined), `level ${b.level} has no bomb`);
+    }
+  });
+
   it('measure() is deterministic', () => {
     const b = levels[1];
     if (!b) return;
-    assert.deepEqual(measure(b).difficulty, measure(b).difficulty);
+    assert.deepEqual(measure(b, b.solution).difficulty, measure(b, b.solution).difficulty);
   });
 });

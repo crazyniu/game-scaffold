@@ -5,7 +5,7 @@
   "rows": 18,
   "tier": "normal",
   "has": [],
-  "difficulty": {"grade":2,"score":12,"taps":25,"bumps":0,"depth":9,"choice":3.4,"trap":0},
+  "difficulty": {"grade":1,"score":1.3,"taps":25,"bumps":0,"timers":0,"links":0,"spare":0,"trap":0},
   "solution": [1,5,4,10,12,17,16,18,19,21,2,22,15,23,3,13,14,25,0,9,20,6,7,8,11],
   "source": {"set":"littlejoy-board/1","level":808,"cut":[0,0,11,5]},
   "units": [

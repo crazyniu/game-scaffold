@@ -7,7 +7,7 @@ export const FORMAT = 'littlejoy-board/2';
 
 export type Facing = 'up' | 'right' | 'down' | 'left';
 export type Size = 'small' | 'large' | 'tiny';
-export type Role = 'plain' | 'bomb' | 'timer' | 'sleeper' | 'turner' | 'clearer' | 'patrol' | 'leader' | 'follower';
+export type Role = 'plain' | 'bomb' | 'timer' | 'sleeper' | 'tied' | 'turner' | 'clearer' | 'patrol' | 'leader' | 'follower';
 export type Tier = 'normal' | 'hard';
 
 export interface BoardUnit {
@@ -18,10 +18,15 @@ export interface BoardUnit {
   w: number;
   h: number;
   facing: Facing;
-  /** bomb: bumps it takes before it explodes (1–3) */
+  /**
+   * bomb: the bump that makes it explode (1–5: it survives bumps − 1 bumps); on a `bomb`, and also on a `sleeper` or
+   * `tied` unit (a bomb that can't move yet: waking a sleeping bomb costs one)
+   */
   bumps?: number;
-  /** timer: seconds from the first tap */
+  /** countdown in seconds from the first tap: on a `timer`, and also on a `sleeper` or `tied` unit (a timer that can't move yet) */
   seconds?: number;
+  /** tied: index (in `units`) of the unit holding its rope; it can't be tapped until that unit is out */
+  rope?: number;
   /** leader / follower: train number */
   train?: number;
   /** patrol: the far end of its straight road, as [x, y] of its front cell */
@@ -47,7 +52,10 @@ export interface BoardOverlay {
   durability?: number;
 }
 
-/** Measured by tools/tapout (metrics.ts); grade 1 (easiest) … 10 */
+/**
+ * Measured by tools/tapout (metrics.ts); grade 1 (easiest) … 10. The difficulty is the order, the time and the bumps
+ * (owner 2026-12-14), not the size of the board.
+ */
 export interface Difficulty {
   grade: number;
   score: number;
@@ -55,11 +63,13 @@ export interface Difficulty {
   taps: number;
   /** bumps the reference solution needs */
   bumps: number;
-  /** rounds of a peel: each round every piece that can leave leaves; a round with none needs a bump from the solver */
-  depth: number;
-  /** average number of pieces that can leave right now, before each tap of the solution */
-  choice: number;
-  /** share of casual playthroughs that lose (bomb, timer) or lock themselves */
+  /** countdowns */
+  timers: number;
+  /** pieces tied to others: tied units, sleepers carrying a countdown or bomb, caged countdowns */
+  links: number;
+  /** spare bumps on all bombs together in the reference play (fewer = tighter) */
+  spare: number;
+  /** share of plays by a player who taps whatever can leave (a countdown first once it can) that lose or lock */
   trap: number;
 }
 

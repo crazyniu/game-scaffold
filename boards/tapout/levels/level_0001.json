@@ -6,7 +6,7 @@
   "tier": "normal",
   "teaches": "tap",
   "has": [],
-  "difficulty": {"grade":1,"score":7.3,"taps":6,"bumps":0,"depth":3,"choice":1.5,"trap":0},
+  "difficulty": {"grade":1,"score":0.3,"taps":6,"bumps":0,"timers":0,"links":0,"spare":0,"trap":0},
   "solution": [3,7,1,2,5,6],
   "source": {"set":"littlejoy-board/1","level":1,"cut":[0,0,11,17]},
   "units": [

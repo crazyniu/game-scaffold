@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-14 (late night): the difficulty is the order, the time and the bumps; rope
+
+The owner looked at the first 50 levels and found them without difficulty ("a large animal there does nothing, two taps and it is out"; "most levels are like that"; "the real difficulty is the countdowns and the bump counts … limit them with mechanics: some animals must bump to get out, but the bumps are limited"; "put countdowns in cages and on animals that can't move yet; the player will rush to untie them … link all the mechanics; making the layout busier adds little; the hard part is what to move first and what after"; "we only make sure the board as built can be cleared"; "a sleeper needs a bump: tie it to a bomb, a careless bump and it explodes"). The owner agreed to a new mechanic if it is not a duplicate and helps the difficulty.
+
+- New role `tied` (rope, field `rope` = index of the holder): can't be tapped until the holder has left; not the same as the cage (any outs) or the sleeper (a bump): one named piece must go first.
+- Countdowns (`seconds`) and bombs (`bumps`) can sit on a `sleeper` or `tied` unit too (never both); a sleeping bomb's waking bump costs one. Bomb bumps 1–5.
+- Chain run-out: only `plain` units follow (was already so; now in README).
+- Levels: countdowns on every level from 10, bombs on every level from 15 (`curriculum.pressure`), deep inside (3, 4, 5 aimed taps from levels 8, 16, 26), often held by a rope, sleep or a cage; seconds and bumps set from the reference play (focused rescue of the countdowns, `focus.ts`) with little to spare: seconds = out × 3 s + 15 (hard 10, first show 30); bumps = what the play needs + 2 (hard 1, first show 3). Larges also deep inside (3 aimed taps).
+- Only the reference play has to win; the solver check is gone (owner). `difficulty` is now `taps, bumps, timers, links, spare, trap` (README "Difficulty"); `trap` uses a player who aims at the most urgent countdown 3 taps in 4.
+- Levels 1–50 rebuilt; plan grades of levels 4–11 lowered to 1–2 (nothing there can make them harder before the first countdown).
+
 ## 2026-12-14 (night): version 2, the first 50 levels, in the scaffold
 
 The owner moved the board into the scaffold (`boards/tapout/`, "change it there from now on") and asked for the first 50 levels to be redone: "the first five easy, for learning"; "only big and small pieces, the look is the player's skin, up to three"; "everything shown before keeps appearing, flexibly, at random (random when built, fixed after)"; "a Hard level every ten with more coins"; "bombs get a bump count"; "no lone sleeper nobody runs into"; "a difficulty grade in every level file, so levels can be copied by difficulty".

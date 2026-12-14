@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 (late night, second look): off the rim; countdowns not at the very end
+
+Checking the 50 levels by screenshot: some countdowns, bombs, large units, mud patches and ducks sat on the outer ring of the herd (they took taps to get out but looked outside), and some countdowns were only freed at the end of the reference play (180–215 s: a timer for the whole level, not a "this one first").
+
+- `matters.ts` `onRim`: countdowns, bombs, larges, ducks and mud stay off the frame round all units (build, adders, checks).
+- A countdown's rescue from the start takes at most half the level (`pressure.rescueShare` 0.5).
+- Levels 1–50 rebuilt.
+
 ## 2026-12-14 (late night): the difficulty is the order, the time and the bumps; rope
 
 The owner looked at the first 50 levels and found them without difficulty ("a large animal there does nothing, two taps and it is out"; "most levels are like that"; "the real difficulty is the countdowns and the bump counts … limit them with mechanics: some animals must bump to get out, but the bumps are limited"; "put countdowns in cages and on animals that can't move yet; the player will rush to untie them … link all the mechanics; making the layout busier adds little; the hard part is what to move first and what after"; "we only make sure the board as built can be cleared"; "a sleeper needs a bump: tie it to a bomb, a careless bump and it explodes"). The owner agreed to a new mechanic if it is not a duplicate and helps the difficulty.

@@ -35,7 +35,7 @@ Pieces on a board, each facing one way. Tap one: it moves straight ahead. Nothin
 | `leader` + `follower` | **a snake**: one tap moves the whole line round its corners; a lot of outs at once when it goes | tap the leader | the train follows the leader's trail; leaves together | who leads; that the young can't be tapped | the leader could leave with the first tap (then it is just a long unit) | goose and goslings |
 | `cage` | **a goal counter**: the pieces inside wait for a number of outs; a caged countdown means "get that many out, fast" | every out | opens at `durability` outs | the number left | it holds nobody | pen with a counter |
 
-Every piece must do its job: the rule, piece by piece, is README "Every piece matters" (`core/tapout/matters.ts`); the build places pieces by it and the checks test every level.
+Countdowns, bombs, large units, ducks and mud never sit on the rim of the herd (the outer ring of units): there they look outside, even when they take taps to get out. Every piece must do its job: the rule, piece by piece, is README "Every piece matters" (`core/tapout/matters.ts`); the build places pieces by it and the checks test every level.
 
 ## 4. Tiers and grades
 

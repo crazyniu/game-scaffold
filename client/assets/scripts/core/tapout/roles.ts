@@ -7,7 +7,7 @@ import { Rng } from '../rng/rng';
 import { BoardUnit } from './board';
 import { Layout } from './layout';
 import { focusSolve, rescue } from './focus';
-import { aimedTaps } from './matters';
+import { aimedTaps, onRim } from './matters';
 import { Game } from './rules';
 import { solve, SOLVE_DEFAULT } from './solver';
 
@@ -137,7 +137,11 @@ export interface DesignPlan {
   slack: number;
   /** bumps of a bomb = bumps it makes and takes in the reference play + margin (1: not one spare bump) */
   margin: number;
-  /** a countdown or bomb needs at least this many aimed taps to get out, or a bump (matters.ts aimedTaps) */
+  /** a countdown's rescue from the start takes at most this share of the units' count in taps (else it is only a
+   * timer for the whole level, not a "this one first") */
+  rescueShare: number;
+  /** a countdown or bomb needs at least this many aimed taps to get out, or a bump (matters.ts aimedTaps), and sits off
+   * the rim of the herd (matters.ts onRim) */
   minDig: number;
   /** cage: outs before it opens */
   cageDurability: number[];
@@ -165,7 +169,12 @@ export function design(base: Layout, plan: DesignPlan, seed: number): Designed |
   } catch (e) {
     return (e as Error).message;
   }
-  const deep = (t: Layout, i: number): boolean => aimedTaps(t, i) >= plan.minDig;
+  const deep = (t: Layout, i: number): boolean => aimedTaps(t, i) >= plan.minDig && !onRim(t, t.units[i].x, t.units[i].y, t.units[i].w, t.units[i].h);
+  const most = Math.ceil(l.units.length * plan.rescueShare);
+  const rescueTaps = (t: Layout, i: number): number => {
+    const path: number[] = [];
+    return rescue(Game.from(t), i, path, CAP) ? path.length : 1e9;
+  };
   let why = 'no countdown spot';
   for (let attempt = 0; attempt < 6; attempt++) {
     const t = clone(l);
@@ -185,7 +194,7 @@ export function design(base: Layout, plan: DesignPlan, seed: number): Designed |
     let failed = '';
     for (let k = 0; k < plan.timers && !failed; k++) {
       const hold = holds[k] ?? '';
-      const i = take((c) => hold !== 'sleeper' || runsInto(c));
+      const i = take((c) => (hold !== 'sleeper' || runsInto(c)) && rescueTaps(t, c) <= most);
       if (i < 0) {
         failed = `countdown ${k + 1}: no deep spot`;
         break;
@@ -241,6 +250,10 @@ export function design(base: Layout, plan: DesignPlan, seed: number): Designed |
     });
     if (alone.some((x) => x >= 1e9)) {
       why = 'a countdown cannot be rescued';
+      continue;
+    }
+    if (alone.some((x) => x > most)) {
+      why = 'a countdown takes more than its share of the level to rescue';
       continue;
     }
     const order = timers.slice().sort((a, b) => alone[timers.indexOf(a)] - alone[timers.indexOf(b)]);

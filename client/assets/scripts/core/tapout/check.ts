@@ -5,7 +5,7 @@
 import { BoardLevel, dirOf, FORMAT, footprint } from './board';
 import { MECHANICS, present } from './adders';
 import { pruneBlocks } from './layout';
-import { aimedTaps, idle, INSIDE } from './matters';
+import { aimedTaps, idle, INSIDE, onRim } from './matters';
 import { grade } from './metrics';
 import { wokenByBump } from './roles';
 import { Game } from './rules';
@@ -68,7 +68,12 @@ export function checkLevel(b: BoardLevel, n: number, firstEasy = 5): string[] {
   b.units.forEach((u, i) => {
     const what = u.size === 'large' ? 'large' : u.seconds !== undefined ? 'countdown' : u.bumps !== undefined ? 'bomb' : '';
     if (what && aimedTaps(b, i) < INSIDE) bad.push(`unit ${i} (${what}) is out within ${INSIDE - 1} aimed taps`);
+    if (what && onRim(b, u.x, u.y, u.w, u.h)) bad.push(`unit ${i} (${what}) is on the rim of the herd`);
   });
+  b.obstacles.forEach((o, k) => {
+    if (onRim(b, o.x, o.y)) bad.push(`block ${k} is on the rim of the herd`);
+  });
+  if (b.overlays.some((o) => o.type === 'hazard' && onRim(b, o.x, o.y))) bad.push('mud on the rim of the herd');
 
   // every piece matters
   const pruned = pruneBlocks({ cols: b.cols, rows: b.rows, units: b.units, obstacles: b.obstacles.slice(), overlays: b.overlays });

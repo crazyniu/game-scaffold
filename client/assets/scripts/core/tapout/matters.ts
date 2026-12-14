@@ -64,6 +64,26 @@ export function openAhead(l: Layout): Map<number, number[]> {
 export const INSIDE = 3;
 
 /**
+ * Whether a piece at x, y (w × h) lies on or outside the rim of the herd: the frame round all units. Countdowns, bombs,
+ * large units, ducks and mud stay off it (owner 2026-12-14: "obstacles, small ones too, must sit inside; on the
+ * outside they are out at once"; a piece on the outer ring looks outside even when it takes taps to get out).
+ */
+export function onRim(l: Pick<Layout, 'units'>, x: number, y: number, w = 1, h = 1): boolean {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const u of l.units) {
+    if (u.role === 'patrol') continue;
+    x0 = Math.min(x0, u.x);
+    y0 = Math.min(y0, u.y);
+    x1 = Math.max(x1, u.x + u.w - 1);
+    y1 = Math.max(y1, u.y + u.h - 1);
+  }
+  return x <= x0 || y <= y0 || x + w - 1 >= x1 || y + h - 1 >= y1;
+}
+
+/**
  * How many taps a player needs to get unit i out when aiming only at it, without a single bump: tap what stands first
  * in its way if that can leave, else free that one the same way, and so on (a duck in the way: free its line). Chain
  * run-outs and trains count as one tap, as in the game. Infinity when it can't be done without a bump (or it is caged,

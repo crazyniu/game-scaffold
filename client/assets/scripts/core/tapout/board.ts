@@ -88,6 +88,8 @@ export interface BoardLevel {
   solution: number[];
   /** where the layout came from */
   source?: { set: string; level: number; flip?: string; cut?: number[] };
+  /** a mirror copy of an earlier level (curriculum "copies"): that level flipped `flip` (x, y or xy) */
+  copyOf?: { level: number; flip: string };
   units: BoardUnit[];
   obstacles: BoardObstacle[];
   overlays: BoardOverlay[];

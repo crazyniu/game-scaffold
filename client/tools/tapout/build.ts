@@ -16,6 +16,7 @@ import { measure } from '../../assets/scripts/core/tapout/metrics';
 import { design, DesignPlan } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
 import { solve, takeExits } from '../../assets/scripts/core/tapout/solver';
+import { write } from './write';
 
 const ROOT = join(__dirname, '..', '..', '..', 'boards', 'tapout');
 const C = JSON.parse(readFileSync(join(ROOT, 'curriculum.json'), 'utf8')) as Curriculum;
@@ -317,18 +318,6 @@ function peels(l: Layout): boolean {
   const g = Game.from(l);
   takeExits(g, [], 0);
   return g.status === 'won';
-}
-
-/** one unit / obstacle / overlay per line, like the source files */
-function write(b: BoardLevel): string {
-  const list = (a: unknown[]): string => (a.length === 0 ? '[]' : `[\n    ${a.map((x) => JSON.stringify(x)).join(',\n    ')}\n  ]`);
-  const head = { ...b } as Record<string, unknown>;
-  delete head.units;
-  delete head.obstacles;
-  delete head.overlays;
-  const lines = Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
-  lines.push(`  "units": ${list(b.units)}`, `  "obstacles": ${list(b.obstacles)}`, `  "overlays": ${list(b.overlays)}`);
-  return `{\n${lines.join(',\n')}\n}\n`;
 }
 
 mkdirSync(join(ROOT, 'levels'), { recursive: true });

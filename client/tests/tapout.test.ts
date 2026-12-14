@@ -227,6 +227,15 @@ describe('tap-out levels (boards/tapout/levels)', () => {
     }
   });
 
+  it('no level carries a retired mechanic (curriculum.retired: the rope, owner 2026-12-14)', () => {
+    const retired = Object.keys((JSON.parse(readFileSync(join(ROOT, 'boards/tapout/curriculum.json'), 'utf8')) as { retired?: Record<string, string> }).retired ?? {});
+    assert.ok(retired.includes('rope'));
+    for (const b of levels) {
+      for (const m of retired) assert.ok(!(b.has ?? []).includes(m), `level ${b.level} has ${m}`);
+      assert.ok(!b.units.some((u) => u.role === 'tied'), `level ${b.level} has a tied unit`);
+    }
+  });
+
   it('countdowns and bombs on every level from their first show (the difficulty is the order, the time and the bumps)', () => {
     const intro = (JSON.parse(readFileSync(join(ROOT, 'boards/tapout/curriculum.json'), 'utf8')) as { intro: Record<string, number> }).intro;
     for (const b of levels) {

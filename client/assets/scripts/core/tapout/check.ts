@@ -5,6 +5,7 @@
 import { BoardLevel, dirOf, FORMAT, footprint } from './board';
 import { MECHANICS, present } from './adders';
 import { pruneBlocks } from './layout';
+import { goneDigging } from './focus';
 import { aimedTaps, idle, INSIDE, onRim } from './matters';
 
 import { grade } from './metrics';
@@ -90,6 +91,13 @@ export function checkLevel(b: BoardLevel, n: number, firstEasy = 5): string[] {
   if (pruned.obstacles.length !== b.obstacles.length) bad.push(`${b.obstacles.length - pruned.obstacles.length} block(s) cannot matter`);
   if (b.units.some((u) => u.role === 'sleeper') && !wokenByBump(b, b.solution)) bad.push('a sleeper is not woken by a unit running into it');
   bad.push(...idle(b, b.solution));
+  // a rope holds: its holder does not go anyway while the tied unit is dug out (owner 2026-12-14: "the rope seems to do nothing")
+  const g0 = Game.from(b);
+  b.units.forEach((u, i) => {
+    if (u.role !== 'tied' || u.rope === undefined) return;
+    const dug = goneDigging(g0, i, SOLVE_DEFAULT);
+    if (!dug || dug.has(u.rope)) bad.push(`unit ${i}: its rope does nothing (the holder goes anyway while it is dug out)`);
+  });
   // looks: ducks side by side read as one thing; mud lies in patches, not lone cells
   b.obstacles.forEach((o, k) => {
     if (b.obstacles.some((a, j) => j < k && Math.abs(a.x - o.x) + Math.abs(a.y - o.y) <= 1)) bad.push(`block ${k} right next to another`);

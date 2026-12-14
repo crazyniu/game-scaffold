@@ -152,6 +152,27 @@ export function rescue(g: Game, target: number, path: number[], opt: SolveOption
   return g.units[target].gone && g.status !== 'lost';
 }
 
+/**
+ * The units that go while unit i is dug out by the focused play with its rope cut and every countdown and bomb switched
+ * off. A rope held by one of them does nothing: the player takes the holder out on the way anyway, and by the time the
+ * tied unit could leave there is no rope left (owner 2026-12-14: "the rope seems to do nothing"). Null when i cannot be
+ * dug out that way.
+ */
+export function goneDigging(start: Game, i: number, opt: SolveOptions): Set<number> | null {
+  const g = start.clone();
+  for (const u of g.units) {
+    u.timed = false;
+    u.bomb = false;
+  }
+  g.units[i].rope = -1;
+  if (!rescue(g, i, [], opt)) return null;
+  const out = new Set<number>();
+  g.units.forEach((u, k) => {
+    if (u.gone && k !== i) out.add(k);
+  });
+  return out;
+}
+
 /** the reference play: rescue `targets` in order, then the solver clears the rest; null if any part fails */
 export function focusSolve(start: Game, targets: number[], opt: SolveOptions): number[] | null {
   const g = start.clone();

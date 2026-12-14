@@ -6,9 +6,17 @@ import { BoardLevel, dirOf, FORMAT, footprint } from './board';
 import { MECHANICS, present } from './adders';
 import { pruneBlocks } from './layout';
 import { aimedTaps, idle, INSIDE, onRim } from './matters';
+
 import { grade } from './metrics';
 import { wokenByBump } from './roles';
 import { Game } from './rules';
+
+/**
+ * roles that sit off the rim of the herd like countdowns, bombs and large units (owner 2026-12-14: obstacles, small
+ * ones too, inside). Not turners: a turner leaves backwards along a lane that is open by design, so it mostly stands
+ * near the edge; not clearers: a clearer's way out runs through the mud inside the herd
+ */
+const ROLES_INSIDE = new Set<string>(['sleeper', 'tied', 'leader']);
 import { SOLVE_DEFAULT } from './solver';
 
 const ROLES_BY_SIZE: Record<string, string[]> = {
@@ -69,6 +77,8 @@ export function checkLevel(b: BoardLevel, n: number, firstEasy = 5): string[] {
     const what = u.size === 'large' ? 'large' : u.seconds !== undefined ? 'countdown' : u.bumps !== undefined ? 'bomb' : '';
     if (what && aimedTaps(b, i) < INSIDE) bad.push(`unit ${i} (${what}) is out within ${INSIDE - 1} aimed taps`);
     if (what && onRim(b, u.x, u.y, u.w, u.h)) bad.push(`unit ${i} (${what}) is on the rim of the herd`);
+    // owner 2026-12-14: obstacles and small pieces inside, too
+    if (!what && ROLES_INSIDE.has(u.role) && onRim(b, u.x, u.y, u.w, u.h)) bad.push(`unit ${i} (${u.role}) is on the rim of the herd`);
   });
   b.obstacles.forEach((o, k) => {
     if (onRim(b, o.x, o.y)) bad.push(`block ${k} is on the rim of the herd`);

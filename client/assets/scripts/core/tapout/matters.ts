@@ -65,7 +65,7 @@ export const INSIDE = 3;
 
 /**
  * Whether a piece at x, y (w × h) lies on or outside the rim of the herd: the frame round all units. Countdowns, bombs,
- * large units, ducks and mud stay off it (owner 2026-12-14: "obstacles, small ones too, must sit inside; on the
+ * large units, ducks, mud, sleepers, tied units and train leaders stay off it (owner 2026-12-14: "obstacles, small ones too, must sit inside; on the
  * outside they are out at once"; a piece on the outer ring looks outside even when it takes taps to get out).
  */
 export function onRim(l: Pick<Layout, 'units'>, x: number, y: number, w = 1, h = 1): boolean {

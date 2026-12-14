@@ -96,7 +96,7 @@ The base is proven (owner 2026-12-14): no test probes, screenshot tests or payme
 ## J. Store images and store video (docs/13, docs/14 §8)
 
 - [ ] **J1** In-game screenshot (web build, `./run.sh cdp shot`) saved as reference `store/refs/ref_game.jpg`
-- [ ] **J2** Scene briefs in `store/briefs/scenes/` (common + one per image), `store/gen.sh` run (Astra ultra), **approved by the owner**
+- [ ] **J2** Scene briefs in `store/briefs/scenes/` (common + one per image), `store/gen.sh` run (Luna low), **approved by the owner**
 - [ ] **J3** Headlines in `store/captions.csv`; English `store/caption.sh en` first and **approved by the owner**; the other 17 languages from the English finals, every word checked
 - [ ] **J4** `python3 tools/store/export.py` exported every size (1206x2622, 1320x2868, 1080x1920, feature graphic 1024x500)
 - [ ] **J5** Store video (pure animation + English voice-over; App Store 886x1920, Google Play 1080x1920 via YouTube) - when the owner asks

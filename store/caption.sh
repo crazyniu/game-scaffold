@@ -3,7 +3,7 @@
 # 字由 AI 画进图里，不用脚本叠字（Animal Out 用户 2026-12-09：自己拼的字样式不行）；场景不重画，只加标题。
 # 英文先出、主人定稿；别的语言把英文定稿当第二张参照，照它的字样、大小、位置只换字。
 # 标题在 store/captions.csv（pos 是商店里的第几张，scene 是用哪张场景图；第 1 张放最能说明玩法、最抓眼的那张）。
-# 用最高档 gpt-6.2-astra（ultra），画完它自己看图、字不对重画（上架图例外，全局 CLAUDE.md）。
+# 用 gpt-5.6-luna（low），和别的图一样（用户 2026-12-14：不用 Astra）；Luna 不看图，字对不对我们看，错了删掉重跑。
 # 原图出到 art/raw/store/captioned/（不进仓库），定稿存 JPEG 到 store/captioned/<语言>/<pos>.jpg（进仓库）；tools/store/export.py 裁成各商店尺寸。
 # 出过的跳过（看定稿 JPEG 在不在），要重画就删掉那张再跑。每张出完都要人看一遍字：AI 画外文会写错，错了删掉重跑。
 # 用法：./store/caption.sh <语言> [pos…]   例：./store/caption.sh en；./store/caption.sh ja 1 3；并行 6 个
@@ -16,7 +16,7 @@ PRE='You are the lead artist for the app-store screenshots of our own casual mob
 '
 STYLE='LETTERING: big chunky rounded bold cartoon display letters like the best top-grossing casual puzzle games; cream-white fill with a subtle warm yellow gradient, a thick dark chocolate-brown outline, a soft drop shadow and a slight 3D bevel. Straight horizontal baseline: never arched, curved, slanted or wavy. No ribbon, banner, sign or plate behind it. Centred, set on two lines (break where it reads naturally; a very short headline may stay on one line), the same letter size on every screenshot of the set: capital letters about 5% of the picture height tall, the whole block at most 86% of the picture width. POSITION: the top of the lettering starts no higher than 10% of the picture height from the top and the block ends by about 27% (phones cover the top strip with the status bar and camera cutout, so nothing important may sit in the top 9%); inside the central 88% of the width.
 No other text, letters, numbers or logos anywhere in the picture (badges, clock faces and padlock plates stay blank).
-After each generation, look at the image yourself and check: the headline is spelled exactly as given (every character, accent, mark and punctuation; no extra or missing letters), it follows the lettering rules and position above, the scene is unchanged and nothing is malformed, the shape is a tall portrait. If anything fails, regenerate with an improved prompt (up to 4 attempts). Finish by replying with only the saved file path of the best image.'
+Requirements: the headline is spelled exactly as given (every character, accent, mark and punctuation; no extra or missing letters), it follows the lettering rules and position above, the scene is unchanged and nothing is malformed, the shape is a tall portrait. Reply with only the saved file path.'
 SCRIPT_NOTE='{"zh_CN":"Simplified Chinese characters","zh_TW":"Traditional Chinese characters","ja":"Japanese (kanji and kana)","ko":"Korean Hangul","ru":"Russian Cyrillic","bn":"Bengali script with correct conjuncts and vowel signs","hi":"Devanagari with correct conjuncts, matras and the headline bar","th":"Thai script with every vowel and tone mark in place","ar":"Arabic script, right to left, letters correctly joined","vi":"Vietnamese with every tone mark","tr":"Turkish letters (ı, ş, ğ, ü, ö, ç as written)"}'
 run() {
   pos="$1"
@@ -43,7 +43,7 @@ EOF
 "
   fi
   k="${lang}_$pos"
-  codex exec --skip-git-repo-check --sandbox workspace-write -m gpt-6.2-astra -c 'model_reasoning_effort="ultra"' $refs -- "$PRE$extra
+  codex exec --skip-git-repo-check --sandbox workspace-write -m gpt-5.6-luna -c 'model_reasoning_effort="low"' $refs -- "$PRE$extra
 HEADLINE (exact text, nothing else): $text
 
 $STYLE" < /dev/null > "$OUT/$k.log" 2>&1

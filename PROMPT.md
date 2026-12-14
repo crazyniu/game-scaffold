@@ -59,7 +59,7 @@ How to work
    to art/raw/. Replace every placeholder listed in docs/00 step 5. Original art only; never use another game's
    screenshots as reference. Characters must be clearly distinct species/shapes; a mascot looks at the player.
 8. Store images and ASO (docs/13, store/briefs/scenes/README.md): text-free AI scenes drawn with model
-   `gpt-6.2-astra`, reasoning effort ultra (let it compose and redo after looking), one set shared by all languages;
+   `gpt-5.6-luna`, reasoning effort low like all art (owner 2026-12-14: never Astra; the brief fixes the composition), one set shared by all languages;
    headlines are drawn into the image by AI per language, kept below the top 10%. English first; once approved, the
    other languages use the English final as reference and change only the headline. Store keywords come from what
    peer games in the same genre use in each market (docs/13 §4: collect peers' localized names/subtitles, keep the
@@ -138,6 +138,6 @@ before merging. Reply in Chinese.
 | Art | AI writes briefs, Codex (Luna) draws, **owner accepts** | All placeholders replaced |
 | Copy in 18 languages | AI directly | `i18n/strings.csv` |
 | Ads, IAP, leaderboards and achievements | AI wires them and writes console checklists; **owner creates accounts and clicks publish** | `game.json`, `store/game-services.md` |
-| Store images, store copy | AI draws (Astra ultra) and picks keywords from peers, **owner finalises** | `store/`, `store/listing.md` |
+| Store images, store copy | AI draws (Luna low) and picks keywords from peers, **owner finalises** | `store/`, `store/listing.md` |
 | Playtest | AI checks on the web build (phone only for phone-only parts), then installs a test build on the Android phone, **owner tests** | Web-build screenshots; test build on the phone |
 | Release | **Owner handles paperwork**, AI builds | `./package.sh` produces IPA / AAB |

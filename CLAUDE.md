@@ -27,7 +27,7 @@ Portrait casual mobile game. One repo, one trunk, three targets: **WeChat mini g
 | `docs/10-scaffold.md` | Scaffold vs game content, builds for all platforms, `game.json`, ad switch, cloud save, leaderboards and achievements, store image tooling (§6), languages, difficulty lab |
 | `docs/11-level-production.md` | **Mass-producing levels**: independent methods (base layout + reskin, mechanic overlays, freeing mechanics by the reference solution, separate generation / runtime parameters, difficulty mid-level, downgrades without layout change, targets picked on the fly...), combined plans, what not to copy |
 | `docs/12-pitfalls.md` | **Pitfalls**: level design, builds, store review, ads, IAP and saves, analytics and UA, UI flow, collaboration; §10-11 are the owner's product, design and collaboration rules (from Animal Out). Read before kickoff, builds, submission, ad campaigns and UI changes |
-| `docs/13-store-images-and-aso.md` | **Store images and ASO**: AI (Astra ultra) draws text-free scenes + per-language headlines, English approved first, sizes and files; name and keywords from peer games, search-suggestion checks, how to write each field |
+| `docs/13-store-images-and-aso.md` | **Store images and ASO**: AI (Luna low) draws text-free scenes + per-language headlines, English approved first, sizes and files; name and keywords from peer games, search-suggestion checks, how to write each field |
 | `docs/14-promo-videos.md` | **Promo videos**: recording (`./run.sh record`, `tools/promo/rec_web.sh`), social short cut styles and duplicate avoidance, copy and short links, R2 upload, Zernio scheduling (`tools/promo/zernio/zn.py`), batches, store videos (pure animation); the promo bot "推广视频" |
 | `docs/15-online-levels.md` | **Online levels** (puzzle games with level files): the package ships levels 1–10, every level and the total come from R2 and are cached; format, client flow, `./run.sh level-publish` |
 | `PROMPT.md` | English prompts to give the AI for a new game, a reskin, scaffold changes, backports |
@@ -38,7 +38,7 @@ The docs are the single source of truth: when rules or numbers change, update th
 ## Roles
 
 - **AI (Claude)**: all code, config tables, level tools, docs; art briefs. When a game uses 3D, Claude also makes the models by running Blender scripts on the Mac (`docs/03` §5.1).
-- **Codex**: all bitmap art (characters, cards, icons, scenes, store images). **All images use Luna** (`gpt-5.6-luna`, reasoning low; the prompt fixes layout, framing and colours; run two or three times and pick); **store images use `gpt-6.2-astra`, ultra** (`store/gen.sh`). The AI writes briefs in `art/briefs/`, Codex outputs to `art/raw/` (flow in `docs/03` §5).
+- **Codex**: all bitmap art (characters, cards, icons, scenes, store images). **All images use Luna** (`gpt-5.6-luna`, reasoning low; the prompt fixes layout, framing and colours; run two or three times and pick); **store images too, never Astra** (owner 2026-12-14: the Codex account's quota is low). The AI writes briefs in `art/briefs/`, Codex outputs to `art/raw/` (flow in `docs/03` §5).
 - **Promo bot "推广视频"** (an Orca bot): social shorts, store videos, Zernio scheduling, only on the owner's request; flow in `docs/14`.
 - **Owner**: gameplay and art direction, UI acceptance, platform accounts and paperwork, store submission.
 

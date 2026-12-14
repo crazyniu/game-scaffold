@@ -103,7 +103,7 @@ A piece that changes nothing is clutter (owner 2026-12-14: "a large animal on th
 
 - a **large** unit can't leave with the first tap, and at the start it is the first thing in front of at least one other unit (not at the edge facing out, not off to the side where nobody runs into it);
 - a **countdown**, **bomb** or **large** unit sits **inside**: it needs at least 3 aimed taps to get out (`aimedTaps`: taps on it and on whatever stands first in its way, then in that one's way, with no bump; a unit that needs a bump, or is tied, asleep or caged, counts as deep). Countdowns and bombs go deeper as the levels go on (`pressure.minDig`: 3 from level 8, 4 from 16, 5 from 26) (owner 2026-12-14: "obstacles, small ones too, must sit inside; on the outside they are out at once");
-- countdowns, bombs, large units, **ducks** and **mud** also sit off the **rim of the herd** (`onRim`: the frame round all units): a piece on the outer ring looks outside even when it takes taps to get out;
+- countdowns, bombs, large units, **ducks**, **mud**, **sleepers**, **tied units** and **train leaders** also sit off the **rim of the herd** (`onRim`: the frame round all units): a piece on the outer ring looks outside even when it takes taps to get out;
 - a **turner**, **clearer** or train **leader** can't leave with the first tap (else nothing to turn, the mud gone with one tap, a train that is just a long unit);
 - a **duck**, a **patrol** and the **mud** are, at some point of the reference play, the first thing in front of a unit still on the board (somebody really has to wait for them); a duck also passes `pruneBlocks` (in someone's lane, line not free at the start, not only waiting for units that leave on the first tap);
 - a **sleeper** stands in someone's way and the reference play wakes it with a bump;
@@ -140,7 +140,7 @@ More levels: add rows to `curriculum.levels`, build only the new numbers. A leve
 
 ## Checks (`core/tapout/check.ts`, run by the tests)
 
-Format and numbering; footprints match size and facing; roles allowed for the size; bombs 1–5 bumps and countdowns only on bomb / timer / sleeper / tied units, never both on one; a tied unit's rope held by another unit that can leave (not a patrol or follower); patrol roads straight along the facing; nothing off the board or overlapping; the reference play clears it (a solver run is not required: owner 2026-12-14); every piece matters (the section above: countdowns, bombs and larges inside, and with ducks and mud off the rim); no ducks side by side, no lone mud cell; no bomb nothing can bump; `has` matches the pieces; the grade matches the score; levels 1–5 plain with no bump; each mechanic first shows on its intro level and never before; hard levels marked.
+Format and numbering; footprints match size and facing; roles allowed for the size; bombs 1–5 bumps and countdowns only on bomb / timer / sleeper / tied units, never both on one; a tied unit's rope held by another unit that can leave (not a patrol or follower); patrol roads straight along the facing; nothing off the board or overlapping; the reference play clears it (a solver run is not required: owner 2026-12-14); every piece matters (the section above: countdowns, bombs and larges inside, and with ducks, mud, sleepers, tied units and train leaders off the rim); no ducks side by side, no lone mud cell; no bomb nothing can bump; `has` matches the pieces; the grade matches the score; levels 1–5 plain with no bump; each mechanic first shows on its intro level and never before; hard levels marked.
 
 ## Reskinning a game
 

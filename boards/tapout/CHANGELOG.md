@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 (evening): sleepers, tied units and train leaders off the rim too
+
+Going back over every agreement with the owner ("obstacles, small ones too, must sit inside"): the rim rule covered countdowns, bombs, larges, ducks and mud but not the other small pieces, and level 25 had a sleeper on the outer ring.
+
+- Sleepers, tied units and train leaders stay off the rim of the herd (`check.ts`; the build places sleepers off it). Turners and clearers may stand there: a turner leaves backwards along a lane that is open by design (on the rim it still needs a bump first); a clearer's way out runs through the mud inside the herd.
+- Level 25 rebuilt (sleeper inside; grade 5 as planned). The other 49 levels are unchanged.
+
 ## 2026-12-14 (late night, second look): off the rim; countdowns not at the very end
 
 Checking the 50 levels by screenshot: some countdowns, bombs, large units, mud patches and ducks sat on the outer ring of the herd (they took taps to get out but looked outside), and some countdowns were only freed at the end of the reference play (180–215 s: a timer for the whole level, not a "this one first").

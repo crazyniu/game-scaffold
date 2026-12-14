@@ -45,11 +45,15 @@ export function wakers(g: Game, i: number): number[] {
   return out;
 }
 
+/** on the rim of the herd: sleepers stay off it (owner 2026-12-14: obstacles and small pieces inside) */
+const rimmed = (l: Layout, i: number): boolean => onRim(l, l.units[i].x, l.units[i].y, l.units[i].w, l.units[i].h);
+
 /** sleepers: someone runs straight into it, it stands in another unit's way, and the solution wakes it with a bump */
 function placeSleepers(l: Layout, count: number, rng: Rng): Layout {
   let placed = 0;
   for (const i of shuffled(rng, candidates(l))) {
     if (placed >= count) break;
+    if (rimmed(l, i)) continue;
     const g = Game.from(l);
     if (wakers(g, i).length === 0) continue;
     if (!l.units.some((_, j) => j !== i && g.reach(j).hit === i)) continue;

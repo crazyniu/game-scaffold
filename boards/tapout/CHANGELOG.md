@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-14 (night): version 2, the first 50 levels, in the scaffold
+
+The owner moved the board into the scaffold (`boards/tapout/`, "change it there from now on") and asked for the first 50 levels to be redone: "the first five easy, for learning"; "only big and small pieces, the look is the player's skin, up to three"; "everything shown before keeps appearing, flexibly, at random (random when built, fixed after)"; "a Hard level every ten with more coins"; "bombs get a bump count"; "no lone sleeper nobody runs into"; "a difficulty grade in every level file, so levels can be copied by difficulty".
+
+- Folders: `source/` = the 1500 version-1 layouts (was `levels/`; its own README keeps the version-1 rules the three games play); `levels/` = version-2 levels (1–50); `curriculum.json` = the plan they are built from.
+- Rules version 2 in README (and the reference engine `client/assets/scripts/core/tapout/rules.ts`): tethered, slow, popup removed; bomb `bumps` 1–3; timer from the first tap; patrol turns back when blocked (decided against "waits": waiting can lock a lane for good); trains follow the leader's trail; chain run-out; every level clears without boosters.
+- Difficulty (`metrics.ts`): taps, bumps, depth, choice, trap → score → grade 1–10 in every file.
+- Levels 1–50 built by `tools/tapout/build.ts`: windows cut from the hand-made sources and centred, mechanics put on without moving a unit, roles placed where they matter, everything checked with the solver (README "Making levels", "Checks").
+- GAMEPLAY.md rewritten for version 2.
+- Every piece matters (owner: "a large animal on the outside that one tap sends off does nothing; obstacles must really be in the way"): `matters.ts`; large units blocked at the start and right in front of somebody; bombs, timers, turners, clearers, train leaders never free at the start; ducks, patrols and mud really stop somebody. The first build had such idle pieces on 36 of 47 levels; all rebuilt.
+- At most 5 mechanics on a level (4 on a first-show level, 6 on a hard one): 8–9 did not fit one board.
+- Looks: mud is one patch of cells in a row (not cells split by a unit); no two ducks side by side (source ducks too).
+- The bump lesson (level 12) is gentle like a first-show level.
+
 ## 2026-12-14 (evening): version 2 decided
 
 The owner settled the overall rules in Animal Out ("only big and small animals, the player picks the look; useless pieces go; a 'Hard' level every 10 levels with more coins; bombs get a bump count"). Written into README "Version 2"; files and games are still version 1 until converted. Summary: size is the only thing the rules see; `tethered`, `slow`, `popup` removed; `bomb.bumps` 1–3; timers set per level from the solver and start at the first tap; patrol waits when blocked; followers follow the trail; chain run-out for every game; every level must clear without boosters (dead ends opened with a role, no unit moved); `tier: hard` on levels 20, 30, 40, ….

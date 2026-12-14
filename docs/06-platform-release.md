@@ -56,7 +56,7 @@ After WeChat ads are enabled, create ad units in the WeChat console and put them
   - IAP review screenshots: `asc.py iap-shots --apply <shop.png> coins_l=<other.png> ...` (the purchase screen). The picture must be an **iPhone screenshot size**: a 900x1600 web-build shot fails with `IMAGE_INCORRECT_DIMENSIONS`; the same shot scaled to 1242x2208 (also 9:16) passes (`sips -s format png -z 2208 1242`).
   - Store screenshots: `python3 tools/store/export.py --image-langs=en` then `asc.py shots --apply` (6.9" and 6.3" sets, English by default; locales without their own show the English ones).
   - Still in the web console: App Privacy, picking the build, submitting. **The first IAPs go to review with the version, through the web UI** (the API answers `FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION`): see `docs/12` §4.
-  - To run it without a checkout, curl `tools/store/{asc,check_listing}.py`, `store/{listing.md,iap.json}`, `game.json` and `client/assets/resources/config/economy.json` from GitHub into a temp folder with the same paths.
+  - To run it without a checkout (private repos: `gh api repos/<owner>/<repo>/contents/<path>?ref=<branch> -H "Accept: application/vnd.github.raw"`, not plain curl), fetch `tools/store/{asc,check_listing}.py`, `store/{listing.md,iap.json}`, `game.json` and `client/assets/resources/config/economy.json` from GitHub into a temp folder with the same paths.
 
 ## 4. Google Play
 

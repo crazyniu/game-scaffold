@@ -22,7 +22,7 @@ Every game follows this. It comes from rules the owner set one by one for Animal
    - other languages use the English final as reference and change only the words, not the layout;
    - **the headline's top edge sits below 10% of the image height** (higher gets covered by the status bar / camera; Animal Out's first version was rejected for this);
    - headlines state no exact counts (levels, characters), so content additions need no new images.
-4. **Use the top model**: Codex `gpt-6.2-astra`, reasoning ultra, let it choose the composition, look at its output and redo (the owner disliked Luna's store images). Other bitmaps still use Luna.
+4. **Luna, like all art** (owner 2026-12-14; Astra ultra was used before and is no longer allowed, the Codex account's quota is low): Codex `gpt-5.6-luna`, reasoning low. Luna copies the brief and never looks at its output, so each scene brief fixes the composition, camera, subject placement and colours; run each 2-3 times and pick the best yourself.
 5. **Only our own reference image**: `store/refs/ref_game.jpg`, an in-game screenshot of our own (web build, `./run.sh cdp shot`). Never use other games' images as reference; peer images from the owner are only for ideas.
 6. **Check every image**:
    - no text on scene images;
@@ -48,7 +48,7 @@ Every game follows this. It comes from rules the owner set one by one for Animal
 | `store/briefs/scenes/README.md` | How to write scene briefs |
 | `store/briefs/scenes/common.txt` | Text every image carries: style, rough layout, the only allowed characters and props, no text |
 | `store/briefs/scenes/shot_<n>.txt`, `feature.txt` | One per image: what it shows |
-| `store/gen.sh` | Codex (Astra ultra) draws full scenes, raw output to `art/raw/store/scenes/` (not committed), finals saved as JPEG to `store/scenes/`. Skips existing ones; to redraw delete `store/scenes/<name>.jpg` and rerun |
+| `store/gen.sh` | Codex (Luna low) draws full scenes, raw output to `art/raw/store/scenes/` (not committed), finals saved as JPEG to `store/scenes/`. Skips existing ones; to redraw delete `store/scenes/<name>.jpg` and rerun |
 | `store/captions.csv` | Headline per image, one column per language; `pos` = position, `scene` = which scene. Quote values with commas |
 | `store/caption.sh <lang> [n...]` | Codex draws the headline onto the final scene without redrawing it; finals in `store/captioned/<lang>/<n>.jpg`, skips existing |
 | `tools/store/export.py` | Scales and crops, exports each store size per language to `store/images/<store>/<lang>/` (not committed), and splits `store/listing.md` into per-language text files in the same folder |

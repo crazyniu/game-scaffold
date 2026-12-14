@@ -6,20 +6,20 @@
 # 只守大致布局（游戏的场地、角色、主要道具），画面往炫里做；不用和局内画面一模一样。
 # 需求在 store/briefs/scenes/：common.txt（游戏的样子、只许出现的角色和道具、不许有字）+ 每张一份（shot_<n>.txt、feature.txt）。
 # 参考图只用我们自己的：store/refs/ref_game.jpg（真机上截的局内画面，角色、道具、大致布局的参照）。
-# 用最高档 gpt-6.2-astra（ultra）出（上架图例外，全局 CLAUDE.md）：它自己定构图、画完看图、不合格重画，回一张最好的。
+# 用 gpt-5.6-luna（low）出，和别的图一样（用户 2026-12-14：不用 Astra，Codex 账号额度低）：Luna 照抄提示词、不看图，构图写死在需求里；跑两三次、自己挑。
 # 出到 art/raw/store/scenes/（原图，不进仓库），定稿存 JPEG 到 store/scenes/（进仓库）；tools/store/export.py 裁成各商店尺寸。
 # 已出过的跳过（看 store/scenes/<名字>.jpg 在不在）；要重画就删掉那张 JPEG 再跑。用法：./store/gen.sh [名字…]；并行 7 个
 cd "$(dirname "$0")/.."
 B=store/briefs/scenes
 OUT=art/raw/store/scenes
 mkdir -p "$OUT" store/scenes
-PRE='You are the lead artist for the app-store screenshots of our own casual mobile puzzle game. Use your image generation tool. Make one picture of an exciting moment of this game: it follows the rough layout described below (see WHAT THE GAME IS), but it does not need to match the exact look of the game. Make it spectacular, flashy and irresistible, the kind of store screenshot that makes people tap install; never a poster with a title. After each generation, look at the image yourself and check: there is no text, letter, number or logo anywhere (badges, clock faces and plates are blank); the shape is right (tall portrait about 9:19.5, or 2:1 landscape for the banner); the rough game layout is there; every character is one of the listed kinds and recognisable, cute and appealing; nothing is malformed (extra or missing limbs, merged characters, broken faces); the main subject sits inside the central 64% of the width and above the bottom 15%; it matches the camera, lighting and subject written under "This picture"; it is genuinely spectacular, not flat or ordinary. If anything fails or it is merely average, regenerate with an improved prompt (up to 4 attempts). Finish by replying with only the saved file path of the best image.
+PRE='You are the lead artist for the app-store screenshots of our own casual mobile puzzle game. Use your image generation tool. Make one picture of an exciting moment of this game: it follows the rough layout described below (see WHAT THE GAME IS), but it does not need to match the exact look of the game. Make it spectacular, flashy and irresistible, the kind of store screenshot that makes people tap install; never a poster with a title. Requirements: there is no text, letter, number or logo anywhere (badges, clock faces and plates are blank); the shape is right (tall portrait about 9:19.5, or 2:1 landscape for the banner); the rough game layout is there; every character is one of the listed kinds and recognisable, cute and appealing; nothing is malformed (extra or missing limbs, merged characters, broken faces); the main subject sits inside the central 64% of the width and above the bottom 15%; it matches the camera, lighting and subject written under "This picture"; it is genuinely spectacular, not flat or ordinary. Reply with only the saved file path.
 
 '
 run() {
   k="$1"
   [ -s "store/scenes/$k.jpg" ] && [ -z "$tries" ] && { echo "skip $k"; return; }
-  codex exec --skip-git-repo-check --sandbox workspace-write -m gpt-6.2-astra -c 'model_reasoning_effort="ultra"' \
+  codex exec --skip-git-repo-check --sandbox workspace-write -m gpt-5.6-luna -c 'model_reasoning_effort="low"' \
     --image=store/refs/ref_game.jpg -- "$PRE$(cat $B/common.txt)
 
 $(cat $B/$k.txt)" < /dev/null > "$OUT/$k.log" 2>&1

@@ -104,7 +104,7 @@ Against "What every game ships with" above and `docs/06`:
 3. Analytics: both Firebase config files into `firebase/` (`docs/10` §5.1); register GA4 dimensions, metrics and level events.
 4. Cloud save: iOS on by default; Android: Play Games Services per the seven steps in `docs/06` §4, fill the project ID (`docs/10` §5.2).
 5. IAP: paid apps agreement, bank and tax (owner supplies details); create products in both stores (Remove Ads is non-consumable), record them in `store/listing.md`; turn off `playtest` in `game_ui.json`.
-6. Store copy and review notes in `store/listing.md` (keywords from peers, `docs/13` §4); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Astra ultra, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
+6. Store copy and review notes in `store/listing.md` (keywords from peers, `docs/13` §4); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Luna low, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
 7. `./package.sh` (`docs/10` §4); install the app from the iOS archive on a real device and launch it once (startup only, `docs/05` §9). No feature tests of the release builds: the base is proven (`docs/06` §6).
 8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
 9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6.

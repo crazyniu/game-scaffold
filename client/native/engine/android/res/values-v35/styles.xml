@@ -1,0 +1,10 @@
+<resources>
+    <!-- Target 35+ windows are edge-to-edge on Android 15+. Keep the older
+         shortEdges behavior on API 28–34, and let the game handle its insets. -->
+    <style name="GameGameTheme" parent="@style/GameGameThemeBase">
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+    <style name="GameAdTheme" parent="@android:style/Theme.Translucent">
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>

@@ -1,11 +1,11 @@
 # 08 UI spec process
 
-Goal: no "built it, then found it ugly or awkward". Screens the scaffold already has (`docs/09` §5-9) need no spec. **Screens a new game adds** (new board, new popup, new page) get a spec before code and a checklist review after.
+Goal: no "built it, then found it ugly or awkward". Screens the scaffold already has (`docs/09` §5-9) need no spec as long as they keep the scaffold layout (only background, icon art, theme colour and copy change); **changing their layout needs a mockup like a new screen**. **Screens a new game adds** (new board, new popup, new page) get a spec before code and a checklist review after.
 
 ## 1. Flow (every screen)
 
-1. **Mockup / spec**: `docs/ux/<screen>.md` per §2. Claude first studies 3+ games of the genre and writes "reference conclusions" (structure and principles only, never their visuals). For visual changes show a mockup first.
-2. **Owner confirms** ("定版"). No UI code before that.
+1. **Mockup / spec**: `docs/ux/<screen>.md` per §2. Claude first studies 3+ games of the genre and writes "reference conclusions" (structure and principles only, never their visuals). **Every page, new or changed, gets a mockup picture** (Codex Luna concept, `docs/03` §5) saved as `docs/ux/img/concept-<screen>.jpg`; new art for it (backgrounds, buttons, pieces, icons) is shown as a labelled sheet of the candidates side by side.
+2. **Owner confirms** ("定版") the picture. No UI code, no commit or push of the art before that (owner 2026-12-17: 「所有页面做之前必须先做图确认」). Picking a direction in a question is not approval of the finished pictures.
 3. **Shell**: fake data, clickable, animated, following `docs/09`, only `ui/kit.ts` / `ui/glass.ts` parts.
 4. **Review**: Claude screenshots on the web build (the Android phone only for safe area / device-specific layout), walks the §3 checklist, writes results in the PR; owner accepts.
 5. **Wire logic**: only after acceptance.

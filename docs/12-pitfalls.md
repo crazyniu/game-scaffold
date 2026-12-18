@@ -57,6 +57,9 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | The owner tests sample levels and reports "same as before" | The phone build played the cached online levels, not the samples in the package -> on the playtest branch set `onlineLevels.rules` to an unpublished number (99); tell the owner which level numbers show what and check it on the device |
 | All 50 levels made, then rejected in one playtest | The set was made before one level was played -> samples first (`docs/02` §6.0 step 3) |
 | One layout, same parameters: deals from trivial to brutal | The deal decides, not the parameters -> pick each level's deal with the ruler (`./run.sh shelf-build pick`), never take the first one |
+| The same robot mistake a day later in the next game (Tile Cove, 2026-12-18: clear rates 88% down to 24%, forty of fifty levels with no tight decision) | A lesson written for one board was not applied to the other -> every board of `boards/` is measured with its solver; a new kind of game gets its solver before its level set |
+| Levels get longer and fuller but not harder (triple tiles) | Tiles, layers and obstacles were turned up while the game had eight pictures, which caps a board near upper-middle -> the lever is the number of pictures: twelve, eight of them for the opening levels (`boards/tile/README.md` "Difficulty") |
+| The generator throws away every deal that needs a plan | It kept only deals a greedy robot could win -> prove deals with the solver (`core/tile/generate.ts`, `routeAt`) |
 
 ## 3. Builds
 

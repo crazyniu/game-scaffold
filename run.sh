@@ -68,6 +68,9 @@ Development (Linux or CI, Node 22+):
   shelf-build gen|verify|pick|measure|table|probe [from] [to]
                         Shared shelf board (boards/shelf): pick each level's deal with the solver, write the level
                         files, check them, print the solver's numbers (boards/shelf/README.md "Making levels")
+  tile-build gen|verify|pick|measure|table|probe [from] [to]
+                        Shared tile board (boards/tile): layered triple tiles and a tray; same commands as shelf-build
+                        (boards/tile/README.md "Making levels")
   eco-sim [--from=130]  Coin economy: simulate an active player for some days; coins earned and spent per day, ads
                         watched (options in tools/economy/sim.ts)
   meta                  Add missing .meta files under client/assets (commit the result)
@@ -426,6 +429,10 @@ case "$cmd" in
   shelf-build)
     need_node_modules
     (cd client && npx tsx tools/shelf/build.ts "$@")
+    ;;
+  tile-build)
+    need_node_modules
+    (cd client && npx tsx tools/tile/build.ts "$@")
     ;;
   eco-sim)
     need_node_modules

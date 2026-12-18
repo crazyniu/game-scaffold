@@ -2,6 +2,7 @@
 // the view animates from the events only and never works rules out by itself.
 import { NONE, neighbours } from './types';
 import type { ShelfLevel, ShelfRules } from './types';
+import { Rng } from '../rng/rng';
 
 export enum Status {
   Playing = 0,
@@ -38,6 +39,8 @@ export type GameEvent =
   | { t: 'done'; box: number; kind: number; done: number }
   /** A new order of `kind` arrived at `box`; NONE = nothing arrives, the place stays empty */
   | { t: 'order'; box: number; kind: number }
+  /** The Shuffle booster re-dealt these open cells; `stacks` = what each holds now, the front item first */
+  | { t: 'shuffle'; cells: number[]; stacks: number[][] }
   /** The tray was swept into the bag (continue after a loss) */
   | { t: 'sweep'; kinds: number[] }
   | { t: 'win' }
@@ -74,6 +77,8 @@ export class GameState {
   revived = 0;
   /** Items the player took by tapping */
   taps = 0;
+  /** Times the shelf was shuffled: a shuffled cell no longer holds its items in the level's order */
+  shuffles = 0;
   readonly need: number;
   readonly baseTraySize: number;
   readonly trayLimit: number;
@@ -216,7 +221,7 @@ function unlock(s: GameState, cells: number[], ev: GameEvent[]): void {
   ev.push({ t: 'open', cells });
 }
 
-/** The hammer and charged box open the busiest row. Ties keep the first row. */
+/** The charged Magic Box opens the busiest row. Ties keep the first row. */
 function breakRow(s: GameState, ev: GameEvent[]): void {
   let cells: number[] = [];
   for (let start = 0; start < s.stacks.length; start += s.cols) {
@@ -227,12 +232,66 @@ function breakRow(s: GameState, ev: GameEvent[]): void {
   unlock(s, cells, ev);
 }
 
-export function useHammer(s: GameState): GameEvent[] {
-  if (s.status !== Status.Playing || !s.cover.includes(true)) return [];
-  const ev: GameEvent[] = [];
-  breakRow(s, ev);
-  finish(s, ev);
-  return ev;
+/** The cells a shuffle re-deals: open, not empty, not under the armed firework (both sides of a two-sided shelf) */
+function shuffled(s: GameState): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < s.stacks.length; i++) if (!s.cover[i] && i !== s.rocket && s.stacks[i].length > 0) out.push(i);
+  return out;
+}
+
+/** A shuffle changes something when at least two cells are open and they hold more than one kind */
+export function canShuffle(s: GameState): boolean {
+  if (s.status !== Status.Playing) return false;
+  const cells = shuffled(s);
+  if (cells.length < 2) return false;
+  const first = s.stacks[cells[0]][0];
+  return cells.some((c) => s.stacks[c].some((k) => k !== first));
+}
+
+/**
+ * Shuffle (boards/shelf/GAMEPLAY.md §4): the items of every open cell are dealt again. Each cell keeps its number of items; what the
+ * orders on screen still miss comes to the fronts first, one order after the other, on side `side` before the other
+ * side; the rest is dealt at random. Returns [] when there is nothing to shuffle
+ */
+export function useShuffle(s: GameState, side = 0): GameEvent[] {
+  if (!canShuffle(s)) return [];
+  const cells = shuffled(s);
+  const per = s.cols * s.rows;
+  const onSide = (c: number): boolean => Math.floor(c / per) === side;
+  const before = cells.map((c) => s.stacks[c].join(','));
+  let seed = (s.taps * 7919 + s.done * 104729 + s.shuffles * 15485863 + s.tray.length * 31) >>> 0;
+  for (const c of cells) for (const k of s.stacks[c]) seed = (Math.imul(seed, 33) + k + c) >>> 0;
+  let stacks: number[][] = [];
+  // A deal that happens to put everything back where it was is dealt again; the last tries drop the wishes
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const rng = new Rng(seed + attempt);
+    const pool: number[] = [];
+    for (const c of cells) pool.push(...s.stacks[c]);
+    rng.shuffle(pool);
+    const fronts: number[] = [];
+    if (attempt < 4) {
+      for (let round = 0; round < s.need; round++) {
+        for (const b of s.boxes) {
+          if (b.kind === NONE || s.need - b.have <= round || fronts.length >= cells.length) continue;
+          const at = pool.indexOf(b.kind);
+          if (at >= 0) fronts.push(pool.splice(at, 1)[0]);
+        }
+      }
+    }
+    const mixed = cells.slice();
+    rng.shuffle(mixed);
+    const order = attempt < 4 ? mixed.filter(onSide).concat(mixed.filter((c) => !onSide(c))) : mixed;
+    const next: number[][] = s.stacks.map(() => []);
+    for (const c of order) next[c].push((fronts.length > 0 ? fronts.shift() : pool.pop()) as number);
+    for (const c of order) while (next[c].length < s.stacks[c].length) next[c].push(pool.pop() as number);
+    stacks = cells.map((c) => next[c]);
+    if (stacks.some((st, i) => st.join(',') !== before[i])) break;
+  }
+  cells.forEach((c, i) => {
+    s.stacks[c] = stacks[i];
+  });
+  s.shuffles++;
+  return [{ t: 'shuffle', cells, stacks: stacks.map((st) => st.slice()) }];
 }
 
 // An item left `cell`: the covers around it break, and its own if the cell is empty now
@@ -431,6 +490,7 @@ export interface SavedState {
   done: number;
   revived: number;
   taps: number;
+  shuffles?: number;
 }
 
 export function saveState(s: GameState): SavedState {
@@ -450,6 +510,7 @@ export function saveState(s: GameState): SavedState {
     done: s.done,
     revived: s.revived,
     taps: s.taps,
+    shuffles: s.shuffles,
   };
 }
 
@@ -460,7 +521,7 @@ export function loadState(lv: ShelfLevel, rules: ShelfRules, d: SavedState | nul
   const ints = (a: unknown): boolean => Array.isArray(a) && a.every(Number.isInteger);
   if (!d.stacks.every(ints) || d.boxes.some((b) => !ints(b) || b.length !== 2)) return null;
   if ([d.cover, d.queue, d.tray, d.bag].some((a) => a != null && !ints(a))) return null;
-  if ([d.rocket, d.trayRewards, d.done, d.revived, d.taps].some((n) => n != null && !Number.isInteger(n))) return null;
+  if ([d.rocket, d.trayRewards, d.done, d.revived, d.taps, d.shuffles].some((n) => n != null && !Number.isInteger(n))) return null;
   const s = new GameState(lv, rules);
   s.stacks = d.stacks.map((st) => st.slice());
   s.cover = lv.cells.map(() => false);
@@ -484,17 +545,22 @@ export function loadState(lv: ShelfLevel, rules: ShelfRules, d: SavedState | nul
   s.done = d.done ?? 0;
   s.revived = d.revived ?? 0;
   s.taps = d.taps ?? 0;
+  s.shuffles = d.shuffles ?? 0;
+  if (s.shuffles < 0) return null;
   return fitsLevel(lv, s) ? s : null;
 }
 
 /**
- * A position belongs to this level when each cell holds what is left of the level's cell (in the same order), the
- * orders still to come are the end of the level's list, and every item is accounted for by exactly one order
+ * A position belongs to this level when each cell holds what is left of the level's cell (in the same order; after a
+ * shuffle only no more items than the level put there), the orders still to come are the end of the level's list, and
+ * every item is accounted for by exactly one order
  */
 export function fitsLevel(lv: ShelfLevel, s: GameState): boolean {
   if (s.stacks.length !== lv.cells.length || s.tray.length > s.traySize || (s.tray.length === s.traySize && s.status !== Status.Lost)) return false;
   for (let i = 0; i < lv.cells.length; i++) {
     const full = lv.cells[i] ?? [];
+    if (s.stacks[i].length > full.length) return false;
+    if (s.shuffles > 0) continue;
     let at = 0;
     for (const k of s.stacks[i]) {
       at = full.indexOf(k, at) + 1;

@@ -1,0 +1,52 @@
+# Gameplay guide: what every piece is for
+
+README "Rules" is the law; this file explains it for game makers. For every piece: **what it is for** (why a level has it), **what it does**, **what the player must see**, and **when it is pointless** (the level plan keeps those out). A new shelf game picks a look for each row and renames it; it changes no rule. Travel Goods Sort's look is given as an example.
+
+## 1. The game in one paragraph
+
+A shelf of cells, each a stack of items. Three orders on top, each wants three of one kind. Tap an item: it flies into the order that wants it, or waits on the tray. The tray has five places and the fifth item loses the level. The puzzle is **what to park**: when nothing in view is wanted, something must go to the tray to uncover what lies behind, and the tray only empties when an order of that kind arrives.
+
+**Where the difficulty is** (owner 2026-12-18): in being forced to park with few choices that still win. Few fronts, deep stacks, hidden second items. Not in how many obstacles a level has (README "Difficulty").
+
+## 2. The parts
+
+| part | what it is for | what the player must see | example look |
+|---|---|---|---|
+| Order | the goal: three of one kind | the wanted item, faded, in each empty place; a counter of orders done / total | suitcases |
+| Tray | the only way to lose; the only way to dig | every waiting item; a warning on the last free place | a tray under the suitcases |
+| Stack | hides most of the level | the front item, and a smaller shaded glimpse of the second | items on a shelf board |
+| Gap | shapes the shelf; fewer fronts | an empty place | a hole in the cabinet |
+
+## 3. Every obstacle
+
+| piece | code | what it is for | what it does | what the player must see | pointless when |
+|---|---|---|---|---|---|
+| Paper | `cover` | takes fronts away at the start; makes the order of opening matter | the cell is hidden and can't be tapped; an item leaving one of the four cells next to it tears it off | a wrapped parcel, nothing of the item | the shelf is wide: the player never needs that cell soon |
+| Ice | `frost` | shows a wanted item that can't be taken yet | the front is visible, the cell is locked until a neighbour is taken | the item through the ice | any neighbour will be taken anyway (wide shallow shelves). **Open point**: a thaw after N done orders, with a countdown on the ice, would make it cost on its own |
+| Mystery mark | `mystery` | hides the second item, so a park can't be planned by sight | the glimpse of the second item is replaced by a mark; taking the front shows it | a question mark where the glimpse would be | the stack is 1 deep (the plan refuses it) |
+| Two faces | `sides` | more to keep in mind; the wanted item may be on the other face | faces A and B share orders and tray; opening a neighbour never crosses faces | which face is shown and how many items each still holds | used to make a level harder: a second face adds fronts and makes the level **easier** by the solver. Use it for variety, at the low end of a stretch |
+| Linked ice | `chainIce` | one thaw opens a region: a planned move pays off | ice cells touching by an edge open together | the link between the cubes | no two ice cells touch (the plan refuses it) |
+| Magic Box | `magic` | a reward inside the level: relief after three orders | once, after the given number of orders, opens the row with the most paper and ice | the box charging, then firing | the shelf has no paper or ice (the plan refuses it) |
+| Rocket | `rocket` | an optional free start: opens a blocked cell | the player may place it on its cell and tap it; the item under it stays | the choice before the level; the rocket on its cell | nothing is covered (the plan refuses it) |
+
+The reference route of every level wins without the Magic Box, linked ice, the rocket or any booster.
+
+## 4. Boosters and the continue
+
+| piece | what it is for | what it does |
+|---|---|---|
+| Magnet | finish an order now | pulls the items still missing from the leftmost order: open fronts first, then deeper items, then covered cells |
+| Hammer | open the shelf | opens the row with the most paper and ice |
+| Bag | empty the tray | moves the waiting items into the bag; they take no place and still go to orders of their kind |
+| Extra tray place | one more chance before losing | a rewarded video opens one more place for this run, twice at most |
+| Continue | after a full tray | the tray is swept into the bag and play goes on |
+
+A level is never tuned to need a booster: the tiers are measured without them. Hard and super hard levels are where players use them.
+
+## 5. Labels
+
+`kind` `hard` and `boss` (super hard) are labels and rewards. A labelled level stands above the levels around it by its measure; a label is never put on a level to make it look harder.
+
+## 6. No obstacle for its own sake
+
+Before adding an obstacle to a level, say what it takes away from the player: a front, a view, or a free order of moves. If the answer is "nothing on this shelf", leave it out. An obstacle the player opens without thinking is noise (owner: 「我无脑地点它就解开了」).

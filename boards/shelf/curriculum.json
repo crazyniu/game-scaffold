@@ -1,0 +1,110 @@
+{
+  "_comment": "The plan of the shelf board (README.md \"Making levels\"). ./run.sh shelf-build pick finds the deal of each designed level, ./run.sh shelf-build gen writes levels/; commit both.",
+  "format": "littlejoy-shelf/1",
+  "total": 500,
+  "rules": {
+    "boxes": 3,
+    "need": 3,
+    "tray": 5,
+    "trayVideos": 2
+  },
+  "pick": {
+    "tries": 24,
+    "games": 200,
+    "slip": 0.04,
+    "peek": 0.5
+  },
+  "tiers": [
+    {
+      "name": "tutorial",
+      "tight": [0, 0]
+    },
+    {
+      "name": "easy",
+      "tight": [1, 3]
+    },
+    {
+      "name": "medium",
+      "tight": [4, 6]
+    },
+    {
+      "name": "upper-middle",
+      "tight": [7, 9]
+    },
+    {
+      "name": "hard",
+      "tight": [10, 12]
+    },
+    {
+      "name": "super hard",
+      "tight": [13, 99]
+    }
+  ],
+  "intro": [1, 2, 3, 5, 7, 8, 12, 13, 15, 17, 21, 26, 32, 36],
+  "copies": {
+    "from": 21,
+    "to": 50,
+    "sets": [
+      "a",
+      "b"
+    ]
+  },
+  "pace": {
+    "tapSec": 1.6,
+    "normal": 240,
+    "hard": 240,
+    "boss": 240
+  },
+  "fixed": [
+    {"id": 1, "cols": 4, "rows": 3, "depth": 1, "set": "a", "kinds": 4},
+    {"id": 2, "cols": 5, "rows": 5, "map": [".ooo.", "ooooo", "ooooo", "ooooo", ".ooo."], "depth": 1, "set": "b", "kinds": 6},
+    {"id": 3, "cols": 5, "rows": 5, "map": ["ooooo", ".ooo.", "..o..", ".ooo.", "ooooo"], "depth": [1, 2, 2, 2, 1], "set": "a", "kinds": 7, "pass": [0.985, 1]},
+    {"id": 4, "cols": 6, "rows": 5, "map": ["oo..oo", "oooooo", "oooooo", ".oooo.", "..oo.."], "depth": [2, 1, 2, 2, 1], "set": "b", "kinds": 9, "dig": {"rate": 0.2, "peak": 1}, "seed": 407080},
+    {"id": 5, "cols": 5, "rows": 3, "map": ["xxxxx", "xxoxx", "xxxxx"], "depth": 1, "set": "a", "kinds": 5},
+    {"id": 6, "cols": 4, "rows": 4, "map": ["xoox", "oooo", "oooo", "xoox"], "depth": 3, "set": "b", "kinds": 8, "dig": {"rate": 0.97, "peak": 4}, "tier": 1, "tight": [1, 2], "seed": 600039, "got": {"parks": 4, "tight": 1, "forced": 0, "sum": "ae85f026"}},
+    {"id": 7, "cols": 6, "rows": 3, "depth": 3, "set": "a", "kinds": 8, "dig": {"rate": 0.97, "peak": 4}, "tier": 1, "tight": [1, 2], "cuts": [2], "seed": 700046, "got": {"parks": 4, "tight": 1, "forced": 1, "sum": "78c3bdc6"}},
+    {"id": 8, "cols": 5, "rows": 4, "map": ["oxxxo", "ooooo", "ooooo", "oxxxo"], "depth": 3, "set": "b", "kinds": 9, "dig": {"rate": 0.97, "peak": 4}, "tier": 1, "tight": [2, 3], "seed": 800026, "got": {"parks": 6, "tight": 2, "forced": 2, "sum": "c97adea7"}},
+    {"id": 9, "cols": 5, "rows": 5, "map": [".ooo.", "ooooo", "ooooo", "ooooo", ".ooo."], "depth": 3, "set": "a", "kinds": 9, "dig": {"rate": 0.97, "peak": 4}, "tier": 1, "tight": [2, 3], "seed": 900069, "got": {"parks": 6, "tight": 2, "forced": 1, "sum": "7fbd7819"}},
+    {"id": 10, "kind": "hard", "cols": 5, "rows": 5, "map": ["xooox", "ooooo", "ooxoo", "ooooo", "xooox"], "depth": 3, "set": "b", "kinds": 10, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [4, 5], "seed": 1000159, "got": {"parks": 6, "tight": 4, "forced": 3, "sum": "4642a9d3"}},
+    {"id": 11, "cols": 6, "rows": 4, "map": ["oooooo", "oxooxo", "oxooxo", "oooooo"], "depth": 3, "set": "a", "kinds": 10, "dig": {"rate": 0.97, "peak": 4}, "tier": 1, "tight": [2, 3], "seed": 1100068, "got": {"parks": 6, "tight": 2, "forced": 0, "sum": "9cdd3835"}},
+    {"id": 12, "cols": 6, "rows": 4, "map": ["xxxxxx", "oooooo", "oooooo", "xxxxxx"], "depth": [3, 4, 4, 3], "set": "b", "kinds": 10, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [4, 5], "rocket": 8, "seed": 1200042, "got": {"parks": 7, "tight": 4, "forced": 3, "sum": "faee63d6"}},
+    {"id": 13, "cols": 6, "rows": 4, "map": ["oxooxo", "oooooo", "oooooo", "oxooxo"], "depth": [4, 3, 3, 4], "set": "a", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [4, 5], "seed": 1300072, "got": {"parks": 6, "tight": 4, "forced": 2, "sum": "586d6735"}},
+    {"id": 14, "cols": 6, "rows": 5, "map": [".oooo.", "oooooo", "oxooxo", "oooooo", ".oooo."], "depth": [3, 4, 3, 4, 3], "set": "b", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [5, 6], "seed": 1400152, "got": {"parks": 9, "tight": 6, "forced": 3, "sum": "d3d10296"}},
+    {"id": 15, "cols": 5, "rows": 5, "map": ["ooxoo", "ooooo", "xooox", "ooooo", "ooxoo"], "depth": [4, 3, 4, 3, 4], "set": "a", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [5, 6], "seed": 1500054, "got": {"parks": 7, "tight": 6, "forced": 5, "sum": "1dd46546"}},
+    {"id": 16, "kind": "hard", "cols": 6, "rows": 4, "map": ["xooxoo", "ooxoox", "xooxoo", "ooxoox"], "depth": 4, "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 8], "cuts": [2], "seed": 1600102, "got": {"parks": 7, "tight": 7, "forced": 2, "sum": "a0cb07d7"}},
+    {"id": 17, "cols": 6, "rows": 4, "map": ["oooooo", "offofo", "ofoffo", "oooooo"], "depth": [3, 4, 4, 3], "set": "a", "kinds": 10, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [4, 5], "seed": 1700096, "got": {"parks": 5, "tight": 4, "forced": 3, "sum": "8bb36291"}},
+    {"id": 18, "cols": 6, "rows": 5, "map": ["ffooff", "oooooo", "xoooox", "oooooo", "ffooff"], "depth": [4, 3, 3, 3, 4], "set": "b", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [5, 6], "seed": 1800108, "got": {"parks": 12, "tight": 5, "forced": 2, "sum": "107b18c9"}},
+    {"id": 19, "cols": 5, "rows": 5, "map": ["xfofx", "ooooo", "foxof", "ooooo", "xfofx"], "depth": [5, 4, 3, 4, 5], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [5, 6], "seed": 1900102, "got": {"parks": 9, "tight": 5, "forced": 1, "sum": "c09932c4"}},
+    {"id": 20, "kind": "hard", "cols": 5, "rows": 5, "map": ["xfofx", "foxof", "oxoxo", "foxof", "xfofx"], "depth": [5, 5, 4, 5, 5], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [8, 9], "seed": 2000080, "got": {"parks": 11, "tight": 8, "forced": 3, "sum": "8230c968"}},
+    {"id": 21, "cols": 5, "rows": 4, "map": ["ooooo", "o???o", "o???o", "ooooo"], "depth": [4, 5, 5, 4], "set": "a", "kinds": 10, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [5, 6], "seed": 2100138, "got": {"parks": 9, "tight": 5, "forced": 3, "sum": "5d2144d7"}},
+    {"id": 22, "cols": 6, "rows": 4, "map": ["o?oo?o", "?xoox?", "?xoox?", "o?oo?o"], "depth": [5, 4, 4, 5], "set": "b", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 8], "seed": 2200067, "got": {"parks": 10, "tight": 7, "forced": 7, "sum": "2eb8f37c"}},
+    {"id": 23, "cols": 6, "rows": 4, "map": ["xx??xx", "o?oo?o", "o?oo?o", "xx??xx"], "depth": 5, "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 8], "rocket": 6, "seed": 2300074, "got": {"parks": 16, "tight": 7, "forced": 7, "sum": "95eff00a"}},
+    {"id": 24, "cols": 5, "rows": 5, "map": ["?o?o?", "ofxfo", "?x?x?", "ofxfo", "?o?o?"], "depth": [5, 5, 4, 5, 5], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 8], "seed": 2400094, "got": {"parks": 12, "tight": 7, "forced": 3, "sum": "49add06c"}},
+    {"id": 25, "kind": "boss", "cols": 5, "rows": 5, "map": ["x?o?x", "?ofo?", "ofofo", "?ofo?", "x?o?x"], "depth": [6, 5, 5, 5, 6], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 4, "tight": [10, 11], "seed": 2500095, "got": {"parks": 16, "tight": 10, "forced": 6, "sum": "ec92e883"}},
+    {"id": 26, "cols": 4, "rows": 3, "depth": 4, "set": "b", "kinds": 10, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [5, 6], "sides": 2, "sideRun": 12, "seed": 2600084, "got": {"parks": 9, "tight": 5, "forced": 2, "sum": "551b70fb"}},
+    {"id": 27, "cols": 5, "rows": 3, "map": ["ooooo", "oxoxo", "ooooo", "ooooo", "oxoxo", "ooooo"], "depth": 4, "set": "a", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 2, "tight": [5, 6], "sides": 2, "sideRun": 9, "seed": 2700153, "got": {"parks": 8, "tight": 6, "forced": 4, "sum": "61f35f55"}},
+    {"id": 28, "cols": 6, "rows": 5, "map": ["f?oo?f", "oooooo", "o?xx?o", "oooooo", "f?oo?f"], "depth": [5, 4, 4, 4, 5], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [8, 9], "cuts": [2], "seed": 2800107, "got": {"parks": 13, "tight": 8, "forced": 5, "sum": "80313111"}},
+    {"id": 29, "cols": 4, "rows": 4, "map": ["?oo?", "oxxo", "oxxo", "?oo?", "offo", "o??o", "o??o", "offo"], "depth": [4, 4, 4, 3, 4, 4, 4, 3], "set": "a", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 8], "sides": 2, "sideRun": 9, "seed": 2900117, "got": {"parks": 8, "tight": 7, "forced": 4, "sum": "7391a39f"}},
+    {"id": 30, "kind": "hard", "cols": 5, "rows": 3, "map": ["?o?o?", "ofxfo", "?o?o?", "o?o?o", "?xfx?", "o?o?o"], "depth": [4, 4, 5, 4, 5, 5], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 4, "tight": [10, 12], "sides": 2, "sideRun": 9, "seed": 3000111, "got": {"parks": 18, "tight": 12, "forced": 6, "sum": "e58cdb5d"}},
+    {"id": 31, "cols": 7, "rows": 5, "map": ["..o?o..", ".?oxo?.", "oox?xoo", ".?oxo?.", "..o?o.."], "depth": [6, 5, 4, 5, 6], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 8], "seed": 3100096, "got": {"parks": 13, "tight": 7, "forced": 4, "sum": "65481314"}},
+    {"id": 32, "cols": 6, "rows": 4, "map": ["xxxxxx", "o?oo?o", "oooooo", "ffffff"], "depth": 5, "set": "b", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [8, 9], "magic": 3, "seed": 3200108, "got": {"parks": 9, "tight": 8, "forced": 3, "sum": "680bbb0e"}},
+    {"id": 33, "cols": 7, "rows": 4, "map": ["?o?x?o?", "xfo?ofx", "xfo?ofx", "?o?x?o?"], "depth": [5, 4, 4, 5], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [8, 9], "cuts": [3], "seed": 3300143, "got": {"parks": 14, "tight": 9, "forced": 5, "sum": "885c2172"}},
+    {"id": 34, "cols": 5, "rows": 5, "map": ["??x??", "?oxo?", "xxoxx", "?oxo?", "??x??"], "depth": [5, 5, 4, 5, 5], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [8, 9], "rocket": 12, "seed": 3400111, "got": {"parks": 12, "tight": 8, "forced": 6, "sum": "20b3bcc2"}},
+    {"id": 35, "kind": "hard", "cols": 6, "rows": 4, "map": ["x?oo?x", "?f??f?", "?f??f?", "x?oo?x"], "depth": [6, 5, 5, 6], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 4, "tight": [10, 12], "magic": 3, "seed": 3500121, "got": {"parks": 15, "tight": 10, "forced": 5, "sum": "b13ce5de"}},
+    {"id": 36, "cols": 6, "rows": 5, "map": ["oooooo", "offffo", "oo??oo", "offffo", "oooooo"], "depth": [4, 4, 5, 4, 4], "set": "b", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [8, 9], "chainIce": true, "seed": 3600112, "got": {"parks": 14, "tight": 8, "forced": 6, "sum": "0699ba64"}},
+    {"id": 37, "cols": 6, "rows": 4, "map": ["oxffxo", "?oooo?", "?oooo?", "oxffxo"], "depth": 5, "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [8, 9], "rocket": 7, "chainIce": true, "seed": 3700122, "got": {"parks": 12, "tight": 9, "forced": 3, "sum": "1f945317"}},
+    {"id": 38, "cols": 6, "rows": 3, "map": ["?oooo?", "xffffx", "?oooo?", "o?oo?o", "ffxxff", "o?oo?o"], "depth": [4, 3, 4, 4, 3, 4], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 9], "sides": 2, "sideRun": 6, "magic": 3, "chainIce": true, "seed": 3800185, "got": {"parks": 13, "tight": 8, "forced": 6, "sum": "92ed2770"}},
+    {"id": 39, "cols": 6, "rows": 4, "map": ["?x??x?", "o?ff?o", "o?ff?o", "?x??x?"], "depth": [6, 5, 5, 6], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 4, "tight": [10, 11], "seed": 880009, "got": {"parks": 16, "tight": 10, "forced": 6, "sum": "32e57a15"}},
+    {"id": 40, "kind": "boss", "cols": 5, "rows": 5, "map": ["x?o?x", "?ofo?", "ofofo", "?ofo?", "x?o?x"], "depth": [5, 5, 4, 5, 5], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 5, "tight": [13, 99], "seed": 880008, "got": {"parks": 19, "tight": 16, "forced": 8, "sum": "a4d47d57"}},
+    {"id": 41, "cols": 7, "rows": 4, "map": ["ooxxxoo", "o?fff?o", "o?fff?o", "ooxxxoo"], "depth": [4, 5, 5, 4], "set": "a", "kinds": 11, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 9], "rocket": 0, "chainIce": true, "seed": 4100142, "got": {"parks": 11, "tight": 8, "forced": 3, "sum": "6066b25a"}},
+    {"id": 42, "cols": 6, "rows": 5, "map": ["x?oo?x", "?ffff?", "oo??oo", "?ffff?", "x?oo?x"], "depth": [5, 4, 4, 4, 5], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 9], "magic": 3, "chainIce": true, "seed": 4200140, "got": {"parks": 16, "tight": 9, "forced": 5, "sum": "03bf7859"}},
+    {"id": 43, "cols": 5, "rows": 3, "map": ["?o?o?", "xfofx", "?o?o?", "o?x?o", "f?o?f", "o?x?o"], "depth": [5, 4, 4, 5, 4, 5], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 9], "sides": 2, "sideRun": 9, "seed": 4300142, "got": {"parks": 15, "tight": 8, "forced": 5, "sum": "d4e47477"}},
+    {"id": 44, "cols": 4, "rows": 5, "map": ["?oo?", "o??o", "xffx", "o??o", "?oo?"], "depth": 6, "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 4, "tight": [10, 11], "chainIce": true, "seed": 4400133, "got": {"parks": 15, "tight": 10, "forced": 5, "sum": "ec643a40"}},
+    {"id": 45, "kind": "hard", "cols": 5, "rows": 5, "map": ["?x?x?", "x?o?x", "?ofo?", "x?o?x", "?x?x?"], "depth": [6, 5, 5, 5, 6], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 4, "tight": [11, 12], "seed": 880051, "got": {"parks": 14, "tight": 12, "forced": 4, "sum": "8cce0e7f"}},
+    {"id": 46, "cols": 6, "rows": 4, "map": ["?offo?", "x?oo?x", "x?oo?x", "?offo?"], "depth": [6, 5, 5, 6], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 9], "rocket": 1, "chainIce": true, "seed": 4600143, "got": {"parks": 15, "tight": 9, "forced": 7, "sum": "62e3552e"}},
+    {"id": 47, "cols": 4, "rows": 4, "map": ["?oo?", "xffx", "o??o", "?oo?", "o??o", "?xx?", "offo", "?oo?"], "depth": [4, 4, 4, 4, 4, 4, 4, 5], "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 3, "tight": [7, 9], "sides": 2, "sideRun": 6, "magic": 3, "chainIce": true, "seed": 4700146, "got": {"parks": 12, "tight": 9, "forced": 5, "sum": "d957e722"}},
+    {"id": 48, "cols": 7, "rows": 4, "map": [".?x?x?.", "?o?f?o?", "?o?f?o?", ".?x?x?."], "depth": [6, 5, 6, 5], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 4, "tight": [10, 12], "cuts": [3], "chainIce": true, "seed": 4800150, "got": {"parks": 21, "tight": 10, "forced": 6, "sum": "8b9d22f9"}},
+    {"id": 49, "cols": 5, "rows": 4, "map": ["?o?o?", "ox?xo", "ox?xo", "?o?o?"], "depth": 6, "set": "a", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 4, "tight": [10, 12], "rocket": 1, "seed": 880043, "got": {"parks": 16, "tight": 10, "forced": 5, "sum": "1ff91f9a"}},
+    {"id": 50, "kind": "boss", "cols": 6, "rows": 4, "map": ["x?ff?x", "?o??o?", "?o??o?", "x?ff?x"], "depth": [6, 5, 5, 6], "set": "b", "kinds": 12, "dig": {"rate": 0.97, "peak": 4}, "tier": 5, "tight": [14, 99], "seed": 4000421, "got": {"parks": 20, "tight": 16, "forced": 10, "sum": "01c40229"}}
+  ]
+}

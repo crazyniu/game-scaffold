@@ -151,7 +151,24 @@ Don't generate hundreds of levels at once. After changing difficulty or gameplay
 
 ## 6. Measuring difficulty (for fine tuning)
 
-- **The ruler uses only on-screen information**: never use an all-knowing solver's slack as the ruler; "the solver finds a solution" doesn't mean players can get through; it knows every future need and finds routes humans never would.
+### 6.0 First: where is the difficulty, and who has played it (owner 2026-12-18)
+
+Twice a level set was tuned to a robot and had no difficulty for a person: once with a weak robot (below), once with a skilled one. In Travel Goods Sort the "reader" robot won 50–72% of the hard levels and 30–48% of the super hard ones; the owner played to level 25 without effort: 「你用机器人跑通关率这个流程首先都是错的。首先你要搞清楚什么是"难"，应该是在哪里才对」. The robot lost through its own planning; a solver showed those levels never forced the player into anything.
+
+So, before any ruler, in this order:
+
+1. **Say where the difficulty is** in this kind of game, in one sentence: what the player is forced to do, and why most ways of doing it fail. (Shelf games: forced to park items on the tray with few choices that still win. Tap-out: countdowns and bump counts tied together.) If the sentence is "more pieces" or "more obstacles", it is not there yet.
+2. **Build the levers from that sentence** (shelf: few fronts, deep stacks), not from what is easy to turn up.
+3. **One sample level per tier, played by the owner, before the set is made.** 3–5 levels. The owner said it as: 「难度有 5 种或者 3 种，那么你就分别做 5 关或 3 关，去测试一下难度就行了。如果难度可以的话，你再全部做」. Make sure the build shows the samples (`docs/12` §2.4, online levels) and say which level is which tier.
+4. **Anchor the tiers on the level the owner accepted**, with its numbers and the owner's words next to the tier.
+5. Only then pick a ruler that measures the sentence of step 1, and make the set. For shelf games the ruler is a solver that counts the decisions where most choices lose (`boards/shelf/README.md` "Difficulty", `core/shelf/solve.ts`).
+
+A robot's win rate may be printed for reference. It never decides a level on its own, however skilled the robot.
+
+### 6.1 Robots as a ruler (the earlier guidance; read 6.0 first)
+
+
+- **The ruler uses only on-screen information**: never use an all-knowing solver's slack as the ruler; "the solver finds a solution" doesn't mean players can get through; it knows every future need and finds routes humans never would. This is about "solvable = fair". It does not rule out a solver that counts how narrow the winning way is (6.0 step 5): that measures what the level forces, not whether a route exists.
 - **The ruler is a "skilled player", not a "random tapper"**: write the robot like a careful human; the ruler must not be weaker than target players.
   - Counter-example (it happened): a three-of-a-kind game used a random-ish robot (random a quarter of the time) as ruler; it won levels 7-11 at 46-65%, which looked right; a human reached level 11 without using a single booster. Measured with a skilled robot, those levels were 90-100%, only one at 13%. A weak ruler means difficulty exists only for random tappers.
   - How: screen info only; each step scores every tappable spot and picks the best (pieces a target wants first, then ones that empty a container; otherwise dig with the least tray use), no look-ahead search. Scoring is a hundred times faster than searching dozens of positions ahead at similar strength: a run takes 1-2 ms, picking a level's candidates takes seconds.

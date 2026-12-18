@@ -1,0 +1,568 @@
+// Shelf gameplay (boards/shelf/README.md): one or two cases per rule, the boosters, win and lose, and every shipped level.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { passRate } from '../assets/scripts/core/shelf/bot';
+import { build, copyLevel, copyPlan, frameOf, generate, paramsFor } from '../assets/scripts/core/shelf/level';
+import * as Rules from '../assets/scripts/core/shelf/rules';
+import { GameState, LoseReason, Status } from '../assets/scripts/core/shelf/rules';
+import { dealSum, measure, pressure, routeAt, squeeze } from '../assets/scripts/core/shelf/solve';
+import { NONE, boardsOf, levelFileName } from '../assets/scripts/core/shelf/types';
+import type { ShelfLevel, ShelfLevelsConfig, ShelfRules } from '../assets/scripts/core/shelf/types';
+import { ROOT, readJson } from './helpers';
+
+/** The shelf board: its plan and its level files */
+const CONFIG = join(ROOT, 'boards/shelf');
+
+const cfg = readJson<ShelfLevelsConfig>(join(CONFIG, 'curriculum.json'));
+const R: ShelfRules = { boxes: 3, need: 3, tray: 5, trayVideos: 2 };
+
+/** A one-row level: `cells` are the stacks, `orders` the order kinds */
+function level(cells: (number[] | null)[], orders: number[], extra: Partial<ShelfLevel> = {}): ShelfLevel {
+  return { id: 0, kind: 'normal', cols: cells.length, rows: 1, cells, orders, set: 'a', kinds: 9, ref: [], ...extra };
+}
+const types = (ev: Rules.GameEvent[]): string => ev.map((e) => e.t).join(' ');
+
+test('a wanted item goes to its order, others to the tray', () => {
+  const s = new GameState(level([[0], [0], [0], [3], [1], [1], [1], [2], [2], [2], [3], [3]], [0, 1, 2, 3]), R);
+  const a = Rules.tap(s, 0);
+  assert.equal(types(a), 'take');
+  assert.deepEqual(a[0], { t: 'take', cell: 0, kind: 0, box: 0, slot: 0, depth: 0, next: NONE, pulled: false });
+  assert.equal(s.boxes[0].have, 1);
+  const b = Rules.tap(s, 3);
+  assert.equal(b[0].t === 'take' && b[0].box, NONE);
+  assert.deepEqual(s.tray, [3]);
+  assert.deepEqual(Rules.tap(s, 0), [], 'an empty cell does nothing');
+});
+
+test('a full order leaves, the next one arrives and takes what waits in the tray', () => {
+  const s = new GameState(level([[0], [0], [0], [3], [3], [1], [1], [1], [2], [2], [2], [3]], [0, 1, 2, 3]), R);
+  Rules.tap(s, 3);
+  Rules.tap(s, 4);
+  assert.deepEqual(s.tray, [3, 3]);
+  Rules.tap(s, 0);
+  Rules.tap(s, 1);
+  const ev = Rules.tap(s, 2);
+  assert.equal(types(ev), 'take done order claim claim');
+  assert.equal(s.done, 1);
+  assert.deepEqual(s.boxes[0], { kind: 3, have: 2 });
+  assert.deepEqual(s.tray, []);
+  assert.deepEqual(s.queue, []);
+});
+
+test('orders that complete from the tray chain on', () => {
+  const s = new GameState(level([[0], [0], [0], [3], [3], [3], [1], [1], [1], [2], [2], [2]], [0, 1, 2, 3]), R);
+  for (const c of [3, 4, 5, 0, 1]) Rules.tap(s, c);
+  const ev = Rules.tap(s, 2);
+  assert.equal(types(ev), 'take done order claim claim claim done order');
+  assert.equal(s.done, 2);
+  assert.equal(s.boxes[0].kind, NONE);
+  assert.deepEqual(s.tray, []);
+});
+
+test('two orders of one kind: the fuller one fills first', () => {
+  const s = new GameState(level([[0], [0], [0], [0], [0], [0], [1], [1], [1]], [0, 1, 0]), R);
+  Rules.tap(s, 0);
+  Rules.tap(s, 1);
+  assert.deepEqual([s.boxes[0].have, s.boxes[2].have], [2, 0]);
+  Rules.tap(s, 2);
+  assert.equal(s.done, 1);
+  Rules.tap(s, 3);
+  assert.equal(s.boxes[2].have, 1);
+});
+
+test('the level is lost when the last tray slot fills, won when every order is done', () => {
+  const cells = [[0], [0], [0], [1], [1], [1], [2], [2], [2], [3], [3], [3], [4], [4], [4]];
+  const s = new GameState(level(cells, [0, 1, 2, 3, 4]), R);
+  for (const c of [9, 10, 11, 12]) assert.equal(types(Rules.tap(s, c)), 'take');
+  assert.equal(Rules.trayFree(s), 1);
+  const ev = Rules.tap(s, 13);
+  assert.equal(types(ev), 'take lose');
+  assert.equal(s.status, Status.Lost);
+  assert.equal(s.loseReason, LoseReason.Tray);
+  assert.deepEqual(Rules.tap(s, 0), [], 'no taps after the end');
+
+  const w = new GameState(level(cells, [0, 1, 2, 3, 4]), R);
+  let last: Rules.GameEvent[] = [];
+  for (let c = 0; c < cells.length; c++) last = Rules.tap(w, c);
+  assert.equal(last[last.length - 1].t, 'win');
+  assert.equal(w.status, Status.Won);
+  assert.equal(w.done, 5);
+});
+
+test('continuing sweeps the tray into the bag, and bag items still reach their orders', () => {
+  const cells = [[0], [0], [0], [1], [1], [1], [2], [2], [2], [3], [3], [3], [4], [4], [4]];
+  const s = new GameState(level(cells, [0, 1, 2, 3, 4]), R);
+  assert.deepEqual(Rules.revive(s), [], 'nothing to continue while playing');
+  for (const c of [9, 10, 11, 12, 13]) Rules.tap(s, c);
+  const ev = Rules.revive(s);
+  assert.deepEqual(ev, [{ t: 'sweep', kinds: [3, 3, 3, 4, 4] }]);
+  assert.equal(s.status, Status.Playing);
+  assert.equal(s.revived, 1);
+  assert.deepEqual(s.tray, []);
+  for (const c of [0, 1]) Rules.tap(s, c);
+  const done = Rules.tap(s, 2);
+  // order 3 arrives, is filled from the bag at once, then order 4 arrives and takes its two
+  assert.equal(types(done), 'take done order claim claim claim done order claim claim');
+  assert.deepEqual(s.bag, []);
+  assert.equal(s.boxes[0].kind, 4);
+  assert.equal(s.boxes[0].have, 2);
+});
+
+test('a cell is a stack: the item behind comes forward, and the preview shows it', () => {
+  const s = new GameState(level([[0, 1], [0], [0], [1], [1], [2], [2], [2]], [0, 1, 2]), R);
+  assert.equal(Rules.front(s, 0), 0);
+  assert.equal(Rules.behind(s, 0), 1);
+  assert.equal(Rules.behind(s, 1), NONE);
+  const ev = Rules.tap(s, 0);
+  assert.equal(ev[0].t === 'take' && ev[0].next, 1);
+  assert.equal(Rules.front(s, 0), 1);
+  assert.deepEqual(Rules.mechanics(s), ['stack'].slice(0, 0), 'no stacks left');
+});
+
+test('a covered cell cannot be tapped; taking an item next to it opens it', () => {
+  const lv: ShelfLevel = { id: 0, kind: 'normal', cols: 3, rows: 2, cells: [[0], [0], [0], [1], [1], [1]], cover: [0, 2, 3, 5], orders: [0, 1], set: 'a', kinds: 2, ref: [] };
+  const s = new GameState(lv, R);
+  assert.deepEqual(Rules.mechanics(s), ['cover']);
+  assert.equal(Rules.canTap(s, 0), false);
+  assert.deepEqual(Rules.tap(s, 0), []);
+  assert.deepEqual(Rules.tappable(s), [1, 4]);
+  const ev = Rules.tap(s, 1);
+  assert.equal(types(ev), 'take open');
+  assert.deepEqual(ev[1], { t: 'open', cells: [0, 2] });
+  assert.equal(s.cover[4], false);
+  assert.equal(s.cover[3], true, 'the cell below-left is not next to it');
+  assert.deepEqual(Rules.tappable(s), [0, 2, 4]);
+});
+
+test('the magnet completes the leftmost order, also with items behind others or under a cover', () => {
+  const lv: ShelfLevel = { id: 0, kind: 'normal', cols: 4, rows: 2, cells: [[1, 0], [0], [2], [1], [0], [1], [2], [2]], cover: [4], orders: [0, 1, 2], set: 'a', kinds: 3, ref: [] };
+  const s = new GameState(lv, R);
+  assert.equal(Rules.magnetBox(s), 0);
+  const ev = Rules.useMagnet(s);
+  const takes = ev.filter((e) => e.t === 'take');
+  assert.equal(takes.length, 3);
+  assert.ok(takes.every((e) => e.t === 'take' && e.pulled && e.kind === 0));
+  // front item first (cell 1), then the one behind (cell 0), then the covered one (cell 4)
+  assert.deepEqual(takes.map((e) => (e.t === 'take' ? e.cell : -1)), [1, 0, 4]);
+  assert.equal(s.done, 1);
+  assert.deepEqual(s.stacks[0], [1]);
+  assert.equal(s.cover[4], false, 'an emptied cell loses its cover');
+  assert.equal(s.taps, 0);
+  assert.ok(Rules.fitsLevel(lv, s));
+  // the rest is still winnable by plain taps
+  for (const c of [0, 3, 5, 2, 6, 7]) Rules.tap(s, c);
+  assert.equal(s.status, Status.Won);
+});
+
+test('the magnet finishes a part-filled order and wins the level with the last one', () => {
+  const s = new GameState(level([[0], [0], [0]], [0]), R);
+  Rules.tap(s, 0);
+  const ev = Rules.useMagnet(s);
+  assert.equal(types(ev), 'take take done order win');
+  assert.deepEqual(Rules.useMagnet(s), []);
+});
+
+test('a saved position loads back the same, and a save from another level is refused', () => {
+  const lv = generate(cfg, 4).level;
+  const s = new GameState(lv, cfg.rules);
+  for (const c of lv.ref.slice(0, 20)) Rules.tap(s, c);
+  const saved = JSON.parse(JSON.stringify(Rules.saveState(s))) as Rules.SavedState;
+  const back = Rules.loadState(lv, cfg.rules, saved);
+  assert.ok(back);
+  assert.equal(Rules.key(back), Rules.key(s));
+  assert.deepEqual(back.queue, s.queue);
+  assert.equal(back.done, s.done);
+  for (const c of lv.ref.slice(20)) Rules.tap(back, c);
+  assert.equal(back.status, Status.Won);
+  assert.equal(Rules.loadState(generate(cfg, 5).level, cfg.rules, saved), null);
+  saved.tray.push(0);
+  assert.equal(Rules.loadState(lv, cfg.rules, saved), null, 'an extra item does not add up');
+  assert.equal(Rules.loadState(lv, cfg.rules, null), null);
+});
+
+test('a damaged save is refused without throwing', () => {
+  const lv = generate(cfg, 4).level;
+  const s = new GameState(lv, cfg.rules);
+  for (const c of lv.ref.slice(0, 6)) Rules.tap(s, c);
+  const good = JSON.parse(JSON.stringify(Rules.saveState(s))) as Record<string, unknown>;
+  const bad: Record<string, unknown>[] = [
+    { boxes: null },
+    { boxes: [[0], [1, 0], [2, 0]] },
+    { boxes: [null, [1, 0], [2, 0]] },
+    { stacks: (good.stacks as unknown[]).map((st, i) => (i === 0 ? null : st)) },
+    { stacks: (good.stacks as unknown[]).map((st, i) => (i === 0 ? ['x'] : st)) },
+    { cover: 1 },
+    { queue: {} },
+    { tray: {} },
+    { bag: {} },
+    { tray: [0.5] },
+    { done: 'x' },
+  ];
+  for (const b of bad) {
+    const d = { ...good, ...b } as unknown as Rules.SavedState;
+    assert.doesNotThrow(() => Rules.loadState(lv, cfg.rules, d), JSON.stringify(b));
+    assert.equal(Rules.loadState(lv, cfg.rules, d), null, JSON.stringify(b));
+  }
+});
+
+test('the hint points at a wanted item, the one that completes an order first', () => {
+  const s = new GameState(level([[0], [0], [0], [1], [1], [1], [4], [2], [2], [2]], [0, 1, 2]), R);
+  Rules.tap(s, 3);
+  Rules.tap(s, 4);
+  assert.equal(Rules.hint(s), 5);
+  assert.deepEqual(Rules.wanted(s), [0, 1, 2, 5, 7, 8, 9]);
+});
+
+test('boards: a row is cut at gaps and at the cut columns', () => {
+  assert.deepEqual(boardsOf(7, [true, true, true, true, true, true, true]), [[0, 6]]);
+  assert.deepEqual(boardsOf(7, [true, true, true, true, true, true, true], [3]), [[0, 3], [4, 6]]);
+  assert.deepEqual(boardsOf(7, [true, false, true, true, true, false, true]), [[0, 0], [2, 4], [6, 6]]);
+  assert.deepEqual(boardsOf(3, [false, false, false]), []);
+});
+
+test('making a level: same parameters, same level; the reference solution wins inside the tray', () => {
+  for (const p of cfg.fixed) {
+    const a = build(p, cfg.rules, 77);
+    const b = build(p, cfg.rules, 77);
+    assert.deepEqual(a, b, `level ${p.id} is not repeatable`);
+  }
+  const p = { ...paramsFor(cfg, 10), pass: undefined };
+  let built = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const b = build(p, cfg.rules, seed);
+    if (!b) continue;
+    built++;
+    const r = Rules.replay(b.level, cfg.rules, b.level.ref);
+    assert.ok(r.ok);
+    assert.ok(r.peak <= (p.dig?.peak ?? 0));
+    assert.equal(b.level.orders.length * cfg.rules.need, frameOf(p).items);
+  }
+  assert.ok(built >= 20, `only ${built} of 40 seeds built`);
+});
+
+test('parameters that cannot work are reported', () => {
+  const p = { id: 0, cols: 5, rows: 3, depth: 1, set: 'a', kinds: 5 };
+  assert.throws(() => build({ ...p, map: ['xxxxx', 'xxxxx', 'xxxxx'] }, cfg.rules, 1), /never be opened/);
+  assert.throws(() => build({ ...p, cols: 4, rows: 2, kinds: 2 }, cfg.rules, 1), /multiple of 3/);
+  assert.throws(() => build({ ...p, kinds: 9 }, cfg.rules, 1), /kinds but only/);
+  assert.throws(() => frameOf({ ...p, map: ['ooooo', 'ooooo'] }), /map row 2/);
+});
+
+/** Levels 1-50 are designed; 51-500 are the boards of 21-50 again, flipped and with other pictures (owner 2026-12-18, boards/shelf/README.md "Copies") */
+const ORIGINALS = cfg.copies?.to ?? cfg.total;
+
+test('levels after 50 are the boards of 21-50 in turn, never the easy ones, and no two passes look alike', () => {
+  assert.equal(cfg.total, 500);
+  assert.deepEqual(cfg.copies, { from: 21, to: 50, sets: ['a', 'b'] });
+  assert.equal(copyPlan(cfg, 50), null);
+  const looks = new Map<number, Set<string>>();
+  for (let id = ORIGINALS + 1; id <= cfg.total; id++) {
+    const plan = copyPlan(cfg, id);
+    assert.ok(plan, 'plan ' + id);
+    assert.equal(plan.source, 21 + ((id - 51) % 30));
+    assert.ok((paramsFor(cfg, plan.source).tier ?? 0) >= 2, 'level ' + id + ' copies an easy level');
+    const source = generate(cfg, plan.source).level;
+    const copy = generate(cfg, id).level;
+    assert.deepEqual(copy, copyLevel(source, plan, id), 'level ' + id + ' copies ' + plan.source);
+    assert.equal(copy.kind, source.kind, 'kind ' + id);
+    assert.ok(plan.shift > 0 && plan.shift < source.kinds, 'pictures move on ' + id);
+    assert.equal(new Set(copy.cells.flatMap((c) => c ?? [])).size, source.kinds, 'kinds kept ' + id);
+    // the same pictures never sit on the same board twice: every pass of a board has its own set and shift
+    const seen = looks.get(plan.source) ?? new Set<string>([source.set + ' 0']);
+    const look = plan.set + ' ' + plan.shift;
+    assert.ok(!seen.has(look), 'level ' + id + ' repeats the look of an earlier pass of ' + plan.source);
+    looks.set(plan.source, seen.add(look));
+    const [a, b] = [Rules.replay(copy, cfg.rules, copy.ref), Rules.replay(source, cfg.rules, source.ref)];
+    assert.deepEqual([a.ok, a.peak], [b.ok, b.peak], 'plays as ' + plan.source);
+    assert.equal(dealSum(copy) === dealSum(source), false);
+  }
+});
+
+test('curriculum.json: one parameter set per level, in order', () => {
+  assert.equal(cfg.fixed.length, ORIGINALS);
+  cfg.fixed.forEach((p, i) => assert.equal(p.id, i + 1));
+  assert.ok(cfg.rules.tray > 1 && cfg.rules.need > 1 && cfg.rules.boxes > 0);
+});
+
+test('every level file is what its parameters make, and its reference solution wins', () => {
+  for (let id = 1; id <= cfg.total; id++) {
+    const path = join(CONFIG, 'levels', `${levelFileName(id)}.json`);
+    assert.ok(existsSync(path), `level ${id} has no file (./run.sh shelf-build gen)`);
+    const lv = JSON.parse(readFileSync(path, 'utf8')) as ShelfLevel;
+    assert.deepEqual(lv, generate(cfg, id).level, `level ${id} is stale (./run.sh shelf-build gen ${id} ${id})`);
+    const r = Rules.replay(lv, cfg.rules, lv.ref);
+    assert.ok(r.ok, `level ${id}: the reference solution does not win`);
+    assert.ok(r.peak < cfg.rules.tray);
+    assert.ok(lv.kinds <= 12, `level ${id}: an item set has 12 kinds`);
+    const used = new Set<number>();
+    for (const c of lv.cells) for (const k of c ?? []) used.add(k);
+    assert.equal(used.size, lv.kinds, `level ${id} does not use every kind`);
+  }
+});
+
+test('difficulty is the tray squeeze the solver measures: every designed level sits in its tier and the curve rises', () => {
+  // boards/shelf/README.md "Difficulty" (owner 2026-12-18): a robot's win rate is not the ruler. `got` is what solve.ts measured on the deal
+  assert.deepEqual(cfg.tiers.map((t) => t.name), ['tutorial', 'easy', 'medium', 'upper-middle', 'hard', 'super hard']);
+  cfg.tiers.forEach((t, i) => i > 0 && assert.equal(t.tight[0], cfg.tiers[i - 1].tight[1] + 1, 'tiers leave no hole'));
+  const tight: number[] = [];
+  for (let id = 1; id <= ORIGINALS; id++) {
+    const p = paramsFor(cfg, id);
+    const lv = generate(cfg, id).level;
+    if (!p.tier) {
+      assert.ok(id <= 5, `level ${id} has no tier`);
+      assert.ok(Rules.replay(lv, cfg.rules, lv.ref).peak <= 1, `tutorial level ${id} needs the tray`);
+      continue;
+    }
+    const band = cfg.tiers[p.tier].tight;
+    assert.ok(p.got && p.tight, `level ${id} has no measure (./run.sh shelf-build pick)`);
+    assert.equal(p.got.sum, dealSum(lv), `level ${id}: the measure belongs to another deal (./run.sh shelf-build measure --write)`);
+    assert.ok(p.got.tight >= band[0] && p.got.tight <= band[1], `level ${id}: ${p.got.tight} tight decisions, tier ${cfg.tiers[p.tier].name} has ${band}`);
+    assert.ok(p.got.tight >= p.tight[0] && p.got.tight <= p.tight[1], `level ${id}: ${p.got.tight} tight decisions, wanted ${p.tight}`);
+    assert.ok(p.got.forced <= p.got.tight && p.got.tight <= p.got.parks);
+    tight[id] = p.got.tight;
+  }
+  // labelled levels stand above the levels around them, and each stretch of ten is harder than the one before
+  const mean = (from: number, to: number): number => {
+    let sum = 0;
+    for (let id = from; id <= to; id++) sum += tight[id];
+    return sum / (to - from + 1);
+  };
+  for (const p of cfg.fixed) if (p.kind && p.kind !== 'normal') assert.ok(tight[p.id] > tight[p.id - 1] && tight[p.id] > tight[p.id + 1 > ORIGINALS ? p.id - 1 : p.id + 1], `level ${p.id} is labelled ${p.kind} but does not stand out`);
+  assert.ok(mean(6, 10) < mean(11, 20) && mean(11, 20) < mean(21, 30) && mean(21, 30) < mean(31, 40) && mean(31, 40) < mean(41, 50), 'the curve rises');
+  assert.equal(Math.max(...tight.filter((x) => x !== undefined)), tight[ORIGINALS], 'the last designed level is the hardest');
+});
+
+test('the stored measures are what the solver gives, and a tight decision is one where most choices lose', () => {
+  for (const id of [6, 10]) {
+    const p = paramsFor(cfg, id);
+    const lv = generate(cfg, id).level;
+    const m = measure(lv, cfg.rules);
+    assert.ok(m && p.got);
+    assert.deepEqual([m.parks, m.tight, m.forced], [p.got.parks, p.got.tight, p.got.forced], 'level ' + id);
+    const route = routeAt(lv, cfg.rules, cfg.rules.tray - 1);
+    assert.ok(route && Rules.replay(lv, cfg.rules, route).ok, 'the measured route wins');
+  }
+  // Every order on screen needs the item behind a 3, and the order of the 3s comes later: one 3 has to wait on the
+  // tray. Parking a 5 or a 6 instead is harmless with five tray places and loses with two.
+  const toy = level([[3, 0], [3, 1], [3, 2], [0], [0], [1], [1], [2], [2], [5], [5], [5], [6], [6], [6]], [0, 1, 2, 3, 5, 6]);
+  const q = squeeze(toy, R);
+  assert.deepEqual([q.peak, q.parks, q.choices], [1, 1, [3, 9]]);
+  assert.ok(Rules.replay(toy, R, q.route).ok);
+  const roomy = pressure(toy, R, q.route);
+  assert.deepEqual([roomy.parks, roomy.tight, roomy.forced, roomy.open], [1, 0, 0, 1]);
+  const cramped = pressure(toy, { ...R, tray: 2 }, q.route);
+  assert.deepEqual([cramped.parks, cramped.edge, cramped.tight, cramped.forced], [1, 1, 1, 0]);
+});
+
+test('ice shows a front but does not allow a tap, and a mystery hides each preview', () => {
+  const s = new GameState(level([[1, 0], [0, 1, 1], [0]], [0, 1], { frost: [0], mystery: [1] }), R);
+  assert.deepEqual(Rules.mechanics(s), ['stack', 'frost', 'mystery']);
+  assert.equal(Rules.front(s, 0), 1);
+  assert.deepEqual(Rules.tap(s, 0), []);
+  assert.equal(Rules.behind(s, 0), NONE);
+  assert.equal(Rules.behind(s, 1), NONE);
+  assert.equal(types(Rules.tap(s, 1)), 'take open');
+  assert.equal(Rules.behind(s, 0), 0);
+  assert.equal(Rules.front(s, 1), 1);
+  assert.equal(Rules.behind(s, 1), NONE);
+  assert.equal(Rules.boxFor(s, NONE), NONE);
+});
+
+test('faces share orders and tray but never open each other across the seam', () => {
+  const s = new GameState(level([[1], [0], [0, 1], [0, 1]], [0, 1], { sides: 2, cols: 2, cover: [2] }), { ...R, boxes: 1 });
+  Rules.tap(s, 0);
+  assert.deepEqual(s.tray, [1]);
+  assert.equal(s.cover[2], true);
+  assert.deepEqual(Rules.around(s, 2), [3]);
+  for (const i of [1, 3, 2]) Rules.tap(s, i);
+  assert.equal(s.done, 1);
+  assert.equal(s.boxes[0].have, 1);
+  assert.deepEqual(s.tray, []);
+  for (const i of [2, 3]) Rules.tap(s, i);
+  assert.equal(s.status, Status.Won);
+});
+
+test('rocket survives a save, opens the adjacent lock and leaves all items in place', () => {
+  const lv = level([[0], [0], [0]], [0], { cover: [0, 1], rocket: 2 });
+  const s = new GameState(lv, R);
+  assert.equal(types(Rules.armRocket(s)), 'arm');
+  assert.deepEqual(Rules.armRocket(s), []);
+  const saved = Rules.saveState(s);
+  const again = Rules.loadState(lv, R, saved)!;
+  assert.deepEqual(again, s);
+  assert.equal(Rules.loadState(lv, R, { ...saved, rocket: 1 }), null);
+  assert.deepEqual(Rules.tap(again, 2), [{ t: 'launch', cell: 2, target: 1 }, { t: 'open', cells: [1] }]);
+  assert.deepEqual(again.stacks, lv.cells);
+  assert.deepEqual(again.tray, []);
+  assert.deepEqual(Rules.armRocket(again), []);
+  assert.equal(types(Rules.useHammer(s)), 'open launch');
+  assert.equal(s.rocket, NONE);
+  assert.deepEqual(Rules.useHammer(s), []);
+});
+
+test('the bag frees the tray without a continue, and the magic box fires once during a chain', () => {
+  const lv = level([[1, 1, 1], [2, 2, 2], [0, 0, 0], null, null, null, [3], [3], [3]], [0, 1, 2, 3],
+    { rows: 3, cols: 3, frost: [6], cover: [7], magic: 3 });
+  const rules = { ...R, boxes: 1 };
+  const s = new GameState(lv, rules);
+  assert.deepEqual(Rules.useBag(s), []);
+  for (const i of [0, 0, 0]) Rules.tap(s, i);
+  assert.equal(types(Rules.useBag(s)), 'sweep');
+  assert.equal(s.revived, 0);
+  assert.deepEqual(s.bag, [1, 1, 1]);
+  for (const i of [1, 1, 1, 2, 2]) Rules.tap(s, i);
+  const again = Rules.loadState(lv, rules, Rules.saveState(s))!;
+  const ev = Rules.tap(again, 2);
+  assert.equal(again.done, 3);
+  assert.equal(ev.filter(e => e.t === 'magic').length, 1);
+  assert.deepEqual(ev.find(e => e.t === 'open'), { t: 'open', cells: [6, 7] });
+  assert.deepEqual(again.tray.concat(again.bag), []);
+  for (const i of [6, 7, 8]) assert.ok(!types(Rules.tap(again, i)).includes('magic'));
+  assert.equal(again.status, Status.Won);
+});
+
+test('a locked island cannot borrow a neighbour on the other face; previews need depth', () => {
+  const p = { ...paramsFor(cfg, 1), rows: 1, cols: 3, kinds: 1, depth: 1 };
+  assert.throws(() => build({ ...p, map: ['ooo', 'fff'], sides: 2 }, R, 1), /never be opened/);
+  assert.throws(() => frameOf({ ...p, map: ['?oo'] }), /second item/);
+  assert.throws(() => frameOf({ ...p, map: ['oox'], rocket: 2 }), /rocket/);
+});
+
+test('all mechanics debut in the first fifty and every level works with or without the optional firework', () => {
+  assert.ok(cfg.total >= 100);
+  const debut: Record<string, number> = {};
+  for (let id = 1; id <= cfg.total; id++) {
+    const lv = readJson<ShelfLevel>(join(CONFIG, 'levels', levelFileName(id) + '.json'));
+    const s = new GameState(lv, cfg.rules);
+    for (const key of Rules.mechanics(s)) debut[key] ??= id;
+    if (lv.magic || lv.chainIce) assert.ok(Rules.replay({ ...lv, magic: undefined, chainIce: undefined }, cfg.rules, lv.ref).ok, 'unassisted ' + id);
+    if (lv.sides) {
+      const face = (i: number) => Math.floor(i / (lv.cols * lv.rows));
+      const changes = lv.ref.filter((v, i) => i > 0 && face(v) !== face(lv.ref[i - 1])).length;
+      assert.ok(changes > 0 && changes <= Math.ceil(lv.ref.length / 5), 'switches on ' + id);
+    }
+    if (lv.rocket === undefined) continue;
+    debut.rocket ??= id;
+    assert.equal(types(Rules.armRocket(s)), 'arm');
+    assert.equal(types(Rules.tap(s, lv.rocket)), 'launch open');
+    for (const c of lv.ref) assert.ok(Rules.tap(s, c).length, 'rocket route ' + id);
+    assert.equal(s.status, Status.Won);
+  }
+  assert.deepEqual(debut, { stack: 3, cover: 5, rocket: 12, frost: 17, mystery: 21, sides: 26, magic: 32, chain: 36 });
+});
+
+test('the first board is safe in any order and the debut levels leave room for mistakes', () => {
+  const read = (id: number) => readJson<ShelfLevel>(join(CONFIG, 'levels', levelFileName(id) + '.json'));
+  const first = read(1);
+  const start = new GameState(first, cfg.rules);
+  // Even taking all non-targets first cannot fill the tray. Then every order is on screen.
+  assert.equal(first.orders.length, start.boxes.length + 1);
+  assert.equal(new Set(first.orders).size, first.orders.length);
+  assert.ok(first.ref.length - Rules.wanted(start).length < start.traySize);
+  assert.deepEqual(cfg.intro, [1, 2, 3, 5, 7, 8, 12, 13, 15, 17, 21, 26, 32, 36]);
+  for (const id of cfg.intro) {
+    const lv = read(id);
+    assert.equal(lv.kind, 'normal', 'teaching level ' + id);
+    if (id > 5) {
+      // past the tutorial a lesson is a real level, but never the hard one of its stretch
+      const next = cfg.fixed.find((p) => p.id > id && p.kind && p.kind !== 'normal');
+      assert.ok(next && (paramsFor(cfg, id).got?.tight ?? 99) < (next.got?.tight ?? 0), 'lesson ' + id + ' is easier than level ' + next?.id);
+      continue;
+    }
+    assert.ok(Rules.replay(lv, cfg.rules, lv.ref).peak <= 1, 'tray pressure ' + id);
+    const rate = passRate(lv, cfg.rules, 9200 + id, 250, { slip: 0.15, peek: 0.2 });
+    assert.ok(rate >= 0.88, 'debut difficulty ' + id + ': ' + rate);
+  }
+  assert.equal(read(32).rocket, undefined);
+});
+
+test('linked ice opens once along edges, never across a diagonal, paper, or the next face', () => {
+  const lv = level(Array.from({ length: 18 }, (_, i) => [i % 6]), [0, 1, 2, 3, 4, 5], {
+    cols: 3, rows: 3, sides: 2, frost: [1, 2, 5, 7, 9, 10], cover: [4], chainIce: true,
+  });
+  const s = new GameState(lv, R);
+  const opened = Rules.tap(s, 0).filter(e => e.t === 'open');
+  assert.deepEqual(opened, [{ t: 'open', cells: [1, 2, 5] }]);
+  assert.deepEqual(s.cover.flatMap((v, i) => v ? [i] : []), [4, 7, 9, 10]);
+  const again = Rules.loadState(lv, R, Rules.saveState(s))!;
+  assert.equal(again.chainIce, true);
+  Rules.tap(again, 11);
+  assert.deepEqual(again.cover.flatMap((v, i) => v ? [i] : []), [4, 7]);
+  const plain = new GameState({ ...lv, chainIce: undefined }, R);
+  Rules.tap(plain, 0);
+  assert.equal(plain.cover[2], true);
+});
+
+test('an optional rocket or a hammer can start a thaw, with no duplicate openings', () => {
+  const lv = level([[0], [0], [0], [1], [1], [1]], [0, 1], {
+    cols: 3, rows: 2, chainIce: true, frost: [1, 2, 4, 5], rocket: 0,
+  });
+  const rocket = new GameState(lv, R);
+  Rules.armRocket(rocket);
+  const hammer = new GameState(lv, R);
+  for (const events of [Rules.tap(rocket, 0), Rules.useHammer(hammer)]) {
+    const cells = events.flatMap(e => e.t === 'open' ? e.cells : []);
+    assert.deepEqual(cells.sort(), [1, 2, 4, 5]);
+  }
+  assert.throws(() => frameOf({ id: 0, rows: 2, cols: 3, depth: 1, kinds: 2, set: 'a',
+    map: ['foo', 'ofo'], chainIce: true }), /adjacent pair/);
+});
+
+test('extra tray slots require completed videos and reject duplicates, skips, overclaims and finished games', () => {
+  const lv = level([[0], [0], [0]], [0]);
+  const s = new GameState(lv, R);
+  const key = Rules.key(s);
+  assert.equal(cfg.rules.trayVideos, 2);
+  assert.equal(Rules.rewardTraySlot(new GameState(lv, { ...R, trayVideos: 0 }), 5, true), false);
+  assert.equal(Rules.rewardTraySlot(s, 5, false), false);
+  assert.equal(Rules.rewardTraySlot(s, 6, true), false);
+  assert.equal(s.traySize, 5);
+  assert.ok(Rules.rewardTraySlot(s, 5, true));
+  assert.notEqual(Rules.key(s), key);
+  assert.equal(Rules.rewardTraySlot(s, 5, true), false);
+  assert.equal(s.traySize, 6);
+  assert.equal(s.clone().traySize, 6);
+  assert.ok(Rules.rewardTraySlot(s, 6, true));
+  assert.equal(Rules.rewardTraySlot(s, 7, true), false);
+  assert.equal(s.traySize, 7);
+  assert.equal(s.taps, 0);
+  const won = Rules.replay(lv, R, [0, 1, 2]).s;
+  assert.equal(won.traySize, 5);
+  assert.equal(Rules.rewardTraySlot(won, 5, true), false);
+});
+
+test('the last active well loses at 5, 6 or 7, with the same capacity after resume, revive or bag use', () => {
+  const orders = [0, 1, 2, 3, 4, 5];
+  const lv = level(orders.flatMap(k => [[k], [k], [k]]), orders);
+  for (const capacity of [5, 6, 7]) {
+    const s = new GameState(lv, R);
+    for (let i = 5; i < capacity; i++) assert.ok(Rules.rewardTraySlot(s, i, true));
+    assert.equal(Rules.loadState(lv, R, Rules.saveState(s))?.traySize, capacity);
+    for (let i = 0; i < capacity - 1; i++) Rules.tap(s, 9 + i);
+    const back = Rules.loadState(lv, R, Rules.saveState(s))!;
+    assert.equal(Rules.trayFree(back), 1);
+    assert.equal(back.status, Status.Playing);
+    const copy = back.clone();
+    Rules.useBag(copy);
+    assert.equal(Rules.trayFree(copy), capacity);
+    Rules.tap(back, 8 + capacity);
+    assert.equal(back.status, Status.Lost);
+    const full = Rules.loadState(lv, R, Rules.saveState(back))!;
+    assert.equal(full.loseReason, LoseReason.Tray);
+    assert.equal(Rules.rewardTraySlot(full, capacity, true), false);
+    Rules.revive(full);
+    assert.equal(Rules.trayFree(full), capacity);
+    assert.equal(full.bag.length, capacity);
+    assert.equal(new GameState(lv, R).traySize, 5);
+  }
+});
+
+test('legacy runs default to five places and invalid reward counts never unlock slots', () => {
+  const lv = level([[0], [0], [0]], [0]);
+  const d = Rules.saveState(new GameState(lv, R));
+  delete d.trayRewards;
+  assert.equal(Rules.loadState(lv, R, d)?.traySize, 5);
+  for (const trayRewards of [-1, 1.5, 3, NaN]) assert.equal(Rules.loadState(lv, R, { ...d, trayRewards }), null);
+});

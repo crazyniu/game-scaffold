@@ -397,9 +397,69 @@ test('rocket survives a save, opens the adjacent lock and leaves all items in pl
   assert.deepEqual(again.stacks, lv.cells);
   assert.deepEqual(again.tray, []);
   assert.deepEqual(Rules.armRocket(again), []);
-  assert.equal(types(Rules.useHammer(s)), 'open launch');
-  assert.equal(s.rocket, NONE);
-  assert.deepEqual(Rules.useHammer(s), []);
+  // the last cover breaking by a tap sends an unused firework away
+  const left = new GameState(level([[0], [0], [0]], [0], { cover: [1], rocket: 2 }), R);
+  Rules.armRocket(left);
+  assert.equal(types(Rules.tap(left, 0)), 'take open launch');
+  assert.equal(left.rocket, NONE);
+});
+
+test('shuffle deals the open cells again: depths stay, what the suitcase misses comes to the front', () => {
+  const one = { ...R, boxes: 1 };
+  const lv = level([[1, 0], [2, 0], [1, 0], [2, 1, 2]], [0, 1, 2]);
+  const s = new GameState(lv, one);
+  assert.equal(Rules.wanted(s).length, 0);
+  assert.equal(Rules.canShuffle(s), true);
+  const twin = s.clone();
+  const ev = Rules.useShuffle(s);
+  assert.equal(types(ev), 'shuffle');
+  const e = ev[0] as Extract<Rules.GameEvent, { t: 'shuffle' }>;
+  assert.deepEqual(e.cells, [0, 1, 2, 3]);
+  assert.deepEqual(e.stacks, s.stacks);
+  assert.deepEqual(s.stacks.map((st) => st.length), [2, 2, 2, 3]);
+  assert.deepEqual(s.stacks.flat().sort(), lv.cells.flat().sort());
+  assert.equal(s.stacks.filter((st) => st[0] === 0).length, 3, 'all three missing items stand in front');
+  assert.equal(s.shuffles, 1);
+  // the same position shuffles the same way (no Math.random in core)
+  Rules.useShuffle(twin);
+  assert.deepEqual(twin.stacks, s.stacks);
+  // a shuffled run resumes; without its shuffle count the cells no longer match the level
+  const saved = Rules.saveState(s);
+  assert.deepEqual(Rules.loadState(lv, one, saved), s);
+  assert.equal(Rules.loadState(lv, one, { ...saved, shuffles: 0 }), null);
+  assert.equal(Rules.loadState(lv, one, { ...saved, stacks: [[0, 1, 2], ...saved.stacks.slice(1)] }), null);
+  // and the level is still won from there
+  for (let n = 0; n < 40 && s.status === Status.Playing; n++) Rules.tap(s, Rules.hint(s) !== NONE ? Rules.hint(s) : Rules.tappable(s)[0]);
+  assert.equal(s.status, Status.Won);
+});
+
+test('shuffle leaves covered cells and the firework cell alone, prefers the side in view and is free when pointless', () => {
+  const lv = level([[1, 0], [2, 0], [0, 1], [2, 2], [1, 0]], [0, 1, 2], { cols: 5, rows: 1, cover: [3], rocket: 4 });
+  const s = new GameState(lv, { ...R, boxes: 1 });
+  Rules.armRocket(s);
+  const e = Rules.useShuffle(s)[0] as Extract<Rules.GameEvent, { t: 'shuffle' }>;
+  assert.deepEqual(e.cells, [0, 1, 2]);
+  assert.deepEqual(s.stacks[3], [2, 2]);
+  assert.deepEqual(s.stacks[4], [1, 0]);
+  assert.equal(s.cover[3], true);
+  assert.equal(s.rocket, 4);
+  assert.deepEqual(s.stacks.slice(0, 3).map((st) => st[0]), [0, 0, 0]);
+
+  // two sides: the suitcase's items come to the side the player looks at
+  for (const side of [0, 1]) {
+    const two = new GameState(level([[1, 2], [2, 1], [1, 0], [2, 0], [0, 1], [2, 1]], [0, 1, 2, 1], { cols: 3, rows: 1, sides: 2 }), { ...R, boxes: 1 });
+    Rules.useShuffle(two, side);
+    assert.deepEqual(two.stacks.slice(side * 3, side * 3 + 3).map((st) => st[0]), [0, 0, 0]);
+  }
+
+  // one open cell, or one kind only: nothing happens and nothing is counted
+  const single = new GameState(level([[0, 1], [1, 0], [0, 1]], [0, 1], { cover: [1, 2] }), R);
+  const same = new GameState(level([[0], [0], [0]], [0]), R);
+  for (const g of [single, same]) {
+    assert.equal(Rules.canShuffle(g), false);
+    assert.deepEqual(Rules.useShuffle(g), []);
+    assert.equal(g.shuffles, 0);
+  }
 });
 
 test('the bag frees the tray without a continue, and the magic box fires once during a chain', () => {
@@ -495,14 +555,13 @@ test('linked ice opens once along edges, never across a diagonal, paper, or the 
   assert.equal(plain.cover[2], true);
 });
 
-test('an optional rocket or a hammer can start a thaw, with no duplicate openings', () => {
+test('an optional rocket can start a thaw, with no duplicate openings', () => {
   const lv = level([[0], [0], [0], [1], [1], [1]], [0, 1], {
     cols: 3, rows: 2, chainIce: true, frost: [1, 2, 4, 5], rocket: 0,
   });
   const rocket = new GameState(lv, R);
   Rules.armRocket(rocket);
-  const hammer = new GameState(lv, R);
-  for (const events of [Rules.tap(rocket, 0), Rules.useHammer(hammer)]) {
+  for (const events of [Rules.tap(rocket, 0)]) {
     const cells = events.flatMap(e => e.t === 'open' ? e.cells : []);
     assert.deepEqual(cells.sort(), [1, 2, 4, 5]);
   }

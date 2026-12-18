@@ -36,10 +36,12 @@ The reference route of every level wins without the Magic Box, linked ice, the r
 | piece | what it is for | what it does |
 |---|---|---|
 | Magnet | finish an order now | pulls the items still missing from the leftmost order: open fronts first, then deeper items, then covered cells |
-| Hammer | open the shelf | opens the row with the most paper and ice |
+| Shuffle | turn a shelf whose fronts nobody wants into one whose fronts are wanted | deals every open cell again (both sides; not covered cells, not the cell under an armed rocket): each cell keeps its number of items, what the orders on screen still miss comes to the fronts first (the side in view first), the rest is random |
 | Bag | empty the tray | moves the waiting items into the bag; they take no place and still go to orders of their kind |
 | Extra tray place | one more chance before losing | a rewarded video opens one more place for this run, twice at most |
 | Continue | after a full tray | the tray is swept into the bag and play goes on |
+
+**No booster that only opens paper and ice.** The first version had a Hammer that opened the busiest row; the owner asked whether the middle booster was the wrong tool, and it was: a tap next to a cover opens it anyway, and the pressure of this kind of game is the tray, not the covers. A booster must answer the tray: finish an order (Magnet), bring wanted items forward (Shuffle), or empty the tray (Bag). Opening a row stays as the Magic Box's effect inside a level.
 
 A level is never tuned to need a booster: the tiers are measured without them. Hard and super hard levels are where players use them.
 

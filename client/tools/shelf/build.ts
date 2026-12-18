@@ -108,7 +108,7 @@ if (cmd === 'gen') {
 } else if (cmd === 'table') {
   const lessons: Record<number, string> = {
     1: 'Tap what a suitcase wants', 2: 'Find the targets', 3: 'Stacks', 4: 'First tray use', 5: 'Paper', 7: 'Split boards', 8: 'Magnet',
-    12: 'Rocket', 13: 'Hammer', 15: 'Bag', 17: 'Ice', 21: 'Mystery parcel', 26: 'Two faces', 32: 'Magic Box', 36: 'Linked ice',
+    12: 'Rocket', 13: 'Shuffle', 15: 'Bag', 17: 'Ice', 21: 'Mystery parcel', 26: 'Two faces', 32: 'Magic Box', 36: 'Linked ice',
   };
   console.log('| Level | Label | Tier | New | Set | Shelf | Faces | Deepest | Kinds | Items | Orders | Paper / ice / ? | Rocket | Magic | Linked ice | Parks | Tight | Forced | Sec |');
   console.log('|---:|---|---|---|---|---|---:|---:|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|');

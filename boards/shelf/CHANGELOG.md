@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-18: Shuffle replaces the Hammer
+
+The owner, after playing the new levels: the middle booster was the wrong tool. Three candidates were shown as a picture; Shuffle was chosen (Travel Goods Sort PR #44).
+
+- `rules.ts`: `useHammer` is gone; `useShuffle(s, side)` and `canShuffle(s)` are new, with a `shuffle` event (`cells`, `stacks`) for the view and a `shuffles` count in `SavedState`. After a shuffle a cell no longer holds its items in the level's order, so `fitsLevel` then checks cell sizes and the item accounting only.
+- No level changes: levels are measured without boosters. The format version stays `littlejoy-shelf/1`.
+- A game that shipped the Hammer renames the booster id in its saves (stock, unlock flag, paid boosters); the tutorial is not carried over.
+- GAMEPLAY §4 holds the lesson: a booster answers the tray, never only the covers.
+
 ## 2026-12-18: the board, from Travel Goods Sort
 
 The owner asked for this kind of game to become a shared board like `boards/tapout/`: 「也把这种三消游戏整理成通用的棋盘以后，就可以复用了。以后三消游戏都这样用，不要再出现一样的问题了」.

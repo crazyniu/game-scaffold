@@ -157,11 +157,11 @@ Twice a level set was tuned to a robot and had no difficulty for a person: once 
 
 So, before any ruler, in this order:
 
-1. **Say where the difficulty is** in this kind of game, in one sentence: what the player is forced to do, and why most ways of doing it fail. (Shelf games: forced to park items on the tray with few choices that still win. Tap-out: countdowns and bump counts tied together.) If the sentence is "more pieces" or "more obstacles", it is not there yet.
-2. **Build the levers from that sentence** (shelf: few fronts, deep stacks), not from what is easy to turn up.
+1. **Say where the difficulty is** in this kind of game, in one sentence: what the player is forced to do, and why most ways of doing it fail. (Shelf games: forced to park items on the tray with few choices that still win. Triple-tile games: forced to take tiles that have no partner yet, with few tiles in reach that still win. Tap-out: countdowns and bump counts tied together.) If the sentence is "more pieces" or "more obstacles", it is not there yet.
+2. **Build the levers from that sentence** (shelf: few fronts, deep stacks; triple tiles: the number of pictures), not from what is easy to turn up. **Measure the lever before trusting it**: deal one board a few dozen times at each setting and look at the ruler's numbers. In Tile Cove more tiles, more layers and burying copies deep moved nothing; going from 8 to 12 pictures moved the median from 2 to 10 tight decisions (`boards/tile/README.md` "Difficulty").
 3. **One sample level per tier, played by the owner, before the set is made.** 3–5 levels. The owner said it as: 「难度有 5 种或者 3 种，那么你就分别做 5 关或 3 关，去测试一下难度就行了。如果难度可以的话，你再全部做」. Make sure the build shows the samples (`docs/12` §2.4, online levels) and say which level is which tier.
 4. **Anchor the tiers on the level the owner accepted**, with its numbers and the owner's words next to the tier.
-5. Only then pick a ruler that measures the sentence of step 1, and make the set. For shelf games the ruler is a solver that counts the decisions where most choices lose (`boards/shelf/README.md` "Difficulty", `core/shelf/solve.ts`).
+5. Only then pick a ruler that measures the sentence of step 1, and make the set. For shelf games the ruler is a solver that counts the decisions where most choices lose (`boards/shelf/README.md` "Difficulty", `core/shelf/solve.ts`). Triple-tile games use the same kind of solver (`boards/tile/README.md`, `core/tile/solve.ts`). **A generator must not filter its deals with a robot either**: keeping only the deals a greedy robot wins throws away the ones that need a plan; prove a deal with the solver.
 
 A robot's win rate may be printed for reference. It never decides a level on its own, however skilled the robot.
 

@@ -302,9 +302,9 @@ export class GamePage extends Page {
     this.praiseNode = null;
     this.kindBannerNode = null;
     const eco = App.config.eco;
-    // 背景：按章节换（bg/chapter_<id>），没配章节就用主页背景
-    const chs = Chapters.list(eco);
-    const ch = chs.length ? `bg/chapter_${chs[Chapters.forLevel(eco, Meta.levelFile(this.arg.level, App.config.levelCount))].id}` : 'bg/home';
+    // Background: the picture of the level's chapter, the same one its card shows in the level select (docs/09 §7);
+    // no chapters configured: the home background
+    const ch = Chapters.list(eco).length ? `bg/chapter_${Chapters.pictureOf(Chapters.forLevel(eco, this.arg.level), App.config.ui.chapterPictures)}` : 'bg/home';
     const bgH = Math.max(Screen.H, Screen.W * 1.5);
     lazyImg(this.bg, ch, (bgH * 1024) / 1536, bgH);
 

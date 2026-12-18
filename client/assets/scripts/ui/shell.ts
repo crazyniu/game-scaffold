@@ -1,6 +1,6 @@
 // 界面外壳：分层、页面切换、顶栏、提示条。
 // 外壳不带底栏：主页是总入口，别的页面都从主页点进去、左上角返回（docs/01）；顶栏按需显示：主页、商店。
-// 有底部页签栏的页面（pages/tabs.ts）挂在 bars 层，页面不放返回键（pageHead 的 back: false）。
+// No tab bar (owner 2026-12-18): every page but home has the back key.
 import { Graphics, Label, Node, Tween, UITransform, Vec3, tween } from 'cc';
 import * as Album from '../core/meta/album';
 import * as PlayerData from '../core/meta/playerData';
@@ -86,7 +86,7 @@ export function pageHead(
   const onBack = o.onBack ?? (() => ui.back());
   // 微信版返回键 76（原来和胶囊一样高 61，太小）
   const key = Screen.cap ? HEAD_KEY_CAP : HEAD_KEY;
-  // back: false = 不放返回键（底下有页签栏的页面，点页签切换；标题照样按有返回键的位置让开、居中）
+  // back: false = no back key (the title still keeps clear of where the key would be)
   if (o.back !== false) {
     const back = keyButton(parent, 'blue', 'kit/ic_back', key, onBack);
     at(back, Screen.left + 24 + key / 2, y);

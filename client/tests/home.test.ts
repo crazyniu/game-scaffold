@@ -268,20 +268,20 @@ describe('集市', () => {
   });
 });
 
-describe('Home layout (scaffold #30)', () => {
-  it('layout is tabs or simple; tabs default Shop · Main · Map, only known pages, no repeats (owner 2026-12-12)', () => {
-    const c = cfg();
-    assert.ok(c.layout === undefined || c.layout === 'tabs' || c.layout === 'simple', String(c.layout));
-    assert.deepEqual(c.tabs, ['store', 'home', 'levels']);
-    assert.equal(new Set(c.tabs).size, c.tabs.length);
-    for (const t of c.tabs) assert.ok(['store', 'collect', 'home', 'levels', 'rank'].includes(t), t);
+describe('Home page keys (no tab bar, owner 2026-12-18)', () => {
+  it('pages default Shop · Levels, only known pages, no repeats, no tab bar keys left', () => {
+    const c = cfg() as HomeConfig & Record<string, unknown>;
+    assert.deepEqual(c.pages, ['store', 'levels']);
+    assert.equal(new Set(c.pages).size, c.pages.length);
+    for (const t of c.pages) assert.ok(['store', 'collect', 'levels', 'rank'].includes(t), t);
+    for (const gone of ['tabs', 'layout', 'map']) assert.ok(!(gone in c), gone);
   });
 
   it('leaderboard and achievements are off by default, ready to switch on in a later update (owner 2026-12-12)', () => {
     const c = cfg();
     for (const id of ['rank', 'achievements'] as const) {
       assert.ok(!c.side.includes(id), id);
-      assert.ok(!c.tabs.includes(id as never), id);
+      assert.ok(!c.pages.includes(id), id);
       // keys added back to `side` later stay hidden until this level
       assert.ok(c.open[id] > 1, id);
     }

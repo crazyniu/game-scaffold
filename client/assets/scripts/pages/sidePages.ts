@@ -22,7 +22,6 @@ import { coinsFly, needCoins, offerAd, rewardPopup, watchAd } from '../ui/popups
 import { Screen } from '../ui/screen';
 import { enterStagger, headBottom, Page, pageHead, ui } from '../ui/shell';
 import { drawReward, gotItems, propIcon, propName } from './side';
-import { hideTabs, refreshTabs, showTabs, TabId, tabsOn } from './tabs';
 
 /** 内容多宽、格子之间隔多少 */
 const panelW = (): number => Math.min(702, Screen.innerW - 32);
@@ -35,8 +34,6 @@ const CARD_GAP = 18;
  */
 abstract class SidePage extends Page {
   protected abstract readonly titleKey: string;
-  /** 在底部页签栏里的页：不放返回键，进来亮栏、走了收栏（pages/tabs.ts） */
-  protected readonly tab: TabId | null = null;
   protected root!: Node;
   protected coins!: Capsule;
   protected cfg: HomeConfig | null = null;
@@ -49,7 +46,7 @@ abstract class SidePage extends Page {
   build(root: Node): void {
     this.root = root;
     pageBg(root);
-    this.coins = pageHead(root, tr(this.titleKey), { coins: true, plate: false, back: !this.tab || !tabsOn() }) as Capsule;
+    this.coins = pageHead(root, tr(this.titleKey), { coins: true, plate: false }) as Capsule;
     tween(root)
       .repeatForever(
         tween(root)
@@ -61,7 +58,6 @@ abstract class SidePage extends Page {
 
   override show(): void {
     this.on = true;
-    if (this.tab) showTabs(this.tab);
     this.cfg = App.config.home;
     this.entered(this.cfg);
     this.redraw(true);
@@ -69,12 +65,10 @@ abstract class SidePage extends Page {
 
   override hide(): void {
     this.on = false;
-    if (this.tab) hideTabs(this.tab);
   }
 
   override refresh(): void {
     this.coins.set(fmtCoins(App.save.data.coins));
-    if (this.tab) refreshTabs();
     if (this.on && this.cfg) this.redraw(false);
   }
 

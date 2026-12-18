@@ -2,8 +2,8 @@
 // 左上头像键（进个人资料页）、它右边金币条（点了进商城），右上设置键；金币条下面居中一条进度拼图（当前那幅的小图和「n/20」，点了进图册，scaffold #28）；
 // 左边一列磨砂圆入口键（config/home.json 的 side：礼包、集市，底座的每日挑战、转盘、任务也能放）；
 // 中间是展示区（每个游戏自己的画面，game/homeShow.ts；Animal Out 是背景图里的牛棚和趴在栅栏上的动物）；
-// 下面写着关号的绿色开始键（呼吸），最底下是页签栏（pages/tabs.ts：商城 · 收藏 · 主页 · 选关 · 排行榜）。
-// Simple layout (`layout: "simple"` in home.json, scaffold #30): no tab bar; the tab pages are frosted keys in a right column under settings.
+// 下面写着关号的绿色开始键（呼吸）。No tab bar (owner 2026-12-18): the pages (home.json `pages`: shop, level select; collection,
+// leaderboard possible) are frosted keys in a right column under settings, and show a back key.
 // 不放游戏名的标题图；入口键不写名字，没开的图标变灰、右下一把小锁，点了提示还差几关；有东西可领的右上一个红点。
 // 部件是底座的（ui/kit.ts、ui/glass.ts）；设置是底座的设置弹窗（测试包里连点标题开测试模式）。文字一律现场画（多语言）。
 import { Node, Sprite, Tween, UITransform } from 'cc';
@@ -29,7 +29,6 @@ import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
 import { arriveHome, gateOpen, openSide, sideState, SideId } from './side';
-import { barTop, hideTabs, pageTabs, refreshTabs, showTabs, TAB_ICON, TAB_PAGE, TabId, tabsOn } from './tabs';
 
 /** 头像键多大（设置键是 76 的蓝圆键，头像键是磨砂圆键、大一点） */
 const FACE_KEY = 88;
@@ -39,7 +38,7 @@ const SIDE_STEP = 150;
 const SIDE_TOP = 210;
 /** 入口键最下面一个离开始键至少这么远（矮屏上键距跟着收一点） */
 const SIDE_CLEAR = 24;
-/** 开始键多宽多高、中心最少比页签栏的上沿高多少（让开探出栏的金色格子）、字号 */
+/** 开始键多宽多高、中心最少比屏幕底（安全区上沿）高多少、字号 */
 const PLAY = { w: 460, h: 132, above: 140, font: 60 };
 /** The showcase starts this far below the coin bar row */
 const SHOW_TOP = 60;
@@ -66,6 +65,21 @@ const SIDE_DEFS: Record<string, SideDef> = {
   rank: { id: 'rank', icon: 'clay/ic_rank', name: 'RANK_TITLE' },
 };
 const OWN_SIDE = ['gift', 'market'];
+
+/** Pages home opens from its right column (home.json `pages`): page name and icon */
+type PageId = 'store' | 'collect' | 'levels' | 'rank';
+const PAGE_ICON: Record<PageId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
+
+/** The pages this build has keys for: shop only with purchases, leaderboard only with boards, collection once open */
+function homePages(): PageId[] {
+  return (App.config.home.pages as PageId[]).filter((id) => {
+    if (!(id in PAGE_ICON)) return false;
+    if (id === 'store') return storeOpen();
+    if (id === 'rank') return App.config.home.rank.source === 'demo' || App.platform.hasCapability('leaderboard');
+    if (id === 'collect') return App.featureOpen('album');
+    return true;
+  });
+}
 /**
  * Keys that stay hidden (not greyed with a lock) until their level in home.json `open` (owner 2026-12-12: leaderboard and
  * achievements join late in the game; the code is there from the start, the keys only appear once open)
@@ -90,8 +104,8 @@ export class HomePage extends Page {
   private face: Node | null = null;
   private hudY = 0;
   private keys: SideKey[] = [];
-  /** Simple layout (no tab bar, `layout` in home.json): the tab pages' keys, right column under the settings key */
-  private pageKeys: { id: TabId; node: Node }[] = [];
+  /** The pages' keys, right column under the settings key */
+  private pageKeys: { id: PageId; node: Node }[] = [];
   private showcase = new HomeShow();
 
   build(root: Node): void {
@@ -108,10 +122,10 @@ export class HomePage extends Page {
     watchCoins(this.coins);
     at(keyButton(root, 'blue', 'kit/ic_gear', 76, () => settingsPopup('home')), Screen.right - 58, hudY);
 
-    // 开始键：栅栏（展示区下沿）和页签栏中间；键上直接写关号
+    // 开始键：展示区下面；键上直接写关号
     const shell = box('play', root);
     this.playShell = shell;
-    at(shell, 0, Math.max(barTop() + PLAY.above, Screen.bottom + Screen.H * 0.27));
+    at(shell, 0, Screen.bottom + Math.max(PLAY.above, Screen.H * 0.27));
     this.play = button(shell, { color: 'green', w: PLAY.w, h: PLAY.h, label: tr('UI_LEVEL', 1), fontSize: PLAY.font, onTap: () => Flow.startLevel(App.save.data.level) });
 
     // 展示区：金币条下面到开始键上面
@@ -128,24 +142,23 @@ export class HomePage extends Page {
       const dot = redDot(b, SIDE / 2 - 10, SIDE / 2 - 10, 28);
       this.keys.push({ def, node: b, glyph: b.getChildByName('icon') as Node, lock, dot });
     }
-    if (!tabsOn()) this.buildPageKeys();
+    this.buildPageKeys();
   }
 
-  /** Simple layout: shop, collection, level select, leaderboard as keys in the right column (same frosted keys as the left one) */
+  /** Shop, collection, level select, leaderboard as keys in the right column (same frosted keys as the left one) */
   private buildPageKeys(): void {
     for (const k of this.pageKeys) k.node.destroy();
-    this.pageKeys = pageTabs().map((id) => ({ id, node: glassKey(this.root, TAB_ICON[id], SIDE, () => ui.go(TAB_PAGE[id]), `page_${id}`) }));
+    this.pageKeys = homePages().map((id) => ({ id, node: glassKey(this.root, PAGE_ICON[id], SIDE, () => ui.go(id), `page_${id}`) }));
   }
 
   override show(): void {
     // 测试模式的试玩、代打用的是临时存档：回到主页就换回真存档（services/save.ts）
     App.save.leaveSandbox();
     App.flags.autoplay = false;
-    showTabs('home');
     this.refresh();
     // 新玩家打开直接进关是 Boot 的 direct()（game_ui.json 的 directStart）；这里不再跳，不然从第 1 关点「主页」又被弹回关里
     this.showcase.show();
-    if (!tabsOn() && this.pageKeys.map((k) => k.id).join() !== pageTabs().join()) this.buildPageKeys();
+    if (this.pageKeys.map((k) => k.id).join() !== homePages().join()) this.buildPageKeys();
     enterStagger([...this.keys.filter((k) => k.node.active).map((k) => k.node), ...this.pageKeys.map((k) => k.node), this.playShell], 0.05);
     fx.delay(this.node, 0.5, () => {
       if (!this.node.active) return;
@@ -163,7 +176,6 @@ export class HomePage extends Page {
 
   override hide(): void {
     this.showcase.hide();
-    hideTabs('home');
   }
 
   override refresh(): void {
@@ -189,7 +201,6 @@ export class HomePage extends Page {
       k.dot.active = st.dot;
     }
     this.layoutKeys();
-    refreshTabs();
   }
 
   /** 入口开没开、红点亮不亮、第几关开 */

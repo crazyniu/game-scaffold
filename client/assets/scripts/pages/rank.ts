@@ -18,8 +18,7 @@ import { tr } from '../ui/i18n';
 import { at, box, button, COLOR, fit, fmt, img, lazyImg, onTap, opacity, sizeOf, slice, text, tint } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import type { Scroller } from '../ui/scroll';
-import { enterStagger, headBottom, headTitle, Page, pageHead, pageHeight, pageScroller, ui } from '../ui/shell';
-import { barClear, hideTabs, refreshTabs, showTabs, tabsOn } from './tabs';
+import { enterStagger, headBottom, headTitle, Page, PAGE_BOTTOM, pageHead, pageHeight, pageScroller, ui } from '../ui/shell';
 import { gateOpen } from './side';
 
 /** 内容多宽 */
@@ -59,9 +58,8 @@ export class RankPage extends Page {
   build(root: Node): void {
     this.root = root;
     pageBg(root);
-    // 底下是页签栏（pages/tabs.ts），不放返回键
     // 标题在 draw / locked 里画（重画时跟着这一页的视图一起换），固定不动、只滑榜单（用户 2026-12-09 晚）
-    pageHead(root, tr('RANK_TITLE'), { plate: false, back: !tabsOn(), title: false });
+    pageHead(root, tr('RANK_TITLE'), { plate: false, title: false });
     // 右上角：平台自带的成就界面（和主页入口键同一种磨砂圆键）
     const key = glassKey(root, 'icon/task_win', KEY, () => void this.achievements(), 'achievements');
     at(key, Screen.right - 24 - KEY / 2, Screen.headY);
@@ -70,7 +68,6 @@ export class RankPage extends Page {
 
   override show(): void {
     this.on = true;
-    showTabs('rank');
     this.resetRanks();
     this.cfg = App.config.home;
     if (!gateOpen('rank')) {
@@ -84,11 +81,9 @@ export class RankPage extends Page {
     this.on = false;
     this.resetRanks();
     this.list?.stop();
-    hideTabs('rank');
   }
 
   override refresh(): void {
-    refreshTabs();
     if (!this.on || !this.cfg) return;
     if (!gateOpen('rank')) {
       this.locked(this.cfg);
@@ -109,7 +104,7 @@ export class RankPage extends Page {
     this.view = v;
     headTitle(v, tr('RANK_TITLE'), { plate: false });
     const left = Math.max(1, c.open.rank - App.save.data.level);
-    const y = (headBottom(false) + barClear()) / 2;
+    const y = (headBottom(false) + (Screen.bottom + PAGE_BOTTOM)) / 2;
     const cup = img(v, 'clay/ic_rank', 280, 280, 'cup');
     at(cup, 0, y + 90);
     at(img(cup, 'kit/ic_lock', 96, 96, 'lock'), 100, -100);
@@ -189,7 +184,7 @@ export class RankPage extends Page {
     // 自己那一行固定在最底下、页签栏上面（不在榜上也有：名次写「未上榜」，分数是本机的）
     const mine: RankEntry = r.me ?? { rank: 0, name: '', score: Rank.score(App.save.data, this.board, Date.now(), c.rank), me: true };
     // 排在选中的金色格子探出去的顶上面（真机上贴着栏上沿排时，格子压住了这一行的右下角）
-    const pinY = barClear() + PIN_PAD + ROW_H / 2;
+    const pinY = (Screen.bottom + PAGE_BOTTOM) + PIN_PAD + ROW_H / 2;
     // 底栏的上沿：自己那一行上下各留 PIN_PAD
     const dockTop = pinY + ROW_H / 2 + PIN_PAD;
     if (r.rows.length === 0) this.notice(page, listTop, tr('RANK_EMPTY'));

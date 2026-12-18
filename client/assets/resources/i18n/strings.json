@@ -231,7 +231,6 @@
   "UI_UNDO_EMPTY": "没有能撤销的一步",
   "UI_UNKNOWN": "？？？",
   "WIN_DOUBLE": "领双倍",
-  "LV_MORE": "还有 %d 关等你闯",
   "WIN_NEXT": "下一关",
   "WIN_TIMES": "领%d倍",
   "WIN_COMBO": "COMBO",
@@ -304,7 +303,11 @@
   "ACH_IN_PROGRESS": "进行中",
   "UI_TAB_HOME": "主页",
   "STORE_N_STARTER": "新手礼包",
-  "STORE_N_TOOLS": "道具礼包"
+  "STORE_N_TOOLS": "道具礼包",
+  "LV_RANGE": "第 %d–%d 关",
+  "LV_UNLOCK_AT": "第 %d 关解锁",
+  "LV_UNLOCK_IN": "再过 %d 关解锁",
+  "CHAPTER_N": "第 %d 章"
  },
  "en": {
   "ADS_LEFT": "%d left",
@@ -538,7 +541,6 @@
   "UI_UNDO_EMPTY": "Nothing to undo",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "Get x2",
-  "LV_MORE": "%d more levels ahead",
   "WIN_NEXT": "NEXT",
   "WIN_TIMES": "Get x%d",
   "WIN_COMBO": "COMBO",
@@ -611,7 +613,11 @@
   "ACH_IN_PROGRESS": "In progress",
   "UI_TAB_HOME": "Home",
   "STORE_N_STARTER": "Starter Pack",
-  "STORE_N_TOOLS": "Booster Pack"
+  "STORE_N_TOOLS": "Booster Pack",
+  "LV_RANGE": "Levels %d–%d",
+  "LV_UNLOCK_AT": "Unlocks at level %d",
+  "LV_UNLOCK_IN": "%d more levels to unlock",
+  "CHAPTER_N": "Chapter %d"
  },
  "zh_TW": {
   "ADS_LEFT": "剩 %d 次",
@@ -845,7 +851,6 @@
   "UI_UNDO_EMPTY": "沒有能復原的一步",
   "UI_UNKNOWN": "？？？",
   "WIN_DOUBLE": "領雙倍",
-  "LV_MORE": "還有 %d 關等你闖",
   "WIN_NEXT": "下一關",
   "WIN_TIMES": "領%d倍",
   "WIN_COMBO": "COMBO",
@@ -918,7 +923,11 @@
   "ACH_IN_PROGRESS": "進行中",
   "UI_TAB_HOME": "主頁",
   "STORE_N_STARTER": "新手禮包",
-  "STORE_N_TOOLS": "道具禮包"
+  "STORE_N_TOOLS": "道具禮包",
+  "LV_RANGE": "第 %d–%d 關",
+  "LV_UNLOCK_AT": "第 %d 關解鎖",
+  "LV_UNLOCK_IN": "再過 %d 關解鎖",
+  "CHAPTER_N": "第 %d 章"
  },
  "ja": {
   "ADS_LEFT": "残り %d 回",
@@ -1152,7 +1161,6 @@
   "UI_UNDO_EMPTY": "もどせる手がない",
   "UI_UNKNOWN": "？？？",
   "WIN_DOUBLE": "2倍GET",
-  "LV_MORE": "あと%dステージあるよ",
   "WIN_NEXT": "次へ",
   "WIN_TIMES": "%d倍GET",
   "WIN_COMBO": "COMBO",
@@ -1225,7 +1233,11 @@
   "ACH_IN_PROGRESS": "進行中",
   "UI_TAB_HOME": "ホーム",
   "STORE_N_STARTER": "スターターパック",
-  "STORE_N_TOOLS": "ブースターパック"
+  "STORE_N_TOOLS": "ブースターパック",
+  "LV_RANGE": "ステージ %d–%d",
+  "LV_UNLOCK_AT": "ステージ%dで解放",
+  "LV_UNLOCK_IN": "あと%dステージで解放",
+  "CHAPTER_N": "第%d章"
  },
  "ko": {
   "ADS_LEFT": "%d회 남음",
@@ -1459,7 +1471,6 @@
   "UI_UNDO_EMPTY": "되돌릴 수가 없어요",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "2배 받기",
-  "LV_MORE": "%d개 레벨이 더 기다려요",
   "WIN_NEXT": "다음",
   "WIN_TIMES": "%d배 받기",
   "WIN_COMBO": "COMBO",
@@ -1532,7 +1543,11 @@
   "ACH_IN_PROGRESS": "진행 중",
   "UI_TAB_HOME": "홈",
   "STORE_N_STARTER": "스타터 팩",
-  "STORE_N_TOOLS": "부스터 팩"
+  "STORE_N_TOOLS": "부스터 팩",
+  "LV_RANGE": "레벨 %d–%d",
+  "LV_UNLOCK_AT": "레벨 %d에서 열려요",
+  "LV_UNLOCK_IN": "%d레벨 더 깨면 열려요",
+  "CHAPTER_N": "%d장"
  },
  "de": {
   "ADS_LEFT": "Noch %d",
@@ -1766,7 +1781,6 @@
   "UI_UNDO_EMPTY": "Nichts zum Zurücknehmen",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "x2 holen",
-  "LV_MORE": "Noch %d Level warten",
   "WIN_NEXT": "Weiter",
   "WIN_TIMES": "x%d holen",
   "WIN_COMBO": "COMBO",
@@ -1839,7 +1853,11 @@
   "ACH_IN_PROGRESS": "Läuft",
   "UI_TAB_HOME": "Start",
   "STORE_N_STARTER": "Starterpaket",
-  "STORE_N_TOOLS": "Booster-Paket"
+  "STORE_N_TOOLS": "Booster-Paket",
+  "LV_RANGE": "Level %d–%d",
+  "LV_UNLOCK_AT": "Ab Level %d",
+  "LV_UNLOCK_IN": "Noch %d Level bis zur Freischaltung",
+  "CHAPTER_N": "Kapitel %d"
  },
  "fr": {
   "ADS_LEFT": "Reste %d",
@@ -2073,7 +2091,6 @@
   "UI_UNDO_EMPTY": "Rien à annuler",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "Prendre x2",
-  "LV_MORE": "Encore %d niveaux à venir",
   "WIN_NEXT": "Suivant",
   "WIN_TIMES": "Prendre x%d",
   "WIN_COMBO": "COMBO",
@@ -2146,7 +2163,11 @@
   "ACH_IN_PROGRESS": "En cours",
   "UI_TAB_HOME": "Accueil",
   "STORE_N_STARTER": "Pack de départ",
-  "STORE_N_TOOLS": "Pack de bonus"
+  "STORE_N_TOOLS": "Pack de bonus",
+  "LV_RANGE": "Niveaux %d–%d",
+  "LV_UNLOCK_AT": "Débloqué au niveau %d",
+  "LV_UNLOCK_IN": "Encore %d niveaux pour débloquer",
+  "CHAPTER_N": "Chapitre %d"
  },
  "es": {
   "ADS_LEFT": "Quedan %d",
@@ -2380,7 +2401,6 @@
   "UI_UNDO_EMPTY": "Nada que deshacer",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "Cobrar x2",
-  "LV_MORE": "¡Quedan %d niveles más!",
   "WIN_NEXT": "Siguiente",
   "WIN_TIMES": "Cobrar x%d",
   "WIN_COMBO": "COMBO",
@@ -2453,7 +2473,11 @@
   "ACH_IN_PROGRESS": "En curso",
   "UI_TAB_HOME": "Inicio",
   "STORE_N_STARTER": "Pack inicial",
-  "STORE_N_TOOLS": "Pack de potenciadores"
+  "STORE_N_TOOLS": "Pack de potenciadores",
+  "LV_RANGE": "Niveles %d–%d",
+  "LV_UNLOCK_AT": "Se abre en el nivel %d",
+  "LV_UNLOCK_IN": "%d niveles más para desbloquear",
+  "CHAPTER_N": "Capítulo %d"
  },
  "pt": {
   "ADS_LEFT": "Restam %d",
@@ -2687,7 +2711,6 @@
   "UI_UNDO_EMPTY": "Nada para desfazer",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "Pegar x2",
-  "LV_MORE": "Mais %d fases pela frente",
   "WIN_NEXT": "Avançar",
   "WIN_TIMES": "Pegar x%d",
   "WIN_COMBO": "COMBO",
@@ -2760,7 +2783,11 @@
   "ACH_IN_PROGRESS": "Em andamento",
   "UI_TAB_HOME": "Início",
   "STORE_N_STARTER": "Pacote inicial",
-  "STORE_N_TOOLS": "Pacote de reforços"
+  "STORE_N_TOOLS": "Pacote de reforços",
+  "LV_RANGE": "Níveis %d–%d",
+  "LV_UNLOCK_AT": "Abre no nível %d",
+  "LV_UNLOCK_IN": "Mais %d níveis para desbloquear",
+  "CHAPTER_N": "Capítulo %d"
  },
  "it": {
   "ADS_LEFT": "Ne restano %d",
@@ -2994,7 +3021,6 @@
   "UI_UNDO_EMPTY": "Niente da annullare",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "Prendi x2",
-  "LV_MORE": "Altri %d livelli ti aspettano",
   "WIN_NEXT": "Avanti",
   "WIN_TIMES": "Prendi x%d",
   "WIN_COMBO": "COMBO",
@@ -3067,7 +3093,11 @@
   "ACH_IN_PROGRESS": "In corso",
   "UI_TAB_HOME": "Home",
   "STORE_N_STARTER": "Pacchetto iniziale",
-  "STORE_N_TOOLS": "Pacchetto potenziamenti"
+  "STORE_N_TOOLS": "Pacchetto potenziamenti",
+  "LV_RANGE": "Livelli %d–%d",
+  "LV_UNLOCK_AT": "Si apre al livello %d",
+  "LV_UNLOCK_IN": "Ancora %d livelli per sbloccare",
+  "CHAPTER_N": "Capitolo %d"
  },
  "ru": {
   "ADS_LEFT": "Осталось %d",
@@ -3301,7 +3331,6 @@
   "UI_UNDO_EMPTY": "Нечего отменять",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "Взять x2",
-  "LV_MORE": "Впереди ещё %d уровней",
   "WIN_NEXT": "Дальше",
   "WIN_TIMES": "Взять x%d",
   "WIN_COMBO": "COMBO",
@@ -3374,7 +3403,11 @@
   "ACH_IN_PROGRESS": "В процессе",
   "UI_TAB_HOME": "Главная",
   "STORE_N_STARTER": "Стартовый набор",
-  "STORE_N_TOOLS": "Набор бустеров"
+  "STORE_N_TOOLS": "Набор бустеров",
+  "LV_RANGE": "Уровни %d–%d",
+  "LV_UNLOCK_AT": "Откроется на уровне %d",
+  "LV_UNLOCK_IN": "Ещё %d уровней до открытия",
+  "CHAPTER_N": "Глава %d"
  },
  "tr": {
   "ADS_LEFT": "%d hak kaldı",
@@ -3608,7 +3641,6 @@
   "UI_UNDO_EMPTY": "Geri alınacak hamle yok",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "2 kat al",
-  "LV_MORE": "%d seviye daha seni bekliyor",
   "WIN_NEXT": "İleri",
   "WIN_TIMES": "%d kat al",
   "WIN_COMBO": "COMBO",
@@ -3681,7 +3713,11 @@
   "ACH_IN_PROGRESS": "Devam ediyor",
   "UI_TAB_HOME": "Ana Sayfa",
   "STORE_N_STARTER": "Başlangıç Paketi",
-  "STORE_N_TOOLS": "Güçlendirici Paketi"
+  "STORE_N_TOOLS": "Güçlendirici Paketi",
+  "LV_RANGE": "Seviye %d–%d",
+  "LV_UNLOCK_AT": "%d. seviyede açılır",
+  "LV_UNLOCK_IN": "Açmak için %d seviye daha",
+  "CHAPTER_N": "Bölüm %d"
  },
  "id": {
   "ADS_LEFT": "Sisa %d",
@@ -3915,7 +3951,6 @@
   "UI_UNDO_EMPTY": "Tak ada yang bisa diurungkan",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "Ambil x2",
-  "LV_MORE": "Masih ada %d level lagi",
   "WIN_NEXT": "Lanjut",
   "WIN_TIMES": "Ambil x%d",
   "WIN_COMBO": "COMBO",
@@ -3988,7 +4023,11 @@
   "ACH_IN_PROGRESS": "Berjalan",
   "UI_TAB_HOME": "Beranda",
   "STORE_N_STARTER": "Paket Pemula",
-  "STORE_N_TOOLS": "Paket Booster"
+  "STORE_N_TOOLS": "Paket Booster",
+  "LV_RANGE": "Level %d–%d",
+  "LV_UNLOCK_AT": "Terbuka di level %d",
+  "LV_UNLOCK_IN": "%d level lagi untuk membuka",
+  "CHAPTER_N": "Bab %d"
  },
  "bn": {
   "ADS_LEFT": "আর %d বার",
@@ -4222,7 +4261,6 @@
   "UI_UNDO_EMPTY": "আনডু করার মতো কিছু নেই",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "২x নাও",
-  "LV_MORE": "আরও %dটি লেভেল বাকি",
   "WIN_NEXT": "পরেরটা",
   "WIN_TIMES": "%dx নাও",
   "WIN_COMBO": "COMBO",
@@ -4295,7 +4333,11 @@
   "ACH_IN_PROGRESS": "চলছে",
   "UI_TAB_HOME": "হোম",
   "STORE_N_STARTER": "স্টার্টার প্যাক",
-  "STORE_N_TOOLS": "বুস্টার প্যাক"
+  "STORE_N_TOOLS": "বুস্টার প্যাক",
+  "LV_RANGE": "লেভেল %d–%d",
+  "LV_UNLOCK_AT": "লেভেল %d-এ খুলবে",
+  "LV_UNLOCK_IN": "খুলতে আরও %dটি লেভেল",
+  "CHAPTER_N": "অধ্যায় %d"
  },
  "vi": {
   "ADS_LEFT": "Còn %d",
@@ -4529,7 +4571,6 @@
   "UI_UNDO_EMPTY": "Không có gì để hoàn tác",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "Nhận x2",
-  "LV_MORE": "Còn %d màn nữa đang chờ",
   "WIN_NEXT": "Màn sau",
   "WIN_TIMES": "Nhận x%d",
   "WIN_COMBO": "COMBO",
@@ -4602,7 +4643,11 @@
   "ACH_IN_PROGRESS": "Đang làm",
   "UI_TAB_HOME": "Trang chủ",
   "STORE_N_STARTER": "Gói khởi đầu",
-  "STORE_N_TOOLS": "Gói hỗ trợ"
+  "STORE_N_TOOLS": "Gói hỗ trợ",
+  "LV_RANGE": "Màn %d–%d",
+  "LV_UNLOCK_AT": "Mở ở màn %d",
+  "LV_UNLOCK_IN": "Còn %d màn nữa để mở",
+  "CHAPTER_N": "Chương %d"
  },
  "th": {
   "ADS_LEFT": "เหลือ %d",
@@ -4836,7 +4881,6 @@
   "UI_UNDO_EMPTY": "ไม่มี​อะไร​ให้​ย้อน",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "รับ x2",
-  "LV_MORE": "ยัง​มี​อีก %d ด่าน​รอ​อยู่",
   "WIN_NEXT": "ด่าน​ต่อ​ไป",
   "WIN_TIMES": "รับ x%d",
   "WIN_COMBO": "COMBO",
@@ -4909,7 +4953,11 @@
   "ACH_IN_PROGRESS": "กำลัง​ทำ",
   "UI_TAB_HOME": "หน้า​หลัก",
   "STORE_N_STARTER": "แพ็ก​เริ่ม​ต้น",
-  "STORE_N_TOOLS": "แพ็ก​ตัว​ช่วย"
+  "STORE_N_TOOLS": "แพ็ก​ตัว​ช่วย",
+  "LV_RANGE": "ด่าน %d–%d",
+  "LV_UNLOCK_AT": "ปลด​ล็อก​ที่​ด่าน %d",
+  "LV_UNLOCK_IN": "อีก %d ด่าน​จะ​ปลด​ล็อก",
+  "CHAPTER_N": "บท​ที่ %d"
  },
  "hi": {
   "ADS_LEFT": "%d बाकी",
@@ -5143,7 +5191,6 @@
   "UI_UNDO_EMPTY": "अनडू करने को कुछ नहीं",
   "UI_UNKNOWN": "???",
   "WIN_DOUBLE": "x2 पाएँ",
-  "LV_MORE": "आगे %d और लेवल हैं",
   "WIN_NEXT": "अगला",
   "WIN_TIMES": "x%d पाएँ",
   "WIN_COMBO": "COMBO",
@@ -5216,7 +5263,11 @@
   "ACH_IN_PROGRESS": "जारी",
   "UI_TAB_HOME": "होम",
   "STORE_N_STARTER": "स्टार्टर पैक",
-  "STORE_N_TOOLS": "बूस्टर पैक"
+  "STORE_N_TOOLS": "बूस्टर पैक",
+  "LV_RANGE": "लेवल %d–%d",
+  "LV_UNLOCK_AT": "लेवल %d पर खुलेगा",
+  "LV_UNLOCK_IN": "खोलने के लिए %d लेवल और",
+  "CHAPTER_N": "अध्याय %d"
  },
  "ar": {
   "ADS_LEFT": "باقي %d",
@@ -5450,7 +5501,6 @@
   "UI_UNDO_EMPTY": "لا شيء للتراجع عنه",
   "UI_UNKNOWN": "؟؟؟",
   "WIN_DOUBLE": "احصل على ×2",
-  "LV_MORE": "%d مستوى آخر بانتظارك",
   "WIN_NEXT": "التالي",
   "WIN_TIMES": "احصل على ×%d",
   "WIN_COMBO": "COMBO",
@@ -5523,6 +5573,10 @@
   "ACH_IN_PROGRESS": "قيد التقدم",
   "UI_TAB_HOME": "الرئيسية",
   "STORE_N_STARTER": "حزمة البداية",
-  "STORE_N_TOOLS": "حزمة المعززات"
+  "STORE_N_TOOLS": "حزمة المعززات",
+  "LV_RANGE": "المستويات %d–%d",
+  "LV_UNLOCK_AT": "يُفتح في المستوى %d",
+  "LV_UNLOCK_IN": "%d مستويات أخرى لفتحها",
+  "CHAPTER_N": "الفصل %d"
  }
 }

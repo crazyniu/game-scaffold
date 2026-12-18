@@ -35,7 +35,7 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 10. No hard-coded copy or magic numbers?
 11. Features are full pages (tab page or sub-page with a back key), not popups? Popups only for one-shot things (daily gift, confirm, claim).
 12. The watch-ad reward button is the biggest, top-most, the only pulsing element? On the win screen "watch ad to double" sits above "Next"?
-13. Scroll lists run to the bottom screen edge (visible scrolling behind the tab bar), not cut mid-screen? Wide rows, not tall narrow cards?
+13. Scroll lists run to the bottom screen edge (visible scrolling under the bottom edge), not cut mid-screen? Wide rows, not tall narrow cards?
 14. Balanced: not crowded top half with an empty bottom half?
 15. Titles straight (text on a kit plate or no plate), never arched or on ribbons?
 16. Selected / in-use state is subtle (green ring + white check badge), no "In use" text, no separate "Use" button; tapping the card equips it?
@@ -47,4 +47,4 @@ New screens go in `docs/ux/` and are listed here:
 | Screen | File | Status |
 |---|---|---|
 | (example) board | `docs/ux/board.md` | to confirm |
-| Home, tab bar, daily gift / free gift / market, shop, leaderboard, profile (scaffold) | `docs/09` §5-7 | Final (moved from Animal Out 2026-12-10, accepted there page by page on a device); new games change only backgrounds, icons, copy |
+| Home, daily gift / free gift / market, shop, leaderboard, profile (scaffold) | `docs/09` §5-7 | Final (moved from Animal Out 2026-12-10, accepted there page by page on a device); new games change only backgrounds, icons, copy |

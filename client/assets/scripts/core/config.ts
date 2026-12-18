@@ -25,7 +25,7 @@ export interface Reward {
   unlimited?: number;
 }
 
-/** 章节（地图上的一大段关卡）：背景图 bg/chapter_<id>，名字文案 CHAPTER_<序号> */
+/** A chapter: a run of levels from levelFrom to the next chapter's start (50 by default), shown as one card in the level select; picture bg/chapter_<n> by turn (game_ui.json chapterPictures), name CHAPTER_N */
 export interface Chapter {
   id: string;
   /** 这一章的第一关 */
@@ -287,6 +287,8 @@ export interface LevelsConfig {
 export interface GameUiConfig {
   /** 进度还在第几关（含）以前：打开游戏直接进当前关，不停在主页（docs/01 第 6 节）；0 = 总是停在主页 */
   directStart?: number;
+  /** How many chapter pictures bg/chapter_1..n there are; chapters take them in turn */
+  chapterPictures: number;
   /** 试玩包：金币、技能加满，所有关都能点（真机测关卡用；上架包必须是 false，打包预检会拦，docs/10 第 9 节） */
   playtest?: boolean;
   /** 点中的块飞进暂存槽几秒；三个消掉前停几秒 */
@@ -325,21 +327,17 @@ export interface GameUiConfig {
   homeDeco: { hero: [string, number, number, number][] };
 }
 
-/** config/home.json: home, tab bar, daily gift / free gift / market, leaderboard, avatars, achievements (docs/01 §3.1, §4.14, docs/09) */
+/** config/home.json: home, page keys, daily gift / free gift / market, leaderboard, avatars, achievements (docs/01 §3.1, §4.14, docs/09) */
 export interface HomeConfig extends SideConfig {
   /** Left column keys top to bottom (gift, market; scaffold daily, wheel, tasks also possible) */
   side: string[];
-  /** 底部页签栏从左到右（store、collect、home、levels、rank） */
-  /** Home layout (scaffold #30): 'tabs' (default, bottom tab bar) or 'simple' (no bar, tab pages as home keys) */
-  layout?: 'tabs' | 'simple';
-  tabs: string[];
+  /** Page keys in home's right column, top to bottom (store, levels, collect, rank); no tab bar (owner 2026-12-18) */
+  pages: string[];
   /**
    * Avatar key at home's top left (opens the profile page). Off by default (owner 2026-12-12: no leaderboard by default, so
    * nothing shows the avatar); the coin bar takes its place
    */
   avatarKey?: boolean;
-  /** Level path on the levels tab (core/meta/levelMap.ts, pages/levels.ts; from Animal Out) */
-  map: import('./meta/levelMap').MapConfig;
   rank: RankConfig;
   avatars: AvatarConfig;
   achievements: AchievementsConfig;

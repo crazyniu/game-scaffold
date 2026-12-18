@@ -28,7 +28,8 @@ export const RIM_INK = hex('#FFFFFF');
 export const RIM_NOW_INK = hex('#F6B62A');
 export const MIST = hex('#9FD0FF');
 export const DONE_INK = hex('#7BE36B');
-const LOCKED_PIC = hex('#7A869A');
+/** A locked chapter's picture is darkened towards navy (not greyed: the spec keeps its colour) */
+const LOCKED_PIC = hex('#66789A');
 
 /** The chapter's picture cropped to w x h inside a rim, the navy band across its bottom; returns the band's centre y */
 export function chapterPicture(parent: Node, c: ChapterView, w: number, h: number, rim: number, rimInk: ReturnType<typeof hex>, dim: boolean): number {
@@ -39,10 +40,7 @@ export function chapterPicture(parent: Node, c: ChapterView, w: number, h: numbe
   const pic = lazyImg(clip, chapterBg(c), w, Math.round(w * PIC_RATIO));
   if (dim) {
     const s = pic.getComponent(Sprite);
-    if (s) {
-      s.grayscale = true;
-      s.color = LOCKED_PIC;
-    }
+    if (s) s.color = LOCKED_PIC;
   }
   const band = Math.round(h * BAND);
   const y = -h / 2 + band / 2;

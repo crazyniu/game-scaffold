@@ -32,6 +32,8 @@ const BANNER_H = 190;
 const RIM = 6;
 const GAP = 20;
 const LOCKED_INK = hex('#C9DBF2');
+/** Where the current level's row sits when the page opens (share of the list's height from its top) */
+const NOW_AT = 0.62;
 /** Chest and booster badges on a key's rim */
 const BADGE = 46;
 const BADGE_AT = 44;
@@ -101,9 +103,10 @@ export class ChapterPage extends Page {
     }
     list.setContentHeight(-gridTop + gridH + Screen.safeBottom + PAGE_BOTTOM);
     if (enter) {
-      // the current level's row in the middle; a chapter already won or not begun opens at its top
-      const row = Math.floor((Math.min(Math.max(level, c.from), c.to) - c.from) / COLS);
-      list.scrollTo(-gridTop + PAD + row * CELL + CELL / 2 - h / 2);
+      // the current level's row a little below the middle (the first rows keep the banner in view);
+      // a chapter already won or not begun opens at its top
+      const row = level >= c.from && level <= c.to ? Math.floor((level - c.from) / COLS) : 0;
+      list.scrollTo(Math.max(0, -gridTop + PAD + row * CELL + CELL / 2 - h * NOW_AT));
       enterStagger(keys, 0.012);
     } else {
       list.scrollTo(keep);

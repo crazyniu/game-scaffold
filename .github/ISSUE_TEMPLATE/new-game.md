@@ -18,6 +18,7 @@ How to use (CLAUDE.md hard rule 16):
 
 Each item says where to change it and which doc to follow. All items must be ticked before submitting to the stores.
 The base is proven (owner 2026-12-14): no test probes, screenshot tests or payment tests of the scaffold's features, only parameters replaced (`docs/06` §6); ads are AdMob alone at launch, no mediation.
+Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purchase tests, cloud-save and analytics checks on a device, mediation; the paid apps agreement, banking and tax (account-level, already active); the privacy policy (the studio's one page, already in `game.json`); avatars, achievement and leaderboard icons and a store video (made only when the owner asks for them).
 
 ## A. Identity (step 1, docs/00)
 
@@ -45,11 +46,9 @@ The base is proven (owner 2026-12-14): no test probes, screenshot tests or payme
 - [ ] **C3** Loading screen background and logo: `client/assets/boot/bg.jpg`, `logo.png`
 - [ ] **C4** Backgrounds: `resources/ui/bg/home.jpg`, `page.jpg`, `chapter_<id>.jpg`
 - [ ] **C5** Tab bar and home side-key icons: `resources/ui/clay/ic_*.png` (scaffold ships Animal Out's)
-- [ ] **C6** Avatars: `resources/ui/avatar/*.png` + `config/home.json` `avatars` (scaffold ships Animal Out's animals)
 - [ ] **C7** Collection cards / board pieces: `resources/card/c01..c30.png` + `config/cards.json` + strings `CARD_*`
 - [ ] **C8** Coin, chest, card back, skill, level-kind icons: `resources/ui/icon/*` (redraw what does not fit the theme)
 - [ ] **C9** Home showcase: `game/homeShow.ts`, `game_ui.json` `homeDeco`; result-screen characters
-- [ ] **C10** Achievement and leaderboard icons: `store/achievements/*.png`, `store/leaderboards/*.png` (scaffold ships Animal Out's)
 - [ ] **C11** Studio splash registered as Cocos custom splash (`studio/README.md`)
 - [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`
 - [ ] **C13** Level path pictures `resources/ui/map/*.png` + `home.json` `map` colours, and the result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)
@@ -82,24 +81,21 @@ The base is proven (owner 2026-12-14): no test probes, screenshot tests or payme
 
 - [ ] **H1** Products and prices set (`economy.json` `iap.products`), **confirmed by the owner**
 - [ ] **H2** Products created in both stores (remove-ads: Android one-time, iOS non-consumable) with names/descriptions in every language (`store/iap.json`, App Store via `tools/store/asc.py setup`, `docs/06` §3); listed in `store/listing.md`
-- [ ] **H3** Paid apps agreement, banking and tax active (owner provides the details)
 - [ ] **H5** `game_ui.json` `playtest` is `false`
 
 ## I. Privacy and compliance
 
-- [ ] **I1** Privacy policy page written, `game.json` `privacyPolicy` filled, matches what is collected
 - [ ] **I2** Store data-collection / tracking / ads declarations match the build; game playable after declining ATT on iOS
 - [ ] **I3** Every random paid content has an odds ("Probability") page
 - [ ] **I4** `game.json` `optOut` only holds items the owner agreed to drop, each with a reason; otherwise all empty
 - [ ] **I5** Not available in mainland China: both stores exclude mainland China (Google Play production: all countries except China)
 
-## J. Store images and store video (docs/13, docs/14 §8)
+## J. Store images (docs/13)
 
 - [ ] **J1** In-game screenshot (web build, `./run.sh cdp shot`) saved as reference `store/refs/ref_game.jpg`
 - [ ] **J2** Scene briefs in `store/briefs/scenes/` (common + one per image), `store/gen.sh` run (Luna low), **approved by the owner**
 - [ ] **J3** Headlines in `store/captions.csv`; English `store/caption.sh en` first and **approved by the owner**; the other 17 languages from the English finals, every word checked
 - [ ] **J4** `python3 tools/store/export.py` exported every size (1206x2622, 1320x2868, 1080x1920, feature graphic 1024x500)
-- [ ] **J5** Store video (pure animation + English voice-over; App Store 886x1920, Google Play 1080x1920 via YouTube) - when the owner asks
 
 ## K. ASO and store copy (docs/13 §4)
 

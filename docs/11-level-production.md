@@ -71,6 +71,7 @@ See `docs/02` 5.9: a few templates per tier, swap patterns and arrangement, the 
 
 - **Fewer base layouts than you think**: it ran hundreds of levels per tier on one base layout, via reskins plus overlays (4.2). The scaffold already has several templates per tier; with overlays the same number of templates yields far more distinct levels.
 - **After a reskin, kinds in one level must still be told apart at a glance**: no clashing colours or silhouettes.
+- **50 designed levels, the rest are copies** (owner 2026-12-18, Travel Goods Sort and Tile Cove: 500 levels each from 50). The first levels teach and are easy, then the curve climbs to the end of the 50 (`docs/02` 6.0 for what "hard" is). Levels past the 50th copy the designed ones **without the easy ones** (both games copy 21-50: no lessons, no easy tier), each copy mirrored and with another set of pictures and the chapter's own background, so the same board is not recognised. A copy keeps its source's tier and reference solution (mirrored); `level-verify` plays every copy. The level select shows them as chapters of 50: a list of chapter cards, then the chapter's page with its picture on top and a scrolling grid of level keys (both games' `pages/levels.ts`).
 
 ### 4.2 Mechanic overlays
 

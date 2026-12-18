@@ -51,6 +51,12 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | Win-rate cliffs (90% at one setting, 10% at the next) | Usually the ruler or structure, not a coarse knob |
 | Intuitive difficulty tricks (scattering same colours etc.) do nothing or make it easier | Measure a few dozen levels before using them |
 | "Unbeatable" levels | Separate "unwinnable even with thought" (unfair, fix it) from "unwinnable by random taps" (hard, fine) |
+| A skilled robot rates levels 30–70%, the owner feels no difficulty at all (Travel Goods Sort, 2026-12-18) | Difficulty was never defined; the robot lost through its own planning -> `docs/02` §6.0: say where the difficulty is, one owner-played sample per tier, then a ruler that measures that |
+| Later levels "only have more obstacles", none harder | The lever was whatever was easy to add -> the lever comes from the definition (shelf games: fewer fronts and deeper stacks, not more obstacles on a wide shelf) |
+| An obstacle the player opens without thinking | It takes nothing away on that layout -> name what it takes (a front, a view, a free order of moves) or leave it out (`boards/shelf/GAMEPLAY.md` §6) |
+| The owner tests sample levels and reports "same as before" | The phone build played the cached online levels, not the samples in the package -> on the playtest branch set `onlineLevels.rules` to an unpublished number (99); tell the owner which level numbers show what and check it on the device |
+| All 50 levels made, then rejected in one playtest | The set was made before one level was played -> samples first (`docs/02` §6.0 step 3) |
+| One layout, same parameters: deals from trivial to brutal | The deal decides, not the parameters -> pick each level's deal with the ruler (`./run.sh shelf-build pick`), never take the first one |
 
 ## 3. Builds
 

@@ -4,6 +4,8 @@ This doc splits "making hundreds or thousands of levels quickly and safely" into
 
 Two sources: the scaffold's own approach (`docs/02` 5.8, 5.9), and statistics from the level data of a live peer game (2026-11). That game puts items in containers; a tap sends an item to a target, three of a kind make a set. Only methods and numbers are recorded here, never its levels, art or copy (CLAUDE.md rule 1: borrow only genre mechanics).
 
+**Before any of these methods**: they make many levels fast; they do not make levels hard. Where the difficulty is, and the owner-played sample per tier, come first (`docs/02` §6.0). A worked case with its tools: `boards/shelf/README.md` "Making levels".
+
 **How to use**: a new game states in `docs/01` §2 which methods it uses and with what parameters. Items marked "big change" are explained to the owner first and done after confirmation (CLAUDE.md "Development flow").
 
 ## 1. Terms

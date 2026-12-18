@@ -65,6 +65,9 @@ Development (Linux or CI, Node 22+):
   board-build [from] [to] [--tries N] [--missing | --remake | --copies | --failing]
                         Shared tap-out board (boards/tapout): build version-2 levels from curriculum.json and the
                         source layouts; every level passes the board checks (boards/tapout/README.md "Making levels")
+  shelf-build gen|verify|pick|measure|table|probe [from] [to]
+                        Shared shelf board (boards/shelf): pick each level's deal with the solver, write the level
+                        files, check them, print the solver's numbers (boards/shelf/README.md "Making levels")
   eco-sim [--from=130]  Coin economy: simulate an active player for some days; coins earned and spent per day, ads
                         watched (options in tools/economy/sim.ts)
   meta                  Add missing .meta files under client/assets (commit the result)
@@ -419,6 +422,10 @@ case "$cmd" in
   board-build)
     need_node_modules
     (cd client && npx tsx tools/tapout/build.ts "$@")
+    ;;
+  shelf-build)
+    need_node_modules
+    (cd client && npx tsx tools/shelf/build.ts "$@")
     ;;
   eco-sim)
     need_node_modules

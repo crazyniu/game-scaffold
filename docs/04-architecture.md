@@ -46,7 +46,7 @@ client/
       ui/                 # UI framework: kit (widgets), fx (animation), shell (pages and headers), popup / popups, screen (adaptation), scroll, i18n, res (assets), loading (loading page), mockAd
       game/               # in level: gameView (shell), board (sample board), flow (level flow), result, levelKind, labHooks, honors; homeShow (home showcase)
       studio/             # studio splash (same in all games)
-      pages/              # home, shop, coin store, map, level select, tasks, daily challenge, wheel, collection, daily gift / gift / market, profile, leaderboard, lock page, ad test
+      pages/              # home, shop, coin store, level select (chapters), tasks, daily challenge, wheel, collection, daily gift / gift / market, profile, leaderboard, lock page, ad test
       devtools/           # test-mode-only difficulty lab and robot play (docs/10 §9)
     resources/            # everything loaded at runtime via resources.load
       config/             #   economy / levels / cards / ads / game_ui / home / platform.json
@@ -146,7 +146,7 @@ Rules and pages in `docs/01` §4.14; console setup and enabling in `docs/10` §5
 | `platform/` | `getRankList` / `submitScore` / `rankSignIn` / `reportAchievement` / `showAchievements`; in-game IDs (`level`, `week`, `level_10`...) map to console IDs here (`games` in `platform.json`). Message table at the top of `platformNative.ts` |
 | Android `app/cloud/on/.../GameRank.java` | Play Games Services v2, same project, SDK and switch as cloud save (`GAME_CLOUD`). Reads the public board (25 rows per call; 50 rows = two pages) + own row; achievements only "unlock" |
 | iOS `game/GameRank.mm` | Game Center (GameKit, built in; `GAME_CENTER`). The weekly board is a recurring leaderboard created in the console; reads return the current period |
-| `pages/rank.ts` | Leaderboard page ("Rank" in the home tab bar) |
+| `pages/rank.ts` | Leaderboard page (a home key) |
 
 - **The leaderboard page currently draws the simulated board** (`rank.source` = `demo` in `config/home.json`, `core/meta/rankDemo.ts`, `docs/01` §4.14) and doesn't call `getRankList`; score submission and achievements still go to the platform. The points below apply when `source` = `platform`.
 - **Only release builds talk to the platform** (`rankLive` in `PlatformNative`: `release` and both board IDs configured). Other builds have `rankDemo()` true; the board is sample data from `platform/rankDemo.ts`, own scores stay in memory and are inserted into the sample board for preview; achievements aren't reported.

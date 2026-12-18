@@ -30,11 +30,14 @@ describe('配置和资源对得上', () => {
     }
   });
 
-  it('每一章有背景和名字', () => {
-    (ECO.chapters ?? []).forEach((ch, i) => {
-      assert.ok(existsSync(join(UI, 'bg', `chapter_${ch.id}.jpg`)), `bg/chapter_${ch.id}.jpg`);
-      assert.ok(hasKey(`CHAPTER_${i + 1}`), `文案 CHAPTER_${i + 1}`);
-    });
+  it('chapters: every picture exists, the name key exists, ids unique, starts rising (docs/09 §7)', () => {
+    const n = ui().chapterPictures;
+    assert.ok(n >= 1);
+    for (let i = 1; i <= n; i++) assert.ok(existsSync(join(UI, 'bg', `chapter_${i}.jpg`)), `bg/chapter_${i}.jpg`);
+    assert.ok(hasKey('CHAPTER_N'), '文案 CHAPTER_N');
+    const all = ECO.chapters ?? [];
+    assert.equal(new Set(all.map((c) => c.id)).size, all.length);
+    all.forEach((c, i) => assert.ok(i === 0 ? c.levelFrom === 1 : c.levelFrom > all[i - 1].levelFrom, c.id));
   });
 
   it('商店文案：App Store 关键词不超过 100 字节（UTF-8，中日韩一个字 3 字节）', () => {

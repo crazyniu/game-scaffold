@@ -44,14 +44,14 @@ Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purc
 - [ ] **C1** Style anchor `art/style/anchor.png` (owner picks from samples)
 - [ ] **C2** App icon `art/approved/logo/logo_1024.png` -> `./run.sh native-icons`
 - [ ] **C3** Loading screen background and logo: `client/assets/boot/bg.jpg`, `logo.png`
-- [ ] **C4** Backgrounds: `resources/ui/bg/home.jpg`, `page.jpg`, `chapter_<id>.jpg`
-- [ ] **C5** Tab bar and home side-key icons: `resources/ui/clay/ic_*.png` (scaffold ships Animal Out's)
+- [ ] **C4** Backgrounds: `resources/ui/bg/home.jpg`, `page.jpg`, `chapter_<n>.jpg` (the levels' backgrounds and the level select's chapter cards; `game_ui.json` `chapterPictures`)
+- [ ] **C5** Home page-key and side-key icons: `resources/ui/clay/ic_*.png` (scaffold ships Animal Out's)
 - [ ] **C7** Collection cards / board pieces: `resources/card/c01..c30.png` + `config/cards.json` + strings `CARD_*`
 - [ ] **C8** Coin, chest, card back, skill, level-kind icons: `resources/ui/icon/*` (redraw what does not fit the theme)
 - [ ] **C9** Home showcase: `game/homeShow.ts`, `game_ui.json` `homeDeco`; result-screen characters
 - [ ] **C11** Studio splash registered as Cocos custom splash (`studio/README.md`)
 - [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`
-- [ ] **C13** Level path pictures `resources/ui/map/*.png` + `home.json` `map` colours, and the result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)
+- [ ] **C13** Result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)
 
 ## D. Copy
 

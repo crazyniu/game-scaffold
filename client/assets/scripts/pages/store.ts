@@ -5,10 +5,10 @@
 // 只有试玩包、测试包里商店还没连上时（storeTest：不真付款、直接到账）写默认价。
 // 付款走平台层（iOS 苹果内购、Android Google Play 结算），发货只有一处：Boot 里 iapStart 的回调（core/meta/iap.ts 的 deliver）。
 // 样子是这款游戏自己的（docs/09；从 Animal Out 搬来，和礼包、集市、收藏几页一套）：背景是虚化的主页背景，
-// 卡片是深色磨砂面板，标题不垫标题牌；价钱按钮、角标、金币条是底座的。底下是页签栏（pages/tabs.ts），不放返回键。
+// 卡片是深色磨砂面板，标题不垫标题牌；价钱按钮、角标、金币条是底座的。左上返回键（底座没有页签栏，用户 2026-12-18）。
 import { Node, Sprite, UITransform } from 'cc';
 import type { IapProduct } from '../core/meta/iap';
-import { glassCell, glassPanel, pageBg } from '../ui/glass';
+import { bottomPad, glassCell, glassPanel, pageBg } from '../ui/glass';
 import { App } from '../services/app';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
@@ -18,7 +18,6 @@ import { buyProduct, canRestorePurchases, coinsFly, onSale, priceOf, restorePurc
 import { Screen } from '../ui/screen';
 import type { Scroller } from '../ui/scroll';
 import { Page, enterStagger, headBottom, pageHead, pageScroller, ui } from '../ui/shell';
-import { hideTabs, refreshTabs, showTabs, tabPad, tabsOn } from './tabs';
 
 const M = 20;
 const G = 16;
@@ -36,27 +35,24 @@ export class StorePage extends Page {
 
   build(root: Node): void {
     pageBg(root);
-    this.coins = pageHead(root, tr('STORE_TITLE'), { coins: true, plate: false, back: !tabsOn() }) as Capsule;
+    this.coins = pageHead(root, tr('STORE_TITLE'), { coins: true, plate: false }) as Capsule;
     // 标题、金币条固定不动，只滑下面的商品，滑上去在标题下面裁掉（用户 2026-12-09 晚）；在标题那一截上拖也能滑（整页接拖动）。
-    // 卡片从屏幕底下滑出来，下面不留一截空（用户 2026-12-07）；滑到底时最后一样停在页签栏上面（draw 里垫的那一截）
+    // 卡片从屏幕底下滑出来，下面不留一截空（用户 2026-12-07）；滑到底时最后一样停在安全区上面（draw 里垫的那一截）
     this.list = pageScroller(root, Screen.innerW, [this.coins.node], LIST_TOP()).list;
   }
 
   override show(): void {
-    showTabs('store');
     this.draw();
     enterStagger(this.list.content.children.slice());
   }
 
   override hide(): void {
-    hideTabs('store');
     // 拖着的时候切走：抬起可能收不到，放掉记着的那根手指、停掉惯性
     this.list.stop();
   }
 
   override refresh(): void {
     this.coins.set(fmtCoins(App.save.data.coins));
-    refreshTabs();
     // 价钱后来才查到（进来时商店还没回话）、买掉了只卖一次的：重画（滚动位置留着）
     if (this.drawn !== null && this.drawn !== this.signature()) this.draw();
   }
@@ -108,7 +104,7 @@ export class StorePage extends Page {
       at(b, 0, y - 48);
       y -= 96;
     }
-    this.list.setContentHeight(-y + 12 + tabPad());
+    this.list.setContentHeight(-y + 12 + bottomPad());
   }
 
   private section(title: string, y: number, n: number): number {

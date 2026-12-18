@@ -79,7 +79,7 @@ Scaffold default: daily gift and market on; **the free gift page is off** (`side
 All numbers in `config/home.json`, rules in `core/meta/home.ts` (pure logic, unit tested), UI in `pages/side.ts` (daily gift popup, red dots, unlock state) and `pages/sidePages.ts` (gift and market pages); layouts in `docs/09` §7. **Gift and market are full pages, the daily gift is a popup** (Animal Out owner 2026-12-07: features are full pages; one-shot claims are popups). Rewards show the "You got" popup (`rewardPopup`); lacking coins shows "not enough coins".
 
 - **Unlock**: `open` in `home.json` (sample: daily gift level 3, gift level 5, market level 8, leaderboard level 20, counted by the next level to play in the save). **Test builds (with cheats) unlock everything**, no need to reach the level. Locked entry buttons stay in place, icon greyed, a small lock bottom-right; tapping says "N more levels to unlock" (`H_LOCK_LEFT`; "level N" alone confuses players).
-- **Red dots**: when a gift can still be opened today or the market hasn't been viewed today; off the home page, the tab bar's "Home" lights too.
+- **Red dots**: when a gift can still be opened today or the market hasn't been viewed today; they show on home's keys.
 - **Daily gift** (owner 2026-12-10: **replaces the 7-day sign-in in every game**, no sign-in key on home): a popup, no entry key.
   - **When**: pops by itself **at most once per app launch** (owner 2026-12-10 evening: "pop once; claimed, no more popping; closed without the ad, it comes back only on a real app restart, not when going back to home"): the first home arrival of the launch where it is claimable (after unlock; not while another popup is open, during robot play or a new-feature guide, which push it to a later arrival of the same launch). Later home arrivals and returning from background don't pop it again.
   - **No daily limit in builds with ads** (`dailyGiftEveryLaunch`, default on; owner 2026-12-10: "don't limit it, leave the bug on purpose: every app restart pops it again, since it can only be claimed with an ad"): after a claim it does not pop again in that launch, but every app restart makes it claimable again, each claim another rewarded ad, each with its own combo draw. Builds without ads (free claim) and games that turn the switch off: once a day.
@@ -114,8 +114,8 @@ Unlocks at level `features.daily`. One level per day (rotated by date from level
 ### 4.12 Level types, chapters, feature unlocks
 
 - Normal, hard (every `hardEvery` levels from `hardFrom`), super hard (every `bossEvery`), in `config/levels.json`; looks in `game/levelKind.ts` (top-bar badge, start banner, level-select colour, Play-button badge, result page).
-- Chapters (`chapters` in `economy.json`: id, first level): in-level background `bg/chapter_<id>.jpg`, name `CHAPTER_<n>`. (The chapter map page was removed on 2026-12-12; level select is the level path, `docs/09` §7.)
-- Past the total level count, the second half loops (`Meta.levelFile`); the level path keeps growing with the level number.
+- Chapters of 50 levels (`chapters` in `economy.json`: id, first level 1, 51, 101...): the level select lists them as cards and opens one as a page with its levels in a grid (owner 2026-12-18, `docs/09` §7); the level's background and the card are `bg/chapter_<picture>.jpg`, the pictures taken in turn (`game_ui.json` `chapterPictures`); name `CHAPTER_N` ("Chapter 7").
+- Past the total level count, the second half loops (`Meta.levelFile`); the level select keeps adding chapters with the level number.
 - Feature unlock levels `features`: each booster, level select, collection, wheel, tasks, daily challenge (daily gift, gift, market, leaderboard in `open` in `home.json`). Locked entries are grey + lock, tapping says how many levels are left; entering via `ui.go` from elsewhere shows a lock page.
 - After `easeAfterFails` losses in a row on the same level, one tier easier (sample: one pattern fewer). The loss streak only counts the progress level: replaying old levels, won or lost, doesn't touch it (otherwise one old-level game would wipe the earned downgrade on the stuck level); it clears only when that level is passed (`Meta.failProgress`).
 
@@ -150,7 +150,7 @@ All data lives on the platform (Play Games Services on Android, Game Center on i
 | Entry | Where | Unlock |
 |---|---|---|
 | Market (free gift, daily challenge, wheel, tasks also possible) | Frosted round buttons in the home left column (`side` in `home.json`; grey with a lock before unlock) | `open`, `features` in `home.json` |
-| Shop (coins, bundles, Remove Ads, Restore purchases), level select (collection when a game turns the album on) | Bottom tab bar, three tabs Shop · Home · Levels (`tabs` in `home.json`; no shop without IAP) | Shop from the start, others `features` / `open` |
+| Shop (coins, bundles, Remove Ads, Restore purchases), level select (collection when a game turns the album on) | Keys in home's right column (`pages` in `home.json`: shop, level select; no shop without IAP); no tab bar (owner 2026-12-18) | Shop from the start, others `features` / `open` |
 | Play | Below the home showcase, level number on the button | From the start |
 | Settings | Top right on home and in level | From the start |
 | Coins | Top left on home (tap opens the shop; right of the avatar when `avatarKey` is on); top right on sub-pages | From the start |

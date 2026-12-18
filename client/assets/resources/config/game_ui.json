@@ -1,6 +1,7 @@
 {
  "playtest": false,
  "directStart": 15,
+ "chapterPictures": 6,
  "fly": {
   "seconds": 0.22,
   "clearDelay": 0.08

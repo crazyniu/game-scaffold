@@ -407,23 +407,39 @@
   },
   {
    "id": "2",
-   "levelFrom": 21
+   "levelFrom": 51
   },
   {
    "id": "3",
-   "levelFrom": 41
+   "levelFrom": 101
   },
   {
    "id": "4",
-   "levelFrom": 61
+   "levelFrom": 151
   },
   {
    "id": "5",
-   "levelFrom": 81
+   "levelFrom": 201
   },
   {
    "id": "6",
-   "levelFrom": 101
+   "levelFrom": 251
+  },
+  {
+   "id": "7",
+   "levelFrom": 301
+  },
+  {
+   "id": "8",
+   "levelFrom": 351
+  },
+  {
+   "id": "9",
+   "levelFrom": 401
+  },
+  {
+   "id": "10",
+   "levelFrom": 451
   }
  ]
 }

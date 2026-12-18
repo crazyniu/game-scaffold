@@ -16,9 +16,8 @@ import { at, box, button, COLOR, fit, hex, img, onTap, opacity, progressBar, red
 import { RARITY_GLOW, prizeItems, rewardPopup, cardName, prizeCoins } from '../ui/popups';
 import { Scroller } from '../ui/scroll';
 import { Screen } from '../ui/screen';
-import { Page, enterStagger, pageHead, ui } from '../ui/shell';
+import { PAGE_BOTTOM, Page, enterStagger, pageHead, ui } from '../ui/shell';
 import { pageBg } from '../ui/glass';
-import { barClear, hideTabs, showTabs, tabsOn } from './tabs';
 
 /** 册子卡片：两列，卡片之间的空，最高多高 */
 const CARD_GAP = 16;
@@ -49,12 +48,10 @@ export class CollectPage extends Page {
   }
 
   override show(): void {
-    showTabs('collect');
     this.render(true);
   }
 
   override hide(): void {
-    hideTabs('collect');
     this.scroller?.stop();
   }
 
@@ -96,8 +93,7 @@ export class CollectPage extends Page {
     const s = App.save.data;
     const eco = App.config.eco;
     const top = Screen.headTop;
-    // 页签栏里的一页：不放返回键（pages/tabs.ts）
-    pageHead(v, tr('UI_TAB_COLLECTION'), { back: !tabsOn(), plate: false });
+    pageHead(v, tr('UI_TAB_COLLECTION'), { plate: false });
 
     // 总进度 + 终极大奖宝箱
     const books = Album.books(eco);
@@ -125,7 +121,7 @@ export class CollectPage extends Page {
     // 放进滚动区，卡片保持原来的大小；打开时滚到最后一本已开放的册子那一行
     const y0 = top - 310;
     // 排到页签栏上面
-    const y1 = barClear() + 12;
+    const y1 = Screen.bottom + PAGE_BOTTOM + 12;
     const cw = (690 - CARD_GAP) / 2;
     const ch = CARD_MAX_H;
     const sc = new Scroller(v, Screen.W, y0 - y1);
@@ -259,7 +255,7 @@ export class CollectPage extends Page {
 
     // 卡片网格
     const y0 = top - 310;
-    const y1 = barClear() + 12;
+    const y1 = Screen.bottom + PAGE_BOTTOM + 12;
     const sc = new Scroller(v, Screen.W, y0 - y1);
     at(sc.node, 0, (y0 + y1) / 2);
     this.scroller = sc;

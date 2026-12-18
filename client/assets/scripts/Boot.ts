@@ -18,6 +18,7 @@ import { PlatformDebug } from './platform/platformDebug';
 import { mockAdView } from './ui/mockAd';
 import { CollectPage } from './pages/collect';
 import { DailyPage } from './pages/daily';
+import { ChapterPage } from './pages/chapter';
 import { LevelsPage } from './pages/levels';
 import { RankPage } from './pages/rank';
 import { TasksPage } from './pages/tasks';
@@ -278,6 +279,7 @@ export class Boot extends Component {
     ui.register('achievements', () => new AchievementsPage());
     ui.register('rank', () => new RankPage());
     ui.register('levels', () => new LevelsPage());
+    ui.register('chapter', () => new ChapterPage());
     ui.register('daily', () => new DailyPage());
     ui.register('wheel', () => new WheelPage());
     ui.register('adtest', () => new AdTestPage());

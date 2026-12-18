@@ -63,7 +63,7 @@ Per `docs/02` §3: pure logic + tests -> level parameters -> board -> the places
 
 ## Step 4: meta numbers (explain the plan first, change after the owner confirms)
 
-`economy.json`: feature unlock levels `features`, booster prices, lives, chests, wheel, tasks, daily challenge, combo tiers, collection album. `config/home.json`: home layout (`layout`: `tabs` for games with many features, `simple` without a tab bar for few, `docs/09` §6), tab bar, home side buttons, daily gift combos, free gift, market, leaderboard, avatars, achievements. `levels.json`: level count, hard-level interval, difficulty curve. `ads.json`: interstitial caps. Then run `./run.sh eco-sim` (with ads and with `--no-ads`) and explain to the owner how much is earned, spent and how many ads are watched per day. Defaults follow the meta loop (`docs/01` §6: free gift page, wheel, weekly task tiers and card album off, level chest only on hard levels); turn one back on only when the game has a reason, and re-run the sim.
+`economy.json`: feature unlock levels `features`, booster prices, lives, chests, wheel, tasks, daily challenge, combo tiers, collection album. `config/home.json`: home's page keys (`pages`; no tab bar, `docs/09` §6), home side buttons, daily gift combos, free gift, market, leaderboard, avatars, achievements. `levels.json`: level count, hard-level interval, difficulty curve. `ads.json`: interstitial caps. Then run `./run.sh eco-sim` (with ads and with `--no-ads`) and explain to the owner how much is earned, spent and how many ads are watched per day. Defaults follow the meta loop (`docs/01` §6: free gift page, wheel, weekly task tiers and card album off, level chest only on hard levels); turn one back on only when the game has a reason, and re-run the sim.
 
 ## Step 5: art (briefs for Codex, owner accepts)
 
@@ -73,7 +73,7 @@ Per `docs/03`: set the style first (§2), then draw from the list. These are **p
 |---|---|---|
 | 30 sample cards (coloured shapes + numbers) | `client/assets/resources/card/c01..c30.png` + `config/cards.json` + copy `CARD_*` | The new game's collection cards (may double as in-game tiles) |
 | Home, page and chapter backgrounds | `resources/ui/bg/home.jpg` (home), `page.jpg` (other pages, frosted panels on top), `chapter_<id>.jpg` | The new game's scenes (9:16, AI-drawn; a calm middle so panels and buttons read on top) |
-| Tab bar and home side-button icons (Animal Out's barn, chest, map, trophy, calendar, gift, market stall) | `resources/ui/clay/ic_*.png` | The new game's matching set: one icon per image, drawn at 1024 square then scaled, one shared style description, compared side by side before shipping (`docs/03` §5) |
+| Home page-key and side-button icons (Animal Out's barn, chest, map, trophy, calendar, gift, market stall) | `resources/ui/clay/ic_*.png` | The new game's matching set: one icon per image, drawn at 1024 square then scaled, one shared style description, compared side by side before shipping (`docs/03` §5) |
 | Avatars (Animal Out's 12 animal heads) | `resources/ui/avatar/*.png` + `avatars` in `config/home.json` | The new game's character avatars. After launch only append, never reorder (the order is the avatar number sent to the platform) |
 | Achievement and leaderboard icons (Animal Out's) | `store/achievements/*.png`, `store/leaderboards/*.png` (`tools/store/achievements.py`) | The new game's (512x512) |
 | Store image briefs (TODO template) | `store/briefs/scenes/` | The new game's scene descriptions; `store/gen.sh` draws them (`docs/13`) |
@@ -83,7 +83,7 @@ Per `docs/03`: set the style first (§2), then draw from the list. These are **p
 | Coin, chest, card back, avatar, entry icons, booster icons, level-type icons | `resources/ui/icon/*` | Reuse where possible; redraw those that clash with the new theme (replace with the same name) |
 | Cheering heroes on the result page | the `homeDeco.hero` cards, drawn by `heroes()` in `game/result.ts` | The mascot (Animal Out: a 3D cow waving with animals of the level) |
 | Result page title and background (Animal Out's "GREAT!" letters and warm sky) | `resources/ui/win/{g,r,e,a,t,x}.png`, `bg.jpg` (`LETTERS` widths in `game/winTitle.ts`) | The game's own title letters and background, or keep them if they fit the theme |
-| Level path pictures (Animal Out's farm: trees, hay, ponds, fences, flowers, lawn decor, grass texture, stop discs) | `resources/ui/map/*.png`; colours and seasons in `home.json` `map` | The game's own world along the path (same names), or keep them for a farm / nature theme |
+| Chapter pictures (scaffold: plain colour gradients) | `resources/ui/bg/chapter_<n>.jpg`, `game_ui.json` `chapterPictures` | The game's own paintings, one per chapter look: the level background and the chapter card (middle strip) of the level select |
 
 Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resources/ui/skin/f_*`, `j_btn_*`) are code-drawn: for a new theme colour edit the colours in `tools/art/flat_skin.py` and rerun, no Codex. After adding images run `./run.sh art-compress` and `./run.sh meta`.
 

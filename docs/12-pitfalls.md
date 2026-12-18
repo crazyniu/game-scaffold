@@ -219,10 +219,10 @@ Each was set after the owner looked at a version on a device and rejected it. Go
 | **Scaffold widgets yes, scaffold looks no** | The first version that copied scaffold pages was rejected: background, grouping and layout fit the game's style; widgets (buttons, coin bars, popups) come from the scaffold |
 | **No curved titles** | No text along arcs, no ribbons; straight plates with `tr()` text; not in mockups either |
 | **The watch-ad button is the most prominent** | The watch-ad / free-coin button is the biggest, top-most and the only one pulsing; on the win page "watch ad to double" sits above "Next" |
-| **Lists run to the bottom screen edge** | Scroll lists reach the bottom (visible scrolling behind the tab bar); wide rows, not tall narrow cards; "Restore purchases" is plain text, not a button |
+| **Lists run to the bottom screen edge** | Scroll lists reach the bottom (visible scrolling under the bottom edge); wide rows, not tall narrow cards; "Restore purchases" is plain text, not a button |
 | **Balanced layouts** | Never a crowded top half with an empty bottom half (level layouts, board shapes, mockups alike) |
 | **Subtle in-use state** | Green ring + white check badge; no "In use" text, no separate "Use" button; tapping the card equips it |
-| **Few planks, icons over text** | Many decorative planks and ropes look messy; clear hierarchy, one style across the game; the tab bar has icons only |
+| **Few planks, icons over text** | Many decorative planks and ropes look messy; clear hierarchy, one style across the game; home's keys have icons only |
 | **Don't squeeze two text parts into one row by shrinking** | Two `fit()`-shrunk texts in one row overlap after a language switch -> use two rows |
 | **Locked / untappable = grey, not translucent** | Translucency shows what's underneath and looks broken |
 | **Names by function** | Boosters are named for what they do, like "Remove / Shuffle / Flip", in every language; never after the icon or animation look ("Tornado", "Claw" were sent back) |

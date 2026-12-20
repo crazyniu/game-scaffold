@@ -51,7 +51,7 @@ Every game follows this. It comes from rules the owner set one by one for Animal
 | `store/gen.sh` | Codex (Luna low) draws full scenes, raw output to `art/raw/store/scenes/` (not committed), finals saved as JPEG to `store/scenes/`. Skips existing ones; to redraw delete `store/scenes/<name>.jpg` and rerun |
 | `store/captions.csv` | Headline per image, one column per language; `pos` = position, `scene` = which scene. Quote values with commas |
 | `store/caption.sh <lang> [n...]` | Codex draws the headline onto the final scene without redrawing it; finals in `store/captioned/<lang>/<n>.jpg`, skips existing |
-| `tools/store/export.py` | Scales and crops, exports each store size per language to `store/images/<store>/<lang>/` (not committed), and splits `store/listing.md` into per-language text files in the same folder |
+| `tools/store/export.py` | Scales and crops, exports each store size per language to `store/images/<store>/<lang>/` (not committed), and splits `store/listing.md` into per-language text files in the same folder. Headline posters are 2.17:1 and Google Play's 9:16 shows only 82 % of them: the top (headline) is always kept and the bottom cut; a picture whose key content sits at the bottom gets a band in `store/keep.json` (`{"<pos>": [0, bottom]}`: shrinks a little, blurred side margins). Needs Pillow; on a Mac it re-runs under `/usr/bin/python3`, never `sips` (§ pitfall in `docs/12` §4). Before uploading, look at every language's Google Play set side by side |
 | `tools/store/check_listing.py` | Counts each `store/listing.md` field against store limits, checks repeated keywords and emoji |
 | `store/achievements/`, `store/leaderboards/` | Achievement and leaderboard icons (`store/game-services.md`) |
 

@@ -87,6 +87,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 
 | Symptom / cause -> fix |
 |---|
+| Google Play screenshots with the headline cut off (Slide Out, Fruit Sort 2026-12-20) -> `export.py` fell back to `sips` on a Mac without Pillow; `sips` ignores `--cropOffset` and crops from the centre, so 9 % of every Play picture's top went, headline included. The App Store sizes (same ratio as the posters) hid it. Now `export.py` re-runs under the Mac's `/usr/bin/python3` (ships Pillow) and never uses `sips`; key content at a poster's bottom is kept with `store/keep.json`. After exporting, check the Google Play set of every language, not only English. |
 | Apple 2.1 "more information needed" -> review notes state: no account needed, how to play, how to reach the shop, ads and third-party services, same in all regions; attach a device screen recording (from launch) when asked |
 | Apple 2.3.3: screenshots must show the app in use; 2.3.1: the store page matches the binary (booster names too) |
 | Apple 5.1.1(i): the privacy policy must open in-app ("Privacy policy" in settings) |

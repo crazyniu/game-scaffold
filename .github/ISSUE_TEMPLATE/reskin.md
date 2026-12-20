@@ -1,0 +1,90 @@
+---
+name: Reskin checklist
+about: First thing for a reskin of a shipped game (./run.sh setup-issue --reskin) - new identity, art, copy, consoles and store; gameplay, levels and numbers are kept
+title: Reskin checklist - identity, art, consoles and store
+labels: setup
+---
+
+<!--
+How to use (CLAUDE.md hard rule 16, docs/16):
+- Right after the new repo exists, run `./run.sh setup-issue --reskin` and note the issue number.
+- Tick an item as soon as it is done: `./run.sh setup-tick <issue> <codes...>`; `./run.sh setup-left <issue>` lists what is left.
+- An item the owner agreed to skip: `./run.sh setup-tick <issue> <code> --na "<reason>"`.
+- Every progress report says how many items are open. No store submission until everything above "After launch" is ticked.
+-->
+
+A reskin keeps the source game's gameplay, levels, level order, economy, ad pacing, IAP products and prices, odds pages
+and analytics events unchanged: none of them is listed here and none is re-confirmed. It changes identity, art, copy,
+console accounts and the store listing. Fast path in `docs/16`: one agent does the whole reskin in four PRs, consoles on
+day one beside the art, the owner signs off three concept images only.
+
+No item is a device test (owner 2026-12-14, 2026-12-20): no sandbox purchases, cloud-save reinstalls, leaderboard runs,
+ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for the owner's test build (L3) only.
+
+## A. Identity and start (day 1, first PR)
+
+- [ ] **A1** Code name: `game.json` `codeName`; `PREFIX` in `platform/platform{Debug,Wechat,Native}.ts`; `name` in `client/package.json` and `client/build-config/*.json`
+- [ ] **A2** Game name in 18 languages from peer research (`game.json` `name`, string `BOOT_NAME`)
+- [ ] **A3** Package ids `game.json` `ios.bundleId`, `android.packageName`; IAP prefix `ios.iapPrefix`; version 1.0.0, build 1
+- [ ] **A6** `CLAUDE.md` top section and `README.md` rewritten; the one-page reskin brief written (`docs/16` §1)
+- [ ] **A7** `./run.sh native-apply` run and committed
+- [ ] **A8** Source identity cleared: the source game's package ids, code name, publisher, AdMob / Play / Firebase ids listed in `game.json` `release.forbiddenIds`; its `firebase/` files, signing files, store images and listing removed from the repo
+- [ ] **A9** Process docs and rules taken from the scaffold (`docs/16` §1): `CLAUDE.md` hard rules, `docs/00`, `docs/05`, `docs/06`, `docs/12`, `docs/16`, the issue templates; the source game's older copies of these removed
+- [ ] **B6** Online levels: the source's level files published to this game's own R2 path (`./run.sh level-publish`, `--status` checked); the package ships levels 1-10
+
+## C. Art (owner signs off C1 only)
+
+- [ ] **C1** Three concept images (home, level screen, result page; Luna, `docs/16` §2) **confirmed by the owner**; home picture = style anchor `art/style/anchor.png`
+- [ ] **C2** App icon `art/approved/logo/logo_1024.png` -> `./run.sh native-icons`
+- [ ] **C3** Loading background and logo `client/assets/boot/bg.jpg`, `logo.png`
+- [ ] **C4** Home, page and chapter backgrounds (`resources/ui/bg/`)
+- [ ] **C5** Home page-key and side-key icons, coin, chest and booster icons (`resources/ui/clay/ic_*`, `resources/ui/icon/*`)
+- [ ] **C7** Board pieces and collection cards drawn from the level-screen concept
+- [ ] **C9** Home showcase, result-page hero and title art (`resources/ui/win/*`)
+- [ ] **C11** Studio splash registered (`studio/README.md`)
+- [ ] **C12** `./run.sh art-compress` and `./run.sh meta`; one web-build screenshot of each page compared with the concepts (self-review, `docs/16` §3)
+
+## D. Copy
+
+- [ ] **D1** Theme words changed in `i18n/strings.csv` (18 languages); `node client/tools/i18n.mjs`, `./run.sh font-subset`
+- [ ] **D2** No source-game theme or name left in strings, docs shown to players or store copy
+
+## E-H. Consoles (day 1, beside the art; `docs/16` §4)
+
+- [ ] **E1** Two AdMob apps; `game.json` `ios.admobAppId`, `android.admobAppId`
+- [ ] **E2** Six ad units in `game.json` `ads.ios`, `ads.android`
+- [ ] **E3** The new apps ticked in the AdMob EU consent message
+- [ ] **E5** `app-ads.txt` on `littlejoy.dev` has the publisher line; both stores' developer website `https://littlejoy.dev`
+- [ ] **F1** Firebase project, both config files in the build Mac's `firebase/` (never in Git)
+- [ ] **F2** GA4 dimensions and metrics registered (`docs/05` §7)
+- [ ] **G1** Play Games Services project, `game.json` `android.playGamesProjectId`
+- [ ] **H2** The source's IAP products created in both stores with the new prefix and every language (App Store `tools/store/asc.py setup`; Google Play after the placeholder AAB of §4 is on internal testing)
+- [ ] **H5** `game_ui.json` `playtest` is `false`
+
+## I. Compliance (console forms, read only)
+
+- [ ] **I2** Data-collection / tracking / ads declarations and content rating filled in both consoles to match `game.json`
+- [ ] **I5** Mainland China excluded in both stores
+
+## J-K. Store (`docs/scaffold/13` or `docs/13`)
+
+- [ ] **J1** In-game reference shot from the web build `store/refs/ref_game.jpg`
+- [ ] **J2** Scene briefs and `store/gen.sh` (Luna low), picked from two or three runs
+- [ ] **J3** English headlines first, then 17 languages from the English finals
+- [ ] **J4** `python3 tools/store/export.py` exported every size
+- [ ] **K1** Peer research per market recorded in `store/listing.md`
+- [ ] **K2** Name, subtitle, descriptions, keywords in 18 languages; `python3 tools/store/check_listing.py` passes
+- [ ] **K3** Review notes and release notes
+- [ ] **K4** Category, tags, website and contact
+- [ ] **K5** Discord tag added to #bug-reports and #suggestions
+
+## L. Build and submit
+
+- [ ] **L1** `game.json` has no TODO, empty value or Google sample id left
+- [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; `./run.sh release-audit` passes on both files
+- [ ] **L3** The owner played the test build on their phone and accepted it
+- [ ] **L5** Submitted to both stores
+
+## After launch (not counted by `setup-left`, never blocks submission)
+
+- [ ] **E6** Once the listing is public: AdMob app linked to the store, app-ads.txt shows "verified"

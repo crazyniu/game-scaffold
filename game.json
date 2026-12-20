@@ -150,6 +150,10 @@
     "cloudSave": "",
     "iap": ""
   },
+  "release": {
+    "_comment": "Strings that must never ship in a store package (./run.sh release-audit, docs/16). A reskin lists the source game's package ids, code name, publisher name and AdMob / Play / Firebase ids here; a new game from the scaffold leaves it empty (com.example is always checked)",
+    "forbiddenIds": []
+  },
   "levelLab": true,
   "_levelLabComment": "难度调试页（测试模式里的入口）：上架包（IPA、AAB）里连测试模式一起没有；写 false 别的包也不出",
   "ads": {

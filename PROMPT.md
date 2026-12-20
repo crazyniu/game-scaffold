@@ -19,7 +19,8 @@ Game
 - New repo: <GitHub URL, or "create a private repo under crazyniu">
 - Differences from the scaffold: <"none", or e.g. no WeChat build / no wheel>
 
-Read first, in this order: CLAUDE.md, docs/00 (new-game checklist), docs/12 (pitfalls AND sections 10-11:
+Read first, in this order: CLAUDE.md, docs/16 (fast path: one agent, four PRs, consoles on day one, three concept
+images as my only art sign-off, no device or payment tests), docs/00 (new-game checklist), docs/12 (pitfalls AND sections 10-11:
 product/design and collaboration rules decided by the owner), docs/02, docs/09, docs/01. Read the others when you
 touch their area; before any store image or store text read docs/13 (store images + ASO), and before any recording
 or promo video read docs/14 (recording, social videos, Zernio publishing, store videos; scripts in tools/promo/). Docs are the single source of truth: change the doc first, then the code, in the same commit.
@@ -98,10 +99,12 @@ How to work
 ## 2. Reskin only (same gameplay)
 
 ```text
-Make a reskin on top of https://github.com/crazyniu/game-scaffold: keep the scaffold's sample gameplay
-(tile match), change theme, art, name and copy only.
+Make a reskin of <shipped game repo> (its gameplay, levels and numbers stay unchanged; the source repo stays untouched):
+change theme, art, name and copy only. Start from a file snapshot of the source, then take the process docs, rules and
+tools from https://github.com/crazyniu/game-scaffold (docs/16 §1).
 Name <...>, code name <...>, theme <...>, new repo <...>, package id <...>.
-Follow docs/00 and skip steps 2-3 (gameplay unchanged). Read CLAUDE.md and docs/12 sections 10-11 first.
+Follow docs/16 (fast path): `./run.sh setup-issue --reskin`, three concept images for my sign-off, consoles on day one,
+one agent and four PRs, no device or payment tests. Read CLAUDE.md and docs/12 sections 10-11 first.
 All rules of the full new-game prompt still apply (UI default, ads, store images, web build first and the phone only when necessary).
 Reply in Chinese.
 ```

@@ -21,7 +21,7 @@ This is not only a rule: WeChat, Google Play and the App Store remove apps, even
 | Scene tone | TODO: background quieter than foreground, scenery on the sides and bottom, middle left for gameplay; muted colours that don't clash with gameplay elements |
 | UI style | One of three (owner 2026-12-18), `art/style/ui/README.md`: `blue` (default, drawn by the code base), `travel` (soft matte clay, from Travel Goods Sort) or `cove` (painted sea, navy and gold, from Tile Cove). The pages and layouts stay the scaffold's; `travel` and `cove` are style prompts and reference pictures: design pictures first, then widget faces cut from them (§5.0) |
 | UI theme colour (`blue`) | Default is dark frosted panels over an AI-drawn background (`docs/09` §5-7, the set Animal Out accepted on a device): a new theme swaps the background images (`resources/ui/bg/home.jpg` home, `ui/bg/page.jpg` other pages (made from home by `client/tools/clay_shapes.py`), 9:16, calm middle) and icon art (tab bar, home side buttons, shop, gifts; one icon per image, drawn at 1024 square then scaled, §5); flat parts in the level shell and popups change the colour table in `tools/art/flat_skin.py` and `INK`, `PART_INK` in `ui/kit.ts`, then regenerate the part images |
-| Style anchor | `art/style/anchor.png`: the owner picks one of 3 sample sets; every later image carries it as reference |
+| Style anchor | `art/style/anchor.png`: the home picture of the three concept images the owner confirmed (`docs/16` §2); every later image carries it as reference |
 
 The scaffold UI is **flat solid colour** (rejected: glossy jelly, full-width dark bottom bar, big-radius pill buttons, full-page white cards with blue text, light translucent glass, thick candy outlines); new games keep it and don't redesign, **unless the owner has approved a concept image for the game's screens: then the concept wins and its parts are Codex pictures (§5.0)**.
 
@@ -62,7 +62,7 @@ art/
   approved/   # owner-approved sources (app icon etc.)
 ```
 
-1. **Style anchor** (once): the AI writes a brief per §2, Codex draws 3 style sample sets (each 3 characters + 1 icon + 1 background crop), the owner picks one, saved as `art/style/anchor.png`.
+1. **Style anchor** (once): the AI writes one style brief per §2, Luna draws three full-screen concepts (home, level screen, result page; two or three runs each, pick the best), the owner confirms them once (`docs/16` §2); the home picture is saved as `art/style/anchor.png`. All later art is drawn from the three concepts without another sign-off.
 2. **Batches**: AI writes the brief -> Codex draws into `art/raw/` -> AI checks the specs (size, transparency, facing, readability, no text) -> failures are redrawn with the reason attached.
 3. **Acceptance**: one overview sheet per batch for the owner, edges checked at 200%.
 4. **Import**: slice, scale to spec (Lanczos, linear space, premultiply transparent images first) -> into `client/assets/resources/` -> `./run.sh art-compress` -> `./run.sh meta`.

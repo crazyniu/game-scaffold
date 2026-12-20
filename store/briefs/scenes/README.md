@@ -4,7 +4,7 @@ How Animal Out made its store images (2026-12-08/09) and how every game does it 
 
 1. **Scenes without text.** `./store/gen.sh [name…]` asks Codex (`gpt-5.6-luna`, effort `low`, like all art; owner 2026-12-14: never Astra) to paint one spectacular in-game moment per file. Luna copies the brief and does not look at its output, so write the composition into the brief, run it 2-3 times (delete the JPEG and rerun) and pick the best yourself. Raw output goes to `art/raw/store/scenes/` (not committed); the chosen picture is saved as JPEG in `store/scenes/` (committed). Files that already exist are skipped; delete one to redraw it.
 2. **Headlines drawn by AI.** `./store/caption.sh en` paints the English headline from `store/captions.csv` onto each scene. Once the owner approves the English set, `./store/caption.sh <lang>` does every other language using the English picture as a second reference, so only the words change. Output: `store/captioned/<lang>/<pos>.jpg`. Check every picture by eye; AI misspells foreign scripts, so delete and rerun the bad ones.
-3. **Export.** `python3 tools/store/export.py` crops and scales to each store size into `store/images/` (not committed).
+3. **Export and check.** `python3 tools/store/export.py` crops and scales to each store size into `store/images/` (not committed); then `python3 tools/store/sheet.py` and look at every picture of every language (`docs/13` §3). Google Play's 9:16 shows only the top ~82% of these tall pictures: keep the subject out of the bottom 20%, or list the picture in `store/keep.json`.
 
 Files here:
 - `common.txt`: added to every brief. What the game looks like (rough layout only), the only characters and props allowed, the art style (push it flashy), and **no text anywhere**.

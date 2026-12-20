@@ -105,9 +105,10 @@ Against "What every game ships with" above and `docs/06`:
 4. Cloud save: iOS on by default; Android: Play Games Services per the seven steps in `docs/06` §4, fill the project ID (`docs/10` §5.2).
 5. IAP: create products in both stores (Remove Ads is non-consumable), record them in `store/listing.md`; turn off `playtest` in `game_ui.json`.
 6. Store copy and review notes in `store/listing.md` (keywords from peers, `docs/13` §4); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Luna low, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
-7. `./package.sh` (`docs/10` §4); install the app from the iOS archive on a real device and launch it once (startup only, `docs/05` §9). No feature tests of the release builds: the base is proven (`docs/06` §6).
+7. `./package.sh` (`docs/10` §4); `./run.sh release-audit` on the IPA and AAB. No device runs of the release builds: the base is proven (`docs/06` §6, owner 2026-12-20).
 8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
-9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6.
+9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6; store pictures checked with `tools/store/sheet.py` in every language (`docs/13` §3).
+10. Work left for the next version goes into an issue labelled `next-release` with exact steps; every version update starts with `gh issue list --label next-release` (`docs/06` §6).
 
 ## Step 9: promo videos (when the owner asks)
 

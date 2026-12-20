@@ -194,9 +194,11 @@ def texts() -> None:
         write_play(lang, play, PLAY_LOCALE[lang])
         write_app(lang, app, APPSTORE_LOCALE[lang])
     for name, src, locale in PLAY_EXTRA:
-        write_play(name, data['google_play'][src], locale)
+        if src in data['google_play']:
+            write_play(name, data['google_play'][src], locale)
     for name, src, locale in APPSTORE_EXTRA:
-        write_app(name, data['app_store'][src], locale)
+        if src in data['app_store']:
+            write_app(name, data['app_store'][src], locale)
     md = (REPO / 'store/listing.md').read_text(encoding='utf-8')
     notes = release_notes(md)
     if notes.get('en'):

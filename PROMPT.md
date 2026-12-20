@@ -142,5 +142,5 @@ before merging. Reply in Chinese.
 | Copy in 18 languages | AI directly | `i18n/strings.csv` |
 | Ads, IAP, leaderboards and achievements | AI wires them and writes console checklists; **owner creates accounts and clicks publish** | `game.json`, `store/game-services.md` |
 | Store images, store copy | AI draws (Luna low) and picks keywords from peers, **owner finalises** | `store/`, `store/listing.md` |
-| Playtest | AI checks on the web build (phone only for phone-only parts), then installs a test build on the Android phone, **owner tests** | Web-build screenshots; test build on the phone |
+| Playtest | AI checks on the web build, then installs the test build on the owner's phone, **owner tests** (no other device runs) | Web-build screenshots; test build on the phone |
 | Release | **Owner handles paperwork**, AI builds | `./package.sh` produces IPA / AAB |

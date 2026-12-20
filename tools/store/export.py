@@ -1,6 +1,6 @@
 """上架图导出：带标题的上架图（store/captioned/<语言>/<序号>.jpg，store/caption.sh 让 Codex 在定稿场景图上画好标题）→ 各商店、各语言要的尺寸（docs/10 第 6 节）。
 
-用法：python3 tools/store/export.py [--image-langs=en]（只给这几种语言出图，文案照样每种语言都出；Linux 上用 Pillow；Mac 没装 Pillow 时自动改用系统自带的 sips）
+用法：python3 tools/store/export.py [--image-langs=en]（只给这几种语言出图，文案照样每种语言都出；Linux 上用 Pillow；Mac 上没装 Pillow 时自动改用系统自带的 /usr/bin/python3（带 Pillow），不用 sips（它不认 --cropOffset、只会居中裁，会裁掉标题））
 导出的 store/images/<商店>/ 不进仓库，要传商店时在本机跑一遍。
 只做等比缩放和裁切，不往图上加任何东西（字也是 AI 画进图里的，不要自己拼）。
 每种语言一套带标题的图（Animal Out 2026-12-09 定下的做法：字也让 AI 画，不要自己拼），顺序照 store/captions.csv；
@@ -25,13 +25,22 @@ from pathlib import Path
 
 try:
     from PIL import Image
-except ImportError:  # Mac 自带的 python3 没有 Pillow：用 sips
+except ImportError:
     Image = None
+    # Never fall back to sips: it ignores --cropOffset and crops from the centre, which cut the headlines off the
+    # Google Play screenshots (Slide Out, Fruit Sort 2026-12-20). The Mac's system Python ships Pillow: re-run there.
+    import os as _os, sys as _sys
+    _py = '/usr/bin/python3'
+    if (_os.path.exists(_py) and _os.path.realpath(_sys.executable) != _os.path.realpath(_py)
+            and subprocess.run([_py, '-c', 'import PIL'], capture_output=True).returncode == 0):
+        _os.execv(_py, [_py, *_sys.argv])
+    raise SystemExit('tools/store/export.py needs Pillow (python3 -m pip install pillow); sips cannot crop correctly')
 
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / 'store/scenes'
 CAPTIONED = REPO / 'store/captioned'
 OUT = REPO / 'store/images'
+KEEP = {}
 # 竖图比商店的比例高：多出来的高度上面裁这么多（上面多是背景、天空），其余从下面裁（下面多是前景）
 TOP_SHARE = 0.25
 SIZES = {
@@ -56,13 +65,64 @@ APPSTORE_EXTRA = [('es_MX', 'es_MX', 'es-MX')]
 APPSTORE_FIELDS = {'Name': 'name', 'Subtitle': 'subtitle', 'Keywords': 'keywords', 'Promotional Text': 'promotional_text', 'Description': 'description'}
 
 
-def export(src: Path, dst: Path, w: int, h: int, top: float = TOP_SHARE) -> None:
+def fit(im, w: int, h: int, keep=None):
+    """Scale and crop a tall store poster to w x h without losing what matters (2026-12-20: Google Play's 9:16 shows
+    only 82 % of a 2.17:1 poster; centre crops cut the headline, top crops cut the seal or the booster row).
+    keep = (top, bottom): the rows of the poster that must stay in view, as fractions of its height
+    (store/keep.json, per screenshot position). None keeps the top (headline) and cuts from the bottom.
+    The window is centred on the band; when the band is taller than the slot, the poster is scaled down until it
+    fits and the thin side margins are filled with a blurred, enlarged copy of the same poster."""
+    from PIL import ImageFilter
+    sw, sh = im.size
+    a, b = keep if keep else (0.0, 0.0)
+    cover = max(w / sw, h / sh)
+    k = cover if (b - a) * sh * cover <= h else h / ((b - a) * sh)
+    nw, nh = round(sw * k), round(sh * k)
+    big = im.resize((nw, nh), Image.LANCZOS)
+    if k > 1.2:
+        big = big.filter(ImageFilter.UnsharpMask(radius=1.4, percent=60, threshold=2))
+    y = max(0, min(nh - h, round((a + b) / 2 * nh - h / 2)))
+    if nw >= w:
+        x = (nw - w) // 2
+        return big.crop((x, y, x + w, y + h))
+    # Narrower than the slot: blurred backdrop at cover scale, aligned on the same rows, then the sharp poster with
+    # feathered left and right edges.
+    bw, bh = round(sw * cover), round(sh * cover)
+    by = max(0, min(bh - h, round((y + h / 2) / nh * bh - h / 2)))
+    back = im.resize((bw, bh), Image.LANCZOS).crop(((bw - w) // 2, by, (bw - w) // 2 + w, by + h))
+    back = back.filter(ImageFilter.GaussianBlur(radius=max(6, w // 60)))
+    front = big.crop((0, y, nw, y + h))
+    x0 = (w - nw) // 2
+    feather = max(1, min(28, x0))
+    mask = Image.new('L', (nw, h), 255)
+    px = mask.load()
+    for i in range(feather):
+        v = round(255 * (i + 1) / (feather + 1))
+        for j in range(h):
+            px[i, j] = v
+            px[nw - 1 - i, j] = v
+    back.paste(front, (x0, 0), mask)
+    return back
+
+
+def keep_bands(path) -> dict:
+    """store/keep.json: {"<position>": [top, bottom]}, see fit()"""
+    import json
+    if not path.exists():
+        return {}
+    return {int(k): tuple(v) for k, v in json.loads(path.read_text(encoding='utf-8')).items() if not k.startswith('_')}
+
+
+def export(src: Path, dst: Path, w: int, h: int, top: float = TOP_SHARE, keep=None) -> None:
     """等比缩放到盖满 w×h，裁掉多出来的，存 JPEG（质量 92）。
     宽了裁两边（居中）；高了上面裁多出来的 top（默认 TOP_SHARE），其余从下面裁。
     Codex 的原图比商店的尺寸小（竖图约 850 宽），放大超过 1.2 倍时轻轻锐化一下，免得发虚"""
     if Image is not None:
         from PIL import ImageFilter
         im = Image.open(src).convert('RGB')
+        if top == 0:  # a poster with its headline: keep the headline and the band from store/keep.json
+            fit(im, w, h, keep).save(dst, quality=92, optimize=True)
+            return
         k = max(w / im.width, h / im.height)
         im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         if k > 1.2:
@@ -71,19 +131,7 @@ def export(src: Path, dst: Path, w: int, h: int, top: float = TOP_SHARE) -> None
         y = round((im.height - h) * top)
         im.crop((x, y, x + w, y + h)).save(dst, quality=92, optimize=True)
         return
-    out = subprocess.run(['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', str(src)], capture_output=True, text=True, check=True).stdout
-    sw = int(out.split('pixelWidth:')[1].split()[0])
-    sh = int(out.split('pixelHeight:')[1].split()[0])
-    k = max(w / sw, h / sh)
-    with tempfile.TemporaryDirectory() as tmp:
-        t = Path(tmp) / 'x.png'
-        subprocess.run(['sips', '--resampleHeightWidth', str(round(sh * k)), str(round(sw * k)), str(src), '--out', str(t)], capture_output=True, check=True)
-        # sips 只会居中裁：先裁掉上面 y 行、下面多出来的（--cropOffset 从左上角量），再居中裁两边
-        nh, nw = round(sh * k), round(sw * k)
-        y = round((nh - h) * top)
-        subprocess.run(['sips', '--cropToHeightWidth', str(h), str(nw), '--cropOffset', str(y), '0', str(t)], capture_output=True, check=True)
-        subprocess.run(['sips', '--cropToHeightWidth', str(h), str(w), str(t)], capture_output=True, check=True)
-        subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '92', str(t), '--out', str(dst)], capture_output=True, check=True)
+    raise AssertionError('unreachable: Pillow is required')
 
 
 def shots() -> list:
@@ -94,6 +142,8 @@ def shots() -> list:
 
 def main() -> None:
     rows = shots()
+    global KEEP
+    KEEP = keep_bands(REPO / 'store/keep.json')
     langs = [(l, l) for l in LANGS] + [(name, src) for name, src, _ in PLAY_EXTRA + APPSTORE_EXTRA]
     # --image-langs=en: screenshots only for these languages; the stores show the default language's to the others
     # (ShipJam 2026-12-13: English images only for the first submission). The listing texts are still written for every language.
@@ -116,7 +166,7 @@ def main() -> None:
             for pos, scene, _ in rows:
                 cap = CAPTIONED / src_lang / f'{pos}.jpg'
                 if cap.exists():
-                    export(cap, folder / f'{pos}.jpg', w, h, top=0)
+                    export(cap, folder / f'{pos}.jpg', w, h, top=0, keep=KEEP.get(pos))
                 else:
                     plain += 1
                     export(SRC / f'{scene}.jpg', folder / f'{pos}.jpg', w, h)

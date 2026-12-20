@@ -97,7 +97,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **J1** In-game screenshot (web build, `./run.sh cdp shot`) saved as reference `store/refs/ref_game.jpg`
 - [ ] **J2** Scene briefs in `store/briefs/scenes/` (common + one per image), `store/gen.sh` run (Luna low), **approved by the owner**
 - [ ] **J3** Headlines in `store/captions.csv`; English `store/caption.sh en` first and **approved by the owner**; the other 17 languages from the English finals, every word checked
-- [ ] **J4** `python3 tools/store/export.py` exported every size (1206x2622, 1320x2868, 1080x1920, feature graphic 1024x500)
+- [ ] **J4** `python3 tools/store/export.py` exported every size (1206x2622, 1320x2868, 1080x1920, feature graphic 1024x500); `python3 tools/store/sheet.py` and every picture of every language looked at on the sheets (headline complete, its subject in view, nothing important cut), Google Play size included
 
 ## K. ASO and store copy (docs/13 §4)
 
@@ -116,5 +116,8 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **L5** Submitted to both stores
 
 ## After launch (not counted by `setup-left`, never blocks submission)
+
+- [ ] **J5** Public store pages checked (English and one other language): every picture complete, nothing cut
+- [ ] **L6** Anything saved for the next version is an issue labelled `next-release` with exact steps; every version update starts with `gh issue list --label next-release`
 
 - [ ] **E6** Once the listing is public: AdMob app linked to the store, app-ads.txt shows "verified" (AdMob crawls a day or two after linking)

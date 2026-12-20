@@ -78,5 +78,12 @@ Start these right after PR 1, while Luna draws; each takes ids that go into `gam
   The phone is used for the owner's test build only.
 - For a reskin: gameplay or numbers re-confirmation, eco-sim, level re-picking, new UX specs, mascot pose sheets
   and other design documents beyond the one-page brief.
-- Items that can only happen after launch (AdMob "verified") sit under "After launch" in the checklist and never
-  block submission.
+- Items that can only happen after launch (AdMob "verified", the public store page check) sit under "After launch"
+  in the checklist and never block submission.
+
+## 6. Always done per game
+
+- Store pictures: `tools/store/export.py` (Pillow only, never `sips`), then `tools/store/sheet.py`; every picture of
+  every language looked at before the upload, the public store page after it (`docs/13` §3).
+- Work saved for the next version: an issue labelled `next-release` with exact steps; every version update starts
+  with `gh issue list --label next-release`.

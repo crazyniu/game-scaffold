@@ -71,7 +71,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **J1** In-game reference shot from the web build `store/refs/ref_game.jpg`
 - [ ] **J2** Scene briefs and `store/gen.sh` (Luna low), picked from two or three runs
 - [ ] **J3** English headlines first, then 17 languages from the English finals
-- [ ] **J4** `python3 tools/store/export.py` exported every size
+- [ ] **J4** `python3 tools/store/export.py` exported every size; `python3 tools/store/sheet.py` and every picture of every language looked at on the sheets (headline complete, its subject in view, nothing important cut), Google Play size included
 - [ ] **K1** Peer research per market recorded in `store/listing.md`
 - [ ] **K2** Name, subtitle, descriptions, keywords in 18 languages; `python3 tools/store/check_listing.py` passes
 - [ ] **K3** Review notes and release notes
@@ -86,5 +86,8 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **L5** Submitted to both stores
 
 ## After launch (not counted by `setup-left`, never blocks submission)
+
+- [ ] **J5** Public store pages checked (English and one other language): every picture complete, nothing cut
+- [ ] **L6** Anything saved for the next version is an issue labelled `next-release` with exact steps; every version update starts with `gh issue list --label next-release`
 
 - [ ] **E6** Once the listing is public: AdMob app linked to the store, app-ads.txt shows "verified"

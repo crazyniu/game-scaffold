@@ -13,12 +13,15 @@ How to use (CLAUDE.md hard rule 16):
 - Items that are really not done (an optOut the owner approved, no WeChat build):
   `./run.sh setup-tick <issue> <code> --na "<reason>"` ticks it, strikes it through and records the reason.
 - Every progress report says how many items are still open. No release build or store submission until every item
-  is ticked; close the issue only when all are ticked.
+  above "After launch" is ticked (`setup-left` counts only those); close the issue when the After launch items are done too.
+- Fast path (docs/16): one agent does the whole game, consoles are set up on day one beside the art, the owner signs off
+  three concept images instead of every page.
 -->
 
-Each item says where to change it and which doc to follow. All items must be ticked before submitting to the stores.
+Each item says where to change it and which doc to follow. Everything above "After launch" must be ticked before submitting to the stores.
 The base is proven (owner 2026-12-14): no test probes, screenshot tests or payment tests of the scaffold's features, only parameters replaced (`docs/06` §6); ads are AdMob alone at launch, no mediation.
 Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purchase tests, cloud-save and analytics checks on a device, mediation; the paid apps agreement, banking and tax (account-level, already active); the privacy policy (the studio's one page, already in `game.json`); avatars, achievement and leaderboard icons and a store video (made only when the owner asks for them).
+No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, store-installed leaderboard, cloud-save or purchase runs are never per-game work; base features are device-checked only in the scaffold PR that changes them (`docs/06` §6). The phone is used for the owner's test build (L3) only.
 
 ## A. Identity (step 1, docs/00)
 
@@ -41,7 +44,7 @@ Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purc
 
 ## C. Art: replace every scaffold placeholder (step 5, docs/03)
 
-- [ ] **C1** Style anchor `art/style/anchor.png` (owner picks from samples)
+- [ ] **C1** Three concept images (home, level screen, result page; Luna, `docs/16` §2) **confirmed by the owner**; the confirmed home picture is the style anchor `art/style/anchor.png`. Every other screen and art set is cut and drawn from them without a separate sign-off
 - [ ] **C2** App icon `art/approved/logo/logo_1024.png` -> `./run.sh native-icons`
 - [ ] **C3** Loading screen background and logo: `client/assets/boot/bg.jpg`, `logo.png`
 - [ ] **C4** Backgrounds: `resources/ui/bg/home.jpg`, `page.jpg`, `chapter_<n>.jpg` (the levels' backgrounds and the level select's chapter cards; `game_ui.json` `chapterPictures`)
@@ -64,7 +67,6 @@ Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purc
 - [ ] **E2** Six ad units (rewarded, interstitial, banner per platform) in `game.json` `ads.ios`, `ads.android`; `ads.test` keeps Google's test units
 - [ ] **E3** AdMob EU consent (GDPR) message published with the new apps ticked
 - [ ] **E5** `app-ads.txt` at the root of `littlejoy.dev` has this publisher's lines; both stores' developer website is `https://littlejoy.dev`
-- [ ] **E6** After the listing is public: AdMob app linked to the store, app-ads.txt shows "verified"
 - [ ] **E7** Interstitial pacing in `config/ads.json` tuned to the game's level rhythm; every coin reward can be doubled by an ad
 
 ## F. Analytics and crash reports (required)
@@ -85,7 +87,7 @@ Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purc
 
 ## I. Privacy and compliance
 
-- [ ] **I2** Store data-collection / tracking / ads declarations match the build; game playable after declining ATT on iOS
+- [ ] **I2** Store data-collection / tracking / ads declarations in both consoles match `game.json` (read the config and the consoles; no device test)
 - [ ] **I3** Every random paid content has an odds ("Probability") page
 - [ ] **I4** `game.json` `optOut` only holds items the owner agreed to drop, each with a reason; otherwise all empty
 - [ ] **I5** Not available in mainland China: both stores exclude mainland China (Google Play production: all countries except China)
@@ -108,7 +110,11 @@ Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purc
 ## L. Build and submit (step 8, docs/06 §6)
 
 - [ ] **L1** `game.json` has no TODO, empty value or Google sample id left (`ios.team`, AdMob, ad units, privacy policy...; `wechat.*` may stay empty without a WeChat build)
-- [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; the iOS archive launched once on a device (startup only)
+- [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; `./run.sh release-audit` passes on both files
 - [ ] **L3** The owner played the test build installed straight on their phone (`./package.sh` iOS 2 -> 5 or the test APK; no TestFlight) and accepted it
-- [ ] **L4** `docs/06` §6 pre-submission checklist done; `docs/12` §3-6 read
+- [ ] **L4** `docs/06` §6 pre-submission list done (config and consoles only, no device tests); `docs/12` §3-6 read
 - [ ] **L5** Submitted to both stores
+
+## After launch (not counted by `setup-left`, never blocks submission)
+
+- [ ] **E6** Once the listing is public: AdMob app linked to the store, app-ads.txt shows "verified" (AdMob crawls a day or two after linking)

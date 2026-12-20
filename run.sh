@@ -47,7 +47,10 @@ Web build (on a Mac with Cocos Creator 3.8.8). Not for testing: test on the Andr
                         Debug the playtest Chrome: console, evaluate, screenshot, burst shots
 
 Development (Linux or CI, Node 22+):
-  setup-issue           New game: create the checklist issue (every scaffold placeholder + release must-do) in this repo
+  setup-issue [--reskin]  New game: create the checklist issue (every scaffold placeholder + release must-do) in this repo;
+                        --reskin: the shorter list for a reskin of a shipped game (docs/16)
+  release-audit <aab|apk|ipa|xcarchive>  Audit a built store package before upload (docs/06 §6): level files,
+                        release config, AdMob ids, forbidden old ids, version, BILLING, 16 KB pages, Info.plist
   setup-tick <issue> <codes...> [--na "<reason>"]
                         Tick checklist items when done (e.g. A1 C3); --na = not done, with the reason
   setup-left <issue>    List the checklist items still open (CLAUDE.md hard rule 16)
@@ -352,7 +355,8 @@ case "$cmd" in
   serve)        web_serve "$@" ;;
   record)       record "$@" ;;
   native-apply) node tools/native/apply.mjs ;;
-  setup-issue)  node tools/setup/issue.mjs create ;;
+  setup-issue)  node tools/setup/issue.mjs create "$@" ;;
+  release-audit) node tools/release/audit.mjs "$@" ;;
   setup-tick)   node tools/setup/issue.mjs tick "$@" ;;
   setup-left)   node tools/setup/issue.mjs left "$@" ;;
   native-icons) python3 tools/native/icons.py "$@" ;;

@@ -172,7 +172,7 @@ Rules: `docs/01` §6.1. All code is in the scaffold; **a new game only defines p
 
 **Verifying before products exist in the consoles**: in cheat-enabled test builds (test APK from `package.sh`, test IPA installed on phone), when the store returns no prices at all, the coin store still lists products at the `economy.json` default prices, and tapping **delivers immediately without payment**, with the notice "Test build: no real payment, delivered" (`storeTest` in `ui/popups.ts`); once the store returns prices the real flow runs. Release builds have no cheats, and products without prices aren't listed.
 
-Consoles: paid agreements, banking and tax active -> create products in both stores (same IDs; no-ads is **non-consumable** on iOS, a one-time product on Android) -> prices and per-language names and descriptions -> on Apple, put the products and the version in the same review submission -> buy each once in sandbox (test accounts), including kill-process redelivery, restore purchases, uninstall / reinstall.
+Consoles: paid agreements, banking and tax active -> create products in both stores (same IDs; no-ads is **non-consumable** on iOS, a one-time product on Android) -> prices and per-language names and descriptions -> on Apple, put the products and the version in the same review submission. Sandbox purchases (each product, kill-process redelivery, restore, uninstall / reinstall) are run only in a scaffold PR that changes IAP, never per game (`docs/06` §6).
 
 ### 5.4 Leaderboards and achievements (Game Center, Play Games Services)
 

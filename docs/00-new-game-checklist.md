@@ -1,6 +1,6 @@
 # 00 New-game checklist (the AI follows this order)
 
-Full steps for making a new game from this scaffold. Run `./run.sh check` after every step. Steps marked "ask the owner" wait for the owner's confirmation; do the rest directly. Before starting, read `docs/12-pitfalls.md` (pitfalls and level design methods).
+Full steps for making a new game from this scaffold. **Follow the fast path in `docs/16`** (one agent, four PRs, consoles on day one, three concept images as the only art sign-off, no device or payment tests); a reskin of a shipped game uses `docs/16` §1 and `./run.sh setup-issue --reskin` instead of steps 2-4. Run `./run.sh check` after every step. Steps marked "ask the owner" wait for the owner's confirmation; do the rest directly. Before starting, read `docs/12-pitfalls.md` (pitfalls and level design methods).
 
 ## What every game ships with (nothing may be missing)
 

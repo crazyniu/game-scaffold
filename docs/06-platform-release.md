@@ -149,7 +149,7 @@ Account-level things (Unity account and payout details, AdMob's ad data processi
 
 ## 6. Pre-submission check
 
-**Base features are not retested per game** (owner 2026-12-14: 「以后新游戏都不用测试探测、截图测试以及支付功能，因为底座本身都是没问题的，你只用把参数替换就行了」). The scaffold's ads, IAP and restore, cloud save, leaderboards and achievements, analytics and crash reports, consent and ATT, settings entries and screens were verified on devices (Animal Out, then every game since) and stay as they are. A new game only replaces the parameters (ids, keys, products, texts, art) and checks those by reading `game.json`, the config and the consoles: **no test probes** (Firebase `first_open` / DebugView, crash tests, cloud-save reinstall, leaderboard and achievement runs), **no screenshot tests** (device screenshot review of the base screens) and **no payment tests** (sandbox purchases, restore). What a game adds itself (its gameplay, art, any new page) is checked on the web build (`docs/05` §9). The device checks under "Scaffold changes" below are done once in the scaffold PR that changes those features (SDK or engine upgrade, new native code), not by each game.
+**Base features are not retested per game** (owner 2026-12-14: 「以后新游戏都不用测试探测、截图测试以及支付功能，因为底座本身都是没问题的，你只用把参数替换就行了」). The scaffold's ads, IAP and restore, cloud save, leaderboards and achievements, analytics and crash reports, consent and ATT, settings entries and screens were verified on devices (Animal Out, then every game since) and stay as they are. A new game only replaces the parameters (ids, keys, products, texts, art) and checks those by reading `game.json`, the config and the consoles: **no test probes** (Firebase `first_open` / DebugView, crash tests, cloud-save reinstall, leaderboard and achievement runs), **no screenshot tests** (device screenshot review of the base screens) and **no payment tests** (sandbox purchases, restore). What a game adds itself (its gameplay, art, any new page) is checked on the web build (`docs/05` §9). Owner 2026-12-20: none of the per-game items below is a device test; the phone is used only for the owner's test build (`docs/16` §5). The device checks under "Scaffold changes" below are done once in the scaffold PR that changes those features (SDK or engine upgrade, new native code), not by each game.
 
 Each game:
 
@@ -167,7 +167,7 @@ Each game:
 - [ ] No missing copy in any language (`./run.sh check`: `client/tests/config.test.ts`)
 - [ ] No TODO in `game.json`: AdMob app IDs and ad units, WeChat appid, iOS Team ID, privacy policy, Firebase files, Play Games project and ids are all the game's own
 - [ ] With Firebase on: no "Firebase not included" / "symbols not uploaded" warnings when building release; GA4 dimensions and metrics registered per the `docs/05` §7 table
-- [ ] The iOS archive launched once on a real iPhone (`docs/05` §9): a startup check of this build's archive (missing files show up only this way), not a feature test
+- [ ] `./run.sh release-audit <AAB | IPA | xcarchive>` passes on the exact files being uploaded (level files = `onlineLevels.bundled`, release config, real AdMob ids, no `release.forbiddenIds`, version and build, BILLING, 16 KB pages, Info.plist; `tools/release/audit.mjs`)
 - [ ] Performance budget (`docs/05` §6) for the game's own gameplay and effects
 
 Scaffold changes only (device checks done once in the scaffold PR that changes these features; a new game doesn't redo them):
@@ -180,6 +180,7 @@ Scaffold changes only (device checks done once in the scaffold PR that changes t
 - [ ] Cloud save: with a store-installed build (Android internal test track is fine; iOS via TestFlight) play past level 3, go to background for a few seconds -> uninstall and reinstall -> open and wait ten-odd seconds; you're back at that level with "Progress restored from the cloud"; also works on another device. With a changed signature or incomplete console credentials sign-in fails silently with no cloud save, so test on a device
 - [ ] Leaderboards and achievements (with console IDs filled): with a store-installed build (Play internal test track / TestFlight) win a level -> open the leaderboard from its home key (when `rank.source` is `platform`), both tabs load and your row's score is right; earn an achievement (use a booster once) -> the in-game toast appears and the top-right button opens the platform's achievement UI showing it earned; sign out of the platform games account and back, the page shows "Sign in", and after signing in the board returns
 - [ ] Performance on low-end devices meets the budget
+- [ ] The iOS archive launched once on a real iPhone (startup check after an engine, SDK or native-code change)
 - [ ] The R8 release config check in §4
 
 ## 7. Store images and copy

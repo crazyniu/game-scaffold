@@ -153,6 +153,7 @@ Account-level things (Unity account and payout details, AdMob's ad data processi
 
 Each game:
 
+- [ ] Every open issue labelled `next-release` (work saved for the next version, owner 2026-12-20) is done in this version: `gh issue list --label next-release`
 - [ ] §1 paperwork complete
 - [ ] Privacy policy matches actual collection; popups appear before collection
 - [ ] Release builds are the iOS IPA / Android AAB from `./package.sh` (only these use real ad units; everything else uses Google test units)

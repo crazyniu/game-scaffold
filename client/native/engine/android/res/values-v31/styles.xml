@@ -1,10 +1,12 @@
 <resources>
-    <!-- Android 12 起每个应用启动时系统都先出一张启动屏（底色 + 应用图标）：底色换成工作室启动画面的深色、图标去掉，
-         系统启动屏 → 窗口 → Cocos 插屏（工作室画面，studio/README.md）一路同色。其余同 values-v28（GameAdTheme 没改，沿用 values-v28 的） -->
-    <style name="GameGameTheme" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+    <!-- Keep the Android 12+ system splash aligned with the Cocos splash. Share it
+         with the API 35 theme so cutout changes cannot reset splash styling. -->
+    <style name="GameGameThemeBase" parent="@android:style/Theme.NoTitleBar.Fullscreen">
         <item name="android:windowBackground">@color/studio_splash_bg</item>
         <item name="android:windowSplashScreenBackground">@color/studio_splash_bg</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+    <style name="GameGameTheme" parent="@style/GameGameThemeBase">
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 </resources>

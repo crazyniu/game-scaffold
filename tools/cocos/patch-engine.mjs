@@ -10,6 +10,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const dir = process.argv[2];
+const buildRoot = dir && path.resolve(dir);
+const iosRelease = buildRoot && path.basename(buildRoot) === 'ios'
+  ? path.join(buildRoot, 'release')
+  : undefined;
 if (!dir || !fs.existsSync(dir)) {
   console.error(`patch-engine: 没有构建目录 ${dir}`);
   process.exit(1);
@@ -30,6 +34,8 @@ function walk(d, out) {
     if (e.isDirectory()) {
       // 安卓 Gradle 工程里的中间产物是从 data/ 拷的，不用改
       if (e.name === 'proj' || e.name === 'node_modules') continue;
+      // An existing iOS archive is output from a previous build, not engine input.
+      if (path.resolve(p) === iosRelease) continue;
       walk(p, out);
     } else if (/^cc(\.[0-9a-f]+)?\.js$/.test(e.name) && path.basename(d) === 'cocos-js') {
       out.push(p);

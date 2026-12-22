@@ -1,0 +1,152 @@
+/**
+ * Key moments of a tap-out level (docs/02 6.0.1, boards/tapout/README.md "Is it hard, and hard for the right reason"): the
+ * steps where the choice that looks best loses and another one, which can be worked out from the board, wins.
+ *
+ * Leaving the board never hurts by itself, so a choice is only real in two places:
+ *  - `order`: at the start, and each time a countdown is out: which countdown is next. What tempts is the lowest number, the
+ *    countdown with the shortest way out, or first tapping away whatever is free (`sweep`);
+ *  - `bump`: nobody useful can leave and a bump has to make room: whose. What tempts is every other bump that moves something.
+ *    A wrong one costs a bomb its last spare bump (`bomb`), locks pieces against each other (`jam`) or costs too much time.
+ *
+ * A wrong bump whose reason is not near is a guess, not difficulty: `far` counts the moments where no short ring of pieces
+ * waiting for each other (RING) and no bomb shows why it loses.
+ */
+import { laneCells } from './layout';
+import { FAST, harmless, Plan, planFrom, stirring, THINK } from './players';
+import { Game } from './rules';
+import { rescue } from './focus';
+import { exits } from './solver';
+
+export type MomentKind = 'order' | 'sweep' | 'bomb' | 'jam' | 'time';
+
+export interface Moment {
+  /** taps of the reference play before it */
+  at: number;
+  kind: MomentKind;
+  /** what the plan does here */
+  right: number;
+  /** choices that lose */
+  wrong: number[];
+  /** choices looked at, the right one included */
+  open: number;
+  /** the reason is on the screen close by */
+  seen: boolean;
+}
+
+/** a ring of at most this many pieces that wait for each other is easy to see */
+export const RING = 4;
+
+const DIRS = ['up', 'right', 'down', 'left'] as const;
+
+function first(g: Game, i: number): number {
+  const u = g.units[i];
+  for (const c of laneCells(g, { x: u.x, y: u.y, w: u.w, h: u.h, facing: DIRS[u.dir] })) if (g.grid[c] > 0 && g.grid[c] !== i + 1) return g.grid[c] - 1;
+  return -1;
+}
+
+/** pieces standing in the lane of unit i */
+function inLane(g: Game, i: number): number[] {
+  const u = g.units[i];
+  const out = new Set<number>();
+  for (const c of laneCells(g, { x: u.x, y: u.y, w: u.w, h: u.h, facing: DIRS[u.dir] })) if (g.grid[c] > 0 && g.grid[c] !== i + 1) out.add(g.grid[c] - 1);
+  return Array.from(out);
+}
+
+/** a ring of at most `max` pieces, i among them, each standing in the lane of the one before it */
+export function ringAt(g: Game, i: number, max = RING): boolean {
+  const go = (j: number, depth: number, seen: Set<number>): boolean => {
+    for (const k of inLane(g, j)) {
+      if (k === i) return true;
+      if (depth >= max || seen.has(k) || g.units[k].role === 'patrol') continue;
+      seen.add(k);
+      if (go(k, depth + 1, seen)) return true;
+    }
+    return false;
+  };
+  return go(i, 1, new Set([i]));
+}
+
+/** cap of the search that says a choice loses; larger than the one that finds the reference play */
+export const SURE = 2500;
+
+function lost(g: Game, pace = THINK): boolean {
+  return g.status === 'lost' || (g.status === 'play' && planFrom(g, pace, SURE) === null);
+}
+
+/** taps away whatever can leave, and whatever that frees, at a quick pace, until nothing can leave or the level is over */
+function sweep(start: Game): Game {
+  const g = start.clone();
+  for (let k = 0; k < 400 && g.status === 'play'; k++) {
+    const e = exits(g);
+    if (!e.length) break;
+    g.tap(e[0]);
+    g.elapse(FAST);
+  }
+  return g;
+}
+
+export function moments(start: Game, plan: Plan): Moment[] {
+  const out: Moment[] = [];
+  const g = start.clone();
+  const told = new Set<string>();
+  const clocks = (): number[] => g.units.map((u, i) => (u.timed && !u.gone ? i : -1)).filter((i) => i >= 0);
+  let left = clocks().length + 1;
+  const opt = { cap: 1200, secPerTap: THINK };
+  plan.taps.forEach((tap, at) => {
+    const now = clocks();
+    if (now.length < left && now.length > 0) {
+      left = now.length;
+      const next = plan.order.find((i) => !g.units[i].gone) ?? -1;
+      const wrong = now.filter((c) => {
+        if (c === next) return false;
+        const t = g.clone();
+        return !rescue(t, c, [], opt) || lost(t);
+      });
+      if (wrong.length) out.push({ at, kind: 'order', right: next, wrong, open: now.length, seen: true });
+      else {
+        const t = sweep(g);
+        if (lost(t)) out.push({ at, kind: 'sweep', right: next, wrong: [], open: 2, seen: true });
+      }
+    }
+    if (!g.canExit(tap)) {
+      const others = stirring(g).filter((i) => i !== tap);
+      const wrong: number[] = [];
+      let kind: MomentKind = 'time';
+      let seen = false;
+      for (const i of others) {
+        const key = `${i}@${g.units[i].x},${g.units[i].y},${g.units[i].dir}`;
+        if (told.has(key)) continue;
+        const spends = !harmless(g, i);
+        const t = g.clone();
+        t.tap(i);
+        t.elapse(THINK);
+        if (!lost(t)) continue;
+        told.add(key);
+        wrong.push(i);
+        const ring = !t.units[i].gone && ringAt(t, i);
+        if (spends) kind = 'bomb';
+        else if (kind !== 'bomb' && ring) kind = 'jam';
+        if (spends || ring) seen = true;
+      }
+      if (wrong.length) out.push({ at, kind, right: tap, wrong, open: others.length + 1, seen });
+    }
+    g.tap(tap);
+    g.elapse(THINK);
+  });
+  return out;
+}
+
+/** taps at the start that already lose, of all that change something: exits first, then bumps */
+export function losingOpenings(start: Game): { exits: number; bumps: number; of: number } {
+  const e = exits(start);
+  const b = stirring(start);
+  const bad = (i: number): boolean => {
+    const t = start.clone();
+    t.tap(i);
+    t.elapse(THINK);
+    return lost(t);
+  };
+  return { exits: e.filter(bad).length, bumps: b.filter(bad).length, of: e.length + b.length };
+}
+
+export { first as firstInWay };

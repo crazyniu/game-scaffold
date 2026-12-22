@@ -116,6 +116,10 @@ A careless park at a tight decision loses two times in three or more, so k tight
 4. **The playtest build did not show the samples.** The phone played the cached online levels, not the sample levels in the package, and the owner judged the old levels a second time.
 5. **All levels were made before one was played.** Twice.
 
+### Tight is not the same as "can be worked out" (2026-12-23)
+
+The solver knows every hidden item, the player does not. `./run.sh level-sight shelf <levels>` asks at every tight decision whether the best plan made from what is on show (fronts, glimpses, orders, tray) wins. On eleven upper-middle to super hard levels between 20 and 50, 29% of the tight decisions are **key moments** (the first glance loses, the look at the whole shelf wins) and 47% are **guesses** (even the best look mostly loses; level 50: 13 of 16). For levels past 50 pick deals by key moments (easy 1, medium 2-3, hard 4-6) with at most one guess, on stacks about 4 deep: `./run.sh level-sight shelf 35 --deals=200 --params='{"depth":4,"kinds":12}'`. The method: `docs/02` §6.0.1. The owner's anchor (tiers by `tight`) stands until the owner has played samples made this way.
+
 ## Making levels
 
 The order matters. Steps 1–3 come before any level set is made.
@@ -149,6 +153,8 @@ The order matters. Steps 1–3 come before any level set is made.
 - Two levels are measured again in the tests, so the stored numbers are what the solver gives.
 
 ## Copies
+
+A stopgap until made levels replace them through online levels (`docs/02` §6.0.1).
 
 Only 50 levels are designed. Levels 51–500 are the boards of 21–50 again (`curriculum.copies`, `level.ts` `copyPlan` / `copyLevel`): **the easy levels are never copied**, so nothing after level 50 is easier than "medium, low end", and every stretch of 30 climbs to a super hard level.
 

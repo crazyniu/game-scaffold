@@ -130,6 +130,8 @@ Obstacles change what is in reach (ice and chains take tiles away for a while, f
 2. **The generator kept only deals the robot could win.** That threw away exactly the deals that need a plan. A deal is now proved by the solver (`routeAt`).
 3. **The lever was whatever was easy to add** (tiles, layers, obstacles) while the game had only eight pictures, which caps a board at about upper-middle however it is dealt.
 
+**Checked against what the player can see (2026-12-23)**: on seven levels between 12 and 36, 75% of the tight decisions are key moments (the first glance loses, planning three picks ahead with the pictures on show wins) and 9% are guesses. So `tight` is a fair ruler here; still take only deals with at most one guess (`./run.sh level-sight tile <levels> [--deals=N]`, method in `docs/02` §6.0.1).
+
 ## Making levels
 
 1. **Say where the difficulty is** (above) and, for a new game, have the owner play one level per tier before a set is made (`docs/02` §6.0). A playtest build must show the package levels, not cached online ones (`boards/shelf/README.md` "Making levels" step 3).
@@ -153,6 +155,8 @@ Obstacles change what is in reach (ice and chains take tiles away for a while, f
 - Two levels are measured again in the tests, and the solver is checked on three hand-made boards (open, narrow, unwinnable).
 
 ## Copies
+
+A stopgap until made levels replace them through online levels (`docs/02` §6.0.1).
 
 Only 50 levels are designed. Levels 51–500 are the boards of 21–50 again (`curriculum.copies`, `level.ts` `copyPlan` / `copyLevel`): **the easy levels are never copied**. A copy keeps ids and blockers, so it wins by its source's route and keeps its label; what changes is what the player sees:
 

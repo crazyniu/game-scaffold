@@ -67,6 +67,11 @@ Development (Linux or CI, Node 22+):
   level-pick [from] [to]
                         Generate a dozen candidates per level, measure them with the robot, write the closest to target
                         into config/level_seeds.json (--probe measures only, --dry writes nothing; docs/02 §5.8)
+  level-copies [folder] [--gap=30] [--from=51]
+                        Which levels are copies of which (mirror, order, colours undone); fails when a board comes back
+                        sooner than --gap (docs/02 §6.0.1)
+  level-sight shelf|tile <levels> [--deals=N --params='{...}' --key=4 --guess=1 --seconds=60]
+                        Where a level is narrow: can the player see the right choice, or is it a guess (docs/02 §6.0.1)
   level-publish [--to N] [--total N] [--dry-run] [--status] [--live V]
                         Online levels (docs/15): run the level checks, then upload the level files to R2 as packs +
                         manifest (only changed packs); --status shows the live version, --live V rolls back or forward
@@ -432,6 +437,16 @@ case "$cmd" in
       *) "$0" level-verify ;;
     esac
     (cd client && npx tsx tools/level/publish.ts "$@")
+    ;;
+  level-copies)
+    # Which levels are copies of which, from the files (docs/02 6.0.1); fails with --gap=N when a board comes back sooner
+    need_node_modules
+    (cd client && npx tsx tools/level/copies.ts "$@")
+    ;;
+  level-sight)
+    # Shelf and tile boards: can the player see the right choice where a level is narrow (docs/02 6.0.1)
+    need_node_modules
+    (cd client && npx tsx tools/level/sight.ts "$@")
     ;;
   level-pick)
     need_node_modules

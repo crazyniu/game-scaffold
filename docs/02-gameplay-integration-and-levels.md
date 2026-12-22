@@ -165,6 +165,35 @@ So, before any ruler, in this order:
 
 A robot's win rate may be printed for reference. It never decides a level on its own, however skilled the robot.
 
+### 6.0.1 Key moments: how levels past 50 are made (owner 2026-12-23)
+
+「难应该难在哪里，而不是机器人通过的概率。难是让他动脑去选择先放哪个方块，后放哪个方块。」 The copies after level 50 are replaced by made levels, game by game, through online levels. The same method for every rule:
+
+**A key moment** is a step where the move that looks best loses and a better one can be worked out from what is on the screen. Where the screen can't tell them apart it is a **guess**: not difficulty, take it out. A level is planned as a short list of key moments, then its pieces are filled in until a solver finds exactly those.
+
+1. **Plan first**: per level one sentence (what it is about), the board, and for each key moment between which goals it comes, its kind, and how far ahead the reason lies. Easy 1, medium 2-3, hard 4-5. None in the first five moves, none once the board is draining (no refills left): in the Flower Sort pilot every plan that asked for a choice two pots before the end failed (40 to 300 deals each) and was reached within minutes with the choice moved forward.
+2. **Fill in and search** from front to back: deal, play the best-looking way with an exact solver at the side, note every step where that way loses. Swap pieces at the first stage that differs from the plan. Accept only: every moment as planned, no guess, a slip can be repaired by a booster.
+3. **Check, never aim**: a hasty player (first glance) loses the hard ones often; a player who plans with what is on show wins nearly always; one who slips one step in ten mostly still wins. A level that fails the check gets another plan, not a tweak towards a rate.
+4. **Blind play** of every hard level from the screen only, by somebody who has not seen the plan or the solution. Note the tries, where it was lost and whether the reason was visible. Lost without a visible reason = back to 1.
+
+| Rule family | "Which one first" | What tempts | What on the screen tells | The slip shows / is repaired | Tool |
+|---|---|---|---|---|---|
+| Sort (flowers, fruit, birds) | which join or which run goes to the empty rope first | the join that makes the longest run; a pot one piece short that can't be finished; the empty rope as a cheap place | the colours above the missing pieces, the sign on a vine, how long ropes are; hidden pieces show as "?" | the pot stays one short and the empty rope is gone, within the same refill; add-rope booster, birds fly back | Flower Sort `level-design`, `level-moments`, `level-play` |
+| Shelf (three orders, five waiting places) | which item waits | the item that uncovers one wanted item; one like those already waiting | fronts and glimpses, the three orders, places left | a place filled with a kind nobody asks for; bag, extra place | `level-sight shelf` |
+| Tile (tray of seven) | which picture is opened first | a pair in reach whose third lies deep | covered tiles are dimmed but show their picture; only face-down tiles and piles hide it | singles fill the tray; undo, magnet | `level-sight tile` |
+| Tap-out | who leaves first, whose bump is spent | the free exit; the countdown that is lowest but not the most blocked | everything: facing, counters, bump numbers | the countdown runs out or the bomb goes; time and hammer boosters | `board-build` (`trap`, `spare`) |
+| Rings / columns | which colour is started | the colour in front that is only half there | the ring still to fill, the heads of the columns, free places | a half-filled place is blocked; extra place | the game's plan tool |
+
+**What the rules allow, measured 2026-12-23** (`./run.sh level-sight`; share of the tight decisions on the reference route of the hard and upper-middle levels between 20 and 50):
+
+| Board | Tight decisions | Key moments | Guesses | Best look wins | So |
+|---|---:|---:|---:|---:|---|
+| Tile (12, 16, 20, 24, 28, 32, 36) | 67 | 75% | 9% | 85-100% | the count of tight decisions is a fair ruler; pick deals with at most one guess |
+| Shelf (20, 22, 25, 28, 30, 33, 35, 40, 44, 45, 50) | 118 | 29% | 47% | 25-88% | half of what the ruler counts can't be seen: 4-6 deep stacks hide about half of the items. Pick by key moments and guesses, with shallower stacks: on level 35's shelf at 4 deep with 12 kinds, 42 of 211 deals held 2-3 key moments and 7 held 4-6, with at most one guess (one per 2 s and per 14 s) |
+| Tap-out | all pieces are on show | - | 0 | - | the only ways to lose are a countdown and a bomb, so a level without either cannot be lost and at most a careless bump locks it: past 50 every level needs one. In Waddle Out's files 884 of the 1299 levels after 200 have neither; what else makes its order matter is to be measured with its own rules first |
+
+**The curve after 50**: a hard level every fifth (or tenth) as before and an easy one right after it; the kind of moment changes from level to level; no two alike within 30 (`./run.sh level-copies --gap=30`, and the plan's board and obstacles differ); nothing harder than the hard ones of 21-50 before level 150, then slowly up (one more key moment, reasons further ahead, never more guesses). The level after a new piece is mild, teaching levels stay easy.
+
 ### 6.1 Robots as a ruler (the earlier guidance; read 6.0 first)
 
 

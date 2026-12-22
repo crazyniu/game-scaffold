@@ -75,6 +75,8 @@ export class ResultPage extends Page {
     });
   }
 
+  override readonly relayoutUnderPopups = true;
+
   /** Window changed: redraw without restarting the visit’s card reveal. */
   override relayout(): boolean {
     this.draw(true);

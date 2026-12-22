@@ -2,7 +2,7 @@
 // Layout (docs/09 section 8): top row (coins, +N, level number or clock, Settings), under it the combo strip and the counters -> board (as
 // large as possible) -> tray -> booster bar.
 // 逻辑在 core 里立即结算，这里按事件播表现（动画不挡操作）。连击的「满屏」：四边光框、放射光、往上冒的光点、升档夸奖、过关庆祝。
-import { Color, Node, Sprite, Tween, UITransform, Vec3, game, tween } from 'cc';
+import { Color, Node, Sprite, Tween, UITransform, Vec3, director, game, tween } from 'cc';
 import { boosterRow, levelTop, type Room } from '../core/meta/uiLayout';
 import { Combo } from '../core/meta/combo';
 import * as Skills from '../core/meta/skills';
@@ -12,6 +12,7 @@ import type { DemoLevel } from '../core/demo/level';
 import * as Rules from '../core/demo/rules';
 import { GameState, Status } from '../core/demo/rules';
 import type { GameEvent } from '../core/demo/rules';
+import { levelMayRelayout } from '../core/relayout';
 import { Rng } from '../core/rng/rng';
 import { App } from '../services/app';
 import { buzz, sfx } from '../services/audio';
@@ -63,6 +64,11 @@ const MAX_TICK = 0.25;
 function mmss(sec: number): string {
   const t = Math.max(0, Math.ceil(sec));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+
+/** The engine's time in seconds; animations run on it, also under a popup */
+function seconds(): number {
+  return director.getTotalTime() / 1000;
 }
 
 /** Middle of something w wide: the middle of the screen, or as near to it as the room from..to allows */
@@ -138,8 +144,11 @@ export class GamePage extends Page {
   private fieldTop = 0;
   private fieldBottom = 0;
   private total = 0;
-  /** 局内时钟走到这里，正飞着的、正消的都演完了（窗口变了要等它，relayout） */
+  /** When everything now flying or vanishing has landed, in the engine's time: it goes on under a popup, the level's clock does not */
   private settleAt = 0;
+  override readonly relayoutUnderPopups = true;
+  /** What an open popup does again after a window change (pause: its banner) */
+  afterRelayout: (() => void) | null = null;
 
   /** 星级按它算：这一关用了几样道具（技能 + 复活，强制教学那几次不算） */
   get items(): number {
@@ -271,17 +280,27 @@ export class GamePage extends Page {
 
   // ---------------------------------------------------------------- 版式
 
-  /** 窗口变了能不能现在重画：过关演出、教学、开局横幅、有块正飞着时等一等 */
+  /** The window changed: can the level be drawn again now (core/relayout.ts) */
   override canRelayout(): boolean {
-    return !!this.s && !this.ended && !this.paused && !this.tutorNode && !this.kindBannerNode && this.s.status === Status.PLAYING && this.clock >= this.settleAt;
+    if (!this.s) return false;
+    const { status } = this.s;
+    return levelMayRelayout({
+      status: status === Status.PLAYING ? 'playing' : status === Status.LOST ? 'lost' : 'won',
+      covered: popupCount() > 0,
+      moving: seconds() < this.settleAt,
+      ended: this.ended,
+      paused: this.paused,
+      showing: !!this.tutorNode || !!this.kindBannerNode,
+    });
   }
 
-  /** 窗口变了（折叠屏开合、分屏、电脑上拉窗口）：按现在的局面重画，这一局照旧，能撤销的那一步也留着（连击当场断） */
+  /** 窗口变了（折叠屏开合、分屏、电脑上拉窗口）：按现在的局面重画，这一局照旧，能撤销的那一步也留着（连击当场断）。Popups open over it stay as they are */
   override relayout(): boolean {
     for (const n of [this.bg, this.under, this.stage, this.fly]) size(n, Screen.W, Screen.H);
     this.combo.miss();
     this.setFever(-1, COLOR.white);
     this.layout(false);
+    this.afterRelayout?.();
     return true;
   }
 
@@ -507,7 +526,7 @@ export class GamePage extends Page {
   /** 玩法：按事件播表现（换玩法时按自己的事件改；命中时调 hitCombo，赢了先 Flow.settleWin 结算、celebrate 后换页，输了 Flow.lose） */
   play(events: GameEvent[]): void {
     const fly = App.config.ui.fly;
-    const settle = (sec: number) => (this.settleAt = Math.max(this.settleAt, this.clock + sec));
+    const settle = (sec: number) => (this.settleAt = Math.max(this.settleAt, seconds() + sec));
     for (const e of events) {
       if (e.type === 'move') settle(fly.seconds + 0.1);
       else if (e.type === 'clear' || e.type === 'shift') settle(fly.seconds + fly.clearDelay + 0.4);

@@ -57,7 +57,7 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
   });
 
   it('catches a level page with a top row or a combo counter of its own', () => {
-    for (const [from, to] of [['levelTop(', 'myTop('], ['coinPill(', 'myPill('], ['new ComboChip(', 'new Meter(']]) {
+    for (const [from, to] of [['levelTop(', 'myTop('], ['coinPill(', 'myPill('], ['new ComboChip(', 'new Meter('], ['relayoutUnderPopups = true', 'relayoutUnderPopups = false']]) {
       const files = shipped();
       files.set('game/gameView.ts', files.get('game/gameView.ts')!.split(from).join(to));
       assert.deepEqual(checkAll(files).map((p) => p.rule), ['top'], from);

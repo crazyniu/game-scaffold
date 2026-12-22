@@ -73,6 +73,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **J2** Scene briefs and `store/gen.sh` (Luna low), picked from two or three runs
 - [ ] **J3** English headlines first, then 17 languages from the English finals
 - [ ] **J4** `python3 tools/store/export.py` exported every size; `python3 tools/store/sheet.py` and every picture of every language looked at on the sheets (headline complete, its subject in view, nothing important cut), Google Play size included
+- [ ] **J6** After the AI-made pictures are uploaded to Google Play: AI mark set in the Console on icon, feature graphic and every screenshot of every language, read back (`docs/13` §3)
 - [ ] **K1** `store/aso.json` has 4-6 searches per market; `tools/store/aso.py peers` read; peers and words recorded in `store/listing.md` (`docs/17`)
 - [ ] **K2** Name (genre words first), subtitle, descriptions, keywords in 18 languages; `check_listing.py` and `aso.py check` (`tools/store/`) pass; texts read back from both stores after the upload
 - [ ] **K3** Review notes and release notes; `./run.sh store-confirm --video=none|current` after looking at video, pictures, texts and notes against this build

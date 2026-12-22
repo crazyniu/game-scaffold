@@ -186,7 +186,7 @@ Scaffold changes only (device checks done once in the scaffold PR that changes t
 
 ## 7. Store images and copy
 
-**Store image and ASO rules are in `docs/13-store-images-and-aso.md`** (AI draws scenes and headlines, English approved first, keywords from peers); summary below. Store videos: `docs/14` §8.
+**Store image rules are in `docs/13-store-images-and-aso.md`** (AI draws scenes and headlines, English approved first), **ASO in `docs/17-aso.md`**; summary below. Store videos: `docs/14` §8.
 
 Copy lives in `store/listing.md`; store images aren't game screenshots: each is a game scene drawn entirely by Codex (rough layout like the game, flashy, built to drive downloads; no hand-made collages); one scene set serves all languages (owner 2026-12-08), and **each language's headline is drawn into the image by AI too** (owner 2026-12-09); 6 images per size, each language uploads its own set; process and files in `docs/13` §3:
 

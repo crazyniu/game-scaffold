@@ -1,5 +1,6 @@
 // UI rules a script can see in the code (docs/09 section 6, docs/12 section 8), part of ./run.sh check:
-//   shape   no round or free-form drawn Mask, and a drawn Graphics shape only where DRAWN says why it is safe
+//   shape   no round or free-form drawn Mask, and a drawn Graphics shape only where DRAWN (the scaffold's own)
+//           or tools/ui/accepted.json (a game's) says why it is safe
 //   key     Settings, Back, Close and the coin pill come from ui/keys.ts; nobody else loads their pictures; home and the level use them
 //   word    those functions take no text
 //   grey    the grey key picture only for "cannot be pressed" (kit.ts: enabled: false, setEnabled, lockPlate)
@@ -71,7 +72,7 @@ export function checkSource(file: string, text: string, drawn: Set<string> = new
     if (ts.isIdentifier(n) && n.text === 'Graphics' && ((ts.isCallExpression(n.parent) && n.parent.arguments.includes(n)) || (ts.isNewExpression(n.parent) && n.parent.expression === n))) {
       const id = `${file}#${where(n)}`;
       if (id in DRAWN) drawn.add(id);
-      else add('shape', n, `a shape drawn with Graphics in ${id}: iOS loses it once the page was hidden; use a picture (bars: progressBar), or name it with the reason in DRAWN of client/tools/ui/rules.ts`);
+      else add('shape', n, `a shape drawn with Graphics in ${id}: iOS loses it once the page was hidden; use a picture (bars: progressBar), or, when it is drawn anew each time it shows, say so in client/tools/ui/accepted.json`);
     }
     if (ts.isStringLiteralLike(n) && !ts.isImportDeclaration(n.parent)) {
       if (KEY_PICTURES.test(n.text) && file !== KEYS && file !== KIT) add('key', n, `'${n.text}': take settingsKey, backKey or closeKey of ui/keys.ts`);
@@ -120,7 +121,9 @@ export function missingPictures(files: Map<string, string>, pictures: string[]):
     text.split('\n').forEach((row, i) => {
       if (/^\s*(\/\/|\*|\/\*)/.test(row)) return;
       for (const m of Array.from(row.matchAll(PICTURE_NAME))) {
-        if (!there.has(m[1]) && !mapped.has(m[1])) out.push({ rule: 'picture', file, line: i + 1, text: `'${m[1]}': no such picture in ${PICTURES}; nothing would be drawn` });
+        // 'shelf/ice_cap' + n: the start of a name
+        const start = /^\s*\+/.test(row.slice(m.index! + m[0].length));
+        if (start ? !Array.from(there).some((p) => p.startsWith(m[1])) : !there.has(m[1]) && !mapped.has(m[1])) out.push({ rule: 'picture', file, line: i + 1, text: `'${m[1]}': no such picture in ${PICTURES}; nothing would be drawn` });
       }
     });
   });
@@ -128,13 +131,9 @@ export function missingPictures(files: Map<string, string>, pictures: string[]):
 }
 
 /** The rules over all files together: `files` maps a path under assets/scripts to its text */
-export function checkAll(files: Map<string, string>, pictures: string[] = []): Problem[] {
-  const drawn = new Set<string>();
+export function checkAll(files: Map<string, string>, pictures: string[] = [], drawn: Set<string> = new Set()): Problem[] {
   const out: Problem[] = [];
   files.forEach((text, file) => out.push(...checkSource(file, text, drawn)));
-  for (const id of Object.keys(DRAWN)) {
-    if (!drawn.has(id) && files.has(id.split('#')[0])) out.push({ rule: 'shape', file: id.split('#')[0], line: 1, text: `DRAWN names ${id}, which draws nothing any more: take the entry out of client/tools/ui/rules.ts` });
-  }
   const keys = files.get(KEYS) ?? '';
   for (const name of Object.keys(KEY_FUNCTIONS)) {
     if (!keys.includes(`export function ${name}(`)) out.push({ rule: 'key', file: KEYS, line: 1, text: `${name}() is missing` });

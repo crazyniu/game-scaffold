@@ -3,16 +3,16 @@
  * steps where the choice that looks best loses and another one, which can be worked out from the board, wins.
  *
  * Leaving the board never hurts by itself, so a choice is only real in two places:
- *  - `order`: at the start, and each time a countdown is out: which countdown is next. What tempts is the lowest number, the
- *    countdown with the shortest way out, or first tapping away whatever is free (`sweep`);
- *  - `bump`: nobody useful can leave and a bump has to make room: whose. What tempts is every other bump that moves something.
- *    A wrong one costs a bomb its last spare bump (`bomb`), locks pieces against each other (`jam`) or costs too much time.
+ *  - at the start and each time a countdown is out: what now. What tempts is the countdown with the lowest number (`order`,
+ *    when another one has to go first) and tapping away whatever is free, at a quick pace, before looking (`sweep`);
+ *  - when a bump has to make room: whose. What tempts is a bump that lets somebody out at once. A wrong one costs a bomb
+ *    its last spare bump (`bomb`), locks pieces against each other (`jam`) or costs too much time (`time`).
  *
- * A wrong bump whose reason is not near is a guess, not difficulty: `far` counts the moments where no short ring of pieces
- * waiting for each other (RING) and no bomb shows why it loses.
+ * A wrong bump whose reason is not near is a guess, not difficulty (`seen` false): no bomb took part and no short ring of
+ * pieces that wait for each other (RING) shows why it loses.
  */
 import { laneCells } from './layout';
-import { FAST, harmless, Plan, planFrom, stirring, THINK } from './players';
+import { FAST, harmless, lowest, Plan, planFrom, stirring, THINK } from './players';
 import { Game } from './rules';
 import { rescue } from './focus';
 import { exits } from './solver';
@@ -23,9 +23,9 @@ export interface Moment {
   /** taps of the reference play before it */
   at: number;
   kind: MomentKind;
-  /** what the plan does here */
+  /** the piece the plan goes for or taps here */
   right: number;
-  /** choices that lose */
+  /** tempting choices that lose */
   wrong: number[];
   /** choices looked at, the right one included */
   open: number;
@@ -37,12 +37,6 @@ export interface Moment {
 export const RING = 4;
 
 const DIRS = ['up', 'right', 'down', 'left'] as const;
-
-function first(g: Game, i: number): number {
-  const u = g.units[i];
-  for (const c of laneCells(g, { x: u.x, y: u.y, w: u.w, h: u.h, facing: DIRS[u.dir] })) if (g.grid[c] > 0 && g.grid[c] !== i + 1) return g.grid[c] - 1;
-  return -1;
-}
 
 /** pieces standing in the lane of unit i */
 function inLane(g: Game, i: number): number[] {
@@ -97,38 +91,40 @@ export function moments(start: Game, plan: Plan): Moment[] {
     if (now.length < left && now.length > 0) {
       left = now.length;
       const next = plan.order.find((i) => !g.units[i].gone) ?? -1;
-      const wrong = now.filter((c) => {
-        if (c === next) return false;
+      const low = lowest(g);
+      let wrong: number[] = [];
+      if (low !== next && next >= 0) {
         const t = g.clone();
-        return !rescue(t, c, [], opt) || lost(t);
-      });
-      if (wrong.length) out.push({ at, kind: 'order', right: next, wrong, open: now.length, seen: true });
-      else {
-        const t = sweep(g);
-        if (lost(t)) out.push({ at, kind: 'sweep', right: next, wrong: [], open: 2, seen: true });
+        if (!rescue(t, low, [], opt) || lost(t)) wrong = [low];
       }
+      if (wrong.length) out.push({ at, kind: 'order', right: next, wrong, open: now.length, seen: true });
+      else if (lost(sweep(g))) out.push({ at, kind: 'sweep', right: next, wrong: [], open: 2, seen: true });
     }
     if (!g.canExit(tap)) {
+      const before = new Set(exits(g));
       const others = stirring(g).filter((i) => i !== tap);
       const wrong: number[] = [];
+      let open = 1;
       let kind: MomentKind = 'time';
-      let seen = false;
+      let seen = true;
       for (const i of others) {
-        const key = `${i}@${g.units[i].x},${g.units[i].y},${g.units[i].dir}`;
-        if (told.has(key)) continue;
-        const spends = !harmless(g, i);
         const t = g.clone();
         t.tap(i);
         t.elapse(THINK);
-        if (!lost(t)) continue;
+        // tempting: it lets somebody out at once
+        if (t.status === 'play' && !exits(t).some((k) => !before.has(k))) continue;
+        open++;
+        const key = `${i}@${g.units[i].x},${g.units[i].y},${g.units[i].dir}`;
+        if (told.has(key) || !lost(t)) continue;
         told.add(key);
         wrong.push(i);
-        const ring = !t.units[i].gone && ringAt(t, i);
+        const spends = !harmless(g, i);
+        const ring = t.status === 'play' && !t.units[i].gone && ringAt(t, i);
         if (spends) kind = 'bomb';
-        else if (kind !== 'bomb' && ring) kind = 'jam';
-        if (spends || ring) seen = true;
+        else if (ring && kind !== 'bomb') kind = 'jam';
+        if (!spends && !ring) seen = false;
       }
-      if (wrong.length) out.push({ at, kind, right: tap, wrong, open: others.length + 1, seen });
+      if (wrong.length) out.push({ at, kind, right: tap, wrong, open, seen });
     }
     g.tap(tap);
     g.elapse(THINK);
@@ -148,5 +144,3 @@ export function losingOpenings(start: Game): { exits: number; bumps: number; of:
   };
   return { exits: e.filter(bad).length, bumps: b.filter(bad).length, of: e.length + b.length };
 }
-
-export { first as firstInWay };

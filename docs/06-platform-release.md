@@ -116,7 +116,6 @@ Each game fills in (parameters only; base features are not retested, §6):
 - [ ] `version` and `build` in `game.json` higher than the last upload, committed before building
 - [ ] Ad units, AdMob app IDs and package name are the game's own (§6)
 - [ ] After uploading, check Play Console "Recommended actions"; compare anything new against the items above
-- [ ] After AI-made pictures are uploaded to Google Play: set the AI mark in the Console and read it back (`docs/13` §3)
 
 ### Ad mediation (later, not at launch)
 

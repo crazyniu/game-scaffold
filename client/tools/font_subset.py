@@ -69,8 +69,7 @@ LANG_FONTS: dict[str, dict] = {
     # 阿拉伯文下伸很深：字母平均高 0.71，连上下伸、附标约 1.2 个字号
     "ar": {"src": "BalooBhaijaan2[wght].ttf", "axes": {"wght": 700}, "sample": "ابتثدذرزسشصطكلمنهوي", "height": 0.71, "extra": "\u200f"},
     # 泰文元音、声调符号会叠两层在辅音上：辅音高 0.59，连附标约 1.2 个字号
-    "th": {"src": "Mitr-SemiBold.ttf", "sample": "กขคงจฉชซญดตถทธนบปผฝพฟมยรลวสหอฮ", "height": 0.59,
-           "extra": "\u0e4d\u0e32"},
+    "th": {"src": "Mitr-SemiBold.ttf", "sample": "กขคงจฉชซญดตถทธนบปผฝพฟมยรลวสหอฮ", "height": 0.59},
 }
 
 
@@ -279,6 +278,18 @@ def symbols() -> str:
     return "".join(c for c in used_chars() if unicodedata.category(c)[0] in "PSN")
 
 
+def parts(chars: set[str]) -> set[str]:
+    """What text engines take these characters apart into: Thai SARA AM U+0E33 (U+0E4D + U+0E32), split vowels and dotted letters of
+    Bengali and Hindi, Arabic letters with a sign. A part the font lacks is a box inside the word"""
+    import unicodedata
+
+    out: set[str] = set()
+    for c in chars:
+        if "\u0600" <= c <= "\u0eff":
+            out.update(unicodedata.normalize("NFKD" if c == "\u0e33" else "NFD", c))
+    return out
+
+
 def lang_font(lang: str) -> int:
     """裁一种语言（或共用一个文件的一组语言）的专用字体（LANG_FONTS）：可变字体先定成要的粗细，再只留这几列用到的字；
     连写、附标的字形靠 --layout-features=* 一起留下"""
@@ -302,8 +313,9 @@ def lang_font(lang: str) -> int:
         f = instancer.instantiateVariableFont(f, {a.axisTag: axes.get(a.axisTag, a.defaultValue) for a in f["fvar"].axes})
     f.save(str(tmp))
     try:
-        # Retain code points introduced by shaping or generation, even if not present in the CSV.
-        chars = "".join(sorted(set(NON_ASCII.findall(text)) | set(symbols()) | set(cfg.get("extra", ""))))
+        # Retain code points introduced by shaping or generation, even if not present in the CSV. client/tools/font_shape.mjs checks it
+        used = set(NON_ASCII.findall(text)) | set(symbols()) | set(cfg.get("extra", ""))
+        chars = "".join(sorted(used | parts(used)))
         subset(str(tmp), str(out), chars)
     finally:
         tmp.unlink(missing_ok=True)

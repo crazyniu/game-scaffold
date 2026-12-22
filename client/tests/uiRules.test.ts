@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { sift, type Accepted } from '../tools/ui/accepted';
 import { checkAll, checkSource, missingPictures } from '../tools/ui/rules';
 import { CLIENT } from './helpers';
 
@@ -60,7 +61,7 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
     for (const [from, to] of [['levelTop(', 'myTop('], ['coinPill(', 'myPill('], ['new ComboChip(', 'new Meter('], ['relayoutUnderPopups = true', 'relayoutUnderPopups = false']]) {
       const files = shipped();
       files.set('game/gameView.ts', files.get('game/gameView.ts')!.split(from).join(to));
-      assert.deepEqual(checkAll(files).map((p) => p.rule), ['top'], from);
+      assert.deepEqual(checkAll(files).map((p) => p.rule), [from.startsWith('relayout') ? 'resize' : 'top'], from);
     }
   });
 
@@ -70,6 +71,25 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
     files.set('ui/noAds.ts', '');
     const found = checkAll(files, ['assets/resources/ui/skin/f_ribbon.png']).filter((p) => p.rule !== 'picture').map((p) => `${p.rule} ${p.file}`);
     assert.deepEqual(found.sort(), ['key ui/keys.ts', 'ribbon assets/resources/ui/skin/f_ribbon.png', 'shape ui/noAds.ts']);
+  });
+
+  it('accepted.json: a game that was not restyled keeps its look, faults stay; every entry has a reason and still matches', () => {
+    const found = [
+      { rule: 'key', file: 'pages/home.ts', text: 'own coin pill' },
+      { rule: 'shape', file: 'pages/home.ts', text: 'round mask' },
+    ];
+    const list = (o: Partial<Accepted>): Accepted => ({ look: { check: true, reason: '' }, accepted: [], ...o });
+    const run = (l: Accepted) => {
+      const r = sift(found, l, ['key', 'shape']);
+      return { left: r.left.map((p) => p.rule), wrong: r.wrong };
+    };
+    assert.deepEqual(run(list({})), { left: ['key', 'shape'], wrong: [] });
+    assert.deepEqual(run(list({ look: { check: false, reason: 'no restyle asked for' } })), { left: ['shape'], wrong: [] });
+    assert.deepEqual(run(list({ accepted: [{ rule: 'key', file: 'pages/home.ts', reason: 'approved 2026-12-22' }] })), { left: ['shape'], wrong: [] });
+    assert.equal(run(list({ look: { check: false, reason: '' } })).wrong.length, 1);
+    assert.equal(run(list({ accepted: [{ rule: 'key', file: 'pages/home.ts', reason: '' }] })).wrong.length, 1);
+    assert.equal(run(list({ accepted: [{ rule: 'key', file: 'pages/shop.ts', reason: 'gone' }] })).wrong.length, 1);
+    assert.equal(run(list({ accepted: [{ rule: 'key', reason: 'all of them' }] })).wrong.length, 1);
   });
 
   it('catches a picture that is not there, knows the names kit.ts maps, skips comments', () => {

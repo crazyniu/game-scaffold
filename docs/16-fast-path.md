@@ -20,6 +20,8 @@ Reskin:
    "Development flow", `docs/00`, `docs/05`, `docs/06`, `docs/12`, this doc, `.github/ISSUE_TEMPLATE/*`,
    `tools/setup/issue.mjs`, `tools/release/audit.mjs`, `tools/release/start.mjs`. A source game forked before 2026-12-14 still has device and
    payment tests in its `docs/06` §6 and "phone only" rules; those must not survive the copy.
+   The page checks come along (`client/tools/ui/`, `client/tools/font_shape.mjs`) with an empty `accepted.json`: a reskin is a new
+   look, so nothing of the source's old pages is accepted (`docs/09` §6).
 3. Clear the source identity: list its package ids, code name, publisher, AdMob / Play / Firebase ids in
    `game.json` `release.forbiddenIds` (`./run.sh release-audit` fails on any of them); delete its `firebase/` files,
    signing files, store images and listing.

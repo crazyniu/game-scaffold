@@ -17,6 +17,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { readAccepted, sift } from './accepted';
 
 /** Percent of hard edges above which the place competes with the hero */
 export const LIMIT = 12;
@@ -92,6 +93,8 @@ async function main(): Promise<void> {
   const top = Number(args.find((a) => a.startsWith('--top='))?.slice(6) ?? 0);
   const given = args.filter((a) => !a.startsWith('--'));
   const bg = fileURLToPath(new URL('../../assets/resources/ui/bg/', import.meta.url));
+  const list = readAccepted();
+  if (!given.length && !list.look.check) return console.log(`backgrounds: not checked: ${list.look.reason}`);
   const files = given.length ? given : ['home.jpg', 'home.png'].map((f) => join(bg, f)).filter((f) => existsSync(f));
   if (!files.length) console.log('home picture: no bg/home here; measure yours with npx tsx tools/ui/home_picture.ts <picture>');
   for (const f of files) {
@@ -103,10 +106,12 @@ async function main(): Promise<void> {
     );
   }
   const all = given.length ? given : existsSync(bg) ? readdirSync(bg).filter((f) => /\.(jpg|png)$/.test(f)).map((f) => join(bg, f)) : [];
-  const bad = (await Promise.all(all.map(async (f) => ({ f, why: await blurred(f) })))).filter((r) => r.why);
-  for (const r of bad) console.error(`${basename(r.f)}: ${r.why}. Never blur, fog or fade a background; draw it again, smaller and simpler (docs/03 section 4.10)`);
-  if (bad.length) process.exit(1);
-  console.log(`backgrounds: ${all.length} pictures, all sharp`);
+  const soft = (await Promise.all(all.map(async (f) => ({ rule: 'blur', file: basename(f), text: (await blurred(f)) ?? '' })))).filter((r) => r.text);
+  const { left: bad, kept, wrong } = given.length ? { left: soft, kept: 0, wrong: [] } : sift(soft, list, ['blur']);
+  for (const w of wrong) console.error(`client/tools/ui/accepted.json: ${w}`);
+  for (const r of bad) console.error(`${r.file}: ${r.text}. Never blur, fog or fade a background; draw it again, smaller and simpler (docs/03 section 4.10)`);
+  if (bad.length || wrong.length) process.exit(1);
+  console.log(`backgrounds: ${all.length} pictures, ${kept ? `${kept} accepted, the others` : 'all'} sharp`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) void main();

@@ -6,12 +6,18 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import type { HomeConfig } from '../assets/scripts/core/config';
 import { boosterRow, homeLayout, levelTop, resultKeys, topRow, type Rect, type ScreenBox, type UiLayoutConfig } from '../assets/scripts/core/meta/uiLayout';
+import { readAccepted, sift } from '../tools/ui/accepted';
 import { CLIENT, readJson } from './helpers';
 
 const DOC = 'docs/09 section 6';
 const CONFIG = join(CLIENT, 'assets/resources/config');
 const LAYOUT = readJson<UiLayoutConfig>(join(CONFIG, 'ui_layout.json'));
 const HOME = readJson<HomeConfig & Record<string, unknown>>(join(CONFIG, 'home.json'));
+
+/** What tools/ui/accepted.json lets this game keep: { "rule": "layout", "text": "<the name of the rule>", "reason": ... } */
+const ACCEPTED = readAccepted();
+const LOOK_OFF = ACCEPTED.look.check ? false : ACCEPTED.look.reason;
+const left = (names: string[]): string[] => sift(names.map((text) => ({ rule: 'layout', file: 'ui_layout.json', text })), ACCEPTED, []).left.map((p) => p.text);
 
 /** A screen as ui/screen.ts measures it (safe area in design units) */
 function screen(W: number, H: number, safeTop = 0, safeBottom = 0): ScreenBox {
@@ -159,22 +165,22 @@ function homeProblems(h: Record<string, unknown>): string[] {
 
 describe(`fixed layout (${DOC})`, () => {
   for (const [name, s] of Object.entries(SCREENS)) {
-    it(`holds on: ${name}`, () => {
-      for (const n of [1, 2, 3]) assert.deepEqual(layoutProblems(LAYOUT, s, { left: n, right: 3 }), [], `${DOC}, ${n} + 3 shortcuts`);
-      assert.deepEqual(levelProblems(LAYOUT, s), [], DOC);
-      assert.deepEqual(levelTopProblems(LAYOUT, s), [], `${DOC}, top of a level`);
-      assert.deepEqual(resultProblems(LAYOUT, s), [], `${DOC}, result page`);
+    it(`holds on: ${name}`, { skip: LOOK_OFF }, () => {
+      for (const n of [1, 2, 3]) assert.deepEqual(left(layoutProblems(LAYOUT, s, { left: n, right: 3 })), [], `${DOC}, ${n} + 3 shortcuts`);
+      assert.deepEqual(left(levelProblems(LAYOUT, s)), [], DOC);
+      assert.deepEqual(left(levelTopProblems(LAYOUT, s)), [], `${DOC}, top of a level`);
+      assert.deepEqual(left(resultProblems(LAYOUT, s)), [], `${DOC}, result page`);
     });
   }
 
-  it('home.json asks for nothing the layout does not have', () => assert.deepEqual(homeProblems(HOME), [], DOC));
+  it('home.json asks for nothing the layout does not have', { skip: LOOK_OFF }, () => assert.deepEqual(left(homeProblems(HOME)), [], DOC));
 
   it('WeChat: Settings leads the capsule row, the coins follow it', () => {
     const s: ScreenBox = { ...screen(750, 1626, 113, 65), cap: {}, headY: 700 };
     const t = topRow(LAYOUT, s);
     assert.equal(t.settings.y, 700);
     assert.ok(t.settings.x < 0 && t.left >= ri(t.settings) + 8);
-    assert.deepEqual(levelTopProblems(LAYOUT, s), [], `${DOC}, top of a level`);
+    assert.deepEqual(left(levelTopProblems(LAYOUT, s)), [], `${DOC}, top of a level`);
   });
 
   // Every rule catches something: the rule, a change that breaks it, the screen it shows on

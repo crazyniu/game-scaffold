@@ -139,6 +139,8 @@
   },
   "privacyPolicy": "https://littlejoy.dev/privacy/",
   "_privacyPolicyComment": "The studio's one privacy policy page, the same for every game (owner 2026-12-17: it stays as is); the stores' consoles take this address too, and the Settings \"Privacy policy\" row opens it",
+  "discord": "https://littlejoy.dev/discord",
+  "_discordComment": "Studio Discord behind the Settings button; the site redirects to the current invite, never put a discord.gg link here; empty = no button",
   "firebase": {
     "_comment": "Firebase：统计（Analytics）+ 崩溃报告（Crashlytics），只有 iOS、Android（微信用不了）。enabled 为 true，再把 Firebase 控制台下载的 google-services.json、GoogleService-Info.plist 放进仓库根目录的 firebase/（不进仓库），打包时就编进去；哪个平台的文件没放，那个平台就不带。见 docs/10 第 5.1 节",
     "enabled": true

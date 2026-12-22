@@ -47,7 +47,8 @@
     ]
   },
   "adsEnabled": true,
-  "privacyPolicy": "",
+  "privacyPolicy": "https://littlejoy.dev/privacy/",
+  "discord": "https://littlejoy.dev/discord",
   "levelLab": true,
   "testCheats": false,
   "release": false,
@@ -71,5 +72,19 @@
   "cloudSave": {
     "ios": true,
     "android": false
+  },
+  "games": {
+    "ios": {
+      "leaderboards": {},
+      "achievements": {}
+    },
+    "android": {
+      "leaderboards": {},
+      "achievements": {}
+    }
+  },
+  "iapPrefix": {
+    "ios": "mygame.",
+    "android": ""
   }
 }

@@ -72,40 +72,41 @@ export function toolUsed(): void {
   check();
 }
 
-/** 两个榜各交一次当前的分数（只增不减，平台留最高的；交不上原生先记着，周榜的过了那一周就扔，Rank.until） */
+/** Report both current scores; persist a rollover during a genuine gameplay write. */
 export function submit(): void {
+  submitScores(true);
+}
+
+function submitScores(persistRollover: boolean): void {
   if (!counts() || !App.platform.hasCapability('leaderboard')) return;
   const s = App.save.data;
   const week = s.home.stats.week;
   const now = Date.now();
-  // 分数带着头像号：真榜上别人看到的是他挑的头像（core/meta/avatar.ts）
+  // The platform leaderboard displays the avatar encoded with the score.
   const avatar = Avatar.numberOf(App.config.home.avatars, Avatar.current(App.config.home.avatars, s));
   for (const b of Rank.BOARDS) App.platform.submitScore(b, Rank.score(s, b, now, App.config.home.rank), Rank.until(s, b, App.config.home.rank), avatar);
-  // 换周了（本周的数清零）：存一下，免得下次启动又清一遍之前没写进去的
-  if (s.home.stats.week !== week) App.save.write();
+  if (persistRollover && s.home.stats.week !== week) App.save.write();
 }
 
-let synced = false;
+let synced: typeof App.save.data | null = null;
 
-/**
- * 启动后第一次到主页时调：上次断网、没登录时没交上的分数和成就补交一遍（平台那头重复报没关系）。
- * 老存档里已经够条件、还没记过的成就也在这时查出来（不弹提示：一口气弹一串，玩家不知道是哪来的）
- */
+/** Backfill and report honors once per active snapshot, including after cloud restore or an account switch. */
 export function sync(): void {
-  if (synced || !counts()) return;
-  synced = true;
   const s = App.save.data;
-  const fresh = Achievements.check(s, App.config.home.achievements, facts());
-  if (fresh.length) App.save.write();
+  if (synced === s || !counts()) return;
+  synced = s;
+  // This state is derived and can be recomputed. A Home visit or platform login must not advance
+  // the save clock and make the local snapshot win over a newer cloud read that has not arrived yet.
+  Achievements.check(s, App.config.home.achievements, facts());
   if (!App.platform.hasCapability('leaderboard')) return;
   const local = new Set(App.config.home.achievements.list.filter((d) => d.local).map((d) => d.id));
   for (const id of s.home.achieved) if (!local.has(id)) App.platform.reportAchievement(id, 100);
-  submit();
+  submitScores(false);
 }
 
-/** 登录上平台的游戏账号以后：把分数、成就再交一遍 */
+/** Retry platform reporting after sign-in. */
 export function resync(): void {
-  synced = false;
+  synced = null;
   sync();
 }
 

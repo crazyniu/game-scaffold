@@ -67,9 +67,10 @@ LANG_FONTS: dict[str, dict] = {
               "langs": ["en", "de", "fr", "es", "pt", "it", "tr", "id", "vi"]},
     "ru": {"src": "Nunito[wght].ttf", "axes": {"wght": 900}, "sample": LATIN_SAMPLE + "БГДЖЗИЛПФЦШЭЮЯ", "height": 0.70},
     # 阿拉伯文下伸很深：字母平均高 0.71，连上下伸、附标约 1.2 个字号
-    "ar": {"src": "BalooBhaijaan2[wght].ttf", "axes": {"wght": 700}, "sample": "ابتثدذرزسشصطكلمنهوي", "height": 0.71},
+    "ar": {"src": "BalooBhaijaan2[wght].ttf", "axes": {"wght": 700}, "sample": "ابتثدذرزسشصطكلمنهوي", "height": 0.71, "extra": "\u200f"},
     # 泰文元音、声调符号会叠两层在辅音上：辅音高 0.59，连附标约 1.2 个字号
-    "th": {"src": "Mitr-SemiBold.ttf", "sample": "กขคงจฉชซญดตถทธนบปผฝพฟมยรลวสหอฮ", "height": 0.59},
+    "th": {"src": "Mitr-SemiBold.ttf", "sample": "กขคงจฉชซญดตถทธนบปผฝพฟมยรลวสหอฮ", "height": 0.59,
+           "extra": "\u0e4d\u0e32"},
 }
 
 
@@ -301,7 +302,8 @@ def lang_font(lang: str) -> int:
         f = instancer.instantiateVariableFont(f, {a.axisTag: axes.get(a.axisTag, a.defaultValue) for a in f["fvar"].axes})
     f.save(str(tmp))
     try:
-        chars = "".join(sorted(set(NON_ASCII.findall(text)) | set(symbols())))
+        # Retain code points introduced by shaping or generation, even if not present in the CSV.
+        chars = "".join(sorted(set(NON_ASCII.findall(text)) | set(symbols()) | set(cfg.get("extra", ""))))
         subset(str(tmp), str(out), chars)
     finally:
         tmp.unlink(missing_ok=True)

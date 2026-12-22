@@ -333,11 +333,6 @@ export interface HomeConfig extends SideConfig {
   side: string[];
   /** Page keys in home's right column, top to bottom (store, levels, collect, rank); no tab bar (owner 2026-12-18) */
   pages: string[];
-  /**
-   * Avatar key at home's top left (opens the profile page). Off by default (owner 2026-12-12: no leaderboard by default, so
-   * nothing shows the avatar); the coin bar takes its place
-   */
-  avatarKey?: boolean;
   rank: RankConfig;
   avatars: AvatarConfig;
   achievements: AchievementsConfig;

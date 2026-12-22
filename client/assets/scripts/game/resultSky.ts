@@ -7,7 +7,8 @@ import * as Milestones from '../core/meta/milestones';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
 import * as fx from '../ui/fx';
-import { coinBar, coinBarTopLeft, textPill } from '../ui/glass';
+import { textPill } from '../ui/glass';
+import { coinPill } from '../ui/keys';
 import { tr } from '../ui/i18n';
 import { at, box, Btn, button, Capsule, COLOR, fit, fmtCoins, hex, img, opacity, progressBar, sizeOf, text, textWidth } from '../ui/kit';
 import { Screen } from '../ui/screen';
@@ -35,8 +36,7 @@ function draw(o: Node, c: ResultCtx): void {
   winSky(o, c.again ? 0 : 0.25);
 
   // coin bar top left (as on home): the ad's extra coins fly here
-  const purse = coinBar(o, fmtCoins(c.coins));
-  coinBarTopLeft(purse);
+  const purse = coinPill(o, fmtCoins(c.coins));
 
   // buttons: the big ad button above, Home + Next below (Animal Out owner 2026-12-07: the ad button prominent on top)
   const got = r.coins;

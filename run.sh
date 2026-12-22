@@ -50,7 +50,10 @@ Development (Linux or CI, Node 22+):
   setup-issue [--reskin]  New game: create the checklist issue (every scaffold placeholder + release must-do) in this repo;
                         --reskin: the shorter list for a reskin of a shipped game (docs/16)
   release-start [--submit]  First step of every version update: open PRs and issues, and which still need a decision;
-                        --submit = again before the store submission (docs/06 §6)
+                        --submit = again before the store submission (docs/06 §6); also asks for store-confirm
+  store-confirm --video=none|current
+                        After looking at the preview video, every store picture, the texts and the review notes of this
+                        version: they show the game as it is (docs/06 §6). Commit store/confirmed.json
   release-audit <aab|apk|ipa|xcarchive>  Audit a built store package before upload (docs/06 §6): level files,
                         release config, AdMob ids, forbidden old ids, version, BILLING, 16 KB pages, Info.plist
   setup-tick <issue> <codes...> [--na "<reason>"]
@@ -359,6 +362,7 @@ case "$cmd" in
   native-apply) node tools/native/apply.mjs ;;
   setup-issue)  node tools/setup/issue.mjs create "$@" ;;
   release-start) node tools/release/start.mjs "$@" ;;
+  store-confirm) node tools/release/store_current.mjs --confirm "$@" ;;
   release-audit) node tools/release/audit.mjs "$@" ;;
   setup-tick)   node tools/setup/issue.mjs tick "$@" ;;
   setup-left)   node tools/setup/issue.mjs left "$@" ;;
@@ -403,6 +407,8 @@ case "$cmd" in
     if grep -rLE "const PREFIX = '${code}\\.'" client/assets/scripts/platform/platform{Debug,Wechat,Native}.ts | grep .; then
       die "上面几个文件的存档前缀 PREFIX 不是 '${code}.'（game.json 的 codeName），改成一致"
     fi
+    # Fixed layout, small keys, grey, ribbons, shapes iOS loses (docs/09 section 6, docs/12 section 8); the home picture only warns
+    (cd client && npx tsx tools/ui/rules.ts && npx tsx tools/ui/home_picture.ts)
     (cd client && npx tsc -p tsconfig.core.json && npx tsc -p tsconfig.tools.json)
     # Cocos 类型和其他依赖一起安装（@cocos/creator-types，锁定 3.8.8）；缺了就报错，不静默跳过（从 Animal Out 回推）
     (cd client && npx tsc -p tsconfig.client.json)

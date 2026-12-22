@@ -15,7 +15,8 @@ import { App } from '../services/app';
 import { buzz, sfx } from '../services/audio';
 import * as fx from '../ui/fx';
 import { language, tr } from '../ui/i18n';
-import { artNumber, at, blockInput, box, Capsule, capsule, COLOR, fit, fxImg, iconButton, img, keyButton, lazyImg, onTap, opacity, recycleFx, resizeSlice, setSlice, size, slice, text, textWidth, tint } from '../ui/kit';
+import { hudRow, settingsKey } from '../ui/keys';
+import { artNumber, at, blockInput, box, Capsule, capsule, COLOR, fit, fxImg, img, keyButton, lazyImg, onTap, opacity, recycleFx, resizeSlice, setSlice, size, slice, text, textWidth, tint } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import { gameFrames, loadFrames } from '../ui/res';
 import { WIN_FRAMES } from './winTitle';
@@ -308,20 +309,18 @@ export class GamePage extends Page {
     const bgH = Math.max(Screen.H, Screen.W * 1.5);
     lazyImg(this.bg, ch, (bgH * 1024) / 1536, bgH);
 
-    // ---- 顶栏：微信小游戏（有胶囊）挪到胶囊那一行，设置键在最左；App 设置键在最右。关卡号居中，限时关中间换成倒计时
-    const hudY = Screen.cap ? Screen.headY : Screen.top - (Screen.notchTop > 0 ? 33 + 8 : 52);
+    // ---- Top row, the same as home's (ui/keys.ts): Settings at the right end (WeChat: first in the capsule's row), the progress pill
+    // where home has the coins. 关卡号居中，限时关中间换成倒计时
+    const row = hudRow();
+    const hudY = row.y;
     const levelName = this.arg.daily ? tr('UI_TAB_DAILY') : tr('UI_LEVEL', this.arg.level);
-    const rightEdge = Screen.cap ? Screen.headRight : Screen.right - 24 - 74 - 12;
+    const rightEdge = Screen.cap ? Screen.headRight : row.right;
     let progressRight = Screen.left;
     const midX = (w: number): number => Math.min(rightEdge - w / 2, Math.max(0, progressRight + 12 + w / 2));
     const timed = this.s.clock !== Infinity;
-    const h = Screen.cap ? Screen.headH : 66;
-    let x0 = Screen.left + 24;
-    if (Screen.cap) {
-      const gearW = 76;
-      at(iconButton(this.stage, 'kit/round_blue', 'kit/ic_gear', gearW, () => Flow.pause(this)), x0 + gearW / 2, hudY);
-      x0 += gearW + 10;
-    }
+    const h = Screen.cap ? Screen.headH : App.config.layout.coins.h;
+    const x0 = row.left;
+    settingsKey(this.stage, () => Flow.pause(this));
     // 进度：消掉了几块 / 一共几块（宽度按最长的写法定，整关不变）
     this.progress = capsule(this.stage, Math.round((196 * h) / 66), h, 'icon/task_win', '', Math.round((34 * h) / 66), 'skin/f_hud', `${this.total}/${this.total}`);
     const realW = (this.progress.node.getComponent(UITransform) as UITransform).width;
@@ -337,7 +336,6 @@ export class GamePage extends Page {
       const cw = (this.clockCap.node.getComponent(UITransform) as UITransform).width;
       at(this.clockCap.node, midX(cw), hudY);
     }
-    if (!Screen.cap) at(iconButton(this.stage, 'kit/round_blue', 'kit/ic_gear', 74, () => Flow.pause(this)), Screen.right - 24 - 37, hudY);
 
     // ---- 技能栏：贴着底部安全区
     const skillY = Screen.bottom + (Screen.safeBottom > 0 ? 10 : 26) + SKILL_S / 2;

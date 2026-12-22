@@ -51,9 +51,9 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **C5** Home page-key and side-key icons: `resources/ui/clay/ic_*.png` (scaffold ships Animal Out's)
 - [ ] **C7** Collection cards / board pieces: `resources/card/c01..c30.png` + `config/cards.json` + strings `CARD_*`
 - [ ] **C8** Coin, chest, card back, skill, level-kind icons: `resources/ui/icon/*` (redraw what does not fit the theme)
-- [ ] **C9** Home showcase: `game/homeShow.ts`, `game_ui.json` `homeDeco`; result-screen characters
+- [ ] **C9** Home showcase: `game/homeShow.ts`, `game_ui.json` `homeDeco`; result-screen characters; hero and home background by `docs/03` §4.10 (strong hero alone, pale quiet place)
 - [ ] **C11** Studio splash registered as Cocos custom splash (`studio/README.md`)
-- [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`
+- [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`; fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 - [ ] **C13** Result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)
 
 ## D. Copy
@@ -103,7 +103,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 
 - [ ] **K1** `store/aso.json` has 4-6 searches per market; `tools/store/aso.py peers` read; peers, words used and words left out recorded in `store/listing.md`
 - [ ] **K2** Name (genre words first, `docs/17` §3), subtitle, short and full description, App Store keywords in 18 languages; `python3 tools/store/check_listing.py` and `python3 tools/store/aso.py check` pass; texts read back from both stores after the upload
-- [ ] **K3** Review notes and release notes written; App Store es-MX and Google Play es-419 / zh-HK filled
+- [ ] **K3** Review notes and release notes written; App Store es-MX and Google Play es-419 / zh-HK filled; `./run.sh store-confirm --video=none|current` after looking at video, pictures, texts and notes against this build
 - [ ] **K4** Category, tags (5 on Google Play), developer website and contact filled
 - [ ] **K5** Discord: the game's tag added to the studio server's #bug-reports and #suggestions forums; the Settings "Discord" button (base, hidden on WeChat) points to `https://littlejoy.dev/discord`
 

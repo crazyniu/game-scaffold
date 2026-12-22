@@ -145,8 +145,7 @@ export class DailyPage extends Page {
     if (!won) fx.bob(this.chest, 10, 2.4);
 
     if (won) {
-      const b = button(v, { color: 'gray', w: 520, h: 128, label: tr('DAILY_DONE'), fontSize: 52 });
-      b.setEnabled(false);
+      const b = button(v, { color: 'green', w: 520, h: 128, label: tr('DAILY_DONE'), fontSize: 52, enabled: false });
       at(b.node, 0, btnY);
     } else if (free) {
       const b = button(v, { color: 'green', w: 540, h: 128, label: tr('DAILY_START'), fontSize: 56, onTap: () => Flow.startDaily() });

@@ -8,7 +8,7 @@ The scaffold has all the code wired; a new game swaps content, fills config and 
 
 | Item | Scaffold provides | New game does |
 |---|---|---|
-| Home | `pages/home.ts` final: daily-visit entries on the left, coin store and Remove Ads on the right, showcase in the middle, Play button, bottom row (`docs/09` §6) | Replace the showcase (`game/homeShow.ts`, `homeDeco` in `game_ui.json`) |
+| Home | `pages/home.ts`, **the fixed layout of every game** (`docs/09` §6, sizes in `config/ui_layout.json`, checked): coins top left, Settings top right, named shortcuts in two columns, one hero, chapter bar, Play | Replace hero, place, icon pictures, colours and words; never sizes or places. Showcase (`game/homeShow.ts`, `homeDeco` in `game_ui.json`) |
 | Splash | Studio splash on the engine splash, then the loading page (`studio/README.md`) | Confirm the Cocos custom-splash registration once; replace loading background and logo |
 | ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt. No mediation at launch |
 | ★ Analytics and crash reports (Firebase) | Events, highest level, crashes (`docs/05` §7, `docs/10` §5.1) | Create the Firebase project, add both config files; register GA4 dimensions and metrics; add the gameplay's own events |
@@ -74,7 +74,7 @@ Per `docs/03`: set the style first (§2), then draw from the list. These are **p
 | Placeholder | Location | Replace with |
 |---|---|---|
 | 30 sample cards (coloured shapes + numbers) | `client/assets/resources/card/c01..c30.png` + `config/cards.json` + copy `CARD_*` | The new game's collection cards (may double as in-game tiles) |
-| Home, page and chapter backgrounds | `resources/ui/bg/home.jpg` (home), `page.jpg` (other pages, frosted panels on top), `chapter_<id>.jpg` | The new game's scenes (9:16, AI-drawn; a calm middle so panels and buttons read on top) |
+| Home, page and chapter backgrounds | `resources/ui/bg/home.jpg` (home), `page.jpg` (other pages, frosted panels on top), `chapter_<id>.jpg` | The new game's scenes (9:16, AI-drawn); home by `docs/03` §4.10: pale, hazy, one or two objects, calm behind the columns |
 | Home page-key and side-button icons (Animal Out's barn, chest, map, trophy, calendar, gift, market stall) | `resources/ui/clay/ic_*.png` | The new game's matching set: one icon per image, drawn at 1024 square then scaled, one shared style description, compared side by side before shipping (`docs/03` §5) |
 | Avatars (Animal Out's 12 animal heads) | `resources/ui/avatar/*.png` + `avatars` in `config/home.json` | The new game's character avatars. After launch only append, never reorder (the order is the avatar number sent to the platform) |
 | Achievement and leaderboard icons (Animal Out's) | `store/achievements/*.png`, `store/leaderboards/*.png` (`tools/store/achievements.py`) | The new game's (512x512) |

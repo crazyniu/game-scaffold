@@ -3,7 +3,8 @@
 // the board the big "watch an ad, get xN" button, then Home and Next. Frame, title and buttons follow the UI theme.
 import { Node } from 'cc';
 import * as fx from '../ui/fx';
-import { coinBar, coinBarTopLeft, pageBg } from '../ui/glass';
+import { pageBg } from '../ui/glass';
+import { coinPill } from '../ui/keys';
 import { tr } from '../ui/i18n';
 import * as Milestones from '../core/meta/milestones';
 import { App } from '../services/app';
@@ -42,8 +43,7 @@ function draw(o: Node, c: ResultCtx): void {
   const earned = claimed ? got + extra : got;
   pageBg(o);
 
-  const purse = coinBar(o, fmtCoins(c.coins));
-  coinBarTopLeft(purse);
+  const purse = coinPill(o, fmtCoins(c.coins));
 
   const rowB = c.rowB;
   const rowA = c.double ? rowB + ROW_HALF + AD_GAP + AD_HALF : rowB;

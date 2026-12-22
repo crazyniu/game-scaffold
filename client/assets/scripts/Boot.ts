@@ -32,7 +32,7 @@ import { initAudio, sfx, startMusic } from './services/audio';
 import { loadStrings, matchLanguage, onLanguage, tr } from './ui/i18n';
 import { fitLog, setTapSound } from './ui/kit';
 import * as Popups from './ui/popups';
-import { livesPopup, settingsPopup, switchLanguage } from './ui/popups';
+import { switchLanguage } from './ui/popups';
 import { closeAllPopups } from './ui/popup';
 import { arriveHome, dailyGiftPopup } from './pages/side';
 import { AchievementsPage } from './pages/achievements';
@@ -223,13 +223,7 @@ export class Boot extends Component {
       }
       return save.commit();
     });
-    const topActions = {
-      coins: () => ui.go('shop'),
-      lives: () => livesPopup(),
-      settings: () => settingsPopup('home'),
-      profile: () => ui.go('profile'),
-    };
-    ui.init(canvas, topActions);
+    ui.init(canvas);
     // 价钱查到了（常常比主页晚）：主页补上充值、去广告入口，充值页换成当地价钱；商城的入口建页面时定，下次进商城时重建
     App.platform.onIapChange = () => {
       ui.stale('shop');
@@ -244,7 +238,7 @@ export class Boot extends Component {
     };
     App.save.onRestore = () => {
       App.reportMaxLevel();
-      ui.rebuild(topActions);
+      ui.rebuild();
       ui.go('home');
       ui.toast(tr('CLOUD_RESTORED'));
     };
@@ -285,7 +279,7 @@ export class Boot extends Component {
     ui.register('adtest', () => new AdTestPage());
     ui.register('lab', () => new LabPage(labHooks));
     ui.register('resultlab', () => new ResultLabPage());
-    onLanguage(() => ui.rebuild(topActions));
+    onLanguage(() => ui.rebuild());
     // 调试构建：控制台里 gsDebug.ui.go('tasks')、gsDebug.Popups.livesPopup() 直接打开页面、弹窗（截图审查用，./run.sh cdp eval）
     if (DEBUG) (globalThis as unknown as Record<string, unknown>).gsDebug = { ui, App, Popups, Flow, dailyGiftPopup, closeAllPopups, fitLog, setLanguage: switchLanguage };
     // 调试：直接进关（./run.sh level N、./run.sh auto）；没给关卡号就进当前关
@@ -311,11 +305,11 @@ export class Boot extends Component {
           .delay(1)
           .call(() => {
             if (App.save.tryRestore()) return;
-            this.watchScreen(topActions);
+            this.watchScreen();
             if (today() !== day) {
               day = today();
               ui.refresh();
-            } else if (ui.topbar.node.active) ui.topbar.refresh();
+            }
           }),
       )
       .start();
@@ -325,7 +319,7 @@ export class Boot extends Component {
    * 窗口大小、安全区变了就重排（折叠屏开合、分屏、电脑上拉窗口、换导航方式）：平时每秒只看一眼窗口大小；
    * 窗口变了、或者刚回到前台，再看几秒安全区。停下来了（连着两秒一样）、界面也闲着（ui.canRelayout）才动手
    */
-  private watchScreen(topActions: Parameters<typeof ui.relayout>[0]): void {
+  private watchScreen(): void {
     const f = view.getFrameSize();
     const size = `${f.width}x${f.height}`;
     if (this.frame !== '' && size !== this.frame) this.look = LOOK_SECONDS;
@@ -345,7 +339,7 @@ export class Boot extends Component {
     Screen.applyPlatform(App.platform);
     this.shape = Screen.measure(App.platform);
     this.nextShape = '';
-    ui.relayout(topActions);
+    ui.relayout();
   }
 
   private createCanvas(): Node {

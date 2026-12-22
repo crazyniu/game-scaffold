@@ -239,9 +239,7 @@ export function dailyGiftPopup(changed: () => void): void {
       // ---- button
       const by = ny - 80;
       if (!can) {
-        const gray = button(body, { color: 'gray', w: 360, h: 92, label: tr('UI_CLAIMED') });
-        gray.setEnabled(false);
-        at(gray.node, 0, by);
+        at(button(body, { color: 'green', w: 360, h: 92, label: tr('UI_CLAIMED'), enabled: false }).node, 0, by);
         return;
       }
       let busy = false;

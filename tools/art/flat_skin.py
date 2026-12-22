@@ -16,7 +16,6 @@
   f_slot(_warn) 局内暂存格：半透明白格子，快满时换成红的（九宫格）
   f_toggle_on/off 开关
   f_node_*     选关路线上的关卡圆牌
-  f_ribbon     结算页的横幅（三宫格）
   f_card_<稀有度> 收藏卡的卡框
   f_key_*      图标键（设置、加号、返回、关闭）
   f_avatar(_gold) 头像框
@@ -67,7 +66,6 @@ FILLS = {'green': '#43CF2F', 'yellow': '#FFC531', 'blue': '#4DA3FF', 'purple': '
 NODES = {'green': ('#43CF2F', '#268F1B'), 'blue': ('#3F8DFF', '#1E55C4'), 'purple': ('#A066F5', '#6B3CC4'), 'gray': ('#B4C0CF', '#8894A8'), 'orange': ('#FF7A3D', '#C2410C')}
 # 难关 / 超难关的小牌子（docs/09）：平面纯色圆头小条
 TAGS = {'hard': '#FF7A3D', 'boss': '#8E5CF7'}
-RIBBON = ('#F2553E', '#BC3320')
 # 收藏卡：卡框的面、下边，窗口里的底色
 RARITY = {
     'common': ('#7FB6F5', '#4C86CF', '#E8F3FF'),
@@ -276,23 +274,6 @@ def node(face: str, edge: str) -> Image.Image:
     return im.resize((w, h), Image.LANCZOS)
 
 
-def ribbon(face: str, edge: str) -> Image.Image:
-    """横幅：中间一块凸起的牌子，两头各露出一截折到后面去的尾巴。"""
-    w3 = CAP * 2 + MID
-    W, HH = w3 * SS, H * SS
-    im = Image.new('RGBA', (W, HH), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    tail = 70 * SS
-    top, bot = round(HH * 0.3), round(HH * 0.92)
-    for x0, x1, notch in ((0, tail * 2, tail * 0.7), (W - 1, W - 1 - tail * 2, W - 1 - tail * 0.7)):
-        d.polygon([(x0, top), (x1, top), (x1, bot), (x0, bot), (notch, (top + bot) / 2)], fill=edge)
-    lp = round(HH * 0.1)
-    r = round(HH * 0.16)
-    d.rounded_rectangle((tail, round(HH * 0.1) + lp, W - 1 - tail, round(HH * 0.8)), r, fill=edge)
-    d.rounded_rectangle((tail, round(HH * 0.1), W - 1 - tail, round(HH * 0.8) - lp), r, fill=face)
-    return im.resize((w3, H), Image.LANCZOS)
-
-
 def card_frame(face: str, edge: str, inner: str) -> Image.Image:
     """收藏卡的卡框 600×803：稀有度颜色的凸起卡片，上面一扇浅色的窗（放卡面），下面一条浅色的名字条。"""
     w, h = 600, 803
@@ -368,7 +349,6 @@ def main() -> None:
     save('f_toggle_off', toggle(False))
     for name, (face, edge) in NODES.items():
         save(f'f_node_{name}', node(face, edge))
-    save('f_ribbon', ribbon(*RIBBON), True)
     for name, (face, edge, inner) in RARITY.items():
         save(f'f_card_{name}', card_frame(face, edge, inner))
     if out == OUT:

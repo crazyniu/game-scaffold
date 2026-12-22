@@ -1,0 +1,17 @@
+{
+  "_doc": "The fixed layout of every game (docs/09 section 6, owner 2026-12-22: the layout is fixed, only the theme changes). Design units, 750 wide. A game does not change these numbers; it changes pictures, colours and words. The rules they must keep are checked by client/tests/uiLayout.test.ts. Read through core/meta/uiLayout.ts",
+  "_top": "Top row of home and of a level: its middle below the safe area's top (less Screen.lift), its ends from the sides",
+  "top": { "drop": 80, "side": 37 },
+  "_keys": "Small keys, one size everywhere (ui/keys.ts); capsule = Settings and Back in the WeChat capsule's row; tap = least height that can be tapped; closeTap = what can be tapped around Close",
+  "keys": { "settings": 96, "back": 104, "close": 72, "closeTap": 108, "capsule": 76, "tap": 88 },
+  "_coins": "Coin pill, top left; maxW = room kept for it (the longest number and the plus)",
+  "coins": { "h": 66, "maxW": 260 },
+  "_columns": "Shortcut icons: size, one row to the next, distance from the screen's edge, first row under the top row (most; a short screen may go up to least), from an icon's middle to the lower edge of its name, name size, room between the lowest name and the chapter bar",
+  "columns": { "icon": 122, "step": 162, "side": 24, "dropMost": 249, "dropLeast": 189, "low": 91, "name": 30, "clear": 22 },
+  "_hero": "The one hero: width, height / width of its picture, its foot above the chapter bar",
+  "hero": { "minW": 540, "maxW": 640, "k": 0.909, "foot": 20 },
+  "_bar": "Chapter bar over Play",
+  "bar": { "w": 525, "h": 70, "gap": 24 },
+  "_play": "The play key; clearBar / clearEdge = its lower edge above the home indicator's area / above the edge of a screen without one",
+  "play": { "w": 600, "h": 148, "font": 66, "clearBar": 34, "clearEdge": 50 }
+}

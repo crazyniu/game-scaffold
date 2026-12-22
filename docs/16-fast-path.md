@@ -33,7 +33,9 @@ New game: demand check (`docs/17` §2 step 1) before the gameplay and theme are 
 ## 2. Art: three concept images, one sign-off
 
 1. Luna (low) draws three full-screen concepts from one shared style brief: **home**, **level screen**, **result page**.
-   Layout, camera, palette, margins and the hero are written into the brief; run each two or three times and pick.
+   The home concept is drawn in the fixed layout (`docs/09` §6, zones in `docs/03` §4.10): it decides the world, hero,
+   icons and colours, never where things stand. Camera, palette and margins are written into the brief; run each two or
+   three times and pick.
    Matte, no gloss, no ribbons, no tab bar.
 2. Show the three to the owner with their paths. This is the only art sign-off (C1). The home picture becomes
    `art/style/anchor.png`.
@@ -84,6 +86,10 @@ Start these right after PR 1, while Luna draws; each takes ids that go into `gam
 
 ## 6. Always done per game
 
+- UI: `docs/08` §3 walked for home **and** the level page with its popups; a restyle of a live game is approved by the
+  owner on the iPhone build before any store submission (hard rule 17).
+- Store page: preview video, pictures, texts and review notes looked at against this version, then
+  `./run.sh store-confirm --video=none|current` (`docs/06` §6).
 - Store pictures: `tools/store/export.py` (Pillow only, never `sips`), then `tools/store/sheet.py`; every picture of
   every language looked at before the upload, the public store page after it (`docs/13` §3).
 - ASO: `aso.py check` before the upload, texts read back after it, `aso.py rank --save` on launch day (`docs/17`).

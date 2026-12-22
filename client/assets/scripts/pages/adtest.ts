@@ -42,7 +42,7 @@ export class AdTestPage extends Page {
 
     // 开关 + 频控
     const on = p.adsAvailable();
-    const tg = button(v, { color: on ? 'green' : 'gray', w: 330, h: 84, label: on ? '广告：可用' : '广告：不可用', fontSize: 34, onTap: () => {
+    const tg = button(v, { color: on ? 'green' : 'red', w: 330, h: 84, label: on ? '广告：可用' : '广告：不可用', fontSize: 34, onTap: () => {
       if (dbg) dbg.adsOn = !dbg.adsOn;
       this.render();
     } });

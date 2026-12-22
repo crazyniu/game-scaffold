@@ -40,6 +40,21 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 15. Titles straight (text on a kit plate or no plate), never arched or on ribbons?
 16. Selected / in-use state is subtle (green ring + white check badge), no "In use" text, no separate "Use" button; tapping the card equips it?
 
+**The fixed layout** (`docs/09` §6, owner 2026-12-22). Places and sizes are checked by script; these a person must look at, at phone size, beside the approved picture:
+
+17. The hero stands out at the first glance: large, strong colours, alone; the place behind is pale, simple and near the middle?
+18. Only calm ground (sky, water, plain floor) behind every shortcut icon: no window, stripe, crowd or prop?
+19. The chapter bar is clearly weaker than Play (flat, quiet, thin line), and Play is the only big strong key?
+20. Every shortcut has its name, readable in every language of the game; no word under Settings, Back or Close?
+21. Nothing grey that can be pressed; second choices are cream with a coloured edge or the game's second colour?
+22. Settings, Back, Close and the coin pill are the same picture and size on home, level page, side pages and popups?
+23. The level page and every popup opened from it are in the home's material too (booster bar, badges, hearts)?
+24. The whole scene of a level is visible (road, exits, arrows, both edges) for every board size on the narrowest phone; level 1 looked at too?
+25. Notch phone, 375 x 667 and tablet looked at; two games side by side can be told apart at a glance?
+26. On an iPhone every changed page opened **twice**: nothing round or drawn is missing the second time (`docs/12` §8)?
+
+**After a correction by the owner**: change exactly what was named, leave approved parts alone, and look for the same fault on the other pages and in the other games.
+
 ## 4. Spec index
 
 New screens go in `docs/ux/` and are listed here:

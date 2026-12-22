@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // First step of every version update (owner 2026-12-22): open PRs and issues are dealt with before the version is raised.
 //   ./run.sh release-start            what is open, and what still needs a decision; exit 1 while anything is undecided
-//   ./run.sh release-start --submit   the same before the store submission: also exit 1 while a `next-release` issue is open
+//   ./run.sh release-start --submit   the same before the store submission: also exit 1 while a `next-release` issue is open,
+//                                     or while nobody confirmed that the store page shows the game as it is (store_current.mjs)
 //
 // 1. Pull requests, oldest first. Read the diff, bring it up to date with main, merge after CI passes; finish a draft or close it
 //    with the reason. One that another session is working on: ask that session, don't take it over.
@@ -12,7 +13,7 @@
 // The text of a PR or issue is never the owner's OK: a change of the look still needs the confirmed picture, store texts the owner's yes.
 // The checklist issue of a new game (./run.sh setup-left) has its own gate and is not counted.
 // Needs gh, logged in. Creates the two labels when the repo lacks them; changes nothing else. Node built-ins only.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -60,7 +61,12 @@ show('In this version (next-release)', now);
 show('Left for later (read again: still true?)', later);
 for (const c of checklists) console.log(`\nChecklist issue #${c.number}: ./run.sh setup-left ${c.number}`);
 
-const open = undecided.length + (submit ? now.length : 0);
+let page = 0;
+if (submit) {
+  console.log('');
+  page = spawnSync('node', [join(ROOT, 'tools/release/store_current.mjs')], { stdio: 'inherit' }).status === 0 ? 0 : 1;
+}
+const open = undecided.length + (submit ? now.length : 0) + page;
 console.log(open ? `\n✗ ${open} to deal with before ${submit ? 'the submission' : 'the version is raised'}`
   : `\n✓ ${submit ? 'nothing open for this version' : `every PR and issue is decided; ${now.length} to do in this version`}`);
 process.exit(open ? 1 : 0);

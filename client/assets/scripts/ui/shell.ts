@@ -369,8 +369,20 @@ export class Shell {
     tween(opacity(n)).delay(1.4).to(0.3, { opacity: 0 }).start();
   }
 
-  /** 全屏压暗挡住操作（广告、读关卡时）。spin：中间放一个转圈（等广告拉到时，只压暗的话像是没点上） */
-  busy(on: boolean, spin = false): void {
+  /**
+   * The open page fades out as at a change of page and only the background stays (the way to an interstitial, game/flow.ts).
+   * false: it comes back, for a page that stays open after all. The next go() fades its page in by itself
+   */
+  fadePage(out: boolean, seconds = 0.15): void {
+    const n = this.current?.page.node;
+    if (!n) return;
+    const op = opacity(n);
+    Tween.stopAllByTarget(op);
+    tween(op).to(seconds, { opacity: out ? 0 : 255 }).start();
+  }
+
+  /** 全屏压暗挡住操作（广告、读关卡时）。spin：中间放一个转圈（等广告拉到时，只压暗的话像是没点上）。dim 0 = 只挡操作，画面不变 */
+  busy(on: boolean, spin = false, dim = 120): void {
     bannerBusy(on);
     const old = this.toasts.getChildByName('busy');
     if (!on) {
@@ -386,7 +398,7 @@ export class Shell {
     if (old) return;
     const b = box('busy', this.toasts, Screen.W, Screen.H);
     blockInput(b);
-    opacity(tint(b, Screen.W, Screen.H, COLOR.dim, 'dim')).opacity = 120;
+    if (dim > 0) opacity(tint(b, Screen.W, Screen.H, COLOR.dim, 'dim')).opacity = dim;
     if (spin) spinner(b);
   }
 }

@@ -625,7 +625,7 @@ const appEvent = (type: string) => (fn: () => void): (() => void) => {
   game.on(type, fn);
   return () => game.off(type, fn);
 };
-/** The engine's timer and background / foreground events for the second before an interstitial (core/leadIn.ts) */
+/** The engine's timer and background / foreground events for the moment before an interstitial (core/leadIn.ts) */
 const leadHost: LeadHost = {
   timer: (seconds, fn) => {
     const t = setTimeout(fn, seconds * 1000);
@@ -638,11 +638,14 @@ const leadHost: LeadHost = {
 /** 弹插屏。没有拉好的马上往下走，不出遮罩干等（顺手催一次，下一次用）；late：等太久先往下走了，后来才知道播出来了 */
 async function playInterstitial(late: () => void): Promise<InterstitialResult> {
   if (!App.platform.interstitialReady()) return App.platform.showInterstitial('int_level_end', late);
-  ui.busy(true, true);
+  // It looks like the usual change of page (owner 2026-12-23: no spinner): the result fades out, taps are locked, the ad comes
+  const lead = App.config.ads.interstitial.leadSeconds ?? 0.6;
+  ui.busy(true, false, 0);
+  ui.fadePage(true, lead);
   try {
     // Never put the ad under a finger that is still tapping "Next": that click is an accident, and Google counts it
     // The player who leaves meanwhile gets no ad, and the next level (with its music) waits until they are back
-    if (!(await leadIn(App.config.ads.interstitial.leadSeconds ?? 1, leadHost))) return 'none';
+    if (!(await leadIn(lead, leadHost))) return 'none';
     return await App.platform.showInterstitial('int_level_end', late);
   } catch (e) {
     // 广告出错按没播处理，照常往下走（不能卡在结算页）
@@ -686,7 +689,10 @@ export async function afterResult(d: WinData, next: boolean): Promise<void> {
     else ui.go('home');
   } finally {
     // 没离开结算页（没体力时「下一关」只弹生命窗）：放开，关掉弹窗还能再点「下一关」「回主页」
-    if (ui.currentName === 'result') leaving = null;
+    if (ui.currentName === 'result') {
+      leaving = null;
+      ui.fadePage(false);
+    }
   }
 }
 

@@ -40,6 +40,6 @@
     "minSeconds": 90,
     "minLevelsBetween": 2,
     "skipAfterRewardedSeconds": 60,
-    "leadSeconds": 1
+    "leadSeconds": 0.6
   }
 }

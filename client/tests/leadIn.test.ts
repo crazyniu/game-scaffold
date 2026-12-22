@@ -1,4 +1,4 @@
-// The second before an interstitial (core/leadIn.ts): one ad for the player who stays, none for the player who leaves, and nothing goes on in the background.
+// The moment before an interstitial (core/leadIn.ts): one ad for the player who stays, none for the player who leaves, and nothing goes on in the background.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { leadIn, type LeadHost } from '../assets/scripts/core/leadIn';
@@ -37,18 +37,18 @@ class FakeApp implements LeadHost {
 /** What playInterstitial and afterResult do with the answer: the ad, then the next level with its music */
 function play(app: FakeApp): string[] {
   const did: string[] = [];
-  void leadIn(1, app).then((ok) => {
+  void leadIn(0.6, app).then((ok) => {
     if (ok) did.push('ad');
     did.push('music');
   });
   return did;
 }
 
-describe('the second before an interstitial', () => {
+describe('the moment before an interstitial', () => {
   it('the player stays: the ad comes when the time is over, not before', async () => {
     const app = new FakeApp();
     const did = play(app);
-    assert.equal(app.seconds, 1);
+    assert.equal(app.seconds, 0.6);
     await app.fire(app.show);
     assert.deepEqual(did, []);
     await app.fire(app.timers);

@@ -119,6 +119,6 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 
 - [ ] **J5** Public store pages checked (English and one other language): every picture complete, nothing cut
 - [ ] **K6** Ranks: `python3 tools/store/aso.py rank --save` on launch day, after two weeks and after six; words changed per `docs/17` §6
-- [ ] **L6** Anything saved for the next version is an issue labelled `next-release` with exact steps; every version update starts with `gh issue list --label next-release`
+- [ ] **L6** Anything saved for the next version is an issue labelled `next-release` with exact steps; every version update starts with `./run.sh release-start` (open PRs and issues first)
 
 - [ ] **E6** Once the listing is public: AdMob app linked to the store, app-ads.txt shows "verified" (AdMob crawls a day or two after linking)

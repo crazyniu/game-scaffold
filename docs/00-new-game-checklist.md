@@ -109,7 +109,7 @@ Against "What every game ships with" above and `docs/06`:
 7. `./package.sh` (`docs/10` §4); `./run.sh release-audit` on the IPA and AAB. No device runs of the release builds: the base is proven (`docs/06` §6, owner 2026-12-20).
 8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
 9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6; store pictures checked with `tools/store/sheet.py` in every language (`docs/13` §3).
-10. Work left for the next version goes into an issue labelled `next-release` with exact steps; every version update starts with `gh issue list --label next-release` (`docs/06` §6).
+10. Work left for the next version goes into an issue labelled `next-release` with exact steps; every version update starts with `./run.sh release-start`: open PRs and issues first (`docs/06` §6).
 
 ## Step 9: promo videos (when the owner asks)
 

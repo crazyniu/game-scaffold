@@ -9,7 +9,7 @@ import { CLIENT } from './helpers';
 
 const SCRIPTS = join(CLIENT, 'assets/scripts');
 /** The shipped files the rules over all files look at; ./run.sh check runs them over everything */
-const shipped = (): Map<string, string> => new Map(['ui/keys.ts', 'ui/noAds.ts', 'pages/home.ts', 'game/gameView.ts'].map((f) => [f, readFileSync(join(SCRIPTS, f), 'utf8')]));
+const shipped = (): Map<string, string> => new Map(['ui/keys.ts', 'ui/noAds.ts', 'ui/shell.ts', 'pages/home.ts', 'game/gameView.ts'].map((f) => [f, readFileSync(join(SCRIPTS, f), 'utf8')]));
 const rules = (file: string, text: string): string[] => checkSource(file, text).map((p) => p.rule);
 
 const BAD: [string, string, string, string][] = [
@@ -82,6 +82,9 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
     const files = shipped();
     files.set('game/result.ts', readFileSync(join(SCRIPTS, 'game/result.ts'), 'utf8').split('relayoutUnderPopups = true').join('relayoutUnderPopups = false'));
     assert.deepEqual(checkAll(files).map((p) => `${p.rule} ${p.file}`), ['resize game/result.ts']);
+    // A shell that lays everything out at once needs no word from the pages
+    files.set('ui/shell.ts', files.get('ui/shell.ts')!.split('canRelayout').join('can'));
+    assert.deepEqual(checkAll(files), []);
   });
 
   it('accepted.json: a game that was not restyled keeps its look, faults stay; every entry has a reason and still matches', () => {

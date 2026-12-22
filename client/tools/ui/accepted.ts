@@ -16,7 +16,10 @@ export interface Found {
 }
 
 /** Rules about faults a player sees in any design: shapes iOS loses, pictures that are not there, a level left at the old window size */
-export const FAULTS = ['shape', 'picture', 'resize'];
+export const FAULTS = ['shape', 'helper', 'picture', 'resize'];
+
+/** Never accepted: the reason given for one caller says nothing about the next */
+export const NEVER = ['helper'];
 
 export function readAccepted(): Accepted {
   const file = fileURLToPath(new URL('./accepted.json', import.meta.url));
@@ -34,6 +37,7 @@ export function sift<T extends Found>(found: T[], list: Accepted, rules: string[
   const used = new Set<number>();
   const left = found.filter((p) => {
     if (!list.look.check && !FAULTS.includes(p.rule)) return false;
+    if (NEVER.includes(p.rule)) return true;
     const i = list.accepted.findIndex((a) => a.rule === p.rule && (a.file === undefined || a.file === p.file) && (a.text === undefined || p.text.includes(a.text)));
     if (i >= 0) used.add(i);
     return i < 0;
@@ -41,6 +45,7 @@ export function sift<T extends Found>(found: T[], list: Accepted, rules: string[
   list.accepted.forEach((a, i) => {
     const what = [a.rule, a.file, a.text].filter(Boolean).join(' ');
     if (a.file === undefined && a.text === undefined) wrong.push(`${what}: name the file or the text, a whole rule can't be accepted`);
+    if (NEVER.includes(a.rule)) return void wrong.push(`${what}: '${a.rule}' can't be accepted, draw through drawn() of ui/drawn.ts`);
     if (!a.reason.trim()) wrong.push(`${what}: no reason`);
     if (rules.includes(a.rule) && !used.has(i) && (list.look.check || FAULTS.includes(a.rule))) wrong.push(`${what}: nothing there any more, take the entry out`);
   });

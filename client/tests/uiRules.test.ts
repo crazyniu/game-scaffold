@@ -17,6 +17,7 @@ const BAD: [string, string, string, string][] = [
   ['shape', 'round portrait mask (Ship Jam profile, 2026-12-22)', 'pages/profile.ts', 'const m = n.addComponent(Mask); m.type = Mask.Type.GRAPHICS_STENCIL;'],
   ['shape', 'ellipse mask', 'game/view.ts', 'n.addComponent(Mask).type = Mask.Type.GRAPHICS_ELLIPSE;'],
   ['shape', 'progress line drawn by hand (Car Jam chapter bar)', 'pages/home.ts', 'function chapterBar(n) { const g = n.addComponent(Graphics); g.roundRect(0, 0, 9, 9, 4); g.fill(); }'],
+  ['helper', 'a shared plate, used for the bars of a pause key that popups hide (Bird Sort)', 'game/paint.ts', 'export function plate(parent: Node, w: number): Node { const n = box(parent); const g = n.addComponent(Graphics); g.fill(); return n; }'],
   ['key', 'a page with its own Settings key', 'pages/home.ts', "keyButton(root, 'blue', 'kit/ic_gear', 76, open);"],
   ['key', 'a popup with its own Close key', 'ui/gift.ts', "img(body, 'skin/f_g_x', 40, 40);"],
   ['key', 'a page with its own Back key', 'pages/levels.ts', "keyButton(root, 'blue', 'kit/ic_back', 88, back);"],
@@ -42,6 +43,7 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
       import { settingsKey, backKey, coinPill } from './keys';
       n.addComponent(Mask).type = Mask.Type.GRAPHICS_RECT;
       const bar = progressBar(n, 300, 9, 'green');
+      export function veil(parent: Node): Node { const v = box('veil', parent); drawn(v, (g) => g.rect(0, 0, 9, 9)); return v; }
       settingsKey(root, open); backKey(root, back); coinPill(root, '10');
       button(o, { color: 'blue', w: 300, h: 100, label: tr('UI_HOME'), onTap: home });
       button(o, { color: 'green', w: 300, h: 100, label: tr('UI_CLAIMED'), enabled: false });
@@ -104,6 +106,9 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
     assert.equal(run(list({ accepted: [{ rule: 'key', file: 'pages/home.ts', reason: '' }] })).wrong.length, 1);
     assert.equal(run(list({ accepted: [{ rule: 'key', file: 'pages/shop.ts', reason: 'gone' }] })).wrong.length, 1);
     assert.equal(run(list({ accepted: [{ rule: 'key', reason: 'all of them' }] })).wrong.length, 1);
+    // A shared helper that draws can't be talked away
+    const helper = sift([{ rule: 'helper', file: 'game/paint.ts', text: 'plate()' }], list({ accepted: [{ rule: 'helper', file: 'game/paint.ts', reason: 'drawn anew' }] }), ['helper']);
+    assert.deepEqual([helper.left.length, helper.wrong.length], [1, 1]);
   });
 
   it('catches a picture that is not there, knows the names kit.ts maps, skips comments', () => {

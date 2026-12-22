@@ -1,6 +1,8 @@
 // UI rules a script can see in the code (docs/09 section 6, docs/12 section 8), part of ./run.sh check:
 //   shape   no round or free-form drawn Mask, and a drawn Graphics shape only where DRAWN (the scaffold's own)
-//           or tools/ui/accepted.json (a game's) says why it is safe
+//           or tools/ui/accepted.json (a game's) says why it is safe; everything else draws through drawn() of ui/drawn.ts
+//   helper  a function other files call with a parent never draws with Graphics itself: it can't know that its caller hides and
+//           shows that parent (Bird Sort's plate() under the pause key, 2026-12-22). Can't be accepted
 //   key     Settings, Back, Close and the coin pill come from ui/keys.ts; nobody else loads their pictures; home and the level use them
 //   word    those functions take no text
 //   grey    the grey key picture only for "cannot be pressed" (kit.ts: enabled: false, setEnabled, lockPlate)
@@ -10,7 +12,7 @@
 //   resize  the level and the result page follow a window change under open popups too (where the shell waits for popups to close;
 //           older games lay out at once and have no Shell.canRelayout)
 //   result  every result layout takes its keys from game/resultKeys.ts (Next and the ad key in one row), and no Home key stands there
-// A game keeps what the owner accepted through tools/ui/accepted.json; shape, picture and resize are faults in any design.
+// A game keeps what the owner accepted through tools/ui/accepted.json; shape, helper, picture and resize are faults in any design.
 // Each rule is shown to catch a bad sample in tests/uiRules.test.ts. Usage: npx tsx tools/ui/rules.ts (in client/)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -18,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { readAccepted, sift } from './accepted';
 
-const RULES = ['shape', 'key', 'word', 'grey', 'ribbon', 'result', 'picture', 'top', 'resize'] as const;
+const RULES = ['shape', 'helper', 'key', 'word', 'grey', 'ribbon', 'result', 'picture', 'top', 'resize'] as const;
 
 export interface Problem {
   rule: (typeof RULES)[number];
@@ -46,6 +48,7 @@ const KEY_PICTURES = /^(kit\/ic_(gear|back|x)|skin\/f_g_(gear|back|x))$/;
  * draw it again (docs/12 section 8). Allowed only when the node is never shown a second time, or is drawn anew each time.
  */
 export const DRAWN: Record<string, string> = {
+  'ui/drawn.ts#drawn': 'paints the shape again each time the node is shown',
   'ui/loading.ts#constructor': 'the loading page is shown once and destroyed',
   'ui/loading.ts#showFail': 'the loading page is shown once and destroyed',
   'ui/shell.ts#spinner': 'built for one wait and destroyed after it',
@@ -61,6 +64,16 @@ const where = (n: ts.Node): string => {
   return '(file)';
 };
 
+/** The exported function around `n` that takes a parent Node, if there is one */
+const helperOf = (n: ts.Node): string => {
+  for (let p: ts.Node | undefined = n.parent; p; p = p.parent) {
+    if (!ts.isFunctionDeclaration(p) || !p.name) continue;
+    const shared = p.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) && p.parameters.some((a) => /^(cc\.)?Node\b/.test(a.type?.getText() ?? ''));
+    return shared ? p.name.text : '';
+  }
+  return '';
+};
+
 /** Everything one file can break. `drawn` collects the DRAWN entries that were needed */
 export function checkSource(file: string, text: string, drawn: Set<string> = new Set()): Problem[] {
   const out: Problem[] = [];
@@ -73,7 +86,8 @@ export function checkSource(file: string, text: string, drawn: Set<string> = new
     if (ts.isIdentifier(n) && n.text === 'Graphics' && ((ts.isCallExpression(n.parent) && n.parent.arguments.includes(n)) || (ts.isNewExpression(n.parent) && n.parent.expression === n))) {
       const id = `${file}#${where(n)}`;
       if (id in DRAWN) drawn.add(id);
-      else add('shape', n, `a shape drawn with Graphics in ${id}: iOS loses it once the page was hidden; use a picture (bars: progressBar), or, when it is drawn anew each time it shows, say so in client/tools/ui/accepted.json`);
+      else if (helperOf(n)) add('helper', n, `${helperOf(n)}() draws with Graphics on a parent it is given: on a phone the shape is gone once a caller has hidden and shown that parent; draw through drawn() of ui/drawn.ts, for a key or an icon take a picture`);
+      else add('shape', n, `a shape drawn with Graphics in ${id}: iOS loses it once the page was hidden; use a picture (bars: progressBar) or drawn() of ui/drawn.ts, or, when it is drawn anew each time it shows, say so in client/tools/ui/accepted.json`);
     }
     if (ts.isStringLiteralLike(n) && !ts.isImportDeclaration(n.parent)) {
       if (KEY_PICTURES.test(n.text) && file !== KEYS && file !== KIT) add('key', n, `'${n.text}': take settingsKey, backKey or closeKey of ui/keys.ts`);

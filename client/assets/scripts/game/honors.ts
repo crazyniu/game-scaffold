@@ -4,6 +4,7 @@ import { Node, tween, Vec3 } from 'cc';
 import * as Avatar from '../core/meta/avatar';
 import * as Achievements from '../core/meta/achievements';
 import * as Rank from '../core/meta/rank';
+import * as Home from '../core/meta/home';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
 import * as fx from '../ui/fx';
@@ -35,14 +36,20 @@ export function progressOf(id: string): { now: number; need: number } | null {
   return { now, need: d.need };
 }
 
-/** 查一遍成就：新达成的记进存档（调用方接着写存档）、报给平台、弹提示。返回有没有新达成的 */
+/** Match the Home entry, including its preview-build shortcut. */
+function canShowBanner(): boolean {
+  const home = App.config.home;
+  return home.side.includes('achievements') && (App.platform.testCheats() || Home.isOpen(home, App.save.data, 'achievements'));
+}
+
+/** Record new achievements for the caller to save, report them, and show available in-game notices. */
 export function check(): boolean {
   if (!counts()) return false;
   const got = Achievements.check(App.save.data, App.config.home.achievements, facts());
   got.forEach((d, i) => {
     if (!d.local) App.platform.reportAchievement(d.id, 100);
     App.platform.track('achievement', { id: d.id });
-    fx.delay(ui.toasts, i * 1.1, () => banner(achievementName(d.id)));
+    if (canShowBanner()) fx.delay(ui.toasts, i * 1.1, () => banner(achievementName(d.id)));
   });
   return got.length > 0;
 }

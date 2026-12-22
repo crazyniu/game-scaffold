@@ -4,7 +4,7 @@ Owner 2026-12-18: a new game picks one of three UI looks. **The pages stay the s
 
 | Style | From | Look | What the new game does |
 |---|---|---|---|
-| [`blue`](blue.md) (default) | the scaffold | blue sky, dark frosted-glass panels, flat bright keys, white outlined titles | Nothing to choose: the code base draws it. Swap backgrounds, icons and chapter paintings only (`docs/03` §2) |
+| [`blue`](blue.md) (default) | the scaffold | sky and meadow, cream boards, flat bright keys, white outlined titles | Nothing to choose: the code base draws it. Swap backgrounds, icons and chapter paintings only (`docs/03` §2) |
 | [`travel`](travel.md) | Travel Goods Sort (2026-12) | soft matte clay; cream, deep teal, navy, mustard, coral; birch-wood rims | Design pictures first, then widget faces as Codex pictures (below) |
 | [`cove`](cove.md) | Tile Cove (2026-12) | painted sea scenery; navy, teal, gold, cream; serif titles | Same as `travel` |
 

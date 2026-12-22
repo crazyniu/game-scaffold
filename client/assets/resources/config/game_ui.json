@@ -82,26 +82,6 @@
   "buttonsAt": 1.75
  },
  "badgeCap": 99,
- "homeDeco": {
-  "hero": [
-   [
-    "c10",
-    0,
-    40,
-    240
-   ],
-   [
-    "c09",
-    -185,
-    150,
-    110
-   ],
-   [
-    "c08",
-    185,
-    200,
-    100
-   ]
-  ]
- }
+ "_heroes": "Pictures cheering on the result page: the main one (home's hero), then its two friends",
+ "heroes": ["home/hero", "card/c09", "card/c08"]
 }

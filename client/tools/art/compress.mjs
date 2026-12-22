@@ -19,7 +19,7 @@ import sharp from 'sharp';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const RES = join(ROOT, 'assets/resources');
 /** 新游戏加了放位图的目录，加进这里（程序画的平面部件放 KEEP_RGBA） */
-const PALETTE = ['ui/kit', 'ui/icon', 'card'].map((d) => join(RES, d));
+const PALETTE = ['ui/kit', 'ui/icon', 'ui/clay', 'ui/home', 'card'].map((d) => join(RES, d));
 const KEEP_RGBA = ['ui/skin'].map((d) => join(RES, d));
 /** 全透明像素用几个调色板位（边色聚几类） */
 const TRANSPARENT = 16;

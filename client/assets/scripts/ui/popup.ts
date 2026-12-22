@@ -1,12 +1,11 @@
-// 弹窗（docs/03）：压暗的背景 + 缩放回弹出现。白色圆角底板，上面写深蓝字（和别的容器一样）。
-// 有标题时底板往上长 HEAD，蓝色标题牌骑在上沿正中；右上角红色关闭键压在板角上。标题区加在 h 之外，内容坐标不受影响。
+// Popups (docs/09 section 9): the page goes dark, a cream board jumps in, dark blue words. With a title the board grows up by
+// ui_layout.json popup.head: the title is written on the board (no plate, no ribbon), Close stands beside it. The head is not part of
+// `h`, so content keeps its coordinates. Without a title Close sits on the board's corner.
 import { Node, tween } from 'cc';
+import { App } from '../services/app';
 import { popIn, popOut, stop } from './fx';
 import { closeKey } from './keys';
-import { COLOR, blockInput, box, fit, LIGHT_INK, onTap, opacity, plate, resizePlate, setInk, slice, text, textWidth, tint } from './kit';
-
-/** 标题区高度 */
-export const HEAD = 64;
+import { COLOR, blockInput, box, fit, LIGHT_INK, onTap, opacity, setInk, size, slice, text, textWidth, tint } from './kit';
 import { Screen } from './screen';
 
 export interface PopupOpts {
@@ -55,25 +54,32 @@ export function closeAllPopups(): void {
   while (stack.length) stack[stack.length - 1].close();
 }
 
+/** How far a popup with a title hangs below the middle: its head does not push it up all the way */
+export function popupSink(): number {
+  return App.config.layout.popup.sink;
+}
+
 /**
- * A popup board drawn into body (also used by pages that show a board, e.g. the board result screen): the white frame and,
- * with a title, the blue title plate on its top edge; content takes dark blue text. The frame grows up by HEAD for the
- * title, so content still centres on body.
+ * A popup board drawn into body (also used by pages that show a board, e.g. the board result screen): the cream frame and, with a
+ * title, the title in its head. The frame grows up for the title, so content still centres on body. `close`: room for the Close key;
+ * a long title moves left of it, and only then shrinks
  */
-export function boardFrame(body: Node, w: number, h: number, title?: string): void {
-  const head = title !== undefined ? HEAD : 0;
+export function boardFrame(body: Node, w: number, h: number, title?: string, close = false): void {
+  const c = App.config.layout;
+  const head = title !== undefined ? c.popup.head : 0;
   setInk(body, LIGHT_INK);
   const frame = slice(body, 'skin/f_popup', w, h + head, 'frame');
   frame.setPosition(0, head / 2, 0);
   frame.setSiblingIndex(0);
   if (title === undefined) return;
-  // 标题牌按字宽撑开，骑在框的上沿
-  const bar = plate(body, 'skin/f_plate_blue', 260, 88, 'title');
-  bar.setPosition(0, h / 2 + head - 8, 0);
-  const l = text(bar, title, 46);
-  l.node.setPosition(0, 5, 0);
-  fit(l, w - 150 - 96, 46, 28);
-  resizePlate(bar, Math.min(w - 150, Math.max(260, textWidth(l) + 96)), 88);
+  const lo = -w / 2 + 28;
+  const hi = w / 2 - (close ? c.popup.closeX + c.keys.close / 2 + 14 : 28);
+  const holder = box('title', body, 10, 70);
+  const l = text(holder, title, c.popup.title, { sharp: 2 });
+  fit(l, hi - lo, c.popup.title * 2, 60);
+  const tw = textWidth(l);
+  size(holder, tw, 70);
+  holder.setPosition(Math.max(lo + tw / 2, Math.min(0, hi - tw / 2)), h / 2 + head - c.popup.closeY, 0);
 }
 
 export function openPopup(o: PopupOpts): Popup {
@@ -83,10 +89,11 @@ export function openPopup(o: PopupOpts): Popup {
   const op = opacity(dim);
   op.opacity = 0;
   tween(op).to(0.18, { opacity: 255 }).start();
-  const head = o.title !== undefined ? HEAD : 0;
+  const c = App.config.layout.popup;
+  const head = o.title !== undefined ? c.head : 0;
   const body = box('body', root, o.w, o.h);
-  // 底板、标题牌（按主题）：内容仍以 body 中心为原点，框往上长出标题区
-  boardFrame(body, o.w, o.h, o.title);
+  if (head) body.setPosition(0, -c.sink, 0);
+  boardFrame(body, o.w, o.h, o.title, !o.noClose);
   blockInput(body);
   let closed = false;
   const p: Popup = {
@@ -112,7 +119,8 @@ export function openPopup(o: PopupOpts): Popup {
       p.close();
       o.onX?.();
     };
-    closeKey(body, onX).setPosition(o.w / 2 - 18, o.h / 2 + head - 18, 0);
+    if (head) closeKey(body, onX).setPosition(o.w / 2 - c.closeX, o.h / 2 + head - c.closeY, 0);
+    else closeKey(body, onX).setPosition(o.w / 2 - 18, o.h / 2 - 18, 0);
   }
   if (o.tapOutside) onTap(dim, () => p.close(), { press: 0, sound: null });
   popIn(body);

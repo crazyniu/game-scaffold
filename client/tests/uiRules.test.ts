@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { checkAll, checkSource } from '../tools/ui/rules';
+import { checkAll, checkSource, missingPictures } from '../tools/ui/rules';
 import { CLIENT } from './helpers';
 
 const SCRIPTS = join(CLIENT, 'assets/scripts');
@@ -26,6 +26,8 @@ const BAD: [string, string, string, string][] = [
   ['word', 'a size of its own', 'ui/keys.ts', 'export function closeKey(parent: Node, fn: () => void, s: number): Node { return parent; }'],
   ['grey', 'a grey Home key that works', 'game/result.ts', "button(o, { color: 'gray', w: 300, h: 100, label: tr('UI_HOME'), onTap: home });"],
   ['grey', 'the grey picture as a plate', 'pages/shop.ts', "plate(n, 'skin/j_btn_gray', 300, 90);"],
+  ['result', 'a Home key on the result page', 'game/resultSky.ts', "export const A: ResultStyle = { draw }; drawResultKeys(o, c, paid); img(o, 'clay/ic_home', 50, 50);"],
+  ['result', 'a layout with its own two rows of keys', 'game/resultNew.ts', "export const B: ResultStyle = { draw }; button(o, { color: 'green', w: 300, h: 100, label: tr('WIN_NEXT'), onTap: next });"],
   ['ribbon', 'ribbon title', 'game/result.ts', "slice(o, 'skin/f_ribbon', 600, 120);"],
 ];
 
@@ -54,11 +56,28 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
     assert.deepEqual(checkAll(files).map((p) => p.text), ['the level page does not take its Settings key from ui/keys.ts']);
   });
 
+  it('catches a level page with a top row or a combo counter of its own', () => {
+    for (const [from, to] of [['levelTop(', 'myTop('], ['coinPill(', 'myPill('], ['new ComboChip(', 'new Meter(']]) {
+      const files = shipped();
+      files.set('game/gameView.ts', files.get('game/gameView.ts')!.split(from).join(to));
+      assert.deepEqual(checkAll(files).map((p) => p.rule), ['top'], from);
+    }
+  });
+
   it('catches a missing function, a stale DRAWN entry, a ribbon picture', () => {
     const files = shipped();
     files.set('ui/keys.ts', files.get('ui/keys.ts')!.replace('export function closeKey(', 'export function xKey('));
     files.set('ui/noAds.ts', '');
-    const found = checkAll(files, ['assets/resources/ui/skin/f_ribbon.png']).map((p) => `${p.rule} ${p.file}`);
+    const found = checkAll(files, ['assets/resources/ui/skin/f_ribbon.png']).filter((p) => p.rule !== 'picture').map((p) => `${p.rule} ${p.file}`);
     assert.deepEqual(found.sort(), ['key ui/keys.ts', 'ribbon assets/resources/ui/skin/f_ribbon.png', 'shape ui/noAds.ts']);
+  });
+
+  it('catches a picture that is not there, knows the names kit.ts maps, skips comments', () => {
+    const files = new Map([
+      ['ui/kit.ts', "const ALIAS = {\n  'kit/row': ['skin/f_inset', 'nine'],\n};"],
+      ['pages/a.ts', "// once 'clay/glass'\nslice(n, 'kit/row', 9, 9);\nslice(n, 'skin/f_badge', 9, 9);\nimg(n, `icon/${x}`);"],
+    ]);
+    const found = missingPictures(files, ['assets/resources/ui/skin/f_inset.png']);
+    assert.deepEqual(found.map((p) => `${p.file}:${p.line} ${p.text.split(':')[0]}`), ["pages/a.ts:3 'skin/f_badge'"]);
   });
 });

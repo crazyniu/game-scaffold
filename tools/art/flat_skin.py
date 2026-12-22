@@ -6,26 +6,30 @@
 输出到 client/assets/resources/ui/skin/：
   j_btn_*      五色按钮（横向三宫格）
   f_plate_blue 标签牌 / 页标题牌 / 弹窗标题牌（三宫格）
-  f_dock       白色圆角小条：顶栏的资源条、局内的信息条、提示条（三宫格）
-  f_card(_s)   白色容器：面板、信息块（九宫格；_s 是小圆角，给矮的用）
-  f_popup      弹窗的白色底板（九宫格）
+  j_btn_cream  second-choice button (Home, Back, Quit, Restore purchases): cream with a blue edge
+  f_dock       cream pill: notices, name tags (three-slice)
+  f_hud        cream pill of the top row: coins, a level's counters (three-slice)
+  f_card(_s)   cream container: panels, info blocks (nine-slice; _s has the smaller corners)
+  f_popup      board of the popups, cream with a lip (nine-slice)
+  f_board      board of the side pages and chapter cards; f_board_now = the current chapter's frame, f_board_dark = a locked one
+  f_round_top  cream corners laid over a picture on a board, so that its upper corners look round (nine-slice)
+  f_chapter_bar  face of the chapter bar on home (nine-slice)
+  f_tool(_on)  disc under a booster, and the lit one while it is chosen; f_badge = its count (nine-slice, as wide as the word in it)
   f_inset      容器里的浅蓝格子：设置行、签到格、资料行（九宫格）
   f_block(_s)  凸起的蓝色块：列表行、商品卡、技能键（九宫格）
   f_block_gold(_s) 凸起的金色块：今天能领的那一格、选中的头像
   f_bar_*      进度条：两种槽（深色底用 track、白色容器里用 track_light）和四色填充（三宫格）
-  f_slot(_warn) 局内暂存格：半透明白格子，快满时换成红的（九宫格）
+  f_slot(_warn) 局内暂存格：半透明深色格子，快满时换成红的（九宫格）
   f_toggle_on/off 开关
   f_node_*     选关路线上的关卡圆牌
   f_card_<稀有度> 收藏卡的卡框
   f_key_*      图标键（设置、加号、返回、关闭）
   f_avatar(_gold) 头像框
-  f_card_glass 入口图标后面垫的半透明白色方块
-  f_skill      局内技能键的半透明深蓝格子
-  f_hud        局内顶上的信息条：半透明深蓝的圆头小条（三宫格）
   f_dot        红点
   f_check      完成的对勾（绿色圆片 + 白勾）
   f_tag_hard / f_tag_boss  难关、超难关的小牌子（三宫格，docs/09）
   f_g_*        平面的白色图标（放在白色容器里时由界面染成蓝色）：加号、齿轮、返回箭头、叉、摄像机（看广告）、分享、音符、喇叭、震动、地球、秒表
+输出到 client/assets/resources/ui/home/：play.png = the Play key's placeholder face (a game puts an object of its world there).
 三宫格的边距写进 client/tools/art/slices_skin.json。用法：python3 tools/art/flat_skin.py [输出目录]
 """
 import json
@@ -36,6 +40,7 @@ from PIL import Image, ImageDraw
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / 'client/assets/resources/ui/skin'
+HOME = REPO / 'client/assets/resources/ui/home'
 SLICES = REPO / 'client/tools/art/slices_skin.json'
 
 SS = 4            # 超采样倍数
@@ -58,12 +63,20 @@ AVATAR = {'': ('#8AD6FF', '#2F80F6'), '_gold': ('#FFD75E', '#D08A00')}
 DOT = ('#F2453A', '#FFFFFF')
 BLOCK = ('#3585F2', '#1D58C2')
 BLOCK_GOLD = ('#FFB62E', '#D98A00')
-WHITE_CARD = (255, 255, 255, 240)
-INSET = '#E4EEFB'
+# One material for every board, pill and popup (docs/09 §2): cream, dark blue text. A game changes these few colours
+CREAM = '#FFF4DC'
+CREAM_LIP = '#EBD6AC'
+CREAM_BTN = '#FFFBF0'
+EDGE = '#3F8DFF'
+INSET = '#D5E9F7'
+NAVY = '#1C3A66'
+NAVY_LIP = '#12294B'
+NOW = '#FF7A3D'
+NOW_LIP = '#C2410C'
 TRACK = (15, 55, 140, 190)
-TRACK_LIGHT = '#D3E1F4'
+TRACK_LIGHT = '#CFE0EE'
 FILLS = {'green': '#43CF2F', 'yellow': '#FFC531', 'blue': '#4DA3FF', 'purple': '#A066F5'}
-NODES = {'green': ('#43CF2F', '#268F1B'), 'blue': ('#3F8DFF', '#1E55C4'), 'purple': ('#A066F5', '#6B3CC4'), 'gray': ('#B4C0CF', '#8894A8'), 'orange': ('#FF7A3D', '#C2410C')}
+NODES = {'green': ('#43CF2F', '#268F1B'), 'blue': ('#3F8DFF', '#1E55C4'), 'purple': ('#A066F5', '#6B3CC4'), 'gray': ('#B4C0CF', '#8894A8'), 'orange': ('#FF7A3D', '#C2410C'), 'pale': ('#D5E9F7', '#A9C8DF')}
 # 难关 / 超难关的小牌子（docs/09）：平面纯色圆头小条
 TAGS = {'hard': '#FF7A3D', 'boss': '#8E5CF7'}
 # 收藏卡：卡框的面、下边，窗口里的底色
@@ -241,6 +254,86 @@ def g_timer(d, S):
     stroke(d, [(S * 0.5, S * 0.36), (S * 0.5, S * 0.58), (S * 0.66, S * 0.66)], S * 0.09, 255)
 
 
+def edged(w: int, h: int, face: str, edge: str, radius: float, line: float = 0.055, lip: float = 0.05) -> Image.Image:
+    """Second-choice button: a light face in a coloured edge, the edge a little thicker below."""
+    W, HH = w * SS, h * SS
+    im = Image.new('RGBA', (W, HH), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    t, r = round(HH * line), round(HH * radius)
+    d.rounded_rectangle((0, 0, W - 1, HH - 1), r, fill=edge)
+    d.rounded_rectangle((t, t, W - 1 - t, HH - 1 - t - round(HH * lip)), r - t, fill=face)
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def framed(w: int, h: int, frame: str, lip: str, face: str, r: int, t: int, lp: int) -> Image.Image:
+    """Board in a coloured frame (the current chapter's card): frame t wide, lip lp below. Pixels, for nine-slices."""
+    W, HH = w * SS, h * SS
+    im = raised_px(w, h, frame, lip, r, lp).resize((W, HH), Image.LANCZOS)
+    ImageDraw.Draw(im).rounded_rectangle((t * SS, t * SS, W - 1 - t * SS, HH - 1 - (lp + t) * SS), (r - t) * SS, fill=face)
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def round_top(s: int, r: int) -> Image.Image:
+    """White corners around a see-through sheet whose two upper corners are round (tinted in the colour of the board)."""
+    S = s * SS
+    hole = Image.new('L', (S, S), 255)
+    ImageDraw.Draw(hole).rounded_rectangle((0, 0, S - 1, S * 2), r * SS, fill=0)
+    im = Image.new('RGBA', (S, S), (255, 255, 255, 0))
+    im.putalpha(hole)
+    return im.resize((s, s), Image.LANCZOS)
+
+
+def disc(s: int, rim: str, lip: str, face: str) -> Image.Image:
+    """Disc under a booster: a rim, thicker below, and a flat face."""
+    S = s * SS
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    lp, t = round(S * 0.045), round(S * 0.055)
+    d.ellipse((lp / 2, lp, S - 1 - lp / 2, S - 1), fill=lip)
+    d.ellipse((lp / 2, 0, S - 1 - lp / 2, S - 1 - lp), fill=rim)
+    d.ellipse((lp / 2 + t, t, S - 1 - lp / 2 - t, S - 1 - lp - t), fill=face)
+    return im.resize((s, s), Image.LANCZOS)
+
+
+def badge(s: int, face: str, rim: str) -> Image.Image:
+    S, t = s * SS, 12 * SS
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, S - 1, S - 1), S // 2, fill=rim)
+    d.rounded_rectangle((t, t, S - 1 - t, S - 1 - t), S // 2 - t, fill=face)
+    return im.resize((s, s), Image.LANCZOS)
+
+
+def play_key() -> Image.Image:
+    """Placeholder for the Play key, 600 x 148 at three times the size: a plain matte key; the word and the triangle are set by the code."""
+    w, h = 1800, 444
+    im = raised(w, h, '#FF7A3D', '#C2410C', 0.34, 0.1)
+    return im
+
+
+def g_play(d, S):
+    pts = [(S * 0.3, S * 0.2), (S * 0.3, S * 0.8), (S * 0.8, S * 0.5)]
+    d.polygon(pts, fill=255)
+    stroke(d, pts + pts[:1], S * 0.16, 255)
+
+
+def g_next(d, S):
+    stroke(d, [(S * 0.36, S * 0.2), (S * 0.66, S * 0.5), (S * 0.36, S * 0.8)], S * 0.2, 255)
+
+
+def g_tick(d, S):
+    stroke(d, [(S * 0.16, S * 0.52), (S * 0.4, S * 0.76), (S * 0.84, S * 0.26)], S * 0.19, 255)
+
+
+def g_lock(d, S):
+    d.arc((S * 0.27, S * 0.08, S * 0.73, S * 0.66), 180, 360, fill=255, width=round(S * 0.12))
+    for x in (0.33, 0.67):
+        d.rectangle((S * (x - 0.06), S * 0.35, S * (x + 0.06), S * 0.5), fill=255)
+    d.rounded_rectangle((S * 0.16, S * 0.44, S * 0.84, S * 0.92), S * 0.1, fill=255)
+    d.ellipse((S * 0.43, S * 0.58, S * 0.57, S * 0.72), fill=0)
+    d.rectangle((S * 0.465, S * 0.66, S * 0.535, S * 0.8), fill=0)
+
+
 def check_badge(s: int) -> Image.Image:
     S = s * SS
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
@@ -306,31 +399,32 @@ def main() -> None:
 
     for name, (face, edge) in BUTTONS.items():
         save(f'j_btn_{name}', raised(w3, H, face, edge, 0.24), True)
+    save('j_btn_cream', edged(w3, H, CREAM_BTN, EDGE, 0.24), True)
     save('f_plate_blue', raised(w3, H, *PLATE_BLUE, 0.3, 0.12), True)
-    # 白色圆角小条（容器一律是白的，上面写深蓝字）
-    save('f_dock', flat(w3, H, (255, 255, 255, 238), 0.3), True)
-    # 局内顶上的信息条（已救几条、第几关）：和技能格子同一种半透明深蓝，白字（顶部不要白色卡片）
-    save('f_hud', flat(w3, H, (16, 52, 128, 150), 0.5), True)
+    save('f_dock', flat(w3, H, CREAM, 0.3), True)
+    # Top row: coins, a level's counters. No dark outline, no line inside (docs/09 §6)
+    save('f_hud', flat(w3, H, CREAM, 0.5), True)
     for name, (face, edge) in KEYS.items():
         save(f'f_key_{name}', raised(256, 256, face, edge, 0.3))
     for name, (face, edge) in AVATAR.items():
         save(f'f_avatar{name}', raised(256, 256, face, edge, 0.26))
-    # 入口图标后面垫的半透明白色方块：大小形状各不相同的图标放进同样的格子里，排起来才整齐
-    save('f_card_glass', flat(256, 256, (255, 255, 255, 74), 0.24))
-    # 局内技能键的格子：半透明的深蓝（图标里有白色的网、浅色的泡泡，垫白格子看不清；四个键同一块格子）
-    save('f_skill', flat(256, 256, (16, 52, 128, 150), 0.24))
     save('f_dot', dot(96, *DOT))
     save('f_g_plus', glyph_plus(192))
     save('f_g_gear', glyph_gear(192))
     for name, color in TAGS.items():
         save(f'f_tag_{name}', flat(w3, H, color, 0.5), True)
-    for name, fn in (('back', g_back), ('x', g_x), ('video', g_video), ('share', g_share), ('music', g_music), ('sound', g_sound), ('vibrate', g_vibrate), ('globe', g_globe), ('timer', g_timer)):
+    for name, fn in (('back', g_back), ('x', g_x), ('video', g_video), ('music', g_music), ('sound', g_sound), ('vibrate', g_vibrate), ('globe', g_globe), ('timer', g_timer), ('play', g_play), ('next', g_next), ('tick', g_tick), ('lock', g_lock)):
         save(f'f_g_{name}', glyph(192, fn))
     save('f_check', check_badge(192))
     # 容器（九宫格，图是 3 倍的：圆角 30 → 90 像素）
-    save('f_card', flat_px(240, 240, WHITE_CARD, 90), nine=116)
-    save('f_card_s', flat_px(180, 180, WHITE_CARD, 60), nine=88)
-    save('f_popup', flat_px(300, 300, (255, 255, 255, 255), 126), nine=146)
+    save('f_card', flat_px(240, 240, CREAM, 90), nine=116)
+    save('f_card_s', flat_px(180, 180, CREAM, 60), nine=88)
+    save('f_popup', raised_px(300, 320, CREAM, CREAM_LIP, 126, 24), nine=146, bottom=168)
+    save('f_board', raised_px(264, 282, CREAM, CREAM_LIP, 96, 18), nine=120, bottom=138)
+    save('f_board_now', framed(264, 282, NOW, NOW_LIP, CREAM, 96, 24, 18), nine=120, bottom=138)
+    save('f_board_dark', raised_px(264, 282, NAVY, NAVY_LIP, 96, 18), nine=120, bottom=138)
+    save('f_round_top', round_top(180, 72), nine=84)
+    save('f_chapter_bar', raised_px(180, 192, CREAM, CREAM_LIP, 72, 12), nine=84, bottom=96)
     save('f_inset', flat_px(180, 180, INSET, 60), nine=88)
     # 凸起的块：圆角 26、下边 10（小的：20、8）
     save('f_block', raised_px(240, 240, *BLOCK, 78, 30), nine=110, bottom=126)
@@ -343,7 +437,11 @@ def main() -> None:
     for name, color in FILLS.items():
         save(f'f_bar_{name}', flat(w3, H, color, 0.5), True)
     # 局内
-    save('f_slot', flat_px(216, 216, (255, 255, 255, 76), 60), nine=100)
+    save('f_tool', disc(438, CREAM, CREAM_LIP, '#8CCBF2'))
+    save('f_tool_on', disc(438, '#FFC531', '#D08A00', '#FFF0B8'))
+    save('f_badge', badge(164, '#F2553E', CREAM), nine=80)
+    # Dark and see-through: shows on a pale scene as well as on a dark one
+    save('f_slot', flat_px(216, 216, (28, 58, 102, 62), 60), nine=100)
     save('f_slot_warn', flat_px(216, 216, (255, 90, 78, 150), 60), nine=100)
     save('f_toggle_on', toggle(True))
     save('f_toggle_off', toggle(False))
@@ -352,6 +450,8 @@ def main() -> None:
     for name, (face, edge, inner) in RARITY.items():
         save(f'f_card_{name}', card_frame(face, edge, inner))
     if out == OUT:
+        HOME.mkdir(parents=True, exist_ok=True)
+        play_key().save(HOME / 'play.png')
         SLICES.write_text(json.dumps(slices, ensure_ascii=False, indent=2) + '\n')
 
 

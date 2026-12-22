@@ -1,5 +1,5 @@
 // 排行榜（docs/01 第 4.14 节，docs/09；从 Animal Out 搬来，2026-12-10 起是底座的默认版式）：页签栏里的一页，样子和礼包、集市、收藏那几页一样
-// （虚化的主页背景 bg/page、深色磨砂面板、标题不垫标题牌）。上面两个页签（通关榜 / 本周），下面一条条磨砂横卡往下排、能滑；
+// （主页那张背景、米白面板、标题不垫标题牌）。上面两个页签（通关榜 / 本周），下面一条条横卡往下排、能滑；
 // 自己那一行金色底，另外固定一份在最底下。右上角的奖牌键打开平台自带的成就界面。头像在主页左上角的个人资料页里换。
 // 到了关才开（config/home.json 的 open.rank）：之前页签照样能点进来，页面里只画一个大奖杯带锁和一句「再过几关就能打开排行榜」
 // （Animal Out 用户 2026-12-08：不禁用页签，开了页面再提示；只写「第几关」看不懂，改成还差几关）。
@@ -11,7 +11,7 @@ import type { HomeConfig } from '../core/config';
 import * as Rank from '../core/meta/rank';
 import * as RankDemo from '../core/meta/rankDemo';
 import * as Honors from '../game/honors';
-import { contentW, glassCell, glassKey, glassPanel, pageBg, textPill } from '../ui/glass';
+import { contentW, boardCell, boardPanel, pageBg, textPill } from '../ui/parts';
 import type { RankEntry, RankList } from '../platform/platformBase';
 import { App } from '../services/app';
 import { tr } from '../ui/i18n';
@@ -29,10 +29,10 @@ const ROW_H = 108;
 const ROW_GAP = 10;
 /** 右上角成就键的直径 */
 const KEY = 88;
-/** 底下固定的自己那一行：上下各留多少；垫在后面的底栏什么颜色（和深色磨砂面板一个调子，不透明）、上沿的细线 */
+/** The own row pinned at the bottom: room above and below it; the cream strip behind it and the strip's upper edge */
 const PIN_PAD = 14;
-const DOCK = new Color(34, 46, 24, 255);
-const DOCK_EDGE = new Color(255, 255, 255, 46);
+const DOCK = new Color(255, 244, 220, 255);
+const DOCK_EDGE = new Color(229, 212, 176, 255);
 
 const TAB_NAME: Record<Rank.Board, string> = { level: 'RANK_TAB_LEVEL', week: 'RANK_TAB_WEEK' };
 const TAB_HINT: Record<Rank.Board, string> = { level: 'RANK_LEVEL_HINT', week: 'RANK_WEEK_HINT' };
@@ -58,8 +58,9 @@ export class RankPage extends Page {
     pageBg(root);
     // 标题在 draw / locked 里画（重画时跟着这一页的视图一起换），固定不动、只滑榜单（用户 2026-12-09 晚）
     pageHead(root, tr('RANK_TITLE'), { plate: false, title: false });
-    // 右上角：平台自带的成就界面（和主页入口键同一种磨砂圆键）
-    const key = glassKey(root, 'icon/task_win', KEY, () => void this.achievements(), 'achievements');
+    // 右上角：平台自带的成就界面
+    const key = img(root, 'icon/task_win', KEY, KEY, 'achievements');
+    onTap(key, () => void this.achievements(), { press: 0.92 });
     at(key, Screen.right - 24 - KEY / 2, Screen.headY);
     this.achKey = key;
   }
@@ -199,18 +200,18 @@ export class RankPage extends Page {
     // 底栏：一整条不透明的深色从屏幕最下沿铺到自己那一行上面（上沿一道浅色的细线），榜上的行滑到它后面就看不见了
     const dockH = dockTop + Screen.H / 2;
     at(tint(v, Screen.W + 4, dockH, DOCK, 'dock'), 0, dockTop - dockH / 2);
-    at(tint(v, Screen.W + 4, 2, DOCK_EDGE, 'dock_edge'), 0, dockTop);
+    at(tint(v, Screen.W + 4, 4, DOCK_EDGE, 'dock_edge'), 0, dockTop);
     at(this.row(v, c, mine, pw), 0, pinY);
   }
 
   /** 两个页签：一条深色磨砂的底，选中的那一半垫一块浅色磨砂、字全亮，没选的字压暗 */
   private tabs(v: Node, pw: number, y: number): void {
-    const bar = glassPanel(v, pw, TABS_H, 'tabs');
+    const bar = boardPanel(v, pw, TABS_H, 'tabs');
     at(bar, 0, y);
     const w = (pw - 20) / Rank.BOARDS.length;
     Rank.BOARDS.forEach((b, i) => {
       const on = b === this.board;
-      const cell = on ? glassCell(bar, w, TABS_H - 20, `tab_${b}`) : box(`tab_${b}`, bar, w, TABS_H - 20);
+      const cell = on ? boardCell(bar, w, TABS_H - 20, `tab_${b}`) : box(`tab_${b}`, bar, w, TABS_H - 20);
       at(cell, (i - (Rank.BOARDS.length - 1) / 2) * w, 0);
       const label = text(cell, tr(TAB_NAME[b]), 38);
       fit(label, w - 28, 38, 22);
@@ -245,7 +246,7 @@ export class RankPage extends Page {
   private notice(v: Node, listTop: number, msg: string, label?: string, tap?: () => void): void {
     const pw = contentW();
     const h = label ? 300 : 200;
-    const p = glassPanel(v, pw, h, 'notice');
+    const p = boardPanel(v, pw, h, 'notice');
     at(p, 0, listTop - 24 - h / 2);
     const t = text(p, msg, 34, { width: pw - 80, lineHeight: 46 });
     at(t.node, 0, label ? 62 : 0);
@@ -258,7 +259,7 @@ export class RankPage extends Page {
    * 自己那一行点了进换头像页
    */
   private row(parent: Node, c: HomeConfig, e: RankEntry, w: number): Node {
-    const n = e.me ? slice(parent, 'kit/cell_gold', w, ROW_H, 'me') : glassPanel(parent, w, ROW_H, `r${e.rank}`);
+    const n = e.me ? slice(parent, 'kit/cell_gold', w, ROW_H, 'me') : boardPanel(parent, w, ROW_H, `r${e.rank}`);
     const x0 = -w / 2;
     if (e.rank >= 1 && e.rank <= 3) at(img(n, `skin/j_medal_${e.rank}`, 56, 84, 'medal'), x0 + 58, 0);
     else {
@@ -266,7 +267,7 @@ export class RankPage extends Page {
       fit(no, 84, 36, 22);
       at(no.node, x0 + 58, 0);
     }
-    const face = glassCell(n, 84, 84, 'face');
+    const face = boardCell(n, 84, 84, 'face');
     at(face, x0 + 152, 0);
     lazyImg(face, `avatar/${this.avatar(c, e)}`, 76, 76);
     const score = text(n, fmt(e.score), 40, { align: 'right', color: COLOR.yellow });

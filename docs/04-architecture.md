@@ -45,7 +45,7 @@ client/
       services/           # app (global entry), config, save, audio, clock, launch (debug parameters)
       platform/           # platform layer: PlatformBase interface + debug / wechat / native implementations
       ui/                 # UI framework: kit (widgets), fx (animation), shell (pages and headers), popup / popups, screen (adaptation), scroll, i18n, res (assets), loading (loading page), mockAd
-      game/               # in level: gameView (shell), board (sample board), flow (level flow), result, levelKind, labHooks, honors; homeShow (home showcase)
+      game/               # in level: gameView (shell), board (sample board), flow (level flow), result, levelKind, labHooks, honors; resultKeys (the one key row of every result layout)
       studio/             # studio splash (same in all games)
       pages/              # home, shop, coin store, level select (chapters), tasks, daily challenge, wheel, collection, daily gift / gift / market, profile, leaderboard, lock page, ad test
       devtools/           # test-mode-only difficulty lab and robot play (docs/10 §9)

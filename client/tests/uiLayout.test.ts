@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import type { HomeConfig } from '../assets/scripts/core/config';
-import { homeLayout, topRow, type Rect, type ScreenBox, type UiLayoutConfig } from '../assets/scripts/core/meta/uiLayout';
+import { boosterRow, homeLayout, levelTop, resultKeys, topRow, type Rect, type ScreenBox, type UiLayoutConfig } from '../assets/scripts/core/meta/uiLayout';
 import { CLIENT, readJson } from './helpers';
 
 const DOC = 'docs/09 section 6';
@@ -76,12 +76,83 @@ function layoutProblems(c: UiLayoutConfig, s: ScreenBox, rows = { left: 3, right
   return out;
 }
 
+/** The names of the rules a level's booster bar, the popups' head and the level select break */
+function levelProblems(c: UiLayoutConfig, s: ScreenBox): string[] {
+  const out: string[] = [];
+  const rule = (name: string, ok: boolean): void => void (ok || out.push(name));
+  const b = c.boosters;
+  for (const n of [1, 3, 4]) {
+    const row = boosterRow(c, s, n);
+    rule('boosters in one row in the middle', row.every((r) => r.y === row[0].y) && Math.abs(row[0].x + row[n - 1].x) < 0.01);
+    rule('boosters on the screen, clear of the home bar', row.every((r) => le(r) >= s.left && ri(r) <= s.right && lo(r) >= s.bottom + (s.safeBottom > 0 ? 8 : 20)));
+    rule('boosters can be tapped, none over another', row.every((r, i) => r.w >= 88 && r.h >= 88 && row.every((q, j) => i >= j || !hit(r, q))));
+  }
+  rule('booster disc and its name inside what can be tapped', b.disc >= 130 && b.discY + b.disc / 2 <= b.box / 2 + 8 && b.discY - b.disc / 2 - 6 - b.name * 0.73 >= -b.box / 2 - 8);
+  rule('popup title and Close inside the head', c.popup.head >= c.popup.closeY + c.keys.close / 2 && c.popup.closeY >= c.keys.close / 2 && c.popup.closeX >= c.keys.closeTap / 2);
+  const l = c.levels;
+  const cell = (s.right - s.left - 40 - 36) / l.cols;
+  rule('level keys can be tapped', l.key >= 88);
+  rule('level keys do not touch', cell >= l.key / 2 + l.keyNow / 2 && l.row >= l.key / 2 + l.keyNow / 2);
+  rule('words fit under a chapter picture', l.card - l.pic - l.inFrame >= l.name + l.range + 16 && l.banner - l.bannerPic - l.inset >= l.count + 26 + 16);
+  return out;
+}
+
+/**
+ * The names of the rules the top of a level breaks (owner 2026-12-22: "the combo strip directly under the coin pill, the +N chip beside
+ * it; neither covers the level's number, goals or counters")
+ */
+function levelTopProblems(c: UiLayoutConfig, s: ScreenBox): string[] {
+  const out: string[] = [];
+  const rule = (name: string, ok: boolean): void => void (ok || out.push(name));
+  // The pill in a level: a coin and four digits, no plus. A narrow one and one as wide as home keeps room for
+  for (const coinsW of [170, c.coins.maxW - c.coins.h]) {
+    const t = levelTop(c, s, coinsW);
+    const { settings } = t.top;
+    const area = (r: { y: number; h: number; from: number; to: number }): Rect => ({ x: (r.from + r.to) / 2, y: r.y, w: r.to - r.from, h: r.h });
+    const name = area(t.name);
+    const goals = area(t.goals);
+    const home = homeLayout(c, s, { left: 3, right: 3 });
+    rule('coins and Settings of a level where home has them', le(t.coins) === le(home.coins) && t.coins.y === home.coins.y && t.coins.h === home.coins.h && settings.x === home.top.settings.x && settings.y === home.top.settings.y);
+    rule('combo strip directly under the coin pill', le(t.combo) === le(t.coins) && hi(t.combo) >= lo(t.coins) && hi(t.combo) <= t.coins.y);
+    rule('+N beside the coin pill, on its height', t.plus.y === t.coins.y && t.plus.h <= t.coins.h && le(t.plus) - ri(t.coins) >= 0 && le(t.plus) - ri(t.coins) <= 16);
+    const rest = [name, goals, settings];
+    rule('the combo strip covers nothing', rest.every((r) => !hit(t.combo, r)));
+    rule('+N covers nothing', rest.every((r) => !hit(t.plus, r)));
+    rule('level number, counters and Settings apart', !hit(name, goals) && !hit(name, settings) && !hit(goals, settings));
+    rule('room for the level number and the counters', name.w >= 200 && goals.w >= 280 && goals.h >= 40);
+    rule('the board starts under all of it', [t.combo, goals, name, settings].every((r) => lo(r) >= t.board));
+  }
+  return out;
+}
+
+/** The names of the rules the result page's keys break (owner 2026-12-22: "two keys in one row") */
+function resultProblems(c: UiLayoutConfig, s: ScreenBox): string[] {
+  const out: string[] = [];
+  const rule = (name: string, ok: boolean): void => void (ok || out.push(name));
+  // Without a banner, with a small one and with a tall one (upper edge)
+  for (const banner of [null, s.bottom + 100, s.bottom + 180]) {
+    const { next, ad } = resultKeys(c, s, true, banner);
+    const alone = resultKeys(c, s, false, banner);
+    if (!ad) {
+      out.push('the ad key is there');
+      continue;
+    }
+    rule('Next and the ad key in one row, the same height', next.y === ad.y && next.h === ad.h && next.w === ad.w);
+    rule('Next left, the ad key right, a gap between them', ri(next) + 12 <= le(ad) && Math.abs(next.x + ad.x) < 0.01);
+    rule('Next alone stands in the middle', alone.ad === null && alone.next.x === 0 && alone.next.y === next.y);
+    rule('result keys on the screen', [next, ad, alone.next].every((r) => le(r) >= s.left + 16 && ri(r) <= s.right - 16 && lo(r) >= s.bottom + 34 && r.h >= 88));
+    if (banner !== null) rule('result keys clear of the banner', [next, ad, alone.next].every((r) => lo(r) - banner >= 24));
+  }
+  return out;
+}
+
 /** What config/home.json may not ask for */
 function homeProblems(h: Record<string, unknown>): string[] {
   const out: string[] = [];
   if ('avatarKey' in h) out.push('no avatar on home');
   const keys = [...((h.side as string[]) ?? []), ...((h.pages as string[]) ?? [])];
   if (keys.includes('profile')) out.push('Profile is a row in Settings');
+  if (keys.includes('levels')) out.push('the chapter bar opens the level select');
   if (((h.side as string[]) ?? []).length > 3 || ((h.pages as string[]) ?? []).length > 3) out.push('at most three shortcuts a side');
   return out;
 }
@@ -90,6 +161,9 @@ describe(`fixed layout (${DOC})`, () => {
   for (const [name, s] of Object.entries(SCREENS)) {
     it(`holds on: ${name}`, () => {
       for (const n of [1, 2, 3]) assert.deepEqual(layoutProblems(LAYOUT, s, { left: n, right: 3 }), [], `${DOC}, ${n} + 3 shortcuts`);
+      assert.deepEqual(levelProblems(LAYOUT, s), [], DOC);
+      assert.deepEqual(levelTopProblems(LAYOUT, s), [], `${DOC}, top of a level`);
+      assert.deepEqual(resultProblems(LAYOUT, s), [], `${DOC}, result page`);
     });
   }
 
@@ -100,6 +174,7 @@ describe(`fixed layout (${DOC})`, () => {
     const t = topRow(LAYOUT, s);
     assert.equal(t.settings.y, 700);
     assert.ok(t.settings.x < 0 && t.left >= ri(t.settings) + 8);
+    assert.deepEqual(levelTopProblems(LAYOUT, s), [], `${DOC}, top of a level`);
   });
 
   // Every rule catches something: the rule, a change that breaks it, the screen it shows on
@@ -128,19 +203,34 @@ describe(`fixed layout (${DOC})`, () => {
     ['everything can be tapped (88)', (c) => (c.keys.closeTap = 72)],
     ['nothing overlaps', (c) => (c.coins.maxW = 640)],
     ['everything on the screen', (c) => (c.hero.maxW = c.hero.minW = 800)],
+    ['boosters on the screen, clear of the home bar', (c) => (c.boosters.clearBar = 0)],
+    ['boosters can be tapped, none over another', (c) => (c.boosters.box = 80)],
+    ['booster disc and its name inside what can be tapped', (c) => (c.boosters.discY = 40)],
+    ['popup title and Close inside the head', (c) => (c.popup.head = 64)],
+    ['level keys can be tapped', (c) => (c.levels.key = 80)],
+    ['level keys do not touch', (c) => (c.levels.keyNow = 170)],
+    ['words fit under a chapter picture', (c) => (c.levels.pic = 200)],
+    ['combo strip directly under the coin pill', (c) => (c.level.under = -30)],
+    ['+N beside the coin pill, on its height', (c) => (c.level.plusGap = 60)],
+    ['the combo strip covers nothing', (c) => (c.level.comboW = 700)],
+    ['room for the level number and the counters', (c) => (c.level.plusW = 240)],
+    ['the board starts under all of it', (c) => (c.level.board = -40)],
+    ['result keys on the screen', (c) => (c.result.w = 380)],
+    ['Next left, the ad key right, a gap between them', (c) => (c.result.gap = 0)],
+    ['result keys clear of the banner', (c) => (c.result.banner = 4)],
   ];
   for (const [rule, breakIt] of BAD) {
     it(`catches: ${rule}`, () => {
       const c = structuredClone(LAYOUT);
       breakIt(c);
-      const found = new Set(Object.values(SCREENS).flatMap((s) => layoutProblems(c, s)));
+      const found = new Set(Object.values(SCREENS).flatMap((s) => [...layoutProblems(c, s), ...levelProblems(c, s), ...levelTopProblems(c, s), ...resultProblems(c, s)]));
       assert.ok(found.has(rule), `the bad numbers were let through; found only: ${Array.from(found).join(', ')}`);
     });
   }
   it('catches: a home with too many shortcuts for a small phone', () => {
     assert.ok(layoutProblems(LAYOUT, SCREENS['small phone 375x667'], { left: 6, right: 3 }).length > 0);
   });
-  it('catches: avatar, Profile entry, a fourth shortcut', () => {
-    assert.deepEqual(homeProblems({ avatarKey: false, side: ['gift', 'market', 'profile', 'rank'], pages: [] }), ['no avatar on home', 'Profile is a row in Settings', 'at most three shortcuts a side']);
+  it('catches: avatar, Profile entry, level select entry, a fourth shortcut', () => {
+    assert.deepEqual(homeProblems({ avatarKey: false, side: ['gift', 'market', 'profile', 'rank'], pages: ['store', 'levels'] }), ['no avatar on home', 'Profile is a row in Settings', 'the chapter bar opens the level select', 'at most three shortcuts a side']);
   });
 });

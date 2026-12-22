@@ -8,7 +8,7 @@ The scaffold has all the code wired; a new game swaps content, fills config and 
 
 | Item | Scaffold provides | New game does |
 |---|---|---|
-| Home | `pages/home.ts`, **the fixed layout of every game** (`docs/09` §6, sizes in `config/ui_layout.json`, checked): coins top left, Settings top right, named shortcuts in two columns, one hero, chapter bar, Play | Replace hero, place, icon pictures, colours and words; never sizes or places. Showcase (`game/homeShow.ts`, `homeDeco` in `game_ui.json`) |
+| Home | `pages/home.ts`, **the fixed layout of every game** (`docs/09` §6, sizes in `config/ui_layout.json`, checked): coins top left, Settings top right, named shortcuts in two columns, one hero, chapter bar, Play | Replace hero, place, icon pictures, colours and words; never sizes or places. Pictures are replaced by file name: `ui/home/hero.png`, `ui/home/play.png`, `ui/bg/home.jpg`, `ui/clay/ic_*.png` |
 | Splash | Studio splash on the engine splash, then the loading page (`studio/README.md`) | Confirm the Cocos custom-splash registration once; replace loading background and logo |
 | ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt. No mediation at launch |
 | ★ Analytics and crash reports (Firebase) | Events, highest level, crashes (`docs/05` §7, `docs/10` §5.1) | Create the Firebase project, add both config files; register GA4 dimensions and metrics; add the gameplay's own events |
@@ -74,16 +74,16 @@ Per `docs/03`: set the style first (§2), then draw from the list. These are **p
 | Placeholder | Location | Replace with |
 |---|---|---|
 | 30 sample cards (coloured shapes + numbers) | `client/assets/resources/card/c01..c30.png` + `config/cards.json` + copy `CARD_*` | The new game's collection cards (may double as in-game tiles) |
-| Home, page and chapter backgrounds | `resources/ui/bg/home.jpg` (home), `page.jpg` (other pages, frosted panels on top), `chapter_<id>.jpg` | The new game's scenes (9:16, AI-drawn); home by `docs/03` §4.10: pale, hazy, one or two objects, calm behind the columns |
+| Home and chapter backgrounds | `resources/ui/bg/home.jpg` (home and side pages), `chapter_<id>.jpg` | The new game's scenes (9:16, AI-drawn); home by `docs/03` §4.10: small, simple, softer colours, one or two objects, calm behind the columns, always sharp |
 | Home page-key and side-button icons (Animal Out's barn, chest, map, trophy, calendar, gift, market stall) | `resources/ui/clay/ic_*.png` | The new game's matching set: one icon per image, drawn at 1024 square then scaled, one shared style description, compared side by side before shipping (`docs/03` §5) |
 | Avatars (Animal Out's 12 animal heads) | `resources/ui/avatar/*.png` + `avatars` in `config/home.json` | The new game's character avatars. After launch only append, never reorder (the order is the avatar number sent to the platform) |
 | Achievement and leaderboard icons (Animal Out's) | `store/achievements/*.png`, `store/leaderboards/*.png` (`tools/store/achievements.py`) | The new game's (512x512) |
 | Store image briefs (TODO template) | `store/briefs/scenes/` | The new game's scene descriptions; `store/gen.sh` draws them (`docs/13`) |
 | Loading background, logo ("MY GAME" text) | `client/assets/boot/bg.jpg`, `logo.png` | The new game's |
 | App icon | `art/approved/logo/logo_1024.png` -> `./run.sh native-icons` | The new game's |
-| Home showcase | `game/homeShow.ts` (sample: a code-drawn floating island holding the cards from `homeDeco.hero` in `game_ui.json`) | The game's own hero and scene |
+| Hero and Play key of home | `resources/ui/home/hero.png` (1100 x 1000, transparent, foot at the lower edge) and `play.png` (1800 x 444, no words: the code writes "Level N"); the scaffold's are neutral placeholders | The game's own hero, and an object of its world as the Play key (`docs/03` §4.10) |
 | Coin, chest, card back, avatar, entry icons, booster icons, level-type icons | `resources/ui/icon/*` | Reuse where possible; redraw those that clash with the new theme (replace with the same name) |
-| Cheering heroes on the result page | the `homeDeco.hero` cards, drawn by `heroes()` in `game/result.ts` | The mascot (Animal Out: a 3D cow waving with animals of the level) |
+| Cheering heroes on the result page | the pictures of `heroes` in `game_ui.json`, drawn by `heroes()` in `game/result.ts` | The mascot (Animal Out: a 3D cow waving with animals of the level) |
 | Result page title and background (Animal Out's "GREAT!" letters and warm sky) | `resources/ui/win/{g,r,e,a,t,x}.png`, `bg.jpg` (`LETTERS` widths in `game/winTitle.ts`) | The game's own title letters and background, or keep them if they fit the theme |
 | Chapter pictures (scaffold: plain colour gradients) | `resources/ui/bg/chapter_<n>.jpg`, `game_ui.json` `chapterPictures` | The game's own paintings, one per chapter look: the level background and the chapter card (middle strip) of the level select |
 

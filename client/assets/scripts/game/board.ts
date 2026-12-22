@@ -1,21 +1,27 @@
 // 示例玩法的场地（换玩法时换掉这个文件和 core/demo，见 docs/02）：把一关的块摆出来、点块、被压住的压暗。
 // 只管画和点，不管规则：点了调 onTap(块号)，规则在 core/demo/rules.ts，结果由 GamePage 按事件播。
-import { Color, Node, Tween, Vec3, tween } from 'cc';
+import { Color, Node, Sprite, Tween, Vec3, tween } from 'cc';
 import type { DemoLevel } from '../core/demo/level';
 import type { GameState } from '../core/demo/rules';
 import * as fx from '../ui/fx';
-import { at, box, img, onTap, opacity, setImg, slice, tint } from '../ui/kit';
+import { at, box, img, onTap, setImg, slice } from '../ui/kit';
 
-/** 被压住的块盖一层多深的影子 */
-const SHADE = new Color(10, 30, 80, 255);
-const SHADE_OPACITY = 120;
+/** A covered tile is drawn darker (its pictures are tinted: a dark square laid over it would show at the round corners) */
+const COVERED = new Color(138, 146, 172, 255);
+const OPEN = new Color(255, 255, 255, 255);
 /** 块的皮（白色圆角卡片）比图案大多少 */
 const PAD = 0.14;
 
 export interface TileView {
   node: Node;
   art: Node;
-  shade: Node;
+}
+
+function shadeTile(v: TileView, covered: boolean): void {
+  for (const part of [v.node.getChildByName('skin'), v.art]) {
+    const sp = part?.getComponent(Sprite);
+    if (sp) sp.color = covered ? COVERED : OPEN;
+  }
 }
 
 export class Board {
@@ -56,10 +62,8 @@ export class Board {
       const p = this.pos(i);
       at(n, p.x, p.y);
       const art = img(n, this.frames[s.tiles[i].kind] ?? 'icon/gift', S * (1 - PAD * 2), S * (1 - PAD * 2), 'art');
-      const shade = tint(n, S - 4, S - 4, SHADE, 'shade');
-      opacity(shade).opacity = SHADE_OPACITY;
       onTap(n, () => this.onTapTile(i), { sound: null, press: 0.94 });
-      views[i] = { node: n, art, shade };
+      views[i] = { node: n, art };
       if (intro) fx.popIn(n, 0.1 + order.indexOf(i) * stagger, 0.25);
     }
     this.views = views;
@@ -72,7 +76,7 @@ export class Board {
       if (!v || !v.node.isValid) return;
       if (v.node.parent !== this.node) return; // 已经飞出去了（在暂存槽里）
       v.node.active = s.alive[i];
-      v.shade.active = !s.free(i);
+      shadeTile(v, !s.free(i));
     });
   }
 

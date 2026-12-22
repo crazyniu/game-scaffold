@@ -1,13 +1,14 @@
 // Result page after a win (docs/09 "Result"). The page owns the rules: the level's coins were paid in Flow.settleWin; here
 // "watch an ad, get xN" (rv_double_coin, economy.json `winAdTimes`) pays the extra, a banner (bn_result) shows below the
 // buttons when one fits, cards won flip after the title, and leaving by "Next" may show an interstitial (Flow.afterResult;
-// never on Home). The look is one of the result layouts (game/resultStyles.ts; game_ui.json `win.style`, default "sky",
+// never when leaving by the system's Back). The look is one of the result layouts (game/resultStyles.ts; game_ui.json `win.style`, default "sky",
 // Animal Out's win screen). The flash and confetti cannons play in the level (gameView.celebrate) before this page.
 // The test-build gallery (pages/resultLab.ts) opens this page with { preview: 'full', style }: nothing is paid or shown
 // for real there, and every button goes back to the gallery.
+import { resultKeys } from '../core/meta/uiLayout';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
-import { BANNER_GAP, bannerTop, hideBanner, showBanner } from '../ui/banner';
+import { bannerTop, hideBanner, showBanner } from '../ui/banner';
 import * as fx from '../ui/fx';
 import { box } from '../ui/kit';
 import { AdOffer, watchAd } from '../ui/popups';
@@ -18,9 +19,6 @@ import { ResultCtx, resultStyle } from './resultStyles';
 
 /** Delay before the won cards are revealed (the title has landed) */
 const PRIZE_DELAY = 1.0;
-/** Bottom button row: centre above the screen bottom when there is no banner, its half height (keeps clear of a banner) */
-const ROW_UP = 150;
-const ROW_HALF = 50;
 
 /** What the page is opened with: the win, or a gallery preview of one layout with sample data */
 export type ResultArg = Flow.WinData & { preview?: 'full'; style?: string };
@@ -32,14 +30,11 @@ export function shippedResultStyle(): string | undefined {
 }
 
 /** The numbers a layout needs, for the real page and the gallery */
-export function resultCtx(d: Flow.WinData, o: { again: boolean; preview: ResultCtx['preview']; double: boolean; adState?: ResultCtx['adState']; rowB: number; next(): void; home(): void; watch(): Promise<boolean> }): ResultCtx {
+export function resultCtx(d: Flow.WinData, o: { again: boolean; preview: ResultCtx['preview']; double: boolean; adState?: ResultCtx['adState']; banner?: number | null; next(): void; watch(): Promise<boolean> }): ResultCtx {
   const eco = App.config.eco;
-  return { d, coins: App.save.data.coins, times: Math.max(2, Math.round(eco.winAdTimes ?? eco.adCoinMultiplier)), ...o };
-}
-
-/** Bottom button row centre without a banner (also the gallery's) */
-export function resultRow(): number {
-  return Screen.bottom + ROW_UP;
+  const { banner, ...rest } = o;
+  const keys = resultKeys(App.config.layout, Screen, o.double, banner ?? null);
+  return { d, coins: App.save.data.coins, times: Math.max(2, Math.round(eco.winAdTimes ?? eco.adCoinMultiplier)), keys, ...rest };
 }
 
 export class ResultPage extends Page {
@@ -100,19 +95,16 @@ export class ResultPage extends Page {
     const bn = preview ? null : bannerTop(d.level);
     if (bn !== null) showBanner('bn_result');
     else hideBanner();
-    const rowB = Math.max(resultRow(), bn === null ? -Infinity : bn + BANNER_GAP + ROW_HALF);
-    const leave = (next: boolean): void => {
-      if (preview) ui.back();
-      else void Flow.afterResult(d, next);
-    };
     const c = resultCtx(d, {
       again,
       preview,
       double,
       adState: preview ? undefined : this.winAds.get(d),
-      rowB,
-      next: () => leave(true),
-      home: () => leave(false),
+      banner: bn,
+      next: () => {
+        if (preview) ui.back();
+        else void Flow.afterResult(d, true);
+      },
       watch: async () => {
         if (preview) return true;
         if (this.winAds.has(d) || App.save.data !== s) return false;

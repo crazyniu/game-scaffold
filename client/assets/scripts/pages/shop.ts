@@ -16,7 +16,7 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { Btn, COLOR, Capsule, at, hex, button, fitPair, fmt, fmtCoins, img, lazyImg, lockPlate, opacity, slice, text } from '../ui/kit';
 import { AdOffer, adsOn, coinsFly, skillName, spend, storeOpen, watchAd } from '../ui/popups';
-import { contentW } from '../ui/glass';
+import { contentW } from '../ui/parts';
 import { Screen } from '../ui/screen';
 import { PAGE_BOTTOM, Page, enterStagger, headBottom, pageHead, ui } from '../ui/shell';
 

@@ -133,9 +133,17 @@ describe('连击', () => {
     const c = new Combo();
     const rng = new Rng(1);
     let coins = 0;
-    for (let i = 1; i <= 40; i++) coins += c.hit(i * 0.1, ECO.combo, rng, false).coins;
+    for (let i = 1; i <= 40; i++) {
+      // The strip promises what the next hit that pays brings
+      const said = c.nextCoins(ECO.combo);
+      const got = c.hit(i * 0.1, ECO.combo, rng, false).coins;
+      if (c.count >= ECO.combo.startAt) assert.equal(got, said);
+      else assert.ok(said > 0);
+      coins += got;
+    }
     assert.equal(c.best, 40);
     assert.equal(coins, ECO.combo.maxCoinsPerLevel);
+    assert.equal(c.nextCoins(ECO.combo), 0);
   });
 
   it('超过窗口断连', () => {

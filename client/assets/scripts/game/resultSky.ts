@@ -1,17 +1,18 @@
 // Result layout "sky" (Animal Out's win screen, owner 2026-12-12: the scaffold's result page and its logic are Animal Out's).
 // Full-screen warm sky (winTitle.ts), "GREAT!" dropping letter by letter, the level's coins ("+N", combo coins as a
-// "COMBO +N" pill beside it), the cheering heroes, the bar to the next progress chest (economy.json `milestones`); buttons
-// at the bottom: a big yellow "watch an ad, get xN" on top, under it a blue Home key (icon only) and a green "Next".
+// "COMBO +N" pill beside it), the cheering heroes, the bar to the next progress chest (economy.json `milestones`); at the
+// bottom Next and "watch an ad, get xN" in one row (game/resultKeys.ts).
 import { Node, Vec3 } from 'cc';
 import * as Milestones from '../core/meta/milestones';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
 import * as fx from '../ui/fx';
-import { textPill } from '../ui/glass';
+import { textPill } from '../ui/parts';
 import { coinPill } from '../ui/keys';
 import { tr } from '../ui/i18n';
-import { at, box, Btn, button, Capsule, COLOR, fit, fmtCoins, hex, img, opacity, progressBar, sizeOf, text, textWidth } from '../ui/kit';
+import { at, box, Capsule, COLOR, fit, fmtCoins, hex, img, opacity, progressBar, sizeOf, text, textWidth } from '../ui/kit';
 import { Screen } from '../ui/screen';
+import { drawResultKeys } from './resultKeys';
 import type { ResultCtx, ResultStyle } from './resultStyles';
 import { winSky, winTitle, winTitleH } from './winTitle';
 
@@ -20,11 +21,7 @@ const TITLE_W = 640;
 /** The middle group (title, coins, heroes, bar) in design units, scaled down as a whole on short screens */
 const GROUP_TOP = 210;
 const GROUP_BOTTOM = -790;
-/** Bottom button row half height; the ad button's half height and its gap above the row */
-const ROW_HALF = 46;
-const AD_HALF = 58;
-const AD_GAP = 18;
-/** The heroes (game_ui.json homeDeco.hero, the game's mascot and friends): main size, side size, hop height */
+/** The heroes (game_ui.json `heroes`, the game's mascot and friends): main size, side size, hop height */
 const HERO = 300;
 const HERO_SIDE = 170;
 const HOP = 36;
@@ -38,14 +35,8 @@ function draw(o: Node, c: ResultCtx): void {
   // coin bar top left (as on home): the ad's extra coins fly here
   const purse = coinPill(o, fmtCoins(c.coins));
 
-  // buttons: the big ad button above, Home + Next below (Animal Out owner 2026-12-07: the ad button prominent on top)
-  const got = r.coins;
-  const extra = got * (c.times - 1);
-  const claimed = c.adState === 'claimed';
-  const earned = claimed ? got + extra : got;
-  const rowB = c.rowB;
-  const rowA = c.double ? rowB + ROW_HALF + AD_GAP + AD_HALF : rowB;
-  const buttonsTop = rowA + (c.double ? AD_HALF : ROW_HALF);
+  const earned = c.adState === 'claimed' ? r.coins * c.times : r.coins;
+  const buttonsTop = c.keys.next.y + c.keys.next.h / 2;
 
   // title, coins, heroes, bar: one group centred between the top bar and the buttons, scaled down on short screens
   const g = box('win', o);
@@ -92,41 +83,11 @@ function draw(o: Node, c: ResultCtx): void {
 
   chestBar(g, c, -680, c.again);
 
-  // buttons (kit buttons, in the theme's look). The breathing one sits in a shell: the button scales itself when pressed
-  const next = box('next', o);
-  at(next, 63, rowB);
-  button(next, { color: 'green', w: 314, h: 92, label: tr('WIN_NEXT'), fontSize: 40, onTap: () => c.next() });
-  const home = button(o, { color: 'blue', w: 112, h: 92, icon: 'clay/ic_home', iconSize: 50, onTap: () => c.home() });
-  at(home.node, -164, rowB);
-
-  if (!c.double) {
-    fx.breathe(next, 0.035, 1.2);
-    return;
-  }
-  const shell = box('double', o);
-  at(shell, 0, rowA);
-  if (!c.adState) fx.breathe(shell, 0.04, 1.2);
-  const ad: Btn = button(shell, {
-    color: 'yellow',
-    w: 440,
-    h: AD_HALF * 2,
-    icon: claimed ? undefined : 'kit/ic_video',
-    label: claimed ? `+${extra}` : tr('WIN_TIMES', c.times),
-    fontSize: 48,
-    onTap: async () => {
-      if (!ad.enabled || !(await c.watch()) || !ad.enabled) return;
-      // watched: the level's coins become `times` as many; the button greys out showing the extra
-      ad.setEnabled(false);
-      fx.stop(shell);
-      shell.setScale(1, 1, 1);
-      if (ad.icon) ad.icon.active = false;
-      ad.setLabel(`+${extra}`);
-      fx.countUp(plus, got, got + extra, 0.6, (v) => `+${v}`);
-      fx.delay(o, 0.65, lineUp);
-      flyToPurse(o, g, line, coin, purse, fmtCoins(c.coins + extra));
-    },
+  drawResultKeys(o, c, (extra) => {
+    fx.countUp(plus, r.coins, r.coins + extra, 0.6, (v) => `+${v}`);
+    fx.delay(o, 0.65, lineUp);
+    flyToPurse(o, g, line, coin, purse, fmtCoins(c.coins + extra));
   });
-  if (c.adState) ad.setEnabled(false);
 }
 
 /**
@@ -153,11 +114,10 @@ export function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 5
 }
 
 /**
- * The cheering heroes (placeholder: the home hero cards from game_ui.json homeDeco.hero; a game puts its mascot here,
- * Animal Out has a 3D cow waving with four animals of the level): the first in the middle, the rest at its sides, all hopping
+ * The cheering heroes (pictures of game_ui.json `heroes`: home's hero and two friends; Animal Out has a 3D cow waving with four animals of the level): the first in the middle, the rest at its sides, all hopping
  */
 export function heroes(g: Node, still: boolean, y = -450, scale = 1, count = 3): void {
-  const list = App.config.ui.homeDeco.hero;
+  const list = App.config.ui.heroes;
   if (list.length === 0) return;
   const crew = box('heroes', g);
   at(crew, 0, y);
@@ -174,7 +134,7 @@ export function heroes(g: Node, still: boolean, y = -450, scale = 1, count = 3):
     const [x, hy, size] = place[i];
     const n = box(`hero${i}`, crew);
     at(n, x, hy);
-    img(n, `card/${h[0]}`, size, size, 'art');
+    img(n, h, size, undefined, 'art');
     fx.bob(n, HOP * (size / HERO), 0.9 + i * 0.13, i * 0.3);
   }
   if (!still) fx.popIn(crew, 0.15, 0.35);

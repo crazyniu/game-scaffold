@@ -45,7 +45,7 @@ function tagInk(kind: 'hard' | 'boss'): Ink {
 }
 
 /** 小牌子：纯色圆头小条，左边白色图标、右边白字；宽度跟着字走 */
-export function kindTag(parent: Node, kind: 'hard' | 'boss', h = 40, name = 'kindTag'): Node {
+export function kindTag(parent: Node, kind: 'hard' | 'boss', h = 40, name = 'kindTag', maxW = Infinity): Node {
   const st = KIND_STYLE[kind];
   const n = plate(parent, st.tag, h * 3, h, name);
   setInk(n, tagInk(kind));
@@ -53,7 +53,10 @@ export function kindTag(parent: Node, kind: 'hard' | 'boss', h = 40, name = 'kin
   const label = text(n, tr(st.label), fs, { align: 'left', outline: null });
   const ic = h * 0.82;
   const pad = h * 0.32;
-  const w = Math.ceil(pad + ic + 6 + textWidth(label) + pad * 1.2);
+  let w = Math.ceil(pad + ic + 6 + textWidth(label) + pad * 1.2);
+  // Too long for its place: only the icon, in the same colour (the banner said the words); never a smaller font
+  label.node.active = w <= maxW;
+  if (!label.node.active) w = Math.ceil(ic + pad * 2);
   resizePlate(n, w, h);
   at(img(n, st.icon, ic, ic, 'icon'), -w / 2 + pad + ic / 2, 0);
   at(label.node, -w / 2 + pad + ic + 6, 1);

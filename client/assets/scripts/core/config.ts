@@ -325,15 +325,15 @@ export interface GameUiConfig {
   win: Record<string, number | string>;
   /** 技能、数量角标最多显示到几 */
   badgeCap: number;
-  /** 主页中间的展示：[收藏卡 id, x, y, 尺寸]（换成自己的吉祥物、主角） */
-  homeDeco: { hero: [string, number, number, number][] };
+  /** Pictures cheering on the result page: the main one (home's hero), then its friends at the sides */
+  heroes: string[];
 }
 
 /** config/home.json: home, page keys, daily gift / free gift / market, leaderboard, avatars, achievements (docs/01 §3.1, §4.14, docs/09) */
 export interface HomeConfig extends SideConfig {
   /** Left column keys top to bottom (gift, market; scaffold daily, wheel, tasks also possible) */
   side: string[];
-  /** Page keys in home's right column, top to bottom (store, levels, collect, rank); no tab bar (owner 2026-12-18) */
+  /** Page keys in home's right column, top to bottom (store, collect, rank); no tab bar (owner 2026-12-18), the chapter bar opens the level select */
   pages: string[];
   rank: RankConfig;
   avatars: AvatarConfig;

@@ -38,10 +38,10 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **C1** Three concept images (home, level screen, result page; Luna, `docs/16` §2) **confirmed by the owner**; home picture = style anchor `art/style/anchor.png`
 - [ ] **C2** App icon `art/approved/logo/logo_1024.png` -> `./run.sh native-icons`
 - [ ] **C3** Loading background and logo `client/assets/boot/bg.jpg`, `logo.png`
-- [ ] **C4** Home, page and chapter backgrounds (`resources/ui/bg/`)
+- [ ] **C4** Home and chapter backgrounds (`resources/ui/bg/`)
 - [ ] **C5** Home page-key and side-key icons, coin, chest and booster icons (`resources/ui/clay/ic_*`, `resources/ui/icon/*`)
 - [ ] **C7** Board pieces and collection cards drawn from the level-screen concept
-- [ ] **C9** Home showcase, result-page hero and title art (`resources/ui/win/*`); hero and home background by `docs/03` §4.10 (strong hero alone, pale quiet place)
+- [ ] **C9** Home hero and Play key (`resources/ui/home/`), result-page hero and title art (`resources/ui/win/*`); hero and home background by `docs/03` §4.10 (strong hero alone, small simple sharp place)
 - [ ] **C11** Studio splash registered (`studio/README.md`)
 - [ ] **C12** `./run.sh art-compress` and `./run.sh meta`; one web-build screenshot of each page compared with the concepts (self-review, `docs/16` §3); fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 

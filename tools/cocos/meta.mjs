@@ -39,9 +39,6 @@ const SLICES = existsSync(slicesPath) ? JSON.parse(readFileSync(slicesPath, 'utf
 // Codex 位图部件（ui/skin）的边距：tools/art/skin.py 切图时写的
 const skinSlicesPath = join(root, 'tools/art/slices_skin.json');
 if (existsSync(skinSlicesPath)) Object.assign(SLICES, JSON.parse(readFileSync(skinSlicesPath, 'utf8')));
-// 脚本算的磨砂面板（ui/clay）的边距：tools/clay_shapes.py 写的
-const claySlicesPath = join(root, 'tools/art/slices_clay.json');
-if (existsSync(claySlicesPath)) Object.assign(SLICES, JSON.parse(readFileSync(claySlicesPath, 'utf8')));
 
 /** 读 PNG / JPEG 的宽高（只看文件头） */
 function imageSize(abs) {

@@ -75,7 +75,7 @@ export function keysIn(dir: string): string[] {
 const LATER = /^(skin\/j_(?!btn_|orb$)|icon\/(chest|card_back))/;
 
 function uiFrames(): string[] {
-  return [...keysIn('ui/kit'), ...keysIn('ui/skin'), ...keysIn('ui/icon'), ...keysIn('ui/clay')];
+  return [...keysIn('ui/kit'), ...keysIn('ui/skin'), ...keysIn('ui/icon'), ...keysIn('ui/clay'), ...keysIn('ui/home')];
 }
 
 /**

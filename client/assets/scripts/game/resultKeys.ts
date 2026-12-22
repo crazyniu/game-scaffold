@@ -1,0 +1,54 @@
+// The keys of the result page, one row in every game (docs/09 section 8, owner 2026-12-22): Next on the left and "watch an ad, get xN" on
+// the right, the same size; without the offer Next alone in the middle. No Home key here: home is one tap away in the next level's
+// Settings. Where they stand: core/meta/uiLayout.ts resultKeys. Every layout of game/resultStyles.ts draws them with this function
+// (checked by client/tools/ui/rules.ts).
+import { Node } from 'cc';
+import { App } from '../services/app';
+import * as fx from '../ui/fx';
+import { tr } from '../ui/i18n';
+import { at, box, Btn, button, img } from '../ui/kit';
+import type { ResultCtx } from './resultStyles';
+
+/** `paid(extra)`: the ad was watched and the coins are in the save; the layout counts its number up and lets the coins fly */
+export function drawResultKeys(o: Node, c: ResultCtx, paid: (extra: number) => void): void {
+  const { next, ad } = c.keys;
+  const font = App.config.layout.result.font;
+  const nextShell = at(box('next', o), next.x, next.y);
+  // One main key a screen: beside the ad key Next steps back to blue
+  button(nextShell, { color: ad ? 'blue' : 'green', w: next.w, h: next.h, label: tr('WIN_NEXT'), fontSize: font, onTap: () => c.next() });
+  if (!ad) {
+    fx.breathe(nextShell, 0.035, 1.2);
+    return;
+  }
+  const extra = c.d.result.coins * (c.times - 1);
+  const claimed = c.adState === 'claimed';
+  const shell = at(box('double', o), ad.x, ad.y);
+  const key: Btn = button(shell, {
+    color: 'yellow',
+    w: ad.w,
+    h: ad.h,
+    label: claimed ? `+${extra}` : tr('WIN_TIMES', c.times),
+    fontSize: font,
+    onTap: async () => {
+      if (!key.enabled || !(await c.watch()) || !key.enabled) return;
+      // Watched: the key greys out and says how much more
+      key.setEnabled(false);
+      fx.stop(shell);
+      shell.setScale(1, 1, 1);
+      badge.active = false;
+      key.setLabel(`+${extra}`);
+      paid(extra);
+    },
+  });
+  // The video sign on the key's upper left corner, so that the word keeps the whole width
+  const badge = at(box('badge', shell), -ad.w / 2 + 10, ad.h / 2 - 6);
+  const face = img(badge, 'kit/round_green', 74, 74, 'face');
+  at(img(face, 'kit/ic_video', 44, 44, 'glyph'), 0, 3);
+  badge.angle = 12;
+  if (!c.adState) {
+    fx.breathe(shell, 0.04, 1.2);
+    return;
+  }
+  badge.active = !claimed;
+  key.setEnabled(false);
+}

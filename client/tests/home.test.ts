@@ -269,11 +269,11 @@ describe('集市', () => {
 });
 
 describe('Home page keys (no tab bar, owner 2026-12-18)', () => {
-  it('pages default Shop · Levels, only known pages, no repeats, no tab bar keys left', () => {
+  it('pages default Shop (the chapter bar opens the level select), only known pages, no repeats, no tab bar keys left', () => {
     const c = cfg() as HomeConfig & Record<string, unknown>;
-    assert.deepEqual(c.pages, ['store', 'levels']);
+    assert.deepEqual(c.pages, ['store']);
     assert.equal(new Set(c.pages).size, c.pages.length);
-    for (const t of c.pages) assert.ok(['store', 'collect', 'levels', 'rank'].includes(t), t);
+    for (const t of c.pages) assert.ok(['store', 'collect', 'rank'].includes(t), t);
     for (const gone of ['tabs', 'layout', 'map']) assert.ok(!(gone in c), gone);
   });
 

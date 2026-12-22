@@ -373,12 +373,12 @@ export class Shell {
    * The open page fades out as at a change of page and only the background stays (the way to an interstitial, game/flow.ts).
    * false: it comes back, for a page that stays open after all. The next go() fades its page in by itself
    */
-  fadePage(out: boolean): void {
+  fadePage(out: boolean, seconds = 0.15): void {
     const n = this.current?.page.node;
     if (!n) return;
     const op = opacity(n);
     Tween.stopAllByTarget(op);
-    tween(op).to(0.2, { opacity: out ? 0 : 255 }).start();
+    tween(op).to(seconds, { opacity: out ? 0 : 255 }).start();
   }
 
   /** 全屏压暗挡住操作（广告、读关卡时）。spin：中间放一个转圈（等广告拉到时，只压暗的话像是没点上）。dim 0 = 只挡操作，画面不变 */

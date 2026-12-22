@@ -639,12 +639,13 @@ const leadHost: LeadHost = {
 async function playInterstitial(late: () => void): Promise<InterstitialResult> {
   if (!App.platform.interstitialReady()) return App.platform.showInterstitial('int_level_end', late);
   // It looks like the usual change of page (owner 2026-12-23: no spinner): the result fades out, taps are locked, the ad comes
+  const lead = App.config.ads.interstitial.leadSeconds ?? 0.6;
   ui.busy(true, false, 0);
-  ui.fadePage(true);
+  ui.fadePage(true, lead);
   try {
     // Never put the ad under a finger that is still tapping "Next": that click is an accident, and Google counts it
     // The player who leaves meanwhile gets no ad, and the next level (with its music) waits until they are back
-    if (!(await leadIn(App.config.ads.interstitial.leadSeconds ?? 0.6, leadHost))) return 'none';
+    if (!(await leadIn(lead, leadHost))) return 'none';
     return await App.platform.showInterstitial('int_level_end', late);
   } catch (e) {
     // 广告出错按没播处理，照常往下走（不能卡在结算页）

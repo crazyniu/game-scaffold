@@ -30,6 +30,7 @@ tools/
   art/flat_skin.py        # code-drawn flat UI parts
   store/                  # store image export (export.py), listing check (check_listing.py), achievement icons
   setup/issue.mjs         # new-game checklist issue (setup-issue / setup-tick / setup-left)
+  release/start.mjs       # version update: open PRs and issues first (release-start)
   promo/  record/         # promo recording, editing, publishing (docs/14)
 client/
   assets/

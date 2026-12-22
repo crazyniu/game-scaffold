@@ -49,6 +49,8 @@ Web build (on a Mac with Cocos Creator 3.8.8). Not for testing: test on the Andr
 Development (Linux or CI, Node 22+):
   setup-issue [--reskin]  New game: create the checklist issue (every scaffold placeholder + release must-do) in this repo;
                         --reskin: the shorter list for a reskin of a shipped game (docs/16)
+  release-start [--submit]  First step of every version update: open PRs and issues, and which still need a decision;
+                        --submit = again before the store submission (docs/06 §6)
   release-audit <aab|apk|ipa|xcarchive>  Audit a built store package before upload (docs/06 §6): level files,
                         release config, AdMob ids, forbidden old ids, version, BILLING, 16 KB pages, Info.plist
   setup-tick <issue> <codes...> [--na "<reason>"]
@@ -356,6 +358,7 @@ case "$cmd" in
   record)       record "$@" ;;
   native-apply) node tools/native/apply.mjs ;;
   setup-issue)  node tools/setup/issue.mjs create "$@" ;;
+  release-start) node tools/release/start.mjs "$@" ;;
   release-audit) node tools/release/audit.mjs "$@" ;;
   setup-tick)   node tools/setup/issue.mjs tick "$@" ;;
   setup-left)   node tools/setup/issue.mjs left "$@" ;;

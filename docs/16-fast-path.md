@@ -18,7 +18,7 @@ Reskin:
 1. New private repo with a file snapshot of the source game (no history). The source repo stays untouched.
 2. Take the process docs and rules from the scaffold, replacing the source's older copies: `CLAUDE.md` hard rules and
    "Development flow", `docs/00`, `docs/05`, `docs/06`, `docs/12`, this doc, `.github/ISSUE_TEMPLATE/*`,
-   `tools/setup/issue.mjs`, `tools/release/audit.mjs`. A source game forked before 2026-12-14 still has device and
+   `tools/setup/issue.mjs`, `tools/release/audit.mjs`, `tools/release/start.mjs`. A source game forked before 2026-12-14 still has device and
    payment tests in its `docs/06` §6 and "phone only" rules; those must not survive the copy.
 3. Clear the source identity: list its package ids, code name, publisher, AdMob / Play / Firebase ids in
    `game.json` `release.forbiddenIds` (`./run.sh release-audit` fails on any of them); delete its `firebase/` files,
@@ -88,4 +88,4 @@ Start these right after PR 1, while Luna draws; each takes ids that go into `gam
   every language looked at before the upload, the public store page after it (`docs/13` §3).
 - ASO: `aso.py check` before the upload, texts read back after it, `aso.py rank --save` on launch day (`docs/17`).
 - Work saved for the next version: an issue labelled `next-release` with exact steps; every version update starts
-  with `gh issue list --label next-release`.
+  with `./run.sh release-start`: open PRs and issues are dealt with before the version is raised (`docs/06` §6).

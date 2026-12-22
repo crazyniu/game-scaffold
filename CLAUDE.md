@@ -66,6 +66,7 @@ The docs are the single source of truth: when rules or numbers change, update th
 17b. **The base is proven; new games swap parameters, not retest** (owner 2026-12-14: 「以后新游戏都不用测试探测、截图测试以及支付功能，因为底座本身都是没问题的，你只用把参数替换就行了」): no test probes (Firebase `first_open`, crash tests, cloud-save reinstall, leaderboard runs), no screenshot tests of the scaffold's screens and no payment tests (sandbox purchases, restore) for a new game; device checks of those features happen only in a scaffold PR that changes them (`docs/06` §6). **Ads: AdMob alone at launch**, no Unity or other mediation until the game's ad volume is up and the owner asks (`docs/06` §4). Builds for the owner go straight onto the owner's phone (iPhone `./package.sh` 2 -> 5), never through TestFlight.
 18. **Level difficulty: define it, sample it, then make the set** (owner 2026-12-18, Travel Goods Sort): say where the difficulty of the game is; the owner plays one sample level per tier before the whole set is made; tiers are anchored on the level the owner accepted; a robot's win rate never decides a level on its own. `docs/02` §6.0; boards with their rules, levels and rulers: `boards/` (`tapout/`, `shelf/`).
 19. **ASO comes first** (owner 2026-12-22: 「ASO 才是最重要的，关键词搜不到，游戏做得再好也没用」): search demand is checked before the theme and name are fixed; every store word is searched, true and winnable (`docs/17`); nothing is uploaded until `tools/store/check_listing.py` and `tools/store/aso.py check` pass; a live game's name changes only with the owner's yes.
+20. **A version update starts with the open PRs and issues** (owner 2026-12-22): `./run.sh release-start` before the version is raised, `./run.sh release-start --submit` before the submission. Merge or close every PR; do every issue, or label it `next-release` (this version) or `later` with the reason (`docs/06` §6).
 
 ## Development flow
 
@@ -93,6 +94,7 @@ tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build lev
 
 # Also on Linux (Node 22+)
 ./run.sh setup-issue           # new game: create the checklist issue first (hard rule 16); setup-tick <issue> <codes> / setup-left <issue>
+./run.sh release-start         # version update: open PRs and issues first (hard rule 20); --submit before the submission
 ./run.sh check                 # type check + .meta / image compression / save prefix checks + unit tests (same as CI)
 ./run.sh test                  # unit tests only
 ./run.sh level-verify          # every level passes by its reference solution

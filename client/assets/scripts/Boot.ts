@@ -1,7 +1,7 @@
 // 启动：画布与相机 → 加载页（上面盖着工作室启动画面，studio/）→ 资源包（微信版从网上下）→ 平台、配置、存档 → 文案、字体、界面图 → 界面外壳 → 主页。
 // 加载页见 docs/09：每一步按量占一段进度；哪步下载失败就停在那步，点「重试」从那步接着来。
 // 唯一挂在场景里的脚本，界面全部由代码生成（docs/09）。
-import { _decorator, Camera, Canvas, Color, Component, Game, Label, Layers, Node, ResolutionPolicy, UITransform, Widget, game, profiler, tween, view } from 'cc';
+import { _decorator, Camera, Canvas, Color, Component, Game, Label, Layers, Node, ResolutionPolicy, UITransform, Widget, game, profiler, sys, tween, view } from 'cc';
 import { DEBUG } from 'cc/env';
 import { GamePage } from './game/gameView';
 import { ResultPage } from './game/result';
@@ -30,6 +30,7 @@ import { App } from './services/app';
 import { now, today } from './services/clock';
 import { initAudio, sfx, startMusic } from './services/audio';
 import { loadStrings, matchLanguage, onLanguage, tr } from './ui/i18n';
+import { forgetHiddenShapes } from './ui/drawn';
 import { fitLog, setTapSound } from './ui/kit';
 import * as Popups from './ui/popups';
 import { switchLanguage } from './ui/popups';
@@ -89,6 +90,7 @@ export class Boot extends Component {
     fitScreen();
     profiler.hideStats();
     const canvas = this.createCanvas();
+    if (DEBUG && sys.isBrowser) forgetHiddenShapes();
     if (DEBUG) this.errorOverlay(canvas);
     const loading = new LoadingView(canvas);
     // 工作室启动画面（studio/README.md）：有引擎插屏的平台接着它画同一个画面（眨眼、淡出），微信自己淡入。每次冷启动一次

@@ -190,7 +190,7 @@ A robot's win rate may be printed for reference. It never decides a level on its
 |---|---:|---:|---:|---:|---|
 | Tile (12, 16, 20, 24, 28, 32, 36) | 67 | 75% | 9% | 85-100% | the count of tight decisions is a fair ruler; pick deals with at most one guess |
 | Shelf (20, 22, 25, 28, 30, 33, 35, 40, 44, 45, 50) | 118 | 29% | 47% | 25-88% | half of what the ruler counts can't be seen: 4-6 deep stacks hide about half of the items. Pick by key moments and guesses, with shallower stacks: on level 35's shelf at 4 deep with 12 kinds, 42 of 211 deals held 2-3 key moments and 7 held 4-6, with at most one guess (one per 2 s and per 14 s) |
-| Tap-out | all pieces are on show | - | 0 | - | without a countdown or a bomb nothing can be lost and the order does not matter: such a level holds no decision (Waddle Out's files: 884 of the 1299 levels after 200) |
+| Tap-out | all pieces are on show | - | 0 | - | the only ways to lose are a countdown and a bomb, so a level without either cannot be lost and at most a careless bump locks it: past 50 every level needs one. In Waddle Out's files 884 of the 1299 levels after 200 have neither; what else makes its order matter is to be measured with its own rules first |
 
 **The curve after 50**: a hard level every fifth (or tenth) as before and an easy one right after it; the kind of moment changes from level to level; no two alike within 30 (`./run.sh level-copies --gap=30`, and the plan's board and obstacles differ); nothing harder than the hard ones of 21-50 before level 150, then slowly up (one more key moment, reasons further ahead, never more guesses). The level after a new piece is mild, teaching levels stay easy.
 

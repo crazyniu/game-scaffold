@@ -1,6 +1,7 @@
 // 配置表：assets/resources/config 下的 JSON（数值只在这里，CLAUDE.md 硬性约束 5）。启动时读一次。
 import { JsonAsset, resources } from 'cc';
 import type { AdsConfig, CardDef, EconomyConfig, GameUiConfig, HomeConfig, LevelsConfig } from '../core/config';
+import type { UiLayoutConfig } from '../core/meta/uiLayout';
 import { DemoLevel, generate, kindOf, LevelSeeds, NO_SEEDS } from '../core/demo/level';
 import { lab } from '../devtools/levelLab';
 
@@ -37,11 +38,13 @@ export class Config {
   ui!: GameUiConfig;
   /** Home, tab bar, daily gift / free gift / market, leaderboard, avatars, achievements (config/home.json) */
   home!: HomeConfig;
+  /** The fixed layout: sizes and places of home, the top row and the small keys (config/ui_layout.json, docs/09 §6) */
+  layout!: UiLayoutConfig;
   cards: CardDef[] = [];
   cardById = new Map<string, CardDef>();
 
   async load(): Promise<void> {
-    const [eco, ads, levels, cards, ui, seeds, home] = await Promise.all([
+    const [eco, ads, levels, cards, ui, seeds, home, layout] = await Promise.all([
       loadJson<EconomyConfig>('config/economy'),
       loadJson<AdsConfig>('config/ads'),
       loadJson<LevelsConfig>('config/levels'),
@@ -49,8 +52,10 @@ export class Config {
       loadJson<GameUiConfig>('config/game_ui'),
       loadJson<LevelSeeds>('config/level_seeds'),
       loadJson<HomeConfig>('config/home'),
+      loadJson<UiLayoutConfig>('config/ui_layout'),
     ]);
     this.home = home;
+    this.layout = layout;
     this.seeds = seeds;
     this.ui = ui;
     this.eco = eco;

@@ -2,7 +2,8 @@
 // 有标题时底板往上长 HEAD，蓝色标题牌骑在上沿正中；右上角红色关闭键压在板角上。标题区加在 h 之外，内容坐标不受影响。
 import { Node, tween } from 'cc';
 import { popIn, popOut, stop } from './fx';
-import { COLOR, blockInput, box, fit, keyButton, LIGHT_INK, onTap, opacity, plate, resizePlate, setInk, slice, text, textWidth, tint } from './kit';
+import { closeKey } from './keys';
+import { COLOR, blockInput, box, fit, LIGHT_INK, onTap, opacity, plate, resizePlate, setInk, slice, text, textWidth, tint } from './kit';
 
 /** 标题区高度 */
 export const HEAD = 64;
@@ -111,10 +112,7 @@ export function openPopup(o: PopupOpts): Popup {
       p.close();
       o.onX?.();
     };
-    // 关闭键：红色图标键 + 白叉，压在底板的右上角
-    const x = keyButton(body, 'red', 'kit/ic_x', 72, onX, 0.5);
-    x.setPosition(o.w / 2 - 18, o.h / 2 + head - 18, 0);
-    x.name = 'close';
+    closeKey(body, onX).setPosition(o.w / 2 - 18, o.h / 2 + head - 18, 0);
   }
   if (o.tapOutside) onTap(dim, () => p.close(), { press: 0, sound: null });
   popIn(body);

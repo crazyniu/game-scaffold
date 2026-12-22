@@ -1,15 +1,11 @@
-// 界面外壳：分层、页面切换、顶栏、提示条。
-// 外壳不带底栏：主页是总入口，别的页面都从主页点进去、左上角返回（docs/01）；顶栏按需显示：主页、商店。
-// No tab bar (owner 2026-12-18): every page but home has the back key.
+// The shell of the interface: layers, changing pages, the head of side pages, toasts.
+// No tab bar (owner 2026-12-18): home is the way to every page, every other page has the Back key at the top left (docs/01).
 import { Graphics, Label, Node, Tween, UITransform, Vec3, tween } from 'cc';
-import * as Album from '../core/meta/album';
-import * as PlayerData from '../core/meta/playerData';
-import * as Lives from '../core/meta/lives';
 import { App } from '../services/app';
-import { now } from '../services/clock';
 import { bannerBusy } from './banner';
 import { fadeIn, popIn } from './fx';
-import { COINS_SHOWN_MAX, COLOR, Capsule, at, fmtCoins, hex, blockInput, box, capsule, fit, img, keyButton, onTap, opacity, pageTitle, plate, setImg, size, slice, text, tint, resizePlate, textWidth } from './kit';
+import { backKey, backSize, coinPill } from './keys';
+import { COLOR, Capsule, at, fmtCoins, blockInput, box, fit, opacity, pageTitle, size, sizeOf, slice, text, tint, textWidth } from './kit';
 import { closeAllPopups, initPopups, popupCount } from './popup';
 import { Screen } from './screen';
 import { Scroller } from './scroll';
@@ -21,24 +17,18 @@ const PAGE_FEATURE: Record<string, string> = { collect: 'album', tasks: 'tasks' 
 /** 页面最底下留的空（再加上机型的安全区，Screen.bottom 已经算进去了） */
 export const PAGE_BOTTOM = 24;
 
-/** 子页面页头的中线离屏幕顶多远、返回键多大、标题牌多高 */
-export const HEAD_Y = 76;
-const HEAD_KEY = 88;
-/** 微信小游戏里的返回键（页头在胶囊那一行，比平常小一点） */
-const HEAD_KEY_CAP = 76;
+/** Height of a side page's title plate (its Back key and coin pill: ui/keys.ts) */
 const HEAD_TITLE = 76;
+/** Room a title leaves for the coin pill at the head's right end */
+const COINS_ROOM = 204;
 /** 不垫标题牌的标题字号 */
 const BARE_TITLE = 50;
 /** 页头下面的内容从这里开始（离屏幕顶） */
 export const HEAD_BOTTOM = 136;
 
-/** 金币条：宽、高、字号 */
-const COINS_W = 196;
-const COINS_H = 64;
-
-/** 微信小游戏里子页面的金币条放在胶囊那一行下面：它的中线 */
+/** WeChat: a side page's coin pill stands under the capsule's row; its middle */
 function coinsRowY(): number {
-  return Screen.headY - Screen.headH / 2 - 10 - COINS_H / 2;
+  return Screen.headY - Screen.headH / 2 - 10 - App.config.layout.coins.h / 2;
 }
 
 /**
@@ -82,23 +72,13 @@ export function pageHead(
   title: string,
   o: { onBack?: () => void; coins?: boolean; plate?: boolean; back?: boolean; title?: boolean } = {},
 ): Capsule | null {
-  const y = Screen.headY;
-  const onBack = o.onBack ?? (() => ui.back());
-  // 微信版返回键 76（原来和胶囊一样高 61，太小）
-  const key = Screen.cap ? HEAD_KEY_CAP : HEAD_KEY;
   // back: false = no back key (the title still keeps clear of where the key would be)
-  if (o.back !== false) {
-    const back = keyButton(parent, 'blue', 'kit/ic_back', key, onBack);
-    at(back, Screen.left + 24 + key / 2, y);
-    back.name = 'back';
-  }
+  if (o.back !== false) backKey(parent, o.onBack ?? (() => ui.back()));
   // title: false = 标题另外放（页面自己重画时把标题画在自己的层里，见 headTitle）
   if (o.title !== false) headTitle(parent, title, o);
   if (!o.coins) return null;
-  // 宽度按「9999」定（宽度自适应，右边别空一大截；数字多少条都一样宽，不跳）
-  const c = capsule(parent, COINS_W, COINS_H, 'icon/coin', fmtCoins(App.save.data.coins), 30, 'skin/f_hud', String(COINS_SHOWN_MAX));
-  const cw = (c.node.getComponent(UITransform) as UITransform).width;
-  at(c.node, Screen.right - 24 - cw / 2, Screen.cap ? coinsRowY() : y);
+  const c = coinPill(parent, fmtCoins(App.save.data.coins));
+  at(c.node, Screen.right - 24 - sizeOf(c.node).w / 2, Screen.cap ? coinsRowY() : Screen.headY);
   watchCoins(c);
   return c;
 }
@@ -109,7 +89,7 @@ export function pageHead(
  */
 export function headTitle(parent: Node, title: string, o: { coins?: boolean; plate?: boolean } = {}): Node {
   const y = Screen.headY;
-  const key = Screen.cap ? HEAD_KEY_CAP : HEAD_KEY;
+  const key = backSize();
   if (Screen.cap) {
     // 标题牌和平常一样大（缩到胶囊高太小了），居中；最宽只能到胶囊左边那个圆按钮前面（两边对称），字太长就缩小
     // 宽度按字来、两边留得窄一点，不撑到最小 220（标题牌再小一点，别贴着胶囊左边的圆按钮）。
@@ -124,7 +104,7 @@ export function headTitle(parent: Node, title: string, o: { coins?: boolean; pla
   }
   if (o.plate === false) {
     // 标题居中，两边让开返回键和金币条（按宽的那边对称着让）
-    const side = 24 + Math.max(key, o.coins ? COINS_W : 0) + 16;
+    const side = 24 + Math.max(key, o.coins ? COINS_ROOM : 0) + 16;
     const t = bareTitle(parent, title, Screen.innerW - side * 2);
     at(t, 0, y);
     return t;
@@ -172,13 +152,11 @@ function bareTitle(parent: Node, s: string, maxW: number): Node {
  */
 export function headBottom(coins = false): number {
   const base = Screen.headTop - HEAD_BOTTOM;
-  return Screen.cap && coins ? Math.min(base, coinsRowY() - COINS_H / 2 - 8) : base;
+  return Screen.cap && coins ? Math.min(base, coinsRowY() - App.config.layout.coins.h / 2 - 8) : base;
 }
 
 export abstract class Page {
   node!: Node;
-  /** 这一页要不要顶栏（金币、生命、设置）：用得到才放，见 docs/01 */
-  readonly topBar: boolean = false;
   abstract build(root: Node): void;
   /** 每次切到这一页时调；arg 是 go() 传进来的参数 */
   show(_arg?: unknown): void {}
@@ -203,163 +181,13 @@ export abstract class Page {
   }
 }
 
-/**
- * 主页顶栏：一整条宝蓝亮面条——左端头像框压在条上，中间一道深色凹槽里放金币（带绿色加号）和生命，右端设置键。
- * 顶上垫一层淡渐变压住背景图
- */
-class TopBar {
-  node: Node;
-  /** 金币数字和图标（别的页面飞金币时当落点） */
-  readonly coins: Label;
-  readonly coinIcon: Node;
-  private lives: Label;
-  private timer: Label;
-  private lifeRoom = 0;
-  private coinRoom = 0;
-  private heart: Node;
-  private avatar: Node;
-  private frame: Node;
-  private shownCoins = -1;
-  private shownAvatar = '';
-  /** 尺寸倍数：平常 1；微信小游戏里缩一点放进胶囊那一行 */
-  private k = 1;
-  /** 头像框边长 */
-  private AV = 92;
-  /**
-   * 微信小游戏里两条小条按内容定宽、从左往右挨着排（宽度自适应）：金币条按「9999」定宽（不随数字跳），
-   * 生命条随内容（回满前多一截倒计时）。平常（App、浏览器）两条平分头像和设置键之间的宽
-   */
-  private fitWidth = false;
-  private lifeTap!: Node;
-  private lifeX0 = 0;
-  private PH = 72;
-
-  constructor(parent: Node, actions: { coins: () => void; lives: () => void; settings: () => void; profile: () => void }) {
-    // 平面顶栏（新设计）：不再有一整条底板，四块东西各自浮在场景上——
-    // 头像方块 | 金币小条（带绿色加号）| 生命小条（回满前带倒计时）| 设置键。两条小条是不凸起的白色圆角块，字深蓝不描边（容器一律是白的）。
-    // 微信小游戏（有胶囊按钮）：整条挪到胶囊那一行、和胶囊一样高，右边停在胶囊左边（上面太空）；
-    // 那一行放上设置键太挤，设置键挪到主页底部「开始」的左边（HomePage），这里只放头像、金币、生命
-    const withKey = !Screen.cap;
-    // 微信版：条和字按 0.84 倍（原来缩到胶囊高 0.73 倍，太小），头像单独放大到 84；整排宽按字体量过放得下
-    const k = Screen.cap ? 0.84 : 1;
-    this.k = k;
-    const left = Screen.left + 20;
-    const right = Screen.cap ? Screen.headRight : Screen.right - 20;
-    const BW = right - left;
-    this.node = box('topbar', parent, Screen.W, 120 * k);
-    at(this.node, 0, Screen.headY);
-    const L = left;
-    const G = Math.round(14 * k);
-    const AV = Screen.cap ? 84 : 92;
-    this.AV = AV;
-    const KEY = withKey ? 84 * k : 0;
-    const PH = 72 * k;
-    // 头像
-    this.frame = img(this.node, 'skin/f_avatar', AV, AV, 'avatarFrame');
-    at(this.frame, L + AV / 2, 0);
-    this.avatar = img(this.frame, 'icon/avatar', (70 * AV) / 92, (70 * AV) / 92, 'avatar');
-    at(this.avatar, 0, (5 * AV) / 92);
-    onTap(this.frame, actions.profile);
-    // 设置
-    if (withKey) at(keyButton(this.node, 'blue', 'kit/ic_gear', KEY, actions.settings), right - KEY / 2, 0);
-    // 两条小条平分头像和设置键之间的宽：金币略宽（最多 7 位数 + 加号）
-    const room = BW - AV - KEY - G * (withKey ? 3 : 2);
-    const CW = Math.round(room * 0.54);
-    const lw = room - CW;
-    this.fitWidth = !withKey;
-    this.PH = PH;
-    const coinTap = plate(this.node, 'skin/f_dock', CW, PH, 'coins');
-    // 数字放在条的正中线上（按字体量过：数字的字形中心就在节点中心，字没上下居中）
-    this.coins = text(coinTap, String(COINS_SHOWN_MAX), Math.round(36 * k), { align: 'left' });
-    // 按内容定宽：图标区 76 + 「9999」的宽 + 10 + 加号区 61
-    // +2：留一点余量，免得「9999」差零点几像素被缩一号字
-    const cw = this.fitWidth ? Math.round((76 + 10 + 61) * k + textWidth(this.coins) + 2) : CW;
-    if (this.fitWidth) resizePlate(coinTap, cw, PH);
-    at(coinTap, L + AV + G + cw / 2, 0);
-    this.coinIcon = img(coinTap, 'icon/coin', 58 * k, 58 * k, 'icon');
-    at(this.coinIcon, -cw / 2 + 38 * k, 0);
-    at(this.coins.node, -cw / 2 + 76 * k, 0);
-    at(keyButton(coinTap, 'green', 'kit/ic_plus', 50 * k, null, 0.5), cw / 2 - 36 * k, 0);
-    this.coinRoom = cw - (76 + 36 + 25 + 10) * k;
-    onTap(coinTap, actions.coins);
-    // 生命：图标 + 数量，回满前后面跟一个小号倒计时
-    const lifeTap = plate(this.node, 'skin/f_dock', lw, PH, 'lives');
-    this.lifeTap = lifeTap;
-    this.lifeRoom = this.fitWidth ? right - (L + AV + G + cw + G) : lw;
-    this.lifeX0 = L + AV + G + cw + G;
-    at(lifeTap, this.lifeX0 + lw / 2, 0);
-    this.heart = img(lifeTap, 'icon/heart', 58 * k, 58 * k, 'icon');
-    at(this.heart, -lw / 2 + 38 * k, 0);
-    this.lives = text(lifeTap, '5/5', Math.round(36 * k), { align: 'left' });
-    at(this.lives.node, -lw / 2 + 76 * k, 0);
-    this.timer = text(lifeTap, '', Math.round(24 * k), { align: 'left', color: hex('#5E86C0') });
-    onTap(lifeTap, actions.lives);
-  }
-
-  refresh(): void {
-    const s = App.save.data;
-    const eco = App.config.eco;
-    const t = now();
-    if (this.shownCoins !== s.coins) {
-      this.coins.string = fmtCoins(s.coins);
-      fit(this.coins, this.coinRoom, Math.round(36 * this.k), Math.round(22 * this.k));
-      if (this.shownCoins >= 0) popIn(this.coins.node, 0, 0.2);
-      this.shownCoins = s.coins;
-    }
-    // 集齐收藏的头像框：换成金色
-    const k = this.k;
-    const av0 = this.AV;
-    setImg(this.frame, Album.hasFrame(s) ? 'skin/f_avatar_gold' : 'skin/f_avatar', av0, av0);
-    // 头像换成收藏卡的卡面（docs/01）
-    const av = PlayerData.avatarOf(s);
-    if (av !== this.shownAvatar) {
-      this.shownAvatar = av;
-      setImg(this.avatar, av ? `card/${av}` : 'icon/avatar', (70 * av0) / 92, (70 * av0) / 92);
-    }
-    const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    let tail = '';
-    if (Lives.isUnlimited(s, t)) {
-      setImg(this.heart, 'icon/heart_inf', 58 * k, 58 * k);
-      this.lives.string = '∞';
-      tail = mmss(Lives.unlimitedLeft(s, t));
-    } else {
-      setImg(this.heart, 'icon/heart', 58 * k, 58 * k);
-      const n = Lives.count(s, eco, t);
-      const full = n >= eco.lives.max;
-      this.lives.string = full ? `${n}/${eco.lives.max}` : String(n);
-      if (!full) tail = mmss(Lives.secondsToNext(s, eco, t));
-    }
-    this.timer.string = tail;
-    this.lives.updateRenderData(true);
-    const lw = (this.lives.node.getComponent(UITransform) as UITransform).width;
-    if (this.fitWidth) {
-      // 生命条随内容定宽：图标区 76 + 数量 +（倒计时：8 + 倒计时宽）+ 右边留 20，最宽到胶囊左边
-      fit(this.timer, this.lifeRoom - (76 + 8 + 20) * k - lw, Math.round(24 * k), Math.round(18 * k));
-      const tw = tail ? 8 * k + textWidth(this.timer) : 0;
-      const w = Math.min(this.lifeRoom, Math.round(76 * k + lw + tw + 20 * k));
-      resizePlate(this.lifeTap, w, this.PH);
-      at(this.lifeTap, this.lifeX0 + w / 2, 0);
-      at(this.heart, -w / 2 + 38 * k, 0);
-      at(this.lives.node, -w / 2 + 76 * k, 0);
-      at(this.timer.node, -w / 2 + 76 * k + lw + 8 * k, -2 * k);
-      return;
-    }
-    const tx = this.lives.node.position.x + lw + 8 * k;
-    at(this.timer.node, tx, -2 * k);
-    // 倒计时最多写到这一条的右边留 18 的地方
-    fit(this.timer, this.lifeRoom / 2 - 18 * k - tx, Math.round(24 * k), Math.round(18 * k));
-  }
-}
-
 export class Shell {
   root!: Node;
   bg!: Node;
   pages!: Node;
-  bars!: Node;
   popups!: Node;
   toasts!: Node;
   fx!: Node;
-  topbar!: TopBar;
   private registry = new Map<string, () => Page>();
   private built = new Map<string, Page>();
   private current: { name: string; page: Page; arg: unknown } | null = null;
@@ -373,16 +201,14 @@ export class Shell {
     return this.current?.name ?? '';
   }
 
-  init(canvas: Node, topActions: ConstructorParameters<typeof TopBar>[1]): void {
+  init(canvas: Node): void {
     this.root = box('ui', canvas, Screen.W, Screen.H);
     this.bg = box('bg', this.root, Screen.W, Screen.H);
     this.pages = box('pages', this.root, Screen.W, Screen.H);
-    this.bars = box('bars', this.root, Screen.W, Screen.H);
     this.popups = box('popups', this.root, Screen.W, Screen.H);
     this.fx = box('fx', this.root, Screen.W, Screen.H);
     this.toasts = box('toasts', this.root, Screen.W, Screen.H);
     initPopups(this.popups);
-    this.topbar = new TopBar(this.bars, topActions);
   }
 
   register(name: string, make: () => Page): void {
@@ -439,7 +265,6 @@ export class Shell {
       this.navs++;
       prev.arg = arg;
       next.show(arg);
-      this.refreshTopbar();
       return;
     }
     closeAllPopups();
@@ -459,10 +284,6 @@ export class Shell {
     next.node.active = true;
     next.show(arg);
     fadeIn(next.node, 0.15);
-    this.topbar.node.active = next.topBar;
-    // show() 已经把页面画好了，这里只刷顶栏：原来还调一遍页面的 refresh()，收藏、任务、地图等整页又重建一次，
-    // 刚建好的进场动画也被销毁
-    this.refreshTopbar();
   }
 
   back(): void {
@@ -470,26 +291,12 @@ export class Shell {
     this.open(this.history.pop() ?? HOME, undefined, false);
   }
 
-  private refreshTopbar(): void {
-    try {
-      if (this.topbar.node.active) this.topbar.refresh();
-    } catch (e) {
-      reportError('topbar.refresh', e);
-    }
-  }
-
-  /** 存档变了以后调：当前页、顶栏一起刷新 */
+  /** The save changed: the open page draws itself again */
   refresh(): void {
-    // 各自兜住：一块出错不连累别的
-    for (const [name, f] of [
-      ['page', () => this.current?.page.refresh()],
-      ['topbar', () => this.topbar.node.active && this.topbar.refresh()],
-    ] as const) {
-      try {
-        f();
-      } catch (e) {
-        reportError(`${name}.refresh`, e);
-      }
+    try {
+      this.current?.page.refresh();
+    } catch (e) {
+      reportError('page.refresh', e);
     }
   }
 
@@ -503,15 +310,13 @@ export class Shell {
   }
 
   /** 换语言：页面全部按新文案重建，回到当前页（局内、结算、锁页回主页） */
-  rebuild(topActions: ConstructorParameters<typeof TopBar>[1]): void {
+  rebuild(): void {
     const name = this.current?.name ?? HOME;
     closeAllPopups();
     for (const p of this.built.values()) p.node.destroy();
     this.built.clear();
     this.current = null;
     this.history = [];
-    this.topbar.node.destroy();
-    this.topbar = new TopBar(this.bars, topActions);
     this.go(name === 'game' || name === 'result' || name === 'lock' ? HOME : name);
   }
 
@@ -524,8 +329,8 @@ export class Shell {
    * 窗口大小、安全区变了（Screen 已经重新量过）：各层改大小，页面按新尺寸重建、留在原来那一页；
    * 局内、结算自己重排（Page.relayout），不重开这一局
    */
-  relayout(topActions: ConstructorParameters<typeof TopBar>[1]): void {
-    for (const n of [this.root, this.bg, this.pages, this.bars, this.popups, this.fx, this.toasts]) size(n, Screen.W, Screen.H);
+  relayout(): void {
+    for (const n of [this.root, this.bg, this.pages, this.popups, this.fx, this.toasts]) size(n, Screen.W, Screen.H);
     const cur = this.current;
     if (cur) size(cur.page.node, Screen.W, Screen.H);
     const kept = cur !== null && cur.page.relayout();
@@ -535,14 +340,10 @@ export class Shell {
       p.node.destroy();
       this.built.delete(name);
     }
-    const bar = this.topbar.node.active;
-    this.topbar.node.destroy();
-    this.topbar = new TopBar(this.bars, topActions);
-    this.topbar.node.active = bar;
     if (cur && !kept) {
       this.current = null;
       this.open(cur.name, cur.arg, false);
-    } else this.refreshTopbar();
+    }
   }
 
   /** 屏幕中间偏上的一条提示，1.6 秒后消失 */

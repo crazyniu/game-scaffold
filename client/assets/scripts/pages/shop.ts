@@ -14,7 +14,7 @@ import { sfx } from '../services/audio';
 import { now, today } from '../services/clock';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
-import { Btn, COLOR, Capsule, at, hex, button, fitPair, fmt, fmtCoins, img, lazyImg, opacity, plate, slice, text } from '../ui/kit';
+import { Btn, COLOR, Capsule, at, hex, button, fitPair, fmt, fmtCoins, img, lazyImg, lockPlate, opacity, slice, text } from '../ui/kit';
 import { AdOffer, adsOn, coinsFly, skillName, spend, storeOpen, watchAd } from '../ui/popups';
 import { contentW } from '../ui/glass';
 import { Screen } from '../ui/screen';
@@ -216,7 +216,7 @@ export class ShopPage extends Page {
       onTap: () => void this.adSkill(id),
     });
     at(ad.node, btnW / 2 - adW / 2, btnY);
-    const lock = plate(n, 'skin/j_btn_gray', btnW, btnH, 'lock');
+    const lock = lockPlate(n, btnW, btnH);
     at(lock, 0, btnY);
     const li = img(lock, 'kit/ic_lock', 44, 44, 'ic');
     const ll = text(lock, tr('SKILL_LOCKED', Skills.unlockLevel(eco, id)), 30);

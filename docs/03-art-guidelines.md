@@ -97,6 +97,15 @@ Brief template:
 
 Never use the **glossy jelly / "Web 2.0" glass-highlight look**: a button, key or bar whose face is a top-to-bottom gradient with a **semi-transparent white band (gloss highlight) over its upper third**, and pieces with **white specular shine spots** that make them look like shiny plastic (Yarn Sort's rejected first pass: code-drawn "candy" buttons, yarn balls and stitches with white shine). Neither in code (`flat_skin.py` or any other drawing) nor in Codex pictures: briefs say "matte, NO gloss, NO white highlight band, NO shine spots". Buttons and keys follow the game's approved concept (§5.0) or the scaffold's flat parts.
 
+## 4.10 The home picture: strong hero, quiet place (owner 2026-12-22)
+
+The owner compared two homes side by side and sent Car Jam's car park and Ship Jam's first harbour back: the icons and the hero drowned in what was drawn behind them. Hero and place are **two pictures**; each brief says:
+
+- **Hero** (transparent, its own picture): one figure or vehicle, strong saturated colours, big simple shape, matte, whole, nothing beside it. Shown 540-640 of 750 wide.
+- **Place** (background, 9:16 or longer, no hero, no text): "simple, pale, hazy, low contrast, like seen through morning mist; one or two small simple objects near the middle; no crowd, no flags, no windows in rows, no small props; matte, NO gloss".
+- **Zones, as fractions of the 9:16 picture**: x 0-0.22 and 0.78-1, over y 0.2-0.65 (behind the shortcut columns): only sky, water or plain ground. Objects of the place: x 0.25-0.75, y 0.2-0.45. Below y 0.45 plain ground or water: hero, chapter bar and Play stand there. Below the 9:16 part the ground just goes on (long phones).
+- **Measure it**: `npx tsx tools/ui/home_picture.ts <picture>` (in `client/`; `./run.sh check` runs it on the shipped `bg/home`) counts hard edges behind the hero and warns above 12 %. The approved pictures have 3 and 8 %, the two sent back 19 and 21 % (`docs/ux/img/home_bg_ok_*.jpg`, `home_bg_bad_*.jpg`). It is a warning from four pictures: the eye decides. The strips behind the columns are not measured, because there the numbers of approved and rejected pictures overlap; look at them.
+
 ## 5.0 Building a screen to an approved concept image (Yarn Sort, owner 2026-12-14)
 
 When the owner has approved a concept image for a screen (`docs/ux/img/concept-*.jpg`), **that image is the spec**. Yarn Sort's first level-screen pass was rejected (「和设计图差距很大……按钮的风格非常丑……都是发光的毛线……需要做图的时候就用 Codex 来生图」) because it reinterpreted the concept instead of copying it. Rules:

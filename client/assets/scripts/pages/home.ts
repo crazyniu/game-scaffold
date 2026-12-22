@@ -1,5 +1,5 @@
 // 主页（docs/09 第 6 节；版式从 Animal Out 搬来，2026-12-10 起是底座的默认版式）：
-// 左上头像键（进个人资料页）、它右边金币条（点了进商城），右上设置键；金币条下面居中一条进度拼图（当前那幅的小图和「n/20」，点了进图册，scaffold #28）；
+// 左上金币条（点了进商城），右上设置键；金币条下面居中一条进度拼图（当前那幅的小图和「n/20」，点了进图册，scaffold #28）；
 // 左边一列磨砂圆入口键（config/home.json 的 side：礼包、集市，底座的每日挑战、转盘、任务也能放）；
 // 中间是展示区（每个游戏自己的画面，game/homeShow.ts；Animal Out 是背景图里的牛棚和趴在栅栏上的动物）；
 // 下面写着关号的绿色开始键（呼吸）。No tab bar (owner 2026-12-18): the pages (home.json `pages`: shop, level select; collection,
@@ -9,7 +9,6 @@
 import { Node, Sprite, Tween, UITransform } from 'cc';
 import * as Achievements from '../core/meta/achievements';
 import * as Album from '../core/meta/album';
-import * as Avatar from '../core/meta/avatar';
 import * as DailyChallenge from '../core/meta/dailyChallenge';
 import * as Features from '../core/meta/features';
 import * as Tasks from '../core/meta/tasks';
@@ -21,17 +20,16 @@ import { kindTag, levelKind } from '../game/levelKind';
 import { App } from '../services/app';
 import { today } from '../services/clock';
 import * as fx from '../ui/fx';
-import { coinBar, coinBarTopLeft, glassKey } from '../ui/glass';
+import { glassKey } from '../ui/glass';
 import { tr } from '../ui/i18n';
-import { at, box, Btn, button, Capsule, fit, fmtCoins, img, keyButton, lazyImg, redDot, sizeOf, text } from '../ui/kit';
+import { coinPill, hudRow, settingsKey } from '../ui/keys';
+import { at, box, Btn, button, Capsule, fit, fmtCoins, img, lazyImg, redDot, text } from '../ui/kit';
 import { openPopup } from '../ui/popup';
 import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
 import { arriveHome, gateOpen, openSide, sideState, SideId } from './side';
 
-/** 头像键多大（设置键是 76 的蓝圆键，头像键是磨砂圆键、大一点） */
-const FACE_KEY = 88;
 /** 入口键的直径、上下两个键中心隔多远、最上面那个键的中心比屏幕顶（安全区下沿）低多少 */
 const SIDE = 124;
 const SIDE_STEP = 150;
@@ -42,11 +40,6 @@ const SIDE_CLEAR = 24;
 const PLAY = { w: 460, h: 132, above: 140, font: 60 };
 /** The showcase starts this far below the coin bar row */
 const SHOW_TOP = 60;
-
-/** 头像键的中心 x：和下面那列入口键对齐 */
-function faceX(): number {
-  return Screen.left + 24 + SIDE / 2;
-}
 
 /** 左边一列能放的入口：礼包、集市（pages/side.ts）；底座的每日挑战、转盘、任务（按关开放，core/meta/features.ts） */
 interface SideDef {
@@ -101,8 +94,6 @@ export class HomePage extends Page {
   /** 开始键的壳（呼吸放在壳上，按钮自己按下时要缩放，两样动画不能抢同一个节点） */
   private playShell!: Node;
   private tag: Node | null = null;
-  private face: Node | null = null;
-  private hudY = 0;
   private keys: SideKey[] = [];
   /** The pages' keys, right column under the settings key */
   private pageKeys: { id: PageId; node: Node }[] = [];
@@ -113,14 +104,10 @@ export class HomePage extends Page {
     const bgH = Math.max(Screen.H, Screen.W * 1.5) + 40;
     lazyImg(root, 'bg/home', (bgH * 1024) / 1536, bgH);
 
-    const hudY = Screen.top - 64 + Screen.lift;
-    this.hudY = hudY;
-    this.coins = coinBar(root, '', storeOpen() ? () => ui.go('store') : undefined);
-    // with the avatar key (home.json avatarKey) the coin bar sits right of it; without, at the top left like every page
-    if (App.config.home.avatarKey) at(this.coins.node, faceX() + FACE_KEY / 2 + 14 + sizeOf(this.coins.node).w / 2, hudY);
-    else coinBarTopLeft(this.coins);
+    const hudY = hudRow().y;
+    this.coins = coinPill(root, '', storeOpen() ? () => ui.go('store') : undefined);
     watchCoins(this.coins);
-    at(keyButton(root, 'blue', 'kit/ic_gear', 76, () => settingsPopup('home')), Screen.right - 58, hudY);
+    settingsKey(root, () => settingsPopup('home'));
 
     // 开始键：展示区下面；键上直接写关号
     const shell = box('play', root);
@@ -191,7 +178,6 @@ export class HomePage extends Page {
       const t = (this.tag = kindTag(this.play.node, kind, 44, 'tag'));
       at(t, PLAY.w / 2 - 18 - (t.getComponent(UITransform) as UITransform).width / 2, PLAY.h / 2 - 4);
     }
-    this.faceKey();
     for (const k of this.keys) {
       const st = this.state(k.def.id);
       k.node.active = st.open || !HIDDEN_UNTIL_OPEN.includes(k.def.id);
@@ -234,16 +220,6 @@ export class HomePage extends Page {
       const left = Math.max(1, st.at - App.save.data.level);
       ui.toast(left === 1 ? tr('H_LOCK_LEFT_1') : tr('H_LOCK_LEFT', left));
     }
-  }
-
-  /** 左上角的头像键：自己挑的头像（core/meta/avatar.ts），点了进个人资料页 */
-  private faceKey(): void {
-    this.face?.destroy();
-    this.face = null;
-    if (!App.config.home.avatarKey) return;
-    const k = glassKey(this.root, `avatar/${Avatar.current(App.config.home.avatars, App.save.data)}`, FACE_KEY, () => ui.go('profile'), 'face');
-    at(k, faceX(), this.hudY);
-    this.face = k;
   }
 
   /** Home arrival: the daily gift (pages/side.ts) */

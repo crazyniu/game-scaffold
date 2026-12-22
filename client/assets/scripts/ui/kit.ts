@@ -94,7 +94,6 @@ const PART_INK: Record<string, Ink> = {
   'skin/f_key_blue': ON_BLUE,
   'skin/f_key_green': ON_GREEN,
   'skin/f_key_red': ON_RED,
-  'skin/f_ribbon': ON_RED,
   'skin/f_node_green': ON_GREEN,
   'skin/f_node_blue': ON_BLUE,
   'skin/f_node_purple': flatInk('#6B3CC4'),
@@ -666,19 +665,19 @@ export function onTap(n: Node, fn: (e: EventTouch) => void, o: TapOpts = {}): vo
 // ---------------------------------------------------------------- 按钮
 
 /**
- * 按钮颜色按语义固定（docs/09）：green 主行动 · blue 次行动（白底蓝字）· yellow 奖励 / 广告（琥珀）·
- * red 危险 · gray 不可用。一屏只有一个主按钮
+ * Button colours by meaning (docs/09): green the main action, blue the second choice, yellow rewards and ads, red danger. One main
+ * button a screen. Grey is no colour to choose: it means "cannot be pressed" and comes only from `enabled: false` / setEnabled(false)
+ * (owner 2026-12-22: "grey only for what cannot be pressed")
  */
-export type BtnColor = 'green' | 'blue' | 'yellow' | 'red' | 'gray';
-
+export type BtnColor = 'green' | 'blue' | 'yellow' | 'red';
 
 const BTN_SKIN: Record<BtnColor, string> = {
   green: 'skin/j_btn_green',
   blue: 'skin/j_btn_blue',
   yellow: 'skin/j_btn_amber',
   red: 'skin/j_btn_red',
-  gray: 'skin/j_btn_gray',
 };
+const BTN_OFF = 'skin/j_btn_gray';
 /** 按下时皮压暗到这个颜色 */
 const PRESSED = new Color(205, 205, 205, 255);
 
@@ -693,6 +692,8 @@ export interface BtnOpts {
   iconSize?: number;
   /** 用一张艺术字图代替文字（主按钮「开始」；只在有对应语言的图时给）。label 仍然要给，读屏和回退用 */
   art?: { path: string; w: number; h: number };
+  /** false = grey from the start: cannot be pressed now (a tap still gives feedback, see setEnabled) */
+  enabled?: boolean;
   onTap?: () => void;
 }
 
@@ -709,7 +710,8 @@ export interface Btn {
 
 /** 平面按钮：纯色圆角方块 + 底下一道同色系的粗边；按下整体缩一点并压暗 */
 export function button(parent: Node | null, o: BtnOpts): Btn {
-  const n = plate(parent, BTN_SKIN[o.color], o.w, o.h, 'button');
+  const on = o.enabled !== false;
+  const n = plate(parent, on ? BTN_SKIN[o.color] : BTN_OFF, o.w, o.h, 'button');
   const fs = o.fontSize ?? Math.round(o.h * 0.4);
   let color = o.color;
   let pressed = false;
@@ -745,11 +747,11 @@ export function button(parent: Node | null, o: BtnOpts): Btn {
   if (label) label.updateRenderData(true);
   layout();
   const skin = () => {
-    const c = b.enabled ? color : 'gray';
-    setPlate(n, BTN_SKIN[c]);
+    const face = b.enabled ? BTN_SKIN[color] : BTN_OFF;
+    setPlate(n, face);
     const sp = n.getChildByName('skin')?.getComponent(Sprite);
     if (sp) sp.color = pressed ? PRESSED : COLOR.white;
-    const k = PART_INK[BTN_SKIN[c]];
+    const k = PART_INK[face];
     if (k && inks.get(n) !== k) {
       inks.set(n, k);
       reink(n);
@@ -759,7 +761,7 @@ export function button(parent: Node | null, o: BtnOpts): Btn {
     node: n,
     label,
     icon,
-    enabled: true,
+    enabled: on,
     setLabel(s: string) {
       if (!label) return;
       label.string = s;
@@ -826,9 +828,9 @@ export function keyButton(parent: Node, color: 'blue' | 'green' | 'red', glyph: 
   return n;
 }
 
-/** 蓝色图标键（设置、返回）。skin 参数是旧接口，留着不用 */
-export function iconButton(parent: Node, _skin: string, glyph: string | null, s: number, fn: () => void): Node {
-  return keyButton(parent, 'blue', glyph ?? 'kit/ic_gear', s, fn);
+/** The grey plate over a part of a card that is not open yet (its padlock and level go on it) */
+export function lockPlate(parent: Node, w: number, h: number): Node {
+  return plate(parent, BTN_OFF, w, h, 'lock');
 }
 
 /** 信息条（金币、生命、关卡号）：白色圆角小条，左边图标 + 深蓝数字 */

@@ -149,12 +149,12 @@ All data lives on the platform (Play Games Services on Android, Game Center on i
 
 | Entry | Where | Unlock |
 |---|---|---|
-| Market (free gift, daily challenge, wheel, tasks also possible) | Frosted round buttons in the home left column (`side` in `home.json`; grey with a lock before unlock) | `open`, `features` in `home.json` |
-| Shop (coins, bundles, Remove Ads, Restore purchases), level select (collection when a game turns the album on) | Keys in home's right column (`pages` in `home.json`: shop, level select; no shop without IAP); no tab bar (owner 2026-12-18) | Shop from the start, others `features` / `open` |
+| Market (free gift, daily challenge, wheel, tasks also possible) | Shortcuts in home's left column (`side` in `home.json`; grey with a lock before unlock; `docs/09` §6) | `open`, `features` in `home.json` |
+| Shop (coins, bundles, Remove Ads, Restore purchases), level select (collection when a game turns the album on) | Shortcuts in home's right column (`pages` in `home.json`: shop, level select; no shop without IAP); no tab bar (owner 2026-12-18) | Shop from the start, others `features` / `open` |
 | Play | Below the home showcase, level number on the button | From the start |
 | Settings | Top right on home and in level | From the start |
-| Coins | Top left on home (tap opens the shop; right of the avatar when `avatarKey` is on); top right on sub-pages | From the start |
-| Profile | Avatar top-left on home, only with `avatarKey` in `home.json` (off by default, owner 2026-12-12: nothing shows the avatar without a leaderboard) | From the start |
+| Coins | Top left on home (tap opens the shop); top right on sub-pages | From the start |
+| Profile | A row in Settings, only when the page holds platform sign-in, cloud save or data deletion; never an avatar on home (owner 2026-12-22) | From the start |
 
 **New players go straight into a level**: only on the player's **very first** launch (save `opens` still 0), while progress is within level `directStart` in `game_ui.json` (inclusive) and a life is available, launching skips home and enters the current level. Every later launch opens on home, even if level 1 was not cleared (owner 2026-12-10). `opens` goes up by one before the first page shows; saves from before the field count as opened.
 

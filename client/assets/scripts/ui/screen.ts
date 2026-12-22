@@ -9,7 +9,7 @@ import type { PlatformBase, WindowRect } from '../platform/platformBase';
 
 /** 胶囊按钮下面再空多少（设计单位） */
 const CAPSULE_GAP = 10;
-/** 页头那一行的中线离「页头基准线」多远（和 shell.ts 的 HEAD_Y、主页顶栏一致） */
+/** 页头那一行的中线离「页头基准线」多远（子页面页头） */
 const HEAD_ROW = 76;
 /**
  * 系统已经让出了一截（刘海、灵动岛、状态栏）时，顶栏、页头整体再往上收多少（设计单位）。

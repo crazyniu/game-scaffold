@@ -41,9 +41,9 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **C4** Home, page and chapter backgrounds (`resources/ui/bg/`)
 - [ ] **C5** Home page-key and side-key icons, coin, chest and booster icons (`resources/ui/clay/ic_*`, `resources/ui/icon/*`)
 - [ ] **C7** Board pieces and collection cards drawn from the level-screen concept
-- [ ] **C9** Home showcase, result-page hero and title art (`resources/ui/win/*`)
+- [ ] **C9** Home showcase, result-page hero and title art (`resources/ui/win/*`); hero and home background by `docs/03` §4.10 (strong hero alone, pale quiet place)
 - [ ] **C11** Studio splash registered (`studio/README.md`)
-- [ ] **C12** `./run.sh art-compress` and `./run.sh meta`; one web-build screenshot of each page compared with the concepts (self-review, `docs/16` §3)
+- [ ] **C12** `./run.sh art-compress` and `./run.sh meta`; one web-build screenshot of each page compared with the concepts (self-review, `docs/16` §3); fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 
 ## D. Copy
 
@@ -75,7 +75,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **J4** `python3 tools/store/export.py` exported every size; `python3 tools/store/sheet.py` and every picture of every language looked at on the sheets (headline complete, its subject in view, nothing important cut), Google Play size included
 - [ ] **K1** `store/aso.json` has 4-6 searches per market; `tools/store/aso.py peers` read; peers and words recorded in `store/listing.md` (`docs/17`)
 - [ ] **K2** Name (genre words first), subtitle, descriptions, keywords in 18 languages; `check_listing.py` and `aso.py check` (`tools/store/`) pass; texts read back from both stores after the upload
-- [ ] **K3** Review notes and release notes
+- [ ] **K3** Review notes and release notes; `./run.sh store-confirm --video=none|current` after looking at video, pictures, texts and notes against this build
 - [ ] **K4** Category, tags, website and contact
 - [ ] **K5** Discord tag added to #bug-reports and #suggestions
 

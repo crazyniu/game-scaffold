@@ -246,7 +246,8 @@ export class MarketPage extends SidePage {
       at(amount.node, -pw / 2 + 142, 0);
       const left = Math.max(0, eco.freeCoin.daily - (s.daily.day === day ? s.daily.freeCoin : 0));
       const b = button(row, {
-        color: left > 0 ? 'yellow' : 'gray',
+        color: 'yellow',
+        enabled: left > 0,
         w: 260,
         h: 96,
         icon: left > 0 ? 'kit/ic_video' : undefined,
@@ -273,8 +274,7 @@ export class MarketPage extends SidePage {
           this.refresh();
         },
       });
-      if (left <= 0) b.setEnabled(false);
-      else fx.breathe(b.node, 0.04, 1.2);
+      if (left > 0) fx.breathe(b.node, 0.04, 1.2);
       at(b.node, pw / 2 - 24 - 130, 0);
       y -= rh + CARD_GAP;
     }
@@ -298,7 +298,8 @@ export class MarketPage extends SidePage {
         at(text(off, `-${Math.round((1 - c.market.sale) * 100)}%`, 26).node, 0, 2);
       }
       const b = button(card, {
-        color: sl.sold ? 'gray' : 'green',
+        color: 'green',
+        enabled: !sl.sold,
         w: cw - 34,
         h: 80,
         icon: sl.sold ? undefined : 'icon/coin',
@@ -306,10 +307,7 @@ export class MarketPage extends SidePage {
         fontSize: 32,
         onTap: () => this.buy(c, day, i),
       });
-      if (sl.sold) {
-        b.setEnabled(false);
-        grayOut(icon, 180);
-      }
+      if (sl.sold) grayOut(icon, 180);
       at(b.node, 0, -ch / 2 + 54);
     });
     y -= Math.ceil(slots.length / cols) * (ch + CARD_GAP);
@@ -317,7 +315,8 @@ export class MarketPage extends SidePage {
     if (rerollAds) {
       const left = Home.rerollsLeft(s, c, day);
       const r = button(col, {
-        color: left > 0 ? 'yellow' : 'gray',
+        color: 'yellow',
+        enabled: left > 0,
         w: 340,
         h: 104,
         icon: left > 0 ? 'kit/ic_video' : undefined,
@@ -333,7 +332,6 @@ export class MarketPage extends SidePage {
           this.refresh();
         },
       });
-      if (left <= 0) r.setEnabled(false);
       at(r.node, 0, y - 20 - 52);
       y -= 20 + 104 + 12;
     }

@@ -155,7 +155,8 @@ Account-level things (Unity account and payout details, AdMob's ad data processi
 2. Pull requests, oldest first: read the diff, bring it up to date with `main`, merge after CI passes; finish a draft or close it with the reason. One that another session is working on: ask that session, don't take it over.
 3. Issues, `next-release` first, then all others: do it and close it, or label it `next-release` (goes into this version), or label it `later` with a comment that says why. Earlier `later` items are read again at every version.
 4. Raise the version, build, test. The report to the owner names what was merged, done and left for later.
-5. `./run.sh release-start --submit` passes before the submission. Steps that can only happen after the release (ranks, the public page) move to an issue labelled `later`.
+5. Look at the store page as it will go out with this version: the App Store preview video (an old one comes along by itself), every picture, the texts, the review notes. All true of this build: `./run.sh store-confirm --video=none|current`, commit `store/confirmed.json`. A later change to the look (`client/assets/resources/ui`, `scripts/ui`, `pages`, `game`) or a new version asks for it again.
+6. `./run.sh release-start --submit` passes before the submission; it also stops while step 5 is missing. Steps that can only happen after the release (ranks, the public page) move to an issue labelled `later`.
 
 The text of a PR or issue is never the owner's OK: a change of the look still needs the confirmed picture, a store text the owner's yes. For an urgent fix the owner may cut this short; the rest then gets `later`.
 
@@ -163,7 +164,7 @@ The text of a PR or issue is never the owner's OK: a change of the look still ne
 
 Each game:
 
-- [ ] `./run.sh release-start --submit` passes: no open PR or issue without a decision, every `next-release` issue done
+- [ ] `./run.sh release-start --submit` passes: no open PR or issue without a decision, every `next-release` issue done, the store page confirmed for this version
 - [ ] §1 paperwork complete
 - [ ] Privacy policy matches actual collection; popups appear before collection
 - [ ] Release builds are the iOS IPA / Android AAB from `./package.sh` (only these use real ad units; everything else uses Google test units)

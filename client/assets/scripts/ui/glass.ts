@@ -1,32 +1,10 @@
 // 磨砂风的界面部件（docs/09，从 Animal Out 搬来的版式，用户 2026-12-10 定为底座的样子）：
-// 深色半透明的磨砂圆键、磨砂面板和格子、顶栏金币条、关号、提示条、柔光、底栏道具键、引导的聚光、连击条。
+// 深色半透明的磨砂圆键、磨砂面板和格子、关号、提示条、柔光、底栏道具键、引导的聚光、连击条。
 // 按钮、弹窗、信息条还是 ui/kit.ts、ui/popups.ts 的；这里只放磨砂风自己的几样。图在 ui/clay/（client/tools/clay_shapes.py、clay_icons.py）。
 import { Color, Label, Node, Sprite, SpriteFrame, Texture2D, tween, Tween, UITransform, Vec3 } from 'cc';
 import * as fx from './fx';
 import { Screen } from './screen';
-import { at, box, capsule, Capsule, COINS_SHOWN_MAX, COLOR, fit, hex, img, keyButton, lazyImg, onTap, opacity, plate, resizePlate, sizeOf, slice, text, TextOpts, textWidth, tint } from './kit';
-
-/** 顶栏金币条的高 */
-export const COIN_H = 60;
-
-/** Puts a coin bar at the screen's top left: 24 in, 64 down */
-export function coinBarTopLeft(c: Capsule): void {
-  at(c.node, Screen.left + 24 + sizeOf(c.node).w / 2, Screen.top - 64 + Screen.lift);
-}
-
-/** 金币条：深色半透明的信息条（和底座各页页头的金币条是同一个部件），左边金币、右边白字 */
-export function coinBar(parent: Node, s: string, onShop?: () => void): Capsule {
-  const c = capsule(parent, 0, COIN_H, 'icon/coin', s, 32, 'skin/f_hud', String(COINS_SHOWN_MAX));
-  if (!onShop) return c;
-  // 主页的金币条能点：右头加底座顶栏那个绿色加号（ui/shell.ts 的金币条），整条点了进充值页。条加宽，图标和数字跟着往左挪
-  const PLUS = 46;
-  const { w, h } = sizeOf(c.node);
-  resizePlate(c.node, w + PLUS, h);
-  for (const n of [c.icon, c.label.node]) if (n) n.setPosition(n.position.x - PLUS / 2, n.position.y, 0);
-  at(keyButton(c.node, 'green', 'kit/ic_plus', 48, null, 0.5), (w + PLUS) / 2 - 30, 0);
-  onTap(c.node, onShop);
-  return c;
-}
+import { at, box, COLOR, fit, hex, img, keyButton, lazyImg, onTap, opacity, plate, resizePlate, slice, text, TextOpts, textWidth, tint } from './kit';
 
 /** 顶栏中间的关号：白字、深绿描边，直接压在场景上；太长（别的语言）缩到 maxW */
 export function levelLabel(parent: Node, s: string, maxW: number): Label {

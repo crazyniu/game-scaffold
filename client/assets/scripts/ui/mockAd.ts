@@ -29,7 +29,7 @@ export function mockAdView(layer: () => Node): MockAdView {
         // 机器人代打（devtools/autoPlay.ts）：没人点，1.5 秒后自己关（插屏算播完，激励视频算看完）
         if (App.flags.autoplay) fx.delay(root, 1.5, () => root.isValid && done('done'));
         if (kind === 'interstitial') {
-          const close = button(root, { color: 'gray', w: 260, h: 90, label: '关闭', onTap: () => done('done') });
+          const close = button(root, { color: 'blue', w: 260, h: 90, label: '关闭', onTap: () => done('done') });
           at(close.node, Screen.W / 2 - 170, Screen.top - 80);
           close.node.active = false;
           fx.delay(root, 1, () => (close.node.active = true));

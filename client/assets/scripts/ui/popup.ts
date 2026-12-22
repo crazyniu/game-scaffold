@@ -50,6 +50,15 @@ export function onPopups(f: () => void): void {
   changed = f;
 }
 
+/** The window changed while popups are open: the dark ground covers the new screen, the board stands in its middle anyway */
+export function relayoutPopups(): void {
+  for (const p of stack) {
+    size(p.root, Screen.W, Screen.H);
+    const dim = p.root.getChildByName('dim');
+    if (dim) size(dim, Screen.W, Screen.H);
+  }
+}
+
 export function closeAllPopups(): void {
   while (stack.length) stack[stack.length - 1].close();
 }

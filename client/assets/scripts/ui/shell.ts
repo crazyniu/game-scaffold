@@ -1,13 +1,14 @@
 // The shell of the interface: layers, changing pages, the head of side pages, toasts.
 // No tab bar (owner 2026-12-18): home is the way to every page, every other page has the Back key at the top left (docs/01).
 import { Graphics, Label, Node, Tween, UITransform, Vec3, tween } from 'cc';
+import { mayRelayout } from '../core/relayout';
 import { App } from '../services/app';
 import { bannerBusy } from './banner';
 import { fadeIn, popIn } from './fx';
 import { backKey, backSize, coinPill } from './keys';
 import { COLOR, Capsule, at, fmtCoins, blockInput, box, opacity, pageTitle, size, sizeOf, slice, text, tint, textWidth } from './kit';
 import { outlined } from './parts';
-import { closeAllPopups, initPopups, popupCount } from './popup';
+import { closeAllPopups, initPopups, popupCount, relayoutPopups } from './popup';
 import { Screen } from './screen';
 import { Scroller } from './scroll';
 
@@ -175,6 +176,8 @@ export abstract class Page {
   canRelayout(): boolean {
     return true;
   }
+  /** Can be laid out again while popups stand over it (the level, the result page); other pages wait until they are closed */
+  readonly relayoutUnderPopups: boolean = false;
   /** 窗口变了：自己按新尺寸重排好了返回 true（局内、结算不能重建）；返回 false = 外壳把这一页重建 */
   relayout(): boolean {
     return false;
@@ -320,9 +323,14 @@ export class Shell {
     this.go(name === 'game' || name === 'result' || name === 'lock' ? HOME : name);
   }
 
-  /** 窗口变了，现在能不能重排：开着弹窗、盖着遮罩（放广告、读关卡）、页面正演着时等一等 */
+  /** The window changed: can the screen be laid out again now (core/relayout.ts); if not, Boot asks again in a second */
   get canRelayout(): boolean {
-    return popupCount() === 0 && !this.toasts.getChildByName('busy') && (this.current?.page.canRelayout() ?? true);
+    const page = this.current?.page;
+    return mayRelayout({
+      popups: popupCount(),
+      busy: !!this.toasts.getChildByName('busy'),
+      page: page ? { ready: page.canRelayout(), underPopups: page.relayoutUnderPopups } : null,
+    });
   }
 
   /**
@@ -331,6 +339,7 @@ export class Shell {
    */
   relayout(): void {
     for (const n of [this.root, this.bg, this.pages, this.popups, this.fx, this.toasts]) size(n, Screen.W, Screen.H);
+    relayoutPopups();
     const cur = this.current;
     if (cur) size(cur.page.node, Screen.W, Screen.H);
     const kept = cur !== null && cur.page.relayout();

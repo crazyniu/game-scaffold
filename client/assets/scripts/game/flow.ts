@@ -308,6 +308,7 @@ export function pause(g: GamePage): void {
   settingsPopup('pause', {
     onClose: () => {
       g.paused = false;
+      g.afterRelayout = null;
       hideBanner();
     },
     onHome: () => {
@@ -317,9 +318,14 @@ export function pause(g: GamePage): void {
     },
     onRetry: () => leave(g, () => restart(g)),
   });
-  // 暂停弹窗底下放横幅（docs/01 第 7 节；前几关不出）。没拉到、会挨着弹窗的不放
-  const top = bannerTop(g.arg.level);
-  if (top !== null && top + BANNER_GAP <= -PAUSE_H / 2 - popupSink()) showBanner('bn_result', 1);
+  // 暂停弹窗底下放横幅（docs/01 第 7 节；前几关不出）。没拉到、会挨着弹窗的不放. After a window change the room is another one
+  const banner = (): void => {
+    const top = bannerTop(g.arg.level);
+    if (top !== null && top + BANNER_GAP <= -PAUSE_H / 2 - popupSink()) showBanner('bn_result', 1);
+    else hideBanner();
+  };
+  banner();
+  g.afterRelayout = banner;
 }
 
 /** 走过步时离开 / 重试要扣命，先确认（docs/01） */

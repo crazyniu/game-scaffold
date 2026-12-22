@@ -1,4 +1,5 @@
-// The second before an interstitial (ads.json `leadSeconds`): it keeps the ad from coming up under a finger that is still tapping "Next".
+// The moment before an interstitial (ads.json `leadSeconds`), spent on the change of page with the screen locked: it keeps the ad from coming up
+// under a finger that is still tapping "Next".
 
 /** What it needs from the app; each call returns the function that takes it back. game/flow.ts passes the engine's timer and events */
 export interface LeadHost {
@@ -11,7 +12,7 @@ export interface LeadHost {
 }
 
 /**
- * true = the seconds are over, show the ad. false = the player left meanwhile: no ad. That answer comes only when the player is back,
+ * true = the time is over, show the ad. false = the player left meanwhile: no ad. That answer comes only when the player is back,
  * because the caller goes on with it, and a level started in the background plays its music there.
  */
 export function leadIn(seconds: number, host: LeadHost): Promise<boolean> {

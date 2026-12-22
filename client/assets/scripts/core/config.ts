@@ -217,7 +217,7 @@ export interface AdsConfig {
     minSeconds: number;
     minLevelsBetween: number;
     skipAfterRewardedSeconds: number;
-    /** Seconds of loading spinner, screen locked, between the key press and the interstitial, so that no finger lands on the ad. None = 1 */
+    /** Seconds between the key press and the interstitial, screen locked, while the page fades out: no finger lands on the ad. None = 0.6 */
     leadSeconds?: number;
   };
 }

@@ -60,16 +60,6 @@ Every game follows this. It comes from rules the owner set one by one for Animal
 
 **Upload**: each language gets its own set. Google Play es-419 and zh-HK use folders `es_419`, `zh_HK` (copies of es, zh_TW); App Store Spanish (Mexico) uses `es_MX`. Delete old images when replacing.
 
-**Google Play: set the AI mark after every upload of AI-made pictures** (owner 2026-12-22: 「都标，所有游戏都这样」). Icon, feature graphic and screenshots drawn by Codex are AI-made. The mark is set in the Play Console only; the API and the `google` tool have no field for it.
-
-1. Play Console -> the app (check the package id) -> Grow users -> Store presence -> Store listings (扩大用户群 -> 商店发布 -> 商品详情) -> edit the default listing -> Next (下一步).
-2. Section "AI asset declaration" (AI 资源声明): choose "Label assets as made or edited with AI" (将资源标记为使用 AI 生成或编辑) if nothing is chosen yet (the sheet then opens by itself), otherwise press "Label AI-generated assets" (为 AI 生成的资源添加标签). One sheet shows the icon, the feature graphic and the screenshots of all languages; a tick means marked.
-3. Tick every AI-made picture, then "Label assets and submit" (为资源添加标签并提交). This stores the marks; it does not send the listing for review. If Save (保存) can be pressed afterwards, press it.
-4. Read back: open the sheet again from a freshly loaded page and count the ticks (icon + feature graphic + pictures x languages).
-5. Look at the publishing overview (发布概览). Marks alone made no entry there; changed pictures do, one per language, and are sent for review once.
-
-What an upload does to the mark (seen 2026-12-22 on Travel Goods Sort and Car Jam): a new file comes in **without** the mark, also by `play_upload_images`; a file Google already has keeps its mark when it is uploaded again. So after an upload only the changed pictures need it, but count them all.
-
 ## 4. ASO and store copy
 
 **How words are chosen, the name, every field, ranks: `docs/17`.** It starts before the theme and name are fixed, not with the store images.

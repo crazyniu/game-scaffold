@@ -73,6 +73,12 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
     assert.deepEqual(found.sort(), ['key ui/keys.ts', 'ribbon assets/resources/ui/skin/f_ribbon.png', 'shape ui/noAds.ts']);
   });
 
+  it('catches a result page that keeps the old window size', () => {
+    const files = shipped();
+    files.set('game/result.ts', readFileSync(join(SCRIPTS, 'game/result.ts'), 'utf8').split('relayoutUnderPopups = true').join('relayoutUnderPopups = false'));
+    assert.deepEqual(checkAll(files).map((p) => `${p.rule} ${p.file}`), ['resize game/result.ts']);
+  });
+
   it('accepted.json: a game that was not restyled keeps its look, faults stay; every entry has a reason and still matches', () => {
     const found = [
       { rule: 'key', file: 'pages/home.ts', text: 'own coin pill' },
@@ -94,10 +100,10 @@ describe('UI rules (client/tools/ui/rules.ts)', () => {
 
   it('catches a picture that is not there, knows the names kit.ts maps, skips comments', () => {
     const files = new Map([
-      ['ui/kit.ts', "const ALIAS = {\n  'kit/row': ['skin/f_inset', 'nine'],\n};"],
-      ['pages/a.ts', "// once 'clay/glass'\nslice(n, 'kit/row', 9, 9);\nslice(n, 'skin/f_badge', 9, 9);\nimg(n, `icon/${x}`);"],
+      ['ui/kit.ts', "const ALIAS = {\n  'kit/row': ['skin/f_inset', 'nine'],\n  'icon/coin': 'cove/coin',\n  'icon/gift': 'cove/gift',\n};"],
+      ['pages/a.ts', "// once 'clay/glass'\nslice(n, 'kit/row', 9, 9);\nslice(n, 'skin/f_badge', 9, 9);\nimg(n, `icon/${x}`);\nimg(n, 'icon/coin');"],
     ]);
-    const found = missingPictures(files, ['assets/resources/ui/skin/f_inset.png']);
-    assert.deepEqual(found.map((p) => `${p.file}:${p.line} ${p.text.split(':')[0]}`), ["pages/a.ts:3 'skin/f_badge'"]);
+    const found = missingPictures(files, ['assets/resources/ui/skin/f_inset.png', 'assets/resources/ui/cove/coin.png']);
+    assert.deepEqual(found.map((p) => `${p.file}:${p.line} ${p.text.split(':')[0]}`), ["ui/kit.ts:4 'cove/gift'", "pages/a.ts:3 'skin/f_badge'"]);
   });
 });

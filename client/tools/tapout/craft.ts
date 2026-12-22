@@ -13,12 +13,12 @@ import { Rng } from '../../assets/scripts/core/rng/rng';
 import { Mechanic, MECHANICS, present } from '../../assets/scripts/core/tapout/adders';
 import { BoardLevel, FORMAT } from '../../assets/scripts/core/tapout/board';
 import { checkLevel } from '../../assets/scripts/core/tapout/check';
-import { pruneBlocks } from '../../assets/scripts/core/tapout/layout';
-import { idle } from '../../assets/scripts/core/tapout/matters';
+import { Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
+import { aimedTaps, idle, onRim } from '../../assets/scripts/core/tapout/matters';
 import { measure } from '../../assets/scripts/core/tapout/metrics';
-import { Moment, moments } from '../../assets/scripts/core/tapout/moments';
+import { losingOpenings, Moment, moments } from '../../assets/scripts/core/tapout/moments';
 import { End, HEARTS, HEARTS_FROM, Plan, planFrom, playPlanner, playThoughtless, THOUGHTLESS } from '../../assets/scripts/core/tapout/players';
-import { design, DesignPlan } from '../../assets/scripts/core/tapout/roles';
+import { candidates, design, DesignPlan } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
 import { C, copy, layOut, ORDER, ROOT } from './make';
 import { write } from './write';
@@ -29,8 +29,11 @@ export type Kind = 'teach' | 'mild' | 'easy' | 'medium' | 'hard';
 interface Line {
   /** pieces on the board */
   units: [number, number];
-  /** key moments */
+  /** key moments, and how many of them at least are a choice of whom to bump or which countdown goes first, not only the clock */
   moments: [number, number];
+  choices: number;
+  /** bumps at the very start that already lose, at most (a piece that leaves never may) */
+  openings: number;
   /** the best thoughtless way of tapping wins at most this share */
   thoughtless: number;
   /** a player who slips one tap in ten wins at least this share */
@@ -81,6 +84,7 @@ interface Read {
   best: string;
   slip: number;
   moments: Moment[];
+  open: { exits: number; bumps: number; of: number };
 }
 
 function thoughtlessShare(g: Game, n: number, games: number, stopAt = 1): { share: number; who: string } {
@@ -109,7 +113,7 @@ function readLevel(n: number, b: BoardLevel): Read {
   const g = Game.from(b);
   const plan = planFrom(g);
   const t = thoughtlessShare(g, n, 100);
-  return { plan, thoughtless: t.share, best: t.who, slip: plan ? slipShare(g, n, plan, 20) : 0, moments: plan ? moments(g, plan) : [] };
+  return { plan, thoughtless: t.share, best: t.who, slip: plan ? slipShare(g, n, plan, 20) : 0, moments: plan ? moments(g, plan) : [], open: losingOpenings(g) };
 }
 
 /** the lines of its kind that a level breaks */
@@ -121,6 +125,10 @@ function broken(n: number, r: Read): string[] {
   if (r.slip < L.slip) out.push(`a slip costs the level: ${Math.round(r.slip * 100)}% win`);
   const real = r.moments.filter((m) => m.seen).length;
   const guess = r.moments.length - real;
+  const choices = r.moments.filter((m) => m.seen && m.kind !== 'sweep').length;
+  if (choices < L.choices) out.push(`${choices} choices among them, wants ${L.choices}`);
+  if (r.open.exits) out.push(`${r.open.exits} pieces that lose when they leave first`);
+  if (r.open.bumps > L.openings) out.push(`${r.open.bumps} first bumps that lose`);
   if (real < L.moments[0]) out.push(`${real} key moments, wants ${L.moments[0]}`);
   if (real > L.moments[1]) out.push(`${real} key moments, at most ${L.moments[1]}`);
   if (guess > 0) out.push(`${guess} guess${guess > 1 ? 'es' : ''}`);
@@ -182,6 +190,135 @@ function calm(): void {
   while (max > 0 && loadavg()[0] > max) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
 }
 
+/** a layout with its countdowns and bombs, and how far it is from the lines of its kind (0 = on them) */
+interface State {
+  l: Layout;
+  plan: Plan;
+  off: number;
+  why: string;
+}
+
+/** how far a candidate is from its lines: key moments first (they decide), then what thoughtless and slipping players make of it */
+function weigh(n: number, l: Layout, L: Line, bar: number): State | null {
+  const g = Game.from(l);
+  const plan = planFrom(g);
+  if (!plan) return null;
+  const ms = moments(g, plan);
+  const real = ms.filter((m) => m.seen).length;
+  const choices = ms.filter((m) => m.seen && m.kind !== 'sweep').length;
+  const miss = Math.max(0, L.moments[0] - real);
+  const few = Math.max(0, L.choices - choices);
+  const over = Math.max(0, real - L.moments[1]);
+  const guess = ms.length - real;
+  let off = 3 * Math.max(miss, few) + 3 * over + 3 * guess;
+  const why = [miss || few ? 'too few key moments' : '', over ? 'too many key moments' : '', guess ? 'guesses' : ''].filter(Boolean);
+  if (off > bar) return { l, plan, off, why: why.join(' + ') };
+  const open = losingOpenings(g);
+  const lose = Math.max(0, open.exits) + Math.max(0, open.bumps - L.openings);
+  if (lose) why.push('an opening that loses');
+  off += lose;
+  const tl = Math.max(0, thoughtlessShare(g, n, 24).share - L.thoughtless);
+  if (tl) why.push('won without thinking');
+  off += 6 * tl;
+  const sl = Math.max(0, L.slip - slipShare(g, n, plan, 10));
+  if (sl) why.push('a slip costs the level');
+  off += 6 * sl;
+  return { l, plan, off, why: why.join(' + ') };
+}
+
+/** what the plan does to every piece: bumps it makes and takes, the tap it leaves with */
+function trace(l: Layout, taps: number[]): { hits: number[]; out: number[]; chained: Set<number> } {
+  const g = Game.from(l);
+  const hits = l.units.map(() => 0);
+  const out = l.units.map(() => -1);
+  const chained = new Set<number>();
+  taps.forEach((t, k) => {
+    for (const ev of g.tap(t).concat(g.elapse(C.pressure.pace))) {
+      if (ev.type === 'exit' && ev.chain) chained.add(ev.unit);
+      if (ev.type === 'bump') {
+        hits[ev.unit]++;
+        if (ev.hit >= 0) hits[ev.hit]++;
+      }
+    }
+    g.units.forEach((u, i) => {
+      if (u.gone && out[i] < 0) out[i] = k + 1;
+    });
+  });
+  return { hits, out, chained };
+}
+
+const deepIn = (l: Layout, i: number, dig: number): boolean => aimedTaps(l, i) >= dig && !onRim(l, l.units[i].x, l.units[i].y, l.units[i].w, l.units[i].h);
+
+/** one small change of the countdowns and bombs, never of the layout: whose bumps count, which piece has a clock, how long */
+function change(s: State, L: Line, dig: number, rng: Rng): Layout | null {
+  const l = copy(s.l);
+  const { hits, out, chained } = trace(l, s.plan.taps);
+  const clocks = l.units.map((u, i) => (u.seconds !== undefined ? i : -1)).filter((i) => i >= 0);
+  const bombs = l.units.map((u, i) => (u.role === 'bomb' ? i : -1)).filter((i) => i >= 0);
+  const marked = clocks.concat(bombs);
+  const apart = (i: number, from: number[]): boolean => from.every((j) => Math.abs(l.units[i].x - l.units[j].x) + Math.abs(l.units[i].y - l.units[j].y) >= 3);
+  const free = (from: number[]): number[] => candidates(l).filter((i) => !from.includes(i) && !chained.has(i) && apart(i, from) && deepIn(l, i, dig));
+  const secs = (i: number): number => {
+    let v = Math.ceil((out[i] * C.pressure.pace + rng.pick(L.slack)) / 5) * 5;
+    while (l.units.some((u, j) => j !== i && u.seconds === v)) v += 5;
+    return v;
+  };
+  const ways: string[] = [];
+  if (L.bombs[1] > 0) {
+    if (bombs.length < L.bombs[1]) ways.push('bomb', 'bomb', 'bomb');
+    if (bombs.length) ways.push('move bomb', 'move bomb', 'spare');
+    if (bombs.length > L.bombs[0]) ways.push('no bomb');
+  }
+  if (L.timers[1] > 0) {
+    if (clocks.length < L.timers[1]) ways.push('clock', 'clock');
+    if (clocks.length) ways.push('seconds', 'seconds', 'move clock');
+    if (clocks.length > L.timers[0]) ways.push('no clock');
+  }
+  if (!ways.length) return null;
+  const way = rng.pick(ways);
+  const plain = (i: number): void => {
+    const { bumps: _b, seconds: _s, ...u } = l.units[i];
+    void _b;
+    void _s;
+    l.units[i] = { ...u, role: u.role === 'sleeper' ? 'sleeper' : 'plain' };
+  };
+  if (way === 'no bomb') plain(rng.pick(bombs));
+  if (way === 'no clock') plain(rng.pick(clocks));
+  if (way === 'spare') {
+    const i = rng.pick(bombs);
+    l.units[i].bumps = Math.max(1, Math.min(5, hits[i] + rng.rangeI(L.margin[0], L.margin[1])));
+  }
+  if (way === 'bomb' || way === 'move bomb') {
+    if (way === 'move bomb') plain(rng.pick(bombs));
+    const pool = free(marked).filter((i) => hits[i] > 0 && hits[i] + L.margin[0] <= 5);
+    if (!pool.length) return null;
+    const i = rng.pick(pool);
+    l.units[i] = { ...l.units[i], role: 'bomb', bumps: Math.min(5, hits[i] + rng.rangeI(L.margin[0], L.margin[1])) };
+  }
+  if (way === 'seconds') {
+    const i = rng.pick(clocks);
+    l.units[i].seconds = secs(i);
+  }
+  if (way === 'clock' || way === 'move clock') {
+    if (way === 'move clock') {
+      const held = clocks.filter((i) => l.units[i].role === 'timer' && !l.overlays.some((o) => o.type === 'cage' && l.units[i].x >= o.x && l.units[i].y >= o.y && l.units[i].x < o.x + o.w && l.units[i].y < o.y + o.h));
+      if (!held.length) return null;
+      plain(rng.pick(held));
+    }
+    const most = Math.ceil(l.units.length * C.pressure.rescueShare);
+    const pool = free(marked).filter((i) => out[i] > 0 && out[i] <= most * 2);
+    if (!pool.length) return null;
+    const i = rng.pick(pool);
+    l.units[i] = { ...l.units[i], role: 'timer', seconds: 1 };
+    l.units[i].seconds = secs(i);
+  }
+  return l;
+}
+
+/** changes tried on one layout, and how many in a row may fail to bring it nearer */
+const STEPS = 60;
+const PATIENCE = 18;
+
 function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { found: Found | null; why: Map<string, number>; tries: number } {
   const L = lineOf(n);
   const why = new Map<string, number>();
@@ -189,9 +326,9 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
     why.set(s, (why.get(s) ?? 0) + 1);
   };
   const until = Date.now() + SECONDS * 1000;
-  const wantRng = new Rng(n * 7717 + 100);
-  const want = wanted(n, seen, L, wantRng);
+  const want = wanted(n, seen, L, new Rng(n * 7717 + 100));
   const hard = kindOf(n) === 'hard';
+  const dig = ['teach', 'mild'].includes(kindOf(n)) ? 3 : 4;
   let tries = 0;
   for (let t = 0; Date.now() < until; t++) {
     const rng = new Rng(n * 100003 + t * 31 + 7);
@@ -200,97 +337,83 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
     const units = rng.rangeI(L.units[0], L.units[1]);
     const how = rng.pick(['', 'x', 'y', 'xy']);
     const noBump = n < C.bumpLesson;
-    let plan = designOf(n, L, want, rng);
-    const laid = layOut({ source, how, units, want, easy: noBump, hard, tries: [6, 0] }, rng, () => plan);
+    const plan0 = designOf(n, L, want, rng);
+    const laid = layOut({ source, how, units, want, easy: noBump, hard, tries: [6, 0] }, rng, () => plan0);
     if (typeof laid === 'string') {
       no(`layout: ${laid.replace(/source \d+: /, '').replace(/~\d+/, '')}`);
       continue;
     }
-    // one layout, several ways to put countdowns and bombs on it
-    for (let d = 0; d < 8 && Date.now() < until; d++) {
-      tries++;
-      if (d > 0) plan = { ...designOf(n, L, want, rng), hold: plan.hold, timers: plan.timers, sleepers: plan.sleepers };
-      const base = copy(laid.layout);
-      const made = design(base, plan, n * 977 + t * 41 + d);
-      if (typeof made === 'string') {
-        no(`design: ${made.replace(/\d+/g, '#')}`);
-        if (/turners|sleepers/.test(made)) break;
-        continue;
-      }
-      const l = made.layout;
-      const g0 = Game.from(l);
-      const quick = thoughtlessShare(g0, n, 16, L.thoughtless + 0.15);
-      if (quick.share > L.thoughtless + 0.1) {
-        no(`won without thinking (${quick.who})`);
-        continue;
-      }
-      const m = measure({ level: n, ...l }, made.solution);
-      if (!m.difficulty) {
-        no('the reference play does not win');
-        continue;
-      }
-      // ducks nobody ever runs into go
-      const lazy = new Set(idle(l, m.solution).map((s) => /^block (\d+) never/.exec(s)).filter((x) => x !== null).map((x) => Number((x as RegExpExecArray)[1])));
-      if (lazy.size) {
-        l.obstacles = l.obstacles.filter((_, k) => !lazy.has(k));
-        pruneBlocks(l);
-      }
-      const again = lazy.size ? measure({ level: n, ...l }, m.solution) : m;
-      if (!again.difficulty) {
-        no('the reference play needs an idle duck');
-        continue;
-      }
-      const has = MECHANICS.filter((k) => present(l)[k] > 0);
-      if (Array.from(want).some((k) => !has.includes(k))) {
-        no('lost a piece it should show');
-        continue;
-      }
-      if (n === C.bumpLesson && (again.difficulty.bumps < 1 || again.difficulty.bumps > 3)) {
-        no('bump lesson: 1-3 bumps');
-        continue;
-      }
-      const g = Game.from(l);
-      const p = planFrom(g);
-      if (!p) {
-        no('no way through at a thinking pace');
-        continue;
-      }
-      const slipQuick = slipShare(g, n, p, 8);
-      if (slipQuick < L.slip - 0.15) {
-        no('a slip costs the level');
-        continue;
-      }
-      const level: BoardLevel = {
-        format: FORMAT,
-        level: n,
-        cols: l.cols,
-        rows: l.rows,
-        tier: C.hard.includes(n) ? 'hard' : 'normal',
-        ...(introOf(n) ? { teaches: introOf(n) } : n === C.bumpLesson ? { teaches: 'bump' } : {}),
-        has,
-        difficulty: again.difficulty,
-        solution: again.solution,
-        source: { set: 'littlejoy-board/1', level: source, ...(how ? { flip: how } : {}), cut: laid.win },
-        units: l.units,
-        obstacles: l.obstacles,
-        overlays: l.overlays,
-      };
-      const bad = checkLevel(level, n);
-      if (bad.length) {
-        no(`check: ${bad[0].replace(/\d+/g, '#')}`);
-        continue;
-      }
-      const r = readLevel(n, level);
-      const lines = broken(n, r);
-      if (lines.length) {
-        no(lines.map((x) => x.replace(/\d+%?/g, '#')).join(' + '));
-        if (process.env.VERBOSE) console.log(`  ${n} t${t} d${d}: ${lines.join('; ')} [${say(r.moments)}]`);
-        continue;
-      }
-      return { found: { level, read: r }, why, tries };
+    let s: State | null = null;
+    for (let d = 0; d < 4 && !s; d++) {
+      const made = design(copy(laid.layout), { ...plan0, bombs: Math.min(plan0.bombs, L.bombs[0]) }, n * 977 + t * 41 + d);
+      if (typeof made === 'string') no(`design: ${made.replace(/\d+/g, '#')}`);
+      else s = weigh(n, made.layout, L, Infinity);
     }
+    if (!s) continue;
+    for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < PATIENCE && Date.now() < until; step++) {
+      const l = change(s, L, dig, rng);
+      idleSteps++;
+      if (!l) continue;
+      tries++;
+      const next: State | null = weigh(n, l, L, s.off);
+      if (!next || next.off > s.off) continue;
+      if (next.off < s.off) idleSteps = 0;
+      s = next;
+    }
+    if (process.env.VERBOSE) console.log(`  ${n} t${t} off ${s.off.toFixed(1)} ${s.why}`);
+    if (s.off > 0) {
+      no(s.why);
+      continue;
+    }
+    const done = finish(n, s, want, { source, how, win: laid.win });
+    if (typeof done === 'string') {
+      no(done);
+      if (process.env.VERBOSE) console.log(`    ${done}`);
+      continue;
+    }
+    return { found: done, why, tries };
   }
   return { found: null, why, tries };
+}
+
+/** the level file of a candidate on its lines, or why it does not pass the checks every level passes */
+function finish(n: number, s: State, want: Set<Mechanic>, from: { source: number; how: string; win: number[] }): Found | string {
+  const l = s.l;
+  let m = measure({ level: n, ...l }, s.plan.taps);
+  if (!m.difficulty) return 'the reference play does not win';
+  // ducks nobody ever runs into go
+  const lazy = new Set(idle(l, m.solution).map((x) => /^block (\d+) never/.exec(x)).filter((x) => x !== null).map((x) => Number((x as RegExpExecArray)[1])));
+  if (lazy.size) {
+    l.obstacles = l.obstacles.filter((_, k) => !lazy.has(k));
+    pruneBlocks(l);
+    m = measure({ level: n, ...l }, m.solution);
+    if (!m.difficulty) return 'the reference play needs an idle duck';
+  }
+  const has = MECHANICS.filter((k) => present(l)[k] > 0);
+  const lost = Array.from(want).filter((k) => !has.includes(k));
+  if (lost.length) return `lost its ${lost.join(', ')}`;
+  if (n === C.bumpLesson && (m.difficulty.bumps < 1 || m.difficulty.bumps > 3)) return 'bump lesson: 1-3 bumps';
+  const level: BoardLevel = {
+    format: FORMAT,
+    level: n,
+    cols: l.cols,
+    rows: l.rows,
+    tier: C.hard.includes(n) ? 'hard' : 'normal',
+    ...(introOf(n) ? { teaches: introOf(n) } : n === C.bumpLesson ? { teaches: 'bump' } : {}),
+    has,
+    difficulty: m.difficulty,
+    solution: m.solution,
+    source: { set: 'littlejoy-board/1', level: from.source, ...(from.how ? { flip: from.how } : {}), cut: from.win },
+    units: l.units,
+    obstacles: l.obstacles,
+    overlays: l.overlays,
+  };
+  const bad = checkLevel(level, n);
+  if (bad.length) return `check: ${bad[0].replace(/\d+/g, '#')}`;
+  const read = readLevel(n, level);
+  const lines = broken(n, read);
+  if (lines.length) return `second look: ${lines.map((x) => x.replace(/\d+%?/g, '#')).join(' + ')}`;
+  return { level, read };
 }
 
 const line = (n: number, b: BoardLevel, r: Read): string =>

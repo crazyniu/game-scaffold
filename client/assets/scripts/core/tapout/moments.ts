@@ -16,6 +16,7 @@ import { FAST, harmless, lowest, Plan, planFrom, stirring, THINK } from './playe
 import { Game } from './rules';
 import { rescue } from './focus';
 import { exits } from './solver';
+import { Rng } from '../rng/rng';
 
 export type MomentKind = 'order' | 'sweep' | 'bomb' | 'jam' | 'time';
 
@@ -68,15 +69,22 @@ function lost(g: Game, pace = THINK): boolean {
 }
 
 /** taps away whatever can leave, and whatever that frees, at a quick pace, until nothing can leave or the level is over */
-function sweep(start: Game): Game {
+function sweep(start: Game, rng: Rng): Game {
   const g = start.clone();
   for (let k = 0; k < 400 && g.status === 'play'; k++) {
     const e = exits(g);
     if (!e.length) break;
-    g.tap(e[0]);
+    g.tap(rng.pick(e));
     g.elapse(FAST);
   }
   return g;
+}
+
+/** the order somebody sweeps in is chance: it is a losing choice when it loses in every one of SWEEPS orders */
+const SWEEPS = 4;
+function sweepLoses(g: Game): boolean {
+  for (let k = 0; k < SWEEPS; k++) if (!lost(sweep(g, new Rng(k + 1)))) return false;
+  return true;
 }
 
 export function moments(start: Game, plan: Plan): Moment[] {
@@ -98,7 +106,7 @@ export function moments(start: Game, plan: Plan): Moment[] {
         if (!rescue(t, low, [], opt) || lost(t)) wrong = [low];
       }
       if (wrong.length) out.push({ at, kind: 'order', right: next, wrong, open: now.length, seen: true });
-      else if (lost(sweep(g))) out.push({ at, kind: 'sweep', right: next, wrong: [], open: 2, seen: true });
+      else if (sweepLoses(g)) out.push({ at, kind: 'sweep', right: next, wrong: [], open: 2, seen: true });
     }
     if (!g.canExit(tap)) {
       const before = new Set(exits(g));
@@ -110,6 +118,8 @@ export function moments(start: Game, plan: Plan): Moment[] {
       for (const i of others) {
         const t = g.clone();
         t.tap(i);
+        // a bomb that shows 1 and goes off with this very bump tempts nobody
+        if (t.status === 'lost') continue;
         t.elapse(THINK);
         // tempting: it lets somebody out at once
         if (t.status === 'play' && !exits(t).some((k) => !before.has(k))) continue;

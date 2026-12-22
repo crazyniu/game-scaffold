@@ -44,10 +44,10 @@ export function resultRow(): number {
 
 export class ResultPage extends Page {
   private d!: ResultArg;
+  private visit: object | null = null;
   /** "Watch an ad" exposure: one per visit */
   private offer = new AdOffer('rv_double_coin');
   private readonly winAds = new WeakMap<Flow.WinData, 'watching' | 'claimed'>();
-  private visible = false;
   private drawId = 0;
 
   build(): void {}
@@ -59,7 +59,7 @@ export class ResultPage extends Page {
   }
 
   override hide(): void {
-    this.visible = false;
+    this.visit = null;
     hideBanner();
     this.offer.end();
   }
@@ -69,12 +69,18 @@ export class ResultPage extends Page {
 
   override show(arg?: unknown): void {
     this.offer.end();
-    this.d = arg as ResultArg;
-    this.visible = true;
+    const d = this.d = arg as ResultArg;
+    const visit = this.visit = {};
     this.draw();
+    if (d.preview) return;
+    // Keep the timer outside content that is rebuilt on resize, but tied to this visit.
+    const current = (): boolean => this.node.isValid && this.visit === visit;
+    fx.delay(ui.fx, PRIZE_DELAY, () => {
+      if (current()) Flow.revealPending(d.cards.splice(0), () => Flow.autoNext(d, current));
+    });
   }
 
-  /** Window changed: draw again without the reveal of cards */
+  /** Window changed: redraw without restarting the visit’s card reveal. */
   override relayout(): boolean {
     this.draw(true);
     return true;
@@ -82,6 +88,7 @@ export class ResultPage extends Page {
 
   private draw(again = false): void {
     const drawId = ++this.drawId;
+    const visit = this.visit;
     const d = this.d;
     const preview = d.preview ?? null;
     const s = App.save.data;
@@ -120,14 +127,11 @@ export class ResultPage extends Page {
           }
         } finally {
           if (!granted) this.winAds.delete(d);
-          if (this.visible && this.d === d && this.drawId !== drawId) this.draw(true);
+          if (this.visit === visit && this.d === d && this.drawId !== drawId) this.draw(true);
         }
-        return granted && this.visible && this.d === d && this.drawId === drawId;
+        return granted && this.visit === visit && this.d === d && this.drawId === drawId;
       },
     });
     resultStyle(d.style ?? shippedResultStyle()).draw(o, c);
-    if (again || preview) return;
-    // cards won (combo cards, chest cards when a game turns those on) flip after the title has landed; the bot then taps Next
-    fx.delay(o, PRIZE_DELAY, () => Flow.revealPending(d.cards.splice(0), () => Flow.autoNext(d)));
   }
 }

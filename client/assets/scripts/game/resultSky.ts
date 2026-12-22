@@ -40,6 +40,9 @@ function draw(o: Node, c: ResultCtx): void {
 
   // buttons: the big ad button above, Home + Next below (Animal Out owner 2026-12-07: the ad button prominent on top)
   const got = r.coins;
+  const extra = got * (c.times - 1);
+  const claimed = c.adState === 'claimed';
+  const earned = claimed ? got + extra : got;
   const rowB = c.rowB;
   const rowA = c.double ? rowB + ROW_HALF + AD_GAP + AD_HALF : rowB;
   const buttonsTop = rowA + (c.double ? AD_HALF : ROW_HALF);
@@ -67,7 +70,7 @@ function draw(o: Node, c: ResultCtx): void {
   at(line, 0, -184);
   const coinW = 112;
   const coin = img(line, 'icon/coin', coinW, coinW, 'coin');
-  const plus = text(line, r.rewarded ? `+${got}` : tr('UI_REPLAY_NO_REWARD'), r.rewarded ? 84 : 40, { outline: hex('#5A2C08'), sharp: 2 });
+  const plus = text(line, r.rewarded ? `+${earned}` : tr('UI_REPLAY_NO_REWARD'), r.rewarded ? 84 : 40, { outline: hex('#5A2C08'), sharp: 2 });
   const bonus = r.coins_combo + r.coins_best;
   let tag: Node | null = null;
   if (bonus > 0) {
@@ -101,15 +104,14 @@ function draw(o: Node, c: ResultCtx): void {
     return;
   }
   const shell = box('double', o);
-  const extra = got * (c.times - 1);
   at(shell, 0, rowA);
-  fx.breathe(shell, 0.04, 1.2);
+  if (!c.adState) fx.breathe(shell, 0.04, 1.2);
   const ad: Btn = button(shell, {
     color: 'yellow',
     w: 440,
     h: AD_HALF * 2,
-    icon: 'kit/ic_video',
-    label: tr('WIN_TIMES', c.times),
+    icon: claimed ? undefined : 'kit/ic_video',
+    label: claimed ? `+${extra}` : tr('WIN_TIMES', c.times),
     fontSize: 48,
     onTap: async () => {
       if (!ad.enabled || !(await c.watch()) || !ad.enabled) return;
@@ -124,6 +126,7 @@ function draw(o: Node, c: ResultCtx): void {
       flyToPurse(o, g, line, coin, purse, fmtCoins(c.coins + extra));
     },
   });
+  if (c.adState) ad.setEnabled(false);
 }
 
 /**

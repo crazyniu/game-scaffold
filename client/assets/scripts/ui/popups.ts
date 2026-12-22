@@ -3,6 +3,7 @@
 import { Color, Font, Game, Label, Node, Sprite, Vec3, game, tween, UITransform } from 'cc';
 import type { CardResult, Prize } from '../core/meta/save';
 import type { AdResult } from '../platform/platformBase';
+import { loadPlatformConfig } from '../platform/platformConfig';
 import * as Cards from '../core/meta/cards';
 import * as Iap from '../core/meta/iap';
 import * as Lives from '../core/meta/lives';
@@ -797,6 +798,9 @@ function languagePopup(): void {
 export const PAUSE_H = 528;
 export const PAUSE_GUIDE_H = 112;
 
+/** Room for the version line at the bottom of Settings */
+const VERSION_H = 28;
+
 export function settingsPopup(
   mode: 'home' | 'pause',
   o: { onHome?: () => void; onRetry?: () => void; onClose?: () => void; /** 暂停时多一个「玩法说明」键（游戏给了才有） */ onGuide?: () => void } = {},
@@ -806,9 +810,15 @@ export function settingsPopup(
   const test = mode === 'home' && TestMode.isOn();
   const adTest = test && App.platform.hasCapability('ad_test');
   const labOn = test && lab.enabled;
-  const extra = (test ? 112 : 0) + (adTest ? 112 : 0) + (App.platform.hasCapability('privacy_options') ? 112 : 0) + (App.platform.hasCapability('privacy_policy') ? 112 : 0) + (labOn ? 112 : 0);
-  const h = mode === 'pause' ? PAUSE_H + (o.onGuide ? PAUSE_GUIDE_H : 0) : 512 + extra;
+  const extra = (test ? 112 : 0) + (adTest ? 112 : 0) + (App.platform.hasCapability('privacy_options') ? 112 : 0) + (App.platform.hasCapability('privacy_policy') ? 112 : 0) + (App.platform.hasCapability('community') ? 112 : 0) + (labOn ? 112 : 0);
+  const h = mode === 'pause' ? PAUSE_H + (o.onGuide ? PAUSE_GUIDE_H : 0) : 512 + extra + VERSION_H;
   const p = openPopup({ w: 620, h, title: tr(mode === 'pause' ? 'PAUSE_TITLE' : 'UI_SETTINGS'), onClose: o.onClose });
+  // App version at the bottom, so players can quote it in a bug report
+  if (mode === 'home') {
+    void loadPlatformConfig().then((c) => {
+      if (c.version && p.body.isValid) at(text(p.body, `v${c.version}`, 22, { color: INK.sub }).node, 0, -h / 2 + 30);
+    });
+  }
   // 隐藏入口：标题「设置」10 秒内连点 10 下打开测试模式（再连点 10 下关上），重开设置就出（或收起）测试按钮，不弹任何字。点着没声音、不缩放，看不出能点
   const titleBar = mode === 'home' ? p.body.getChildByName('title') : null;
   if (titleBar) {
@@ -891,6 +901,16 @@ export function settingsPopup(
     }
     y -= 96 + 16;
     // No Restore purchases here (owner 2026-12-10): the shop page has it at the bottom (Apple 3.1.1), and it is rarely used
+    // Studio Discord: bug reports and ideas
+    if (App.platform.hasCapability('community')) {
+      const join = (): void => {
+        App.platform.track('discord_open', {});
+        App.platform.openCommunity();
+      };
+      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('UI_DISCORD'), fontSize: 32, onTap: join });
+      at(b.node, 0, y - 8);
+      y -= 112;
+    }
     // 隐私政策：不管有没有广告都要能打开（苹果 5.1.1、Google Play 用户数据政策，docs/06 第 1 节）
     if (App.platform.hasCapability('privacy_policy')) {
       const b = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('UI_PRIVACY_POLICY'), fontSize: 32, onTap: () => App.platform.openPrivacyPolicy() });

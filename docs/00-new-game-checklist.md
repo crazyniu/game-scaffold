@@ -16,6 +16,7 @@ The scaffold has all the code wired; a new game swaps content, fills config and 
 | ★ IAP | Coin store, coin packs and bundles, delivery and re-delivery (`docs/10` §5.3) | Define products and prices (`iap.products` in `economy.json`), create them in both consoles (App Store: `tools/store/asc.py setup`, `docs/06` §3) |
 | ★ Paid Remove Ads | The `noAds` item in `iap.products`: home entry, big card in the coin store, Restore purchases | Set the price; Android one-time product, iOS **non-consumable** |
 | ★ Privacy policy | Opened in-app from settings | Write the web page, fill `privacyPolicy` in `game.json` |
+| Studio Discord | "Join our Discord" in settings (event `discord_open`; hidden on WeChat) | Nothing: `discord` in `game.json` is always `https://littlejoy.dev/discord`; empty = no button |
 | Odds disclosure | "Odds" at the top right of lottery pages | Also needed for any other paid random content |
 | Online levels (games with level files) | Package ships levels 1–10; every level and the total from R2, cached on the device (`docs/15`) | Turn on `game.json` `onlineLevels`, load levels through `App.levels`, `./run.sh level-publish` |
 | Level difficulty | Rulers and production methods (`docs/02`, `docs/11`, `docs/12` §2) | Write the ruler, set the target table, measure win rates of the first levels |

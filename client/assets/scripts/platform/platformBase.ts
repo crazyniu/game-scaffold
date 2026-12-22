@@ -72,7 +72,8 @@ export interface IapItem {
 /** health_notice：加载页显示健康游戏忠告（中国大陆上线的版本，即微信版） */
 /** leaderboard：有排行榜和成就（Android 的 Play 游戏服务、iOS 的 Game Center，后台的编号配了才有）；没有时主页不摆入口 */
 /** privacy_policy：设置里有「隐私政策」，点了打开 game.json 的 privacyPolicy 网页（只有 App；微信小游戏打不开网页，不放这个入口） */
-export type Capability = 'ads' | 'health_notice' | 'iap' | 'iap_restore' | 'sidebar' | 'add_to_desktop' | 'leaderboard' | 'share' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy';
+/** community: Settings has "Join our Discord", which opens game.json `discord` (apps only: WeChat mini games cannot open a web page) */
+export type Capability = 'ads' | 'health_notice' | 'iap' | 'iap_restore' | 'sidebar' | 'add_to_desktop' | 'leaderboard' | 'share' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy' | 'community';
 
 export type VibrateKind = 'light' | 'medium' | 'heavy';
 
@@ -240,6 +241,9 @@ export abstract class PlatformBase {
 
   /** 打开隐私政策；hasCapability('privacy_policy') 时设置里才有入口 */
   openPrivacyPolicy(): void {}
+
+  /** Opens the studio Discord in the system browser; the Settings button shows with hasCapability('community') */
+  openCommunity(): void {}
 
   /**
    * 充值：买一件商品（economy.json 的 iap.products 里的 id）。hasCapability('iap') 时界面才有入口。

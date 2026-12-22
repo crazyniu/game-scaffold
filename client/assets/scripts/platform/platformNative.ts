@@ -594,6 +594,7 @@ export class PlatformNative extends PlatformBase {
     if (cap === 'ad_test') return this.hasAds();
     // 隐私政策和有没有广告无关，一直要有（苹果 5.1.1、Google Play 用户数据政策）
     if (cap === 'privacy_policy') return !!this.cfg?.privacyPolicy;
+    if (cap === 'community') return !!this.cfg?.discord;
     // 充值：商店查到价钱了才算能用
     if (cap === 'iap_restore') return true;
     if (cap === 'iap') return Object.keys(this.prices).length > 0;
@@ -623,6 +624,10 @@ export class PlatformNative extends PlatformBase {
   /** 在应用里打开隐私政策网页 */
   override openPrivacyPolicy(): void {
     if (this.cfg?.privacyPolicy) native.jsbBridgeWrapper.dispatchEventToNative(EV.web, JSON.stringify({ url: this.cfg.privacyPolicy }));
+  }
+
+  override openCommunity(): void {
+    if (this.cfg?.discord) sys.openURL(this.cfg.discord);
   }
 }
 

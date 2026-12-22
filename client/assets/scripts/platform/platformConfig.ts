@@ -23,6 +23,8 @@ export interface PlatformConfig {
   adsEnabled: boolean;
   /** 隐私政策网页（game.json 的 privacyPolicy），设置里的「隐私政策」打开它 */
   privacyPolicy?: string;
+  /** Studio Discord (game.json `discord`), opened by the Settings button; empty = no button */
+  discord?: string;
   /** 难度调试页（测试模式里的入口）：上架包没有；写 false 别的包也没有 */
   levelLab?: boolean;
   /** 测试包带作弊键（tools/native/apply.mjs 按 GAME_CHEATS 写）：只有原生平台认，见 PlatformBase.testCheats */

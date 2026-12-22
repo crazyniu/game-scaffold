@@ -253,6 +253,8 @@ write(
     adsEnabled: adsOn,
     // 设置里「隐私政策」打开的网页
     privacyPolicy: game.privacyPolicy ?? '',
+    // Settings "Join our Discord"
+    discord: game.discord ?? '',
     // 难度调试页（测试模式里的入口）开不开；上架包不管它，一律没有（下面的 release）
     levelLab: game.levelLab !== false,
     // 测试包（package.sh 打的 APK、给手机装的 iOS 包，不是上架的 AAB / IPA）的难度调试页带作弊键（金币、生命、进度），

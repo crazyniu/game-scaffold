@@ -25,6 +25,7 @@ export class PlatformDebug extends PlatformBase {
   /** 今天每个广告位展示了几次（广告测试页看） */
   shown: Record<string, number> = {};
   private privacyUrl = '';
+  private discordUrl = '';
 
   override async init(): Promise<void> {
     const q = this.launchQuery().ads;
@@ -34,10 +35,15 @@ export class PlatformDebug extends PlatformBase {
     if (cfg.languages?.app?.length) this.languages = cfg.languages.app;
     this.adsOn = this.hasAds;
     this.privacyUrl = cfg.privacyPolicy ?? '';
+    this.discordUrl = cfg.discord ?? '';
   }
 
   override openPrivacyPolicy(): void {
     if (this.privacyUrl) sys.openURL(this.privacyUrl);
+  }
+
+  override openCommunity(): void {
+    if (this.discordUrl) sys.openURL(this.discordUrl);
   }
 
   override systemLanguage(): string {
@@ -150,6 +156,7 @@ export class PlatformDebug extends PlatformBase {
     if (cap === 'ads') return this.hasAds;
     if (cap === 'ad_test') return this.hasAds;
     if (cap === 'privacy_policy') return this.privacyUrl !== '';
+    if (cap === 'community') return this.discordUrl !== '';
     return cap === 'leaderboard' || cap === 'share' || cap === 'vibrate' || cap === 'iap';
   }
 

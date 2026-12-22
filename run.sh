@@ -409,6 +409,8 @@ case "$cmd" in
     fi
     # Fixed layout, small keys, grey, ribbons, shapes iOS loses (docs/09 section 6, docs/12 section 8); backgrounds never blurred; a busy home picture only warns
     (cd client && npx tsx tools/ui/rules.ts && npx tsx tools/ui/home_picture.ts)
+    # Every text laid out with the font of its language: no box inside a word (docs/12 section 8)
+    (cd client && node tools/font_shape.mjs)
     (cd client && npx tsc -p tsconfig.core.json && npx tsc -p tsconfig.tools.json)
     # Cocos 类型和其他依赖一起安装（@cocos/creator-types，锁定 3.8.8）；缺了就报错，不静默跳过（从 Animal Out 回推）
     (cd client && npx tsc -p tsconfig.client.json)

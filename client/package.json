@@ -10,10 +10,11 @@
     "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.tools.json"
   },
   "devDependencies": {
-    "@cocos/creator-types": "3.8.8",
     "@breezystack/lamejs": "^1.2.7",
+    "@cocos/creator-types": "3.8.8",
     "@resvg/resvg-js": "2.6.2",
     "@types/node": "24.19.2",
+    "harfbuzzjs": "1.6.4",
     "sharp": "^0.34.5",
     "tsx": "4.23.15",
     "typescript": "5.9.3"

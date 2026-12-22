@@ -37,10 +37,10 @@ if (want.size === 0) {
   process.exit(1);
 }
 
-// 脚本包：各 bundle 的 index.js（原生、网页、微信都是这个名字），加上 src/chunks 下的。
+// 脚本包：各 bundle 的 index.js（微信开了 md5Cache，文件名带哈希：index.a4042.js），加上 src/chunks 下的。
 // 原生只查这次构建写的 data/：proj/ 里 Gradle 的中间产物可能留着上一次的包，会把缺的掩过去
 const root = fs.existsSync(path.join(out, 'data')) ? path.join(out, 'data') : out;
-const scripts = walk(root, (p) => /[\\/]assets[\\/][^\\/]+[\\/]index\.js$/.test(p) || /[\\/]src[\\/]chunks[\\/][^\\/]+\.js$/.test(p));
+const scripts = walk(root, (p) => /[\\/]assets[\\/][^\\/]+[\\/]index(\.[0-9a-f]+)?\.js$/.test(p) || /[\\/]src[\\/]chunks[\\/][^\\/]+\.js$/.test(p));
 const code = scripts.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 // 压缩过的包写成 _RF.push({},"<uuid>"；网页版是调试构建（不压缩），逗号后面多一个空格
 const registered = new Set([...code.matchAll(/_RF\.push\(\{\},\s*"([0-9a-zA-Z+/]{22,23})"/g)].map((m) => m[1]));

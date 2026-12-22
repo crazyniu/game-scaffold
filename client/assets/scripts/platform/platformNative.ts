@@ -3,14 +3,17 @@
 // 两边实现同一组事件（下面 EV），参数和回复都是 JSON 字符串。
 //
 //   脚本 → 原生                         原生 → 脚本
-//   game.init    {ads: 广告位}             game.ads      {ready: 激励视频能播了没有, started: 广告 SDK 起来了（插屏、横幅能请求）, off: 这一版没有广告（没配广告位、包里没有 SDK）,
+//   game.init    {ads: 广告位, paused: click guard}  game.ads      {ready: 激励视频能播了没有, started: 广告 SDK 起来了（插屏、横幅能请求）, off: 这一版没有广告（没配广告位、包里没有 SDK）,
 //                                                         consent: false = 用户没同意（或改成不同意），请求不了广告}
 //                                          game.consent  {privacy: 要不要「隐私选项」入口（UMP 说需要才给，欧洲等地）}
 //                                          game.adfail   {format: rewarded | interstitial | banner | consent | consent_form, code: 错误码, msg}（拉广告失败，记埋点 ad_load_fail）
 //   game.rewarded {placement}              game.rewarded {result: done | skipped | not_ready | show_failed}（关掉时回；没拉好、没播成马上回）
 //   game.interstitial {placement}          game.interstitial {shown: 播出来了没有}（关掉了，或者没播成）
+//                                          game.adevent {k, kind: shown | click, format, ad, placement, at: ms}（click guard, docs/01 §7.1: an ad was shown or clicked.
+//                                                         Kept in native storage and sent again after game.init until game.adguard confirms k）
+//   game.adguard {done: [k], paused}（the events are saved; paused = drop every ad and request none until it is false）
 //   game.interload {}（插屏没拉好就催一次）  game.inter    {ready: 插屏拉好了没有}
-//   game.banner  {load: true}（后台拉，不显示）、{show: true | false}
+//   game.banner  {load: true}（后台拉，不显示）、{show: true | false, placement}
 //                                          game.banner   {space: 拉好了，上沿离屏幕底边占屏幕高的几分之几；0 = 没拉到}
 //   game.vibrate {kind}
 //   game.share   {text}                    game.share    {ok}
@@ -40,6 +43,7 @@
 //   game.player {}（个人资料页读平台游戏账号上的自己）  game.player {status: ok | signed_out | error, name, title, level}（title、level 只有 Play 游戏有）
 import { native, sys } from 'cc';
 import { DEBUG } from 'cc/env';
+import type { AdEvent } from '../core/meta/adGuard';
 import { AdResult, Capability, GamePlayer, IapItem, InterstitialResult, PlatformBase, PurchaseResult, RankEntry, RankList, VibrateKind } from './platformBase';
 import { adUnits, GamesIds, loadPlatformConfig, PlatformConfig } from './platformConfig';
 import { demoList, demoSubmit } from './rankDemo';
@@ -50,6 +54,8 @@ const EV = {
   init: 'game.init',
   ads: 'game.ads',
   adfail: 'game.adfail',
+  adevent: 'game.adevent',
+  adguard: 'game.adguard',
   consent: 'game.consent',
   rewarded: 'game.rewarded',
   interstitial: 'game.interstitial',
@@ -121,6 +127,8 @@ export class PlatformNative extends PlatformBase {
   private bannerPart = 0;
   /** 脚本要过横幅（loadBanner）：SDK 还没起来时先记着，起来了补拉 */
   private wantBanner = false;
+  /** game.init went out */
+  private adsAsked = false;
   /** 原生说这一版没有广告（game.json 关了广告、包里没有广告 SDK） */
   private off = false;
   /** UMP 说这个用户要有「隐私选项」入口（欧洲等地）；没说之前不出入口 */
@@ -222,6 +230,18 @@ export class PlatformNative extends PlatformBase {
       console.warn(`[ads] ${format} 拉取失败 ${code} ${String(r.msg ?? '')}`);
       this.track('ad_load_fail', { format, code: String(code) });
     });
+    // Click guard: confirmed only after the service has saved it; if that throws, the native side sends it again at the next launch
+    bridge.addNativeEventListener(EV.adevent, (arg: string) => {
+      const e = adEvent(parse(arg));
+      if (!e) return;
+      try {
+        this.onAdEvent(e);
+      } catch (err) {
+        console.warn('[ads] event not saved', err);
+        return;
+      }
+      this.sendGuard([e.k]);
+    });
     bridge.addNativeEventListener(EV.cloud, (arg: string) => {
       const r = parse(arg);
       const data = typeof r.data === 'string' ? r.data : '';
@@ -249,7 +269,24 @@ export class PlatformNative extends PlatformBase {
         done?.(parse(arg));
       });
     }
-    bridge.dispatchEventToNative(EV.init, JSON.stringify({ ads: adUnits(this.cfg, this.id) }));
+    this.beforeAds();
+    this.adsAsked = true;
+    bridge.dispatchEventToNative(EV.init, JSON.stringify({ ads: adUnits(this.cfg, this.id), paused: this.adsPaused }));
+  }
+
+  private sendGuard(done: string[]): void {
+    native.jsbBridgeWrapper.dispatchEventToNative(EV.adguard, JSON.stringify({ done, paused: this.adsPaused }));
+  }
+
+  override setAdsPaused(on: boolean): void {
+    if (on === this.adsPaused) return;
+    const was = this.adsAvailable();
+    super.setAdsPaused(on);
+    // Before game.init: that event carries it
+    if (!this.adsAsked) return;
+    this.sendGuard([]);
+    if (!on && this.canAsk && this.wantBanner) native.jsbBridgeWrapper.dispatchEventToNative(EV.banner, JSON.stringify({ load: true }));
+    if (was !== this.adsAvailable()) this.onAdsChange();
   }
 
   /**
@@ -276,19 +313,19 @@ export class PlatformNative extends PlatformBase {
   }
 
   override adsAvailable(): boolean {
-    return this.ready;
+    return this.ready && !this.adsPaused;
   }
 
   override async showRewarded(placement: string): Promise<AdResult> {
-    if (!this.ready) return 'not_ready';
+    if (!this.adsAvailable()) return 'not_ready';
     const { busy, result } = await this.ask(EV.rewarded, { placement });
     if (busy === true) return 'busy';
     return result === 'done' || result === 'skipped' || result === 'not_ready' ? result : 'show_failed';
   }
 
-  /** 广告能请求（SDK 按同意启动了、这一版有广告）；插屏、横幅按它，不看激励视频此刻好没好 */
+  /** 广告能请求（SDK 按同意启动了、这一版有广告、click guard 没停）；插屏、横幅按它，不看激励视频此刻好没好 */
   private get canAsk(): boolean {
-    return this.started && !this.off;
+    return this.started && !this.off && !this.adsPaused;
   }
 
   override interstitialReady(): boolean {
@@ -316,8 +353,8 @@ export class PlatformNative extends PlatformBase {
     return this.canAsk ? this.bannerPart : 0;
   }
 
-  override showBanner(_placement: string): void {
-    if (this.canAsk) native.jsbBridgeWrapper.dispatchEventToNative(EV.banner, JSON.stringify({ show: true }));
+  override showBanner(placement: string): void {
+    if (this.canAsk) native.jsbBridgeWrapper.dispatchEventToNative(EV.banner, JSON.stringify({ show: true, placement }));
   }
 
   override hideBanner(): void {
@@ -668,6 +705,15 @@ function rankList(r: Record<string, unknown>): RankList {
   const rows = Array.isArray(r.rows) ? r.rows.map(row).filter((x): x is RankEntry => x !== null) : [];
   const me = row(r.me);
   return { status, rows, me: me ? { ...me, me: true } : null };
+}
+
+/** game.adevent → AdEvent; null = not usable */
+function adEvent(r: Record<string, unknown>): AdEvent | null {
+  const { k, kind, format, ad, placement, at } = r;
+  if (typeof k !== 'string' || k === '' || typeof ad !== 'string') return null;
+  if (kind !== 'shown' && kind !== 'click') return null;
+  if (format !== 'rewarded' && format !== 'interstitial' && format !== 'banner') return null;
+  return { k, kind, format, ad, placement: typeof placement === 'string' ? placement : '', at: typeof at === 'number' ? Math.floor(at / 1000) : 0 };
 }
 
 function parse(arg: string): Record<string, unknown> {

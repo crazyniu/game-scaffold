@@ -1,8 +1,11 @@
 // 全局服务的入口：平台、配置、存档。启动时 Boot 调 App.start()，之后界面层从这里取。
+import type { AdsConfig } from '../core/config';
 import type { Capability, PlatformBase } from '../platform/platformBase';
 import { createPlatform } from '../platform/index';
 import * as Features from '../core/meta/features';
 import * as TestMode from '../devtools/testMode';
+import { AdGuardService } from './adGuard';
+import { now } from './clock';
 import { Config, loadBundledJson } from './config';
 import { loadPlatformConfig } from '../platform/platformConfig';
 import { LevelStore } from './levels';
@@ -17,6 +20,8 @@ export class App {
   static platform: PlatformBase;
   static config: Config;
   static save: Save;
+  /** Pauses all ads after far too many clicks on this device (docs/01 §7.1) */
+  static adGuard: AdGuardService;
   static flags: LaunchFlags;
   /** This launch is the player's very first one (Boot records the local launch marker before the first page) */
   static firstOpen = false;
@@ -53,6 +58,9 @@ export class App {
     if (!platformReady) {
       platformReady = (async () => {
         const p = createPlatform();
+        // The click guard has to know whether this device is paused before the first ad request, so before the rest of the config
+        const ads = (await loadBundledJson('config/ads')) as AdsConfig | null;
+        App.adGuard = new AdGuardService(p, ads?.clickGuard ?? null, now);
         await p.init();
         return p;
       })();

@@ -3,6 +3,8 @@
 package com.cocos.game;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
@@ -32,7 +34,13 @@ import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
 
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 final class GameAds {
     private static Activity activity;
@@ -61,8 +69,10 @@ final class GameAds {
     }
 
     /** game.init：记下广告位，先问同意（UMP），能请求广告了再启动 SDK、预加载 */
-    static void start(Activity act, JSONObject ads) {
+    static void start(Activity act, JSONObject ads, boolean guardPaused) {
         activity = act;
+        paused = guardPaused;
+        resend();
         if (ads != null) {
             rewardedUnit = ads.optString("rewarded", "");
             interstitialUnit = ads.optString("interstitial", "");
@@ -178,7 +188,8 @@ final class GameAds {
         return UserMessagingPlatform.getConsentInformation(activity).canRequestAds();
     }
 
-    /** 手上的三种广告全丢掉（是按改之前的同意拉的）：激励视频、插屏、横幅，在路上的请求回来也不认。全屏广告正放着时不会走到这里 */
+    /** 手上的三种广告全丢掉（是按改之前的同意拉的）：激励视频、插屏、横幅，在路上的请求回来也不认。
+     * The click guard can call this while a full screen ad is on screen: its callbacks still answer the script (they don't look at these fields) */
     private static void dropAds() {
         generation++;
         rewarded = null;
@@ -195,7 +206,7 @@ final class GameAds {
 
     private static void loadRewarded() {
         // 已经有一条或正在加载就不重复请求（点了入口、到点重试可能同时触发）
-        if (rewardedUnit.isEmpty() || rewarded != null || rewardedLoading) return;
+        if (paused || rewardedUnit.isEmpty() || rewarded != null || rewardedLoading) return;
         // 同意被收回后，排队的重试不再发请求
         if (!eligible()) return;
         rewardedLoading = true;
@@ -207,7 +218,19 @@ final class GameAds {
                 rewardedLoading = false;
                 rewarded = ad;
                 rewardedRetry = RETRY_FIRST;
+                final Watch watch = new Watch("rewarded");
+                rewardedWatch = watch;
                 rewarded.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdShowedFullScreenContent() {
+                        report(watch, "shown");
+                    }
+
+                    @Override
+                    public void onAdClicked() {
+                        report(watch, "click");
+                    }
+
                     @Override
                     public void onAdDismissedFullScreenContent() {
                         send("game.rewarded", earned ? "{\"result\":\"done\"}" : "{\"result\":\"skipped\"}");
@@ -244,7 +267,7 @@ final class GameAds {
     }
 
     private static void loadInterstitial() {
-        if (interstitialUnit.isEmpty() || interstitial != null || interstitialLoading) return;
+        if (paused || interstitialUnit.isEmpty() || interstitial != null || interstitialLoading) return;
         if (!eligible()) return;
         interstitialLoading = true;
         final int asked = generation;
@@ -255,7 +278,19 @@ final class GameAds {
                 interstitialLoading = false;
                 interstitial = ad;
                 interstitialRetry = RETRY_FIRST;
+                final Watch watch = new Watch("interstitial");
+                interstitialWatch = watch;
                 interstitial.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdShowedFullScreenContent() {
+                        report(watch, "shown");
+                    }
+
+                    @Override
+                    public void onAdClicked() {
+                        report(watch, "click");
+                    }
+
                     @Override
                     public void onAdDismissedFullScreenContent() {
                         interstitialDone(true);
@@ -294,21 +329,23 @@ final class GameAds {
         return false;
     }
 
-    static void showRewarded() {
+    static void showRewarded(String placement) {
         if (!checkBeforeShow() || rewarded == null) {
             send("game.rewarded", "{\"result\":\"not_ready\"}");
             loadRewarded();
             return;
         }
         earned = false;
+        rewardedWatch.placement = placement;
         rewarded.show(activity, reward -> earned = true);
     }
 
-    static void showInterstitial() {
+    static void showInterstitial(String placement) {
         if (!checkBeforeShow() || interstitial == null) {
             interstitialDone(false);
             return;
         }
+        interstitialWatch.placement = placement;
         interstitial.show(activity);
     }
 
@@ -323,6 +360,100 @@ final class GameAds {
     /** game.interload：该弹的时候没拉好，催一次（不用等到重试的点） */
     static void reloadInterstitial() {
         if (activity != null) loadInterstitial();
+    }
+
+    // ---------------------------------------------------------------- Click guard (docs/01 §7.1)
+    // The script counts and decides; this side reports every ad shown and every click, and stops all ads when told to.
+    // The script sleeps while an ad covers the game and may be killed there, so each event is written to storage first
+    // and sent again after the next game.init until the script confirms it (game.adguard).
+
+    private static final String GUARD_PREFS = "game_ads";
+    private static final String GUARD_KEY = "events";
+    /** More than a pause ever needs; the oldest go first */
+    private static final int GUARD_MAX = 200;
+    private static boolean paused;
+    private static Watch rewardedWatch;
+    private static Watch interstitialWatch;
+    private static Watch bannerWatch;
+    private static String bannerPlacement = "";
+
+    /** One ad: its own id, the same for every click on it */
+    private static final class Watch {
+        final String format;
+        final String id = UUID.randomUUID().toString();
+        String placement = "";
+        int count;
+
+        Watch(String format) {
+            this.format = format;
+        }
+    }
+
+    private static SharedPreferences guardPrefs() {
+        return activity.getSharedPreferences(GUARD_PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static JSONArray unconfirmed() {
+        try {
+            return new JSONArray(guardPrefs().getString(GUARD_KEY, "[]"));
+        } catch (JSONException e) {
+            return new JSONArray();
+        }
+    }
+
+    /** commit, not apply: the player may swipe the game away right after the click */
+    private static void keep(JSONArray events) {
+        guardPrefs().edit().putString(GUARD_KEY, events.toString()).commit();
+    }
+
+    private static void report(Watch ad, String kind) {
+        JSONObject e = new JSONObject();
+        try {
+            e.put("k", ad.id + "." + ad.count++);
+            e.put("kind", kind);
+            e.put("format", ad.format);
+            e.put("ad", ad.id);
+            e.put("placement", ad.placement);
+            e.put("at", System.currentTimeMillis());
+        } catch (JSONException x) {
+            return;
+        }
+        JSONArray events = unconfirmed();
+        events.put(e);
+        while (events.length() > GUARD_MAX) events.remove(0);
+        keep(events);
+        send("game.adevent", e.toString());
+    }
+
+    private static void resend() {
+        JSONArray events = unconfirmed();
+        for (int i = 0; i < events.length(); i++) send("game.adevent", String.valueOf(events.opt(i)));
+    }
+
+    /** game.adguard {done: [k], paused} */
+    static void guard(JSONObject msg) {
+        if (activity == null) return;
+        JSONArray done = msg.optJSONArray("done");
+        if (done != null && done.length() > 0) {
+            Set<String> ks = new HashSet<>();
+            for (int i = 0; i < done.length(); i++) ks.add(done.optString(i));
+            JSONArray left = new JSONArray();
+            JSONArray events = unconfirmed();
+            for (int i = 0; i < events.length(); i++) {
+                JSONObject e = events.optJSONObject(i);
+                if (e != null && !ks.contains(e.optString("k"))) left.put(e);
+            }
+            keep(left);
+        }
+        boolean on = msg.optBoolean("paused", false);
+        if (on == paused) return;
+        paused = on;
+        if (on) {
+            dropAds();
+        } else if (sdkStarted && eligible()) {
+            loadRewarded();
+            loadInterstitial();
+        }
     }
 
     // ---------------------------------------------------------------- 横幅
@@ -341,12 +472,13 @@ final class GameAds {
             return;
         }
         bannerShown = msg.optBoolean("show", false);
+        if (bannerShown) bannerPlacement = msg.optString("placement", "");
         if (bannerShown) loadBanner();
         applyBanner();
     }
 
     private static void loadBanner() {
-        if (bannerLoaded || bannerLoading) return;
+        if (paused || bannerLoaded || bannerLoading) return;
         if (!eligible()) return;
         if (banner == null) {
             DisplayMetrics dm = activity.getResources().getDisplayMetrics();
@@ -362,7 +494,16 @@ final class GameAds {
                     if (view != banner) return;
                     bannerLoading = false;
                     bannerLoaded = true;
+                    // Also after every automatic refresh: a new ad
+                    bannerWatch = new Watch("banner");
                     applyBanner();
+                }
+
+                @Override
+                public void onAdClicked() {
+                    if (view != banner || bannerWatch == null) return;
+                    bannerWatch.placement = bannerPlacement;
+                    report(bannerWatch, "click");
                 }
 
                 @Override

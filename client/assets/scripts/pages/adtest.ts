@@ -54,24 +54,30 @@ export class AdTestPage extends Page {
       this.render();
     } });
     at(reset.node, 175, top - 200);
+    // Click guard (docs/01 §7.1): the state is the first yellow line below, this ends a pause and forgets the clicks
+    const guard = button(v, { color: 'blue', w: 680, h: 76, label: 'Reset click guard', fontSize: 32, onTap: () => {
+      App.adGuard.reset();
+      this.render();
+    } });
+    at(guard.node, 0, top - 292);
     const can = Meta.shouldShowInterstitial(s, App.config.ads, s.level, adNow(s.ads));
     const st = text(v, `插屏：${can ? '现在会弹' : '频控中'} · 上次插屏关 ${s.ads.interstitialLevel} · 第 ${s.level} 关`, 26, { width: 680 });
-    at(st.node, 0, top - 280);
+    at(st.node, 0, top - 366);
     // 原生广告状态（手机上查「为什么没有广告」：错误码 3 没填充、2 网络、1 请求不对、0 内部错误；consent = 问同意失败）
     // 一段字、左上角对齐，长的错误说明自动折行，下面的列表按实际高度往下排
     let statusH = 0;
-    const lines = p.adStatus();
+    const lines = [App.adGuard.status(), ...p.adStatus()];
     if (lines.length > 0) {
       const l = text(v, lines.join('\n'), 22, { width: 680, align: 'left', color: COLOR.yellow });
       const t = l.node.getComponent(UITransform) as UITransform;
       t.setAnchorPoint(0, 1);
       l.updateRenderData(true);
       statusH = t.height + 10;
-      at(l.node, -340, top - 310);
+      at(l.node, -340, top - 396);
     }
 
     // 广告位列表
-    const y0 = top - 330 - statusH;
+    const y0 = top - 416 - statusH;
     const y1 = Screen.bottom + 20;
     const sc = new Scroller(v, Screen.W, y0 - y1);
     at(sc.node, 0, (y0 + y1) / 2);

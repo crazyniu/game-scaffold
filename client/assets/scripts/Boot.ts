@@ -260,6 +260,7 @@ export class Boot extends Component {
     game.on(Game.EVENT_SHOW, () => {
       if (ui.currentName === 'home') void arriveHome(() => ui.refresh());
       this.look = LOOK_SECONDS;
+      App.adGuard.tick();
       App.platform.iapRefresh();
     });
     // 调试平台：广告弹模拟广告页（docs/01）；机器人代打时照样弹（看得到广告节奏），模拟页自己关（ui/mockAd.ts）
@@ -310,6 +311,7 @@ export class Boot extends Component {
         tween(this.node)
           .delay(1)
           .call(() => {
+            App.adGuard.tick();
             if (App.save.tryRestore()) return;
             this.watchScreen(topActions);
             if (today() !== day) {

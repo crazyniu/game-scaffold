@@ -1,6 +1,7 @@
 // 开发用实现：头像昵称与排行榜写死，存档在 localStorage，广告是模拟的。
 // 浏览器试玩、截图都用它；真实平台接入前三端都先跑它（docs/04 第 5 节）。
 import { sys } from 'cc';
+import type { AdFormat } from '../core/meta/adGuard';
 import { AdResult, Capability, GamePlayer, IapItem, InterstitialResult, PlatformBase, Profile, PurchaseResult, RankList, VibrateKind, WindowRect } from './platformBase';
 import { demoList, demoSubmit } from './rankDemo';
 import { loadPlatformConfig } from './platformConfig';
@@ -9,8 +10,8 @@ const PREFIX = 'mygame.'; // 存档键前缀 = game.json 的 codeName + '.'（./
 
 /** 模拟广告页由界面层提供（平台层不碰界面）：Boot 启动时注入 */
 export interface MockAdView {
-  show(kind: 'rewarded' | 'interstitial', placement: string): Promise<AdResult>;
-  banner(placement: string | null): void;
+  show(kind: 'rewarded' | 'interstitial', placement: string, click: () => void): Promise<AdResult>;
+  banner(placement: string | null, click?: () => void): void;
   /** 横幅的上沿离屏幕底边占屏幕高的几分之几 */
   bannerSpace(): number;
 }
@@ -24,6 +25,7 @@ export class PlatformDebug extends PlatformBase {
   view: MockAdView | null = null;
   /** 今天每个广告位展示了几次（广告测试页看） */
   shown: Record<string, number> = {};
+  private adCount = 0;
   private privacyUrl = '';
   private discordUrl = '';
 
@@ -36,6 +38,24 @@ export class PlatformDebug extends PlatformBase {
     this.adsOn = this.hasAds;
     this.privacyUrl = cfg.privacyPolicy ?? '';
     this.discordUrl = cfg.discord ?? '';
+    this.beforeAds();
+  }
+
+  /** Reports a simulated ad to the click guard like the native side does; returns what a click on it does */
+  private report(format: AdFormat, placement: string): () => void {
+    const ad = `demo${Date.now()}_${++this.adCount}`;
+    let n = 0;
+    const send = (kind: 'shown' | 'click'): void =>
+      this.onAdEvent({ k: `${ad}.${n++}`, kind, format, ad, placement, at: Math.floor(Date.now() / 1000) });
+    if (format !== 'banner') send('shown');
+    return () => send('click');
+  }
+
+  override setAdsPaused(on: boolean): void {
+    if (on === this.adsPaused) return;
+    super.setAdsPaused(on);
+    if (on) this.view?.banner(null);
+    this.onAdsChange();
   }
 
   override openPrivacyPolicy(): void {
@@ -51,38 +71,38 @@ export class PlatformDebug extends PlatformBase {
   }
 
   override adsAvailable(): boolean {
-    return this.adsOn;
+    return this.adsOn && !this.adsPaused;
   }
 
   // 模拟广告页（docs/01）：激励视频全屏、5 秒倒计时，「看完」「中途关闭」「加载失败」；插屏 1 秒后出关闭键
   override async showRewarded(placement: string): Promise<AdResult> {
-    if (!this.adsOn) return 'not_ready';
+    if (!this.adsAvailable()) return 'not_ready';
     this.shown[placement] = (this.shown[placement] ?? 0) + 1;
     if (!this.view) return 'done';
-    return this.view.show('rewarded', placement);
+    return this.view.show('rewarded', placement, this.report('rewarded', placement));
   }
 
   override interstitialReady(): boolean {
-    return this.adsOn;
+    return this.adsAvailable();
   }
 
   override async showInterstitial(placement: string): Promise<InterstitialResult> {
-    if (!this.adsOn) return 'none';
+    if (!this.adsAvailable()) return 'none';
     this.shown[placement] = (this.shown[placement] ?? 0) + 1;
     if (!this.view) return 'shown';
-    return (await this.view.show('interstitial', placement)) === 'show_failed' ? 'failed' : 'shown';
+    return (await this.view.show('interstitial', placement, this.report('interstitial', placement))) === 'show_failed' ? 'failed' : 'shown';
   }
 
   /** 地址栏 ?banner=0：模拟横幅拉不到（别的广告照旧） */
   override bannerSpace(): number {
-    if (!this.adsOn || !this.view || this.launchQuery().banner === '0') return 0;
+    if (!this.adsAvailable() || !this.view || this.launchQuery().banner === '0') return 0;
     return this.view.bannerSpace();
   }
 
   override showBanner(placement: string): void {
-    if (!this.adsOn) return;
+    if (!this.adsAvailable()) return;
     this.shown[placement] = (this.shown[placement] ?? 0) + 1;
-    this.view?.banner(placement);
+    this.view?.banner(placement, this.report('banner', placement));
   }
 
   override hideBanner(): void {

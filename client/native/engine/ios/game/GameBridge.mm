@@ -22,6 +22,7 @@
 #import <SafariServices/SafariServices.h>
 #import <UIKit/UIKit.h>
 #include "platform/apple/JsbBridgeWrapper.h"
+#include "platform/ios/IOSPlatform.h"
 
 #if __has_include(<GoogleMobileAds/GoogleMobileAds.h>)
 #import <AppTrackingTransparency/AppTrackingTransparency.h>
@@ -103,6 +104,18 @@ static UIViewController *GameRootViewController(void) {
 @property(nonatomic, assign) BOOL bannerShown;
 // 第几代缓存：改过广告同意就加一（dropAds），上一代发出去的加载请求、排着的重试回来了不认
 @property(nonatomic, assign) NSUInteger generation;
+// The SDK is up and may request ads
+@property(nonatomic, assign) BOOL sdkReady;
+// Click guard (docs/01 §7.1), see the section below
+@property(nonatomic, assign) BOOL paused;
+@property(nonatomic, strong) id<GADFullScreenPresentingAd> showing;
+@property(nonatomic, copy) NSString *showingId;
+@property(nonatomic, copy) NSString *showingPlacement;
+@property(nonatomic, copy) NSString *bannerId;
+@property(nonatomic, copy) NSString *bannerPlacement;
+@property(nonatomic, assign) NSUInteger eventCount;
+// The game sleeps behind a full screen ad
+@property(nonatomic, strong) NSTimer *coverTimer;
 @end
 
 static const NSTimeInterval GAME_RETRY_FIRST = 15;
@@ -118,7 +131,9 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
 }
 
 /** 先问同意（UMP），再问跟踪授权（ATT），然后启动 SDK、预加载 */
-- (void)startWithUnits:(NSDictionary *)units {
+- (void)startWithUnits:(NSDictionary *)units paused:(BOOL)paused {
+    self.paused = paused;
+    [self resendEvents];
     self.rewardedUnit = units[@"rewarded"] ?: @"";
     self.interstitialUnit = units[@"interstitial"] ?: @"";
     self.bannerUnit = units[@"banner"] ?: @"";
@@ -179,6 +194,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     [GADMobileAds.sharedInstance startWithCompletionHandler:^(GADInitializationStatus *status) {
         // 同意状态变化后，旧初始化回调不能重新开启脚本端广告入口。
         if (generation != self.generation || ![self eligible]) return;
+        self.sdkReady = YES;
         // SDK 起来了：插屏、横幅从这时起就能请求，不用等激励视频加载好（激励一直拉不到时插屏、横幅原来也被挡着）
         // 隐私选项没打开成也会走到这里：激励视频可能早就拉好了，照实报，不然入口一直是灰的（拉好了就不会再拉、不会再报）
         GameSend(@"game.ads", @{@"ready" : @(self.rewarded != nil), @"started" : @YES});
@@ -197,7 +213,8 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     return UMPConsentInformation.sharedInstance.canRequestAds;
 }
 
-/** 手上的三种广告全丢掉（是按改之前的同意拉的）：激励视频、插屏、横幅，在路上的请求回来也不认。全屏广告正放着时不会走到这里 */
+/** 手上的三种广告全丢掉（是按改之前的同意拉的）：激励视频、插屏、横幅，在路上的请求回来也不认。
+ * The click guard can call this while a full screen ad is on screen: self.showing keeps that one, its callbacks still answer the script */
 - (void)dropAds {
     self.generation++;
     self.rewarded = nil;
@@ -218,7 +235,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
 
 - (void)loadRewarded {
     // 已经有一条或正在加载就不重复请求（点了入口、到点重试可能同时触发）
-    if (self.rewardedUnit.length == 0 || self.rewarded || self.rewardedLoading) return;
+    if (self.paused || self.rewardedUnit.length == 0 || self.rewarded || self.rewardedLoading) return;
     // 同意被收回后，排队的重试不再发请求
     if (!self.eligible) return;
     self.rewardedLoading = YES;
@@ -245,7 +262,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
 }
 
 - (void)loadInterstitial {
-    if (self.interstitialUnit.length == 0 || self.interstitial || self.interstitialLoading) return;
+    if (self.paused || self.interstitialUnit.length == 0 || self.interstitial || self.interstitialLoading) return;
     if (!self.eligible) return;
     self.interstitialLoading = YES;
     NSUInteger generation = self.generation;
@@ -278,22 +295,24 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     return NO;
 }
 
-- (void)showRewarded {
+- (void)showRewarded:(NSString *)placement {
     if (![self checkBeforeShow] || !self.rewarded) {
         GameSend(@"game.rewarded", @{@"result" : @"not_ready"});
         [self loadRewarded];
         return;
     }
     self.earned = NO;
+    [self willShow:self.rewarded placement:placement];
     [self.rewarded presentFromRootViewController:GameRootViewController()
                         userDidEarnRewardHandler:^{ self.earned = YES; }];
 }
 
-- (void)showInterstitial {
+- (void)showInterstitial:(NSString *)placement {
     if (![self checkBeforeShow] || !self.interstitial) {
         [self interstitialDone:NO];
         return;
     }
+    [self willShow:self.interstitial placement:placement];
     [self.interstitial presentFromRootViewController:GameRootViewController()];
 }
 
@@ -315,12 +334,13 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
         return;
     }
     self.bannerShown = [msg[@"show"] boolValue];
+    if (self.bannerShown) self.bannerPlacement = msg[@"placement"];
     if (self.bannerShown) [self loadBanner];
     [self applyBanner];
 }
 
 - (void)loadBanner {
-    if (self.bannerLoaded || self.bannerLoading) return;
+    if (self.paused || self.bannerLoaded || self.bannerLoading) return;
     if (!self.eligible) return;
     if (!self.banner) {
         // 挂在游戏自己的界面上：正放着全屏广告时取最上面那层，会挂到广告的界面上、跟着它一起没了
@@ -363,7 +383,14 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     if (bannerView != self.banner) return;
     self.bannerLoading = NO;
     self.bannerLoaded = YES;
+    // Also after every automatic refresh: a new ad
+    self.bannerId = NSUUID.UUID.UUIDString;
     [self applyBanner];
+}
+
+- (void)bannerViewDidRecordClick:(GADBannerView *)bannerView {
+    if (bannerView != self.banner) return;
+    [self report:@"click" format:@"banner" ad:self.bannerId placement:self.bannerPlacement];
 }
 
 - (void)bannerView:(GADBannerView *)bannerView didFailToReceiveAdWithError:(NSError *)error {
@@ -391,26 +418,142 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     GameSend(@"game.consent", @{@"privacy" : @(required)});
 }
 
+#pragma mark Click guard (docs/01 §7.1)
+// The script counts and decides; this side reports every ad shown and every click, and stops all ads when told to.
+// The game may be killed while an ad covers it, so each event is written to storage first and sent again after the next
+// game.init until the script confirms it (game.adguard).
+
+static NSString *const GAME_AD_EVENTS = @"game_ad_events";
+/** More than a pause ever needs; the oldest go first */
+static const NSUInteger GAME_AD_EVENTS_MAX = 200;
+
+- (NSArray<NSDictionary *> *)unconfirmed {
+    return [NSUserDefaults.standardUserDefaults arrayForKey:GAME_AD_EVENTS] ?: @[];
+}
+
+- (void)report:(NSString *)kind format:(NSString *)format ad:(NSString *)ad placement:(NSString *)placement {
+    if (!ad) return;
+    NSDictionary *event = @{
+        @"k" : [NSString stringWithFormat:@"%@.%lu", ad, (unsigned long)self.eventCount++],
+        @"kind" : kind,
+        @"format" : format,
+        @"ad" : ad,
+        @"placement" : placement ?: @"",
+        @"at" : @((long long)(NSDate.date.timeIntervalSince1970 * 1000)),
+    };
+    NSMutableArray *events = [[self unconfirmed] mutableCopy];
+    [events addObject:event];
+    while (events.count > GAME_AD_EVENTS_MAX) [events removeObjectAtIndex:0];
+    [NSUserDefaults.standardUserDefaults setObject:events forKey:GAME_AD_EVENTS];
+    GameSend(@"game.adevent", event);
+}
+
+- (void)resendEvents {
+    for (NSDictionary *event in [self unconfirmed]) GameSend(@"game.adevent", event);
+}
+
+/** game.adguard {done: [k], paused} */
+- (void)guard:(NSDictionary *)msg {
+    NSArray *done = msg[@"done"];
+    if ([done isKindOfClass:[NSArray class]] && done.count > 0) {
+        NSArray *left = [[self unconfirmed] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *event, NSDictionary *bindings) {
+            return ![done containsObject:event[@"k"]];
+        }]];
+        [NSUserDefaults.standardUserDefaults setObject:left forKey:GAME_AD_EVENTS];
+    }
+    BOOL on = [msg[@"paused"] boolValue];
+    if (on == self.paused) return;
+    self.paused = on;
+    if (on) {
+        [self dropAds];
+    } else if (self.sdkReady) {
+        [self loadRewarded];
+        [self loadInterstitial];
+    }
+}
+
+- (void)willShow:(id<GADFullScreenPresentingAd>)ad placement:(NSString *)placement {
+    self.showing = ad;
+    self.showingId = NSUUID.UUID.UUIDString;
+    self.showingPlacement = placement;
+}
+
+- (NSString *)formatOf:(id<GADFullScreenPresentingAd>)ad {
+    return [(NSObject *)ad isKindOfClass:[GADRewardedAd class]] ? @"rewarded" : @"interstitial";
+}
+
+#pragma mark The game sleeps behind a full screen ad
+// Android stops the game by itself (the ad is another activity). On iOS it kept running and drawing on the main thread behind the ad,
+// where the ad's own taps and its close key are handled too. Same path as going to the background: script gets EVENT_HIDE / EVENT_SHOW.
+
+static cc::IOSPlatform *GameEngine(void) {
+    return dynamic_cast<cc::IOSPlatform *>(cc::BasePlatform::getPlatform());
+}
+
+- (void)cover {
+    if (self.coverTimer) return;
+    if (auto *engine = GameEngine()) engine->onPause();
+    // Coming back from the store or another app resumes the engine although the ad is still there: put it to sleep again.
+    // And if the SDK ever loses the dismiss callback, the game must not sleep forever: wake it when nothing covers it any more
+    __block int alone = 0;
+    self.coverTimer = [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer) {
+        alone = GameBaseViewController().presentedViewController ? 0 : alone + 1;
+        if (alone >= 3) [self uncover];
+    }];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(becameActive) name:UIApplicationDidBecomeActiveNotification object:nil];
+}
+
+- (void)becameActive {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!self.coverTimer) return;
+        if (auto *engine = GameEngine()) engine->onPause();
+    });
+}
+
+- (void)uncover {
+    if (!self.coverTimer) return;
+    [self.coverTimer invalidate];
+    self.coverTimer = nil;
+    [NSNotificationCenter.defaultCenter removeObserver:self name:UIApplicationDidBecomeActiveNotification object:nil];
+    // In the background: the engine resumes by itself when the app comes back
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    if (auto *engine = GameEngine()) engine->onResume();
+}
+
 #pragma mark GADFullScreenContentDelegate
 
+- (void)adWillPresentFullScreenContent:(id<GADFullScreenPresentingAd>)ad {
+    [self report:@"shown" format:[self formatOf:ad] ad:self.showingId placement:self.showingPlacement];
+    [self cover];
+}
+
+- (void)adDidRecordClick:(id<GADFullScreenPresentingAd>)ad {
+    [self report:@"click" format:[self formatOf:ad] ad:self.showingId placement:self.showingPlacement];
+}
+
 - (void)adDidDismissFullScreenContent:(id<GADFullScreenPresentingAd>)ad {
-    if (ad == self.rewarded) {
+    [self uncover];
+    self.showing = nil;
+    // By class, not by comparing with self.rewarded: a pause of the click guard may have dropped that already
+    if ([(NSObject *)ad isKindOfClass:[GADRewardedAd class]]) {
         GameSend(@"game.rewarded", @{@"result" : self.earned ? @"done" : @"skipped"});
         self.rewarded = nil;
         GameSend(@"game.ads", @{@"ready" : @NO});
         [self loadRewarded];
-    } else if (ad == self.interstitial) {
+    } else {
         [self interstitialDone:YES];
     }
 }
 
 - (void)ad:(id<GADFullScreenPresentingAd>)ad didFailToPresentFullScreenContentWithError:(NSError *)error {
-    if (ad == self.rewarded) {
+    [self uncover];
+    self.showing = nil;
+    if ([(NSObject *)ad isKindOfClass:[GADRewardedAd class]]) {
         GameSend(@"game.rewarded", @{@"result" : @"show_failed"});
         self.rewarded = nil;
         GameSend(@"game.ads", @{@"ready" : @NO});
         [self loadRewarded];
-    } else if (ad == self.interstitial) {
+    } else {
         [self interstitialDone:NO];
     }
 }
@@ -820,8 +963,9 @@ static void GameCloudClaim(void) {
     [bridge addScriptEventListener:@"game.init"
                           listener:^(NSString *arg) {
 #if GAME_ADMOB
-                              NSDictionary *units = GameParse(arg)[@"ads"];
-                              [[GameAds shared] startWithUnits:[units isKindOfClass:[NSDictionary class]] ? units : @{}];
+                              NSDictionary *msg = GameParse(arg);
+                              NSDictionary *units = msg[@"ads"];
+                              [[GameAds shared] startWithUnits:[units isKindOfClass:[NSDictionary class]] ? units : @{} paused:[msg[@"paused"] boolValue]];
 #else
                               GameSend(@"game.ads", @{@"ready" : @NO, @"off" : @YES});
 #endif
@@ -830,7 +974,7 @@ static void GameCloudClaim(void) {
     [bridge addScriptEventListener:@"game.rewarded"
                           listener:^(NSString *arg) {
 #if GAME_ADMOB
-                              [[GameAds shared] showRewarded];
+                              [[GameAds shared] showRewarded:GameParse(arg)[@"placement"]];
 #else
                               GameSend(@"game.rewarded", @{@"result" : @"not_ready"});
 #endif
@@ -839,7 +983,7 @@ static void GameCloudClaim(void) {
     [bridge addScriptEventListener:@"game.interstitial"
                           listener:^(NSString *arg) {
 #if GAME_ADMOB
-                              [[GameAds shared] showInterstitial];
+                              [[GameAds shared] showInterstitial:GameParse(arg)[@"placement"]];
 #else
                               GameSend(@"game.interstitial", @{});
 #endif
@@ -856,6 +1000,13 @@ static void GameCloudClaim(void) {
                           listener:^(NSString *arg) {
 #if GAME_ADMOB
                               [[GameAds shared] bannerMessage:GameParse(arg)];
+#endif
+                          }];
+
+    [bridge addScriptEventListener:@"game.adguard"
+                          listener:^(NSString *arg) {
+#if GAME_ADMOB
+                              [[GameAds shared] guard:GameParse(arg)];
 #endif
                           }];
 

@@ -9,15 +9,15 @@ import org.json.JSONObject;
 final class GameAds {
     private GameAds() {}
 
-    static void start(Activity act, JSONObject ads) {
+    static void start(Activity act, JSONObject ads, boolean paused) {
         GameBridge.send("game.ads", "{\"ready\":false,\"off\":true}");
     }
 
-    static void showRewarded() {
+    static void showRewarded(String placement) {
         GameBridge.send("game.rewarded", "{\"result\":\"not_ready\"}");
     }
 
-    static void showInterstitial() {
+    static void showInterstitial(String placement) {
         GameBridge.send("game.interstitial", "{}");
     }
 
@@ -26,4 +26,6 @@ final class GameAds {
     static void banner(JSONObject msg) {}
 
     static void openPrivacyOptions() {}
+
+    static void guard(JSONObject msg) {}
 }

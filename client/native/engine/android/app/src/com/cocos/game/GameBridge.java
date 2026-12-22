@@ -35,11 +35,12 @@ public final class GameBridge {
         GameFirebase.start(act);
         crashTest(act);
         JsbBridgeWrapper bridge = JsbBridgeWrapper.getInstance();
-        bridge.addScriptEventListener("game.init", arg -> ui(() -> GameAds.start(activity, parse(arg).optJSONObject("ads"))));
-        bridge.addScriptEventListener("game.rewarded", arg -> ui(GameAds::showRewarded));
-        bridge.addScriptEventListener("game.interstitial", arg -> ui(GameAds::showInterstitial));
+        bridge.addScriptEventListener("game.init", arg -> ui(() -> GameAds.start(activity, parse(arg).optJSONObject("ads"), parse(arg).optBoolean("paused", false))));
+        bridge.addScriptEventListener("game.rewarded", arg -> ui(() -> GameAds.showRewarded(parse(arg).optString("placement", ""))));
+        bridge.addScriptEventListener("game.interstitial", arg -> ui(() -> GameAds.showInterstitial(parse(arg).optString("placement", ""))));
         bridge.addScriptEventListener("game.interload", arg -> ui(GameAds::reloadInterstitial));
         bridge.addScriptEventListener("game.banner", arg -> ui(() -> GameAds.banner(parse(arg))));
+        bridge.addScriptEventListener("game.adguard", arg -> ui(() -> GameAds.guard(parse(arg))));
         bridge.addScriptEventListener("game.privacy", arg -> ui(GameAds::openPrivacyOptions));
         bridge.addScriptEventListener("game.web", arg -> ui(() -> web(parse(arg).optString("url", ""))));
         // 充值（GameIap）

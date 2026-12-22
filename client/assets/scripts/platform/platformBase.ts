@@ -1,6 +1,7 @@
 // 平台能力接口，见 docs/04 第 5 节。wx / tt / FBInstant / 原生调用只许出现在 platform/ 里，
 // 业务代码只认这个接口，功能差异一律用 hasCapability 判断，不按平台 id 分支（CLAUDE.md 硬性约束 4）。
 import { DEBUG } from 'cc/env';
+import type { AdEvent } from '../core/meta/adGuard';
 
 /**
  * 激励视频的结果：done 看完了（只有它发奖）、skipped 中途关掉。另外三种都是没播成，界面上一样处理，分开只为了看数据（docs/05 第 7 节）：
@@ -141,6 +142,29 @@ export abstract class PlatformBase {
   showBanner(_placement: string): void {}
 
   hideBanner(): void {}
+
+  /**
+   * Called once inside init(), after local storage works and before the first ad request: services/adGuard.ts reads its state here,
+   * so a device that is paused never requests an ad
+   */
+  beforeAds: () => void = () => undefined;
+
+  /**
+   * An ad was shown or clicked (all three formats; WeChat gives no click callback, so nothing comes from there).
+   * The native side repeats an event until this returned without throwing, also after the app was killed behind an ad
+   */
+  onAdEvent: (e: AdEvent) => void = () => undefined;
+
+  /** Paused by the click guard */
+  protected adsPaused = false;
+
+  /**
+   * Click guard (docs/01 §7.1): while paused no ad is requested or shown and a banner on screen goes away. Everything answers as
+   * "no ad right now"; hasCapability('ads') stays true, so no entry changes and nothing is given away for free
+   */
+  setAdsPaused(on: boolean): void {
+    this.adsPaused = on;
+  }
 
   /** 广告能不能用变了（拉到了、播完要重新拉、改了同意）时调：界面层在启动时接上，重画当前页 */
   onAdsChange: () => void = () => undefined;

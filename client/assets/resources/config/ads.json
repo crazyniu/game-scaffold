@@ -39,6 +39,17 @@
     "minLevel": 10,
     "minSeconds": 90,
     "minLevelsBetween": 2,
-    "skipAfterRewardedSeconds": 60
+    "skipAfterRewardedSeconds": 60,
+    "leadSeconds": 1
+  },
+  "clickGuard": {
+    "enabled": true,
+    "oneAd": { "clicks": 5 },
+    "burst": { "clicks": 8, "minutes": 10 },
+    "day": { "clicks": 30, "hours": 24 },
+    "streak": { "clicked": 10, "shown": 10 },
+    "pauseHours": 24,
+    "repeatDays": 7,
+    "repeatPauseHours": 168
   }
 }

@@ -1,4 +1,5 @@
 import type { AchievementsConfig } from './meta/achievements';
+import type { AdGuardRule } from './meta/adGuard';
 import type { AvatarConfig } from './meta/avatar';
 import type { SideConfig } from './meta/home';
 import type { RankConfig } from './meta/rank';
@@ -217,7 +218,11 @@ export interface AdsConfig {
     minSeconds: number;
     minLevelsBetween: number;
     skipAfterRewardedSeconds: number;
+    /** Seconds of loading spinner, screen locked, between the key press and the interstitial, so that no finger lands on the ad. None = 1 */
+    leadSeconds?: number;
   };
+  /** Pauses all ads on a device that clicks far too many of them (core/meta/adGuard.ts, docs/01 §7.1) */
+  clickGuard?: AdGuardRule;
 }
 
 /**

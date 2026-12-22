@@ -1,6 +1,6 @@
 // 局内流程（底座）：开局说明、第一步、技能、暂停 / 离开、复活 / 失败、过关结算。
 // 界面只调这里，这里调 core；存档在关键节点立即写。换玩法时只改标了「玩法」的几处（技能效果、失败原因、任务计数）。
-import { Node, Sprite, UITransform, Vec3, tween } from 'cc';
+import { Game, Node, Sprite, UITransform, Vec3, game, tween } from 'cc';
 import * as Album from '../core/meta/album';
 import * as Cards from '../core/meta/cards';
 import * as DailyChallenge from '../core/meta/dailyChallenge';
@@ -614,11 +614,27 @@ export function takeUnlocks(): string[] {
 /** 正在离开的那一页结算（等插屏的时候）：再点「下一关」「回主页」、按返回键都不再走第二遍 */
 let leaving: WinData | null = null;
 
+/** Spinner time before an interstitial (ads.json `leadSeconds`), screen locked by ui.busy. false = the player left the game meanwhile: no ad */
+function leadIn(seconds: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const end = (ok: boolean): void => {
+      clearTimeout(timer);
+      game.off(Game.EVENT_HIDE, onHide);
+      resolve(ok);
+    };
+    const onHide = (): void => end(false);
+    const timer = setTimeout(() => end(true), seconds * 1000);
+    game.on(Game.EVENT_HIDE, onHide);
+  });
+}
+
 /** 弹插屏。没有拉好的马上往下走，不出遮罩干等（顺手催一次，下一次用）；late：等太久先往下走了，后来才知道播出来了 */
 async function playInterstitial(late: () => void): Promise<InterstitialResult> {
   if (!App.platform.interstitialReady()) return App.platform.showInterstitial('int_level_end', late);
-  ui.busy(true);
+  ui.busy(true, true);
   try {
+    // Never put the ad under a finger that is still tapping "Next": that click is an accident, and Google counts it
+    if (!(await leadIn(App.config.ads.interstitial.leadSeconds ?? 1))) return 'none';
     return await App.platform.showInterstitial('int_level_end', late);
   } catch (e) {
     // 广告出错按没播处理，照常往下走（不能卡在结算页）

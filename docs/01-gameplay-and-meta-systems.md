@@ -198,9 +198,29 @@ Master switch `ads.enabled` in `game.json`; buyers of Remove Ads (6.1) get no in
 | `rv_wheel` | Rewarded | Extra wheel spin |
 | `rv_daily_gift` | Rewarded | Daily gift (claiming needs the ad) |
 | `rv_life` | Rewarded | One life from the lives popup |
-| `int_level_end` | Interstitial | When "Next" is tapped on the result (never on Home, owner 2026-12-11), capped by `interstitial` in `ads.json`: **from level 10** (before that is onboarding, learning mechanics, first losses, when interstitials drive players away most), at least 90 s and 2 levels apart, not right after a rewarded video (`Meta.shouldShowInterstitial`); counts only when actually shown; if nothing is loaded, move on without a waiting overlay (and nudge a load); if it took too long and later turned out shown, it still counts |
+| `int_level_end` | Interstitial | When "Next" is tapped on the result (never on Home, owner 2026-12-11), capped by `interstitial` in `ads.json`: **from level 10** (before that is onboarding, learning mechanics, first losses, when interstitials drive players away most), at least 90 s and 2 levels apart, not right after a rewarded video (`Meta.shouldShowInterstitial`); counts only when actually shown; if nothing is loaded, move on without a waiting overlay (and nudge a load); if one is loaded, a dimmed, locked screen with the loading spinner stands for `leadSeconds` (1 s) before it, so no finger still tapping "Next" lands on the ad (Google counts that click, and its policy help asks for this pause); going to the background meanwhile = no ad; if it took too long and later turned out shown, it still counts |
 | `bn_result` | Banner | Bottom of the result page and pause popup, **from level 6** (`banner.minLevel` in `ads.json`, `Meta.shouldShowBanner`); only when loaded and it fits, no empty space otherwise (`ui/banner.ts`, `docs/04` §5); never in the in-level play area or on home |
 
 **No ads in the first levels**: levels 1-5 have no automatic ads, banners on the result page and pause popup from level 6, interstitials only from level 10. Rewarded video is player-initiated and always available. Starting too late means most players leave before seeing any ad and early revenue is zero; too early drives them away. All numbers are in `ads.json`; new games shift them to their own onboarding.
 
-Rewarded video always goes through `watchAd(placement)` in `ui/popups.ts`, rewarding only after completion, waiting however long it takes (`docs/04` §5). The debug platform shows a simulated ad page (complete / close early / load failure).
+Rewarded video always goes through `watchAd(placement)` in `ui/popups.ts`, rewarding only after completion, waiting however long it takes (`docs/04` §5). The debug platform shows a simulated ad page (complete / close early / load failure / simulate click).
+
+### 7.1 Click guard: too many clicks pause the ads
+
+Owner 2026-12-22: 「同一台设备短时间内点广告太多，就暂停给它放广告，这个应该给所有游戏都这样限制，防止被别人乱点。」 Repeated clicks by one user are invalid traffic and put the whole AdMob account (all games) at risk; AdMob can only cap impressions per user, so the limit is in the game. **Every game with ads ships it switched on.**
+
+- **What pauses** (`clickGuard` in `ads.json`, logic in `core/meta/adGuard.ts`; any one is enough; rewarded, interstitial and banner clicks count the same, every click counts, also several on one ad):
+
+  | Rule | Value | Catches |
+  |---|---|---|
+  | `oneAd` | 5 clicks on one ad | Tapping on and on at an ad that does not react or close: two thirds of all iOS clicks came this way |
+  | `burst` | 8 clicks in 10 minutes | The same spread over several ads |
+  | `streak` | the last 10 full-screen ads all clicked | One click on every ad |
+  | `day` | 30 clicks in 24 hours | Slow, steady clicking |
+
+- **The pause** lasts 24 hours; one that starts within 7 days after the last ended lasts 7 days. No ad is requested or shown, a banner on screen goes away. An ad already on screen stays until the player closes it, and an earned reward is still given.
+- **What the player sees**: exactly what happens without a loaded ad (spinner, then "No ad available"); entries stay lit, interstitials are skipped, nothing is given for free. **No text ever mentions clicks or a pause.**
+- **State** is kept on the device (`services/adGuard.ts`, its own storage key, not in the save, so not in the cloud save) and survives a restart. A clock set back moves all stored times with it: the rest of a pause stays the same, neither shorter nor longer. The native side stores every shown ad and every click at once and repeats them after the next start until the script has confirmed them, because the player may kill the game while the ad covers it.
+- **WeChat** gives no click callback, so nothing is counted there.
+- **Test builds**: the ad test page shows the count and has "Reset click guard"; the simulated ad has "Simulate click".
+- **Changing the numbers**: run `npx tsx tools/ads/guardSim.ts` in `client/` first. Results 2026-12-22 for a player who clicks like our real ones (9% of interstitials, 18% of rewarded): paused on 0.01% of days at 10-60 minutes a day, 1.4% at 2-4 hours every day; far above normal (45% / 42%): 1.5% of days at 10-60 minutes. Someone who clicks every ad is paused after about 11 ads, someone who taps on and on after about 5. Replayed on the real clicks of six games (814 device groups, 1570 days, 2026-12-01 to 22): 11 groups paused, each with 8 or more clicks that day; the first draft (4 in 10 minutes, 10 a day, 7 of 8) would have paused 32.

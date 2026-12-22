@@ -10,7 +10,7 @@ The scaffold has all the code wired; a new game swaps content, fills config and 
 |---|---|---|
 | Home | `pages/home.ts` final: daily-visit entries on the left, coin store and Remove Ads on the right, showcase in the middle, Play button, bottom row (`docs/09` §6) | Replace the showcase (`game/homeShow.ts`, `homeDeco` in `game_ui.json`) |
 | Splash | Studio splash on the engine splash, then the loading page (`studio/README.md`) | Confirm the Cocos custom-splash registration once; replace loading background and logo |
-| ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt. No mediation at launch |
+| ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, click guard (`docs/01` §7.1), double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt. No mediation at launch |
 | ★ Analytics and crash reports (Firebase) | Events, highest level, crashes (`docs/05` §7, `docs/10` §5.1) | Create the Firebase project, add both config files; register GA4 dimensions and metrics; add the gameplay's own events |
 | ★ Saves and cloud save | Local save, iCloud key-value store, Play Games Services, save-switch rules, purchases never lost (`docs/04` §6) | Play Games Services seven steps, fill `android.playGamesProjectId` (`docs/06` §4); iOS on by default |
 | ★ IAP | Coin store, coin packs and bundles, delivery and re-delivery (`docs/10` §5.3) | Define products and prices (`iap.products` in `economy.json`), create them in both consoles (App Store: `tools/store/asc.py setup`, `docs/06` §3) |

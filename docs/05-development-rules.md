@@ -108,6 +108,8 @@ Counting draw calls: walk the page's nodes in render order and count texture swi
   | `ad_offer` | Impression of a watch-ad entry, one per impression (see below) | `placement`, `available` (1 / 0: whether the entry appeared; almost always 1 in builds with ads), `ready` (1 / 0: whether an ad was loaded at that moment) |
   | `ad_interstitial` | An interstitial passes the caps and is due (a "due opportunity", not an SDK request; fill rate uses the ad console's request count) | `level_name`, `shown` (1 / 0), `result` (`shown` played / `none` nothing loaded / `failed` loaded but didn't play / `timeout` no reply within 45 s, moved on, probably still covering the screen) |
   | `ad_load_fail` | Ad load failed (`platformNative.ts`; once per format and error code per launch) | `format` (`rewarded` / `interstitial` / `banner` / `consent` / `consent_form`), `code` (3 no fill, 2 network, 1 bad request, 0 internal error) |
+  | `ad_clicked` | A click on an ad, every one (`services/adGuard.ts`; not `ad_click`: that name is reserved by Firebase and dropped, the SDK logs its own) | `format`, `placement` |
+  | `ad_guard_pause` | The click guard pauses this device's ads (`docs/01` §7.1) | `reason` (`ad` / `burst` / `streak` / `day`), `clicks`, `hours` (24 / 168, as text) |
   | `iap_result` | Price button tapped, one payment flow completed (`buyProduct` in `ui/popups.ts`) | `product`, `result` (`ok` / `cancel` / `pending` / `fail`), `test` (1 for free test-build delivery) |
   | `iap_done` | A paid purchase delivered (`Boot.ts`, incl. re-delivery and restore) | `product` |
   | `iap_restore` | Restore purchases tapped | `ok` (query succeeded), `found` (Remove Ads now owned) |
@@ -120,8 +122,8 @@ Counting draw calls: walk the page's nodes in render order and count texture swi
 
   | Name | Scope | Type |
   |---|---|---|
-  | `level_name`, `success`, `result`, `replay`, `placement`, `format`, `code`, `available`, `ready`, `shown`, `product`, `ok`, `found`, `test`, `build` (below) | Event | Dimension |
-  | `seconds`, `coins` | Event | Metric |
+  | `level_name`, `success`, `result`, `replay`, `placement`, `format`, `code`, `available`, `ready`, `shown`, `product`, `ok`, `found`, `test`, `reason`, `hours`, `build` (below) | Event | Dimension |
+  | `seconds`, `coins`, `clicks` | Event | Metric |
   | `max_level` | **User** | Dimension |
 
 - **`ad_offer` is one per impression**: an impression lasts from page open to leave, popup open to close (logging on every redraw would log several per open). If the entry appeared, log `available` 1 (at the moment it appears, together with `ready`); if it never appeared by the end, log 0; redraws and waiting for the next ad after watching one stay within the same impression. Fill: look at `ready` and `not_ready` in `ad_rewarded_result`. No entry at all = no impression: daily challenge cleared today / still free / retry ad already watched; wheel, free coins, lives out of today's count. The shop's "+1" on several booster cards counts as one `rv_tool`; "watch an ad for this one" in the not-enough-coins popup counts towards the entry that opened it; the double in a reward popup is the same impression as the popup that gave the reward. How: pages use `AdOffer` (ask `on()` when drawing, call `end()` in `show` and `hide`); popups that don't change after opening use `offerAd`.

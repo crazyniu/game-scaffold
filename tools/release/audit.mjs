@@ -7,6 +7,7 @@
 //   1. level files in the package = game.json onlineLevels.bundled (10), listed by name
 //   2. packaged config/platform: release true, testCheats false, real AdMob units (not Google's sample
 //      ca-app-pub-3940256099942544), and config/game_ui playtest false
+//      and, in builds with ads, the click guard (docs/01 §7.1): config/ads clickGuard on, native code knows game.adguard
 //   3. no Google sample ad id anywhere in the game data or the manifest / Info.plist (the release config has
 //      no ads.test block; game.json's ads.test never ships). Hits inside SDK code (dex, .so, frameworks)
 //      are listed as warnings
@@ -149,6 +150,11 @@ for (const c of platformCfg) {
     }
     if (c.ads?.test) bad('config/platform carries an ads.test block');
     if (failed === before) ok(`AdMob units ${platform}: ${['rewarded', 'interstitial', 'banner'].map((k) => c.ads?.[platform]?.[k]).join(', ')}`);
+    const guard = findWithKey('clickGuard').map((x) => x.clickGuard);
+    guard.length && guard.every((g) => g?.enabled === true) ? ok('config/ads clickGuard is on') : bad('config/ads clickGuard is missing or off (docs/01 §7.1)');
+    // Java: a string in the dex files; iOS: a string in the app's own binary
+    const code = platform === 'android' ? all.filter((p) => p.endsWith('.dex')) : all.filter((p) => dirname(p) === appDir && !/\.\w+$/.test(p));
+    code.some((p) => readFileSync(p).includes('game.adguard')) ? ok('native code reports ad clicks (game.adguard)') : bad('native code has no game.adguard: ad clicks are not counted (GameAds.java / GameBridge.mm)');
   } else warn('config/platform adsEnabled is false: this package shows no ads');
 }
 if (!uiCfg.length) bad('config/game_ui (playtest) not found in the package');

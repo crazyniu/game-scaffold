@@ -133,6 +133,8 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | Ads never load on a phone, SDK error 0 (JavascriptEngine) -> usually DNS on the network blocking ad domains; change the phone's private DNS and retry |
 | AdMob "link to app store" impossible -> the store page must be public first (Play review passed, App Store live); until then run test ads with an unlinked app; after linking, recheck app-ads.txt |
 | Low fill -> at launch AdMob alone (owner 2026-12-14); check the developer website is filled in both store consoles with app-ads.txt at the site root and verified; mediation only once ad volume is up and the owner asks (`docs/06` §4 "Ad mediation (later)") |
+| One device clicks ads hundreds of times (Hungry Birds, one iPhone, 2026-12-11 to 22: about 216 interstitials, 260 clicks; the same on single iPhones in Flower Sort, Bird Sort and Animal Out, there on rewarded ads) -> invalid traffic, a risk for the whole AdMob account. Mostly bursts: up to 84 clicks within a minute on one ad that did not react or close. The console only caps impressions, so every game ships the click guard (`docs/01` §7.1), the 1 s pause before interstitials (`leadSeconds`) and, on iOS, a sleeping game behind the ad. Find such devices in GA4: `ad_impression` and `ad_click` by `mobileDeviceModel` + `country` + `dateHourMinute`; AdMob alone shows only a high click rate |
+| An event of ours called `ad_click` never arrives -> reserved by Firebase; ours is `ad_clicked` (`docs/05` §7) |
 | Tapping your own real ads is invalid traffic -> test with test-ad builds, register your phones as test devices; Test Lab robots get only test-ad builds |
 
 ## 6. IAP and saves

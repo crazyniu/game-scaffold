@@ -178,7 +178,7 @@ Each game:
 - [ ] No missing copy in any language (`./run.sh check`: `client/tests/config.test.ts`)
 - [ ] No TODO in `game.json`: AdMob app IDs and ad units, WeChat appid, iOS Team ID, privacy policy, Firebase files, Play Games project and ids are all the game's own
 - [ ] With Firebase on: no "Firebase not included" / "symbols not uploaded" warnings when building release; GA4 dimensions and metrics registered per the `docs/05` §7 table
-- [ ] `./run.sh release-audit <AAB | IPA | xcarchive>` passes on the exact files being uploaded (level files = `onlineLevels.bundled`, release config, real AdMob ids, no `release.forbiddenIds`, version and build, BILLING, 16 KB pages, Info.plist; `tools/release/audit.mjs`)
+- [ ] `./run.sh release-audit <AAB | IPA | xcarchive>` passes on the exact files being uploaded (level files = `onlineLevels.bundled`, release config, click guard on and wired, real AdMob ids, no `release.forbiddenIds`, version and build, BILLING, 16 KB pages, Info.plist; `tools/release/audit.mjs`)
 - [ ] Performance budget (`docs/05` §6) for the game's own gameplay and effects
 
 Scaffold changes only (device checks done once in the scaffold PR that changes these features; a new game doesn't redo them):

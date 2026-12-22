@@ -7,7 +7,8 @@
 //   ribbon  no ribbon picture, anywhere
 //   picture every picture the code names is there (a missing one shows nothing: a count badge without its plate, 2026-12-22)
 //   top     the level page takes its top row from uiLayout.levelTop, with the coin pill, and its combo counter is ComboChip;
-//   resize  the level and the result page follow a window change under open popups too
+//   resize  the level and the result page follow a window change under open popups too (where the shell waits for popups to close;
+//           older games lay out at once and have no Shell.canRelayout)
 //   result  every result layout takes its keys from game/resultKeys.ts (Next and the ad key in one row), and no Home key stands there
 // A game keeps what the owner accepted through tools/ui/accepted.json; shape, picture and resize are faults in any design.
 // Each rule is shown to catch a bad sample in tests/uiRules.test.ts. Usage: npx tsx tools/ui/rules.ts (in client/)
@@ -143,11 +144,12 @@ export function checkAll(files: Map<string, string>, pictures: string[] = [], dr
     if (!users.some((f) => f.startsWith(dir))) out.push({ rule: 'key', file: dir, line: 1, text: `${what} does not take its Settings key from ui/keys.ts` });
   }
   // Coins top left, the combo strip under them, the "+N" beside them (owner 2026-12-22): one maths, one strip
+  const waits = /\bcanRelayout\b/.test(files.get('ui/shell.ts') ?? '');
   files.forEach((t, f) => {
     if (!f.startsWith('game/')) return;
     const miss = (what: string): void => void out.push({ rule: 'top', file: f, line: 1, text: `${what} (docs/09 section 8)` });
     if (/\bsettingsKey\(/.test(t)) for (const fn of ['levelTop(', 'coinPill(']) if (!t.includes(fn)) miss(`the top of a level without ${fn}...)`);
-    if (/\bextends Page\b/.test(t) && !/\brelayoutUnderPopups\s*=\s*true/.test(t)) out.push({ rule: 'resize', file: f, line: 1, text: 'a level or result page that waits for its popups to close before it follows the window: relayoutUnderPopups = true (docs/12 section 8)' });
+    if (waits && /\bextends Page\b/.test(t) && !/\brelayoutUnderPopups\s*=\s*true/.test(t)) out.push({ rule: 'resize', file: f, line: 1, text: 'a level or result page that waits for its popups to close before it follows the window: relayoutUnderPopups = true (docs/12 section 8)' });
     if (t.includes("'UI_COMBO_WORD'") && !t.includes('new ComboChip(')) miss('a combo counter of its own: use ComboChip of ui/parts.ts, directly under the coin pill');
   });
   if (pictures.length) out.push(...missingPictures(files, pictures));

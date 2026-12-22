@@ -6,7 +6,7 @@ Development scaffold for portrait casual mobile games. **Every new game starts a
 - **AI working rules**: [`CLAUDE.md`](CLAUDE.md) (Codex and others read [`AGENTS.md`](AGENTS.md)).
 - **Kickoff steps**: [`docs/00-new-game-checklist.md`](docs/00-new-game-checklist.md); first run `./run.sh setup-issue` for the checklist issue.
 - **Pitfalls and level design methods**: [`docs/12-pitfalls.md`](docs/12-pitfalls.md).
-- **Store images and ASO**: [`docs/13-store-images-and-aso.md`](docs/13-store-images-and-aso.md); **promo videos**: [`docs/14-promo-videos.md`](docs/14-promo-videos.md).
+- **ASO**: [`docs/17-aso.md`](docs/17-aso.md); **store images**: [`docs/13-store-images-and-aso.md`](docs/13-store-images-and-aso.md); **promo videos**: [`docs/14-promo-videos.md`](docs/14-promo-videos.md).
 
 ## What is inside
 

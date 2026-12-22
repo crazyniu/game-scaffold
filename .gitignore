@@ -35,3 +35,6 @@ client/build-config/.android.local.json
 # 上架图按商店尺寸导出的成品（python3 tools/store/export.py 生成，一套近百兆）；图标照常进仓库
 store/images/*
 !store/images/icon/
+
+# tools/store/aso.py: answers of the two stores, kept for a week
+store/.aso-cache/

@@ -192,7 +192,7 @@ Rules: `docs/01` §4.14; code layers: `docs/04` §6.1. iOS and Android only. **T
 
 ## 6. Store images and listing copy
 
-**Rules (how to draw, headlines, sizes, ASO keywords) are in `docs/13-store-images-and-aso.md`**; this section only lists files. Store and social videos: `docs/14-promo-videos.md`.
+**Rules: how to draw, headlines, sizes in `docs/13-store-images-and-aso.md`; name, keywords and copy in `docs/17-aso.md`**; this section only lists files. Store and social videos: `docs/14-promo-videos.md`.
 
 | File | What |
 |---|---|
@@ -202,6 +202,7 @@ Rules: `docs/01` §4.14; code layers: `docs/04` §6.1. iOS and Android only. **T
 | `store/captions.csv` | Headline per store image, one column per language; `pos` is the position in the store, `scene` which scene image (position 1 is the one that best explains the gameplay and grabs the eye, not necessarily shot_1). No specific counts |
 | `store/caption.sh` | `./store/caption.sh <lang> [index…]`: Codex (Luna low) paints the headline onto the final scene without redrawing it; English first, owner approves, other languages use the approved English as reference and change only the text. Finals in `store/captioned/<lang>/<index>.jpg`; existing ones skipped |
 | `tools/store/export.py` | Only scales and crops, exporting each store size per language -> `store/images/<store>/<lang>/`, and splits `store/listing.md` into per-language text files in the same folder (also `release_notes.txt` and `app_store_6.9/review_notes.txt`); `--image-langs=en` exports images only for those languages (texts still for all) |
+| `store/aso.json`, `tools/store/aso.py`, `store/aso-ranks/` | Searches per market; peers, suggestions, keyword check, ranks; saved ranks (`docs/17`) |
 | `store/iap.json` | IAP names and descriptions per app language (Animal Out's wording; ids, types and prices come from `economy.json`) |
 | `tools/store/asc.py` | App Store Connect by API, run on the Mac with the studio's key: bundle id, listing texts, categories, age rating, price and regions, IAP products, IAP review shots, store screenshots (`docs/06` §3) |
 | `tools/native/icons.py` | App icons, launch screens, store icons |

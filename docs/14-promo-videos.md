@@ -169,7 +169,7 @@ State truthfully in the delivery note which checks were done; if it was never pl
 
 ## 4. Copy and links
 
-- **Write each platform separately**, always with the real store name (e.g. "Animal Out: Jam Puzzle") and genre words (`docs/13` §4). No keyword stuffing, no claims the game can't back, no competitors.
+- **Write each platform separately**, always with the real store name (e.g. "Animal Out: Jam Puzzle") and genre words (`docs/17`). No keyword stuffing, no claims the game can't back, no competitors.
   - **TikTok**: one or two sentences + `👉 Link in profile! 🎮` + 3-5 hashtags; post labelled as promoting own brand (brand_organic, added by `zn.py`).
   - **Instagram Reels**: two or three sentences + `👉 Link in profile! 🎮` + 3-5 hashtags.
   - **YouTube Shorts**: title at most 100 characters with `#Shorts`; description contains `▶️ Play free 👉 https://littlejoy.dev/yt/<video name>`.

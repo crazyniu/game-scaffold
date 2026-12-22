@@ -23,11 +23,12 @@ Reskin:
 3. Clear the source identity: list its package ids, code name, publisher, AdMob / Play / Firebase ids in
    `game.json` `release.forbiddenIds` (`./run.sh release-audit` fails on any of them); delete its `firebase/` files,
    signing files, store images and listing.
-4. New identity (`game.json`, A1-A3), `./run.sh native-apply`, `./run.sh setup-issue --reskin`.
+4. ASO first (`docs/17` §2, steps 1-4): demand of the theme and genre words, peers, then the name.
+   New identity (`game.json`, A1-A3), `./run.sh native-apply`, `./run.sh setup-issue --reskin`.
 5. The reskin brief: one page (Slide Out's `docs/19-reskin-brief.md` is the model): theme, hero, palette, what stays, the three concept
    images once they exist. No other design docs, no UX specs for pages the game already has.
 
-New game: `docs/00` step 0-1, then gameplay; the art (§2) and consoles (§4) start the same day as the gameplay code.
+New game: demand check (`docs/17` §2 step 1) before the gameplay and theme are settled, `docs/00` step 0-1, then gameplay; the art (§2) and consoles (§4) start the same day as the gameplay code.
 
 ## 2. Art: three concept images, one sign-off
 
@@ -52,7 +53,7 @@ One agent does the whole game: no hand-off between a coding agent and a reviewin
 |---|---|
 | 1. Identity | §1, A-items, online levels path |
 | 2. Art and UI | All art from §2 wired in, every page restyled; web-build screenshot of each page next to the concept it follows (`./run.sh cdp shot`) |
-| 3. Store | Name and ASO, store images, listing in 18 languages |
+| 3. Store | Store texts in 18 languages (`docs/17` §4; both checks pass), store images |
 | 4. Release | Console ids in `game.json`, `release-audit` fixes, version |
 
 The art is cut from the confirmed concepts before any UI code, so the first build matches them; the review in PR 2
@@ -85,5 +86,6 @@ Start these right after PR 1, while Luna draws; each takes ids that go into `gam
 
 - Store pictures: `tools/store/export.py` (Pillow only, never `sips`), then `tools/store/sheet.py`; every picture of
   every language looked at before the upload, the public store page after it (`docs/13` §3).
+- ASO: `aso.py check` before the upload, texts read back after it, `aso.py rank --save` on launch day (`docs/17`).
 - Work saved for the next version: an issue labelled `next-release` with exact steps; every version update starts
   with `gh issue list --label next-release`.

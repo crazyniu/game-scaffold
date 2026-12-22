@@ -54,6 +54,7 @@ Then `./run.sh native-apply` (rewrites each platform project from `game.json`) a
 
 ## Step 2: gameplay (ask the owner)
 
+0. Check that people search for it: `python3 tools/store/aso.py demand en <genre and theme words>`, and show the owner the table with the gameplay proposal (`docs/17` §1-2).
 1. Settle the gameplay with the owner and write it into `docs/01` §1-3 (rules, win / lose, events, boosters, fail reasons, revive effect); lay out the first 50 levels per `docs/02` §5 (which mechanic debuts where, where the hard levels are, flat difficulty from level 41), and generate only levels 1–10 for launch; the rest are published to R2 after launch (`docs/02` 5.7, `docs/15`). **Write code only after the owner confirms.**
 2. Borrow only the genre mechanics; names, characters, icons and UI visuals are all original, never built from any existing game's screenshots (CLAUDE.md hard rule 1).
 
@@ -104,7 +105,7 @@ Against "What every game ships with" above and `docs/06`:
 3. Analytics: both Firebase config files into `firebase/` (`docs/10` §5.1); register GA4 dimensions, metrics and level events.
 4. Cloud save: iOS on by default; Android: Play Games Services per the seven steps in `docs/06` §4, fill the project ID (`docs/10` §5.2).
 5. IAP: create products in both stores (Remove Ads is non-consumable), record them in `store/listing.md`; turn off `playtest` in `game_ui.json`.
-6. Store copy and review notes in `store/listing.md` (keywords from peers, `docs/13` §4); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Luna low, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
+6. Store copy and review notes in `store/listing.md` (`docs/17`); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Luna low, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
 7. `./package.sh` (`docs/10` §4); `./run.sh release-audit` on the IPA and AAB. No device runs of the release builds: the base is proven (`docs/06` §6, owner 2026-12-20).
 8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
 9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6; store pictures checked with `tools/store/sheet.py` in every language (`docs/13` §3).

@@ -1,15 +1,25 @@
 # Store listing (all platforms)
 
-Rules: `docs/06` §7 and `docs/13` (ASO). Write only what the game really has, never mention other games; numbers follow the config (level count = `total` in `levels.json`, card count from `cards.json`).
-Field limits follow each store's current rules; re-check in the console before submitting. The App Store keyword limit is 100 **characters** (a CJK character counts as one). `python3 tools/store/check_listing.py` checks every field (limits, spaces after commas, keywords repeating the name / subtitle, emoji). One section per app language (`languages.app` in `game.json`), written the way local casual games say it, not translated word for word. Console language names: Indonesian Google Play `id` / App Store Indonesian, Bengali `bn-BD` / Bengali, Vietnamese `vi` / Vietnamese, Thai `th` / Thai, Hindi `hi-IN` / Hindi, Arabic `ar` / Arabic.
+Rules: `docs/17` (ASO) and `docs/06` §7. Write only what the game really has, never mention other games; numbers follow the config (level count = `total` in `levels.json`, card count from `cards.json`).
+Field limits follow each store's current rules; re-check in the console before submitting. The App Store keyword limit is 100 **characters** (a CJK character counts as one). `python3 tools/store/check_listing.py` checks every field (limits, spaces after commas, words used twice, price words, emoji); `python3 tools/store/aso.py check` checks that people search the words. One section per app language (`languages.app` in `game.json`), written the way local casual games say it, not translated word for word. Console language names: Indonesian Google Play `id` / App Store Indonesian, Bengali `bn-BD` / Bengali, Vietnamese `vi` / Vietnamese, Thai `th` / Thai, Hindi `hi-IN` / Hindi, Arabic `ar` / Arabic.
 
 `store/app-ads.txt`: replace `pub-0000000000000000` with your AdMob publisher ID and put it at the root of the developer website; both store consoles' "developer website" point to that same site.
 
 Format notes for the checker / exporter: each App Store section heading ends with `` · `<lang>` ``; Google Play rows are `| <lang> | <title> | <short description> |`, full descriptions are `**<lang>**（N / 4000）` followed by a code block (keep the full-width brackets, the parser matches them).
 
+## How the name and keywords were chosen (YYYY-MM-DD)
+
+TODO (`docs/17` §2 steps 1-4): what the ranking peers' names open with and share; the name decision; words left out and why. Peers' names stay in this table only.
+
+| Listing | Store | Ranking peers | Suggested searches used |
+|---|---|---|---|
+| `en` | us | TODO | TODO |
+
 ---
 
 ## App Store (outside mainland China only)
+
+The U.S. store reads `en` and `es_MX`: write Spanish (Mexico) as its own section (· `es_MX`); the two share no keyword.
 
 ### English (U.S.) · `en`
 

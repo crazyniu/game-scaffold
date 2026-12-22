@@ -26,7 +26,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 ## A. Identity (step 1, docs/00)
 
 - [ ] **A1** Code name: `game.json` `codeName`; `PREFIX` in `platform/platform{Debug,Wechat,Native}.ts`; `name` in `client/package.json` and `client/build-config/*.json`
-- [ ] **A2** Game name in 18 languages: `game.json` `name` (local naming, not literal); string `BOOT_NAME`
+- [ ] **A2** Demand checked before the name and theme were fixed (`tools/store/aso.py demand`, `docs/17` §2); game name in 18 languages: `game.json` `name` (local naming, not literal); string `BOOT_NAME`
 - [ ] **A3** Package ids: `game.json` `ios.bundleId`, `android.packageName` (no `com.example`)
 - [ ] **A4** App Store IAP id prefix: `game.json` `ios.iapPrefix` (`<codename>.`)
 - [ ] **A5** Version: `game.json` `version`, `build`, `ios.build`
@@ -99,10 +99,10 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **J3** Headlines in `store/captions.csv`; English `store/caption.sh en` first and **approved by the owner**; the other 17 languages from the English finals, every word checked
 - [ ] **J4** `python3 tools/store/export.py` exported every size (1206x2622, 1320x2868, 1080x1920, feature graphic 1024x500); `python3 tools/store/sheet.py` and every picture of every language looked at on the sheets (headline complete, its subject in view, nothing important cut), Google Play size included
 
-## K. ASO and store copy (docs/13 §4)
+## K. ASO and store copy (docs/17)
 
-- [ ] **K1** Per market: peer games found, their names/subtitles collected, shared genre words taken, each word checked against search hints; peers and words recorded in `store/listing.md`
-- [ ] **K2** Name (game name + genre words), subtitle, short and full description, App Store keywords in 18 languages; `python3 tools/store/check_listing.py` passes
+- [ ] **K1** `store/aso.json` has 4-6 searches per market; `tools/store/aso.py peers` read; peers, words used and words left out recorded in `store/listing.md`
+- [ ] **K2** Name (genre words first, `docs/17` §3), subtitle, short and full description, App Store keywords in 18 languages; `python3 tools/store/check_listing.py` and `python3 tools/store/aso.py check` pass; texts read back from both stores after the upload
 - [ ] **K3** Review notes and release notes written; App Store es-MX and Google Play es-419 / zh-HK filled
 - [ ] **K4** Category, tags (5 on Google Play), developer website and contact filled
 - [ ] **K5** Discord: the game's tag added to the studio server's #bug-reports and #suggestions forums; the Settings "Discord" button (base, hidden on WeChat) points to `https://littlejoy.dev/discord`
@@ -118,6 +118,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 ## After launch (not counted by `setup-left`, never blocks submission)
 
 - [ ] **J5** Public store pages checked (English and one other language): every picture complete, nothing cut
+- [ ] **K6** Ranks: `python3 tools/store/aso.py rank --save` on launch day, after two weeks and after six; words changed per `docs/17` §6
 - [ ] **L6** Anything saved for the next version is an issue labelled `next-release` with exact steps; every version update starts with `gh issue list --label next-release`
 
 - [ ] **E6** Once the listing is public: AdMob app linked to the store, app-ads.txt shows "verified" (AdMob crawls a day or two after linking)

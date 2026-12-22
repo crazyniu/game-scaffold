@@ -24,6 +24,7 @@ Usage (Python 3.9+, node on PATH):
   python3 tools/store/asc.py shots [--apply] [--langs=en,de,...]
       store screenshots (6.9" and 6.3" sets) of the editable version from store/images/app_store_6.9|6.3/<lang>/
       (python3 tools/store/export.py first); default English only: other locales then show the English ones.
+      A regional locale without its own folder (es_MX, en_GB) takes the base language's pictures.
       Dry run unless --apply.
   python3 tools/store/asc.py bundle-id [--apply] [name]
       register game.json ios.bundleId as an explicit iOS App ID (default name: game.json name.en before the colon,
@@ -231,7 +232,7 @@ def export(bundle: str) -> dict:
 
 
 # app language (game.json languages.app, store/listing.md) → App Store Connect locale
-LOCALE = {'en': 'en-US', 'zh_CN': 'zh-Hans', 'zh_TW': 'zh-Hant', 'ja': 'ja', 'ko': 'ko', 'de': 'de-DE', 'fr': 'fr-FR',
+LOCALE = {'en': 'en-US', 'en_GB': 'en-GB', 'zh_CN': 'zh-Hans', 'zh_TW': 'zh-Hant', 'ja': 'ja', 'ko': 'ko', 'de': 'de-DE', 'fr': 'fr-FR',
           'es': 'es-ES', 'es_MX': 'es-MX', 'pt': 'pt-BR', 'it': 'it', 'ru': 'ru', 'tr': 'tr', 'id': 'id', 'bn': 'bn-BD',
           'vi': 'vi', 'th': 'th', 'hi': 'hi', 'ar': 'ar-SA'}
 WEBSITE = 'https://littlejoy.dev'
@@ -617,7 +618,8 @@ def shots(apply: bool, langs: list) -> None:
         sets = {s['attributes']['screenshotDisplayType']: s['id']
                 for s in get_all(f'/v1/appStoreVersionLocalizations/{locs[loc]}/appScreenshotSets')}
         for folder, display in SHOT_SETS.items():
-            files = sorted((ROOT / 'store/images' / folder / lang).glob('*.jpg'), key=lambda f: int(f.stem))
+            src = next((d for d in (lang, lang.split('_')[0]) if (ROOT / 'store/images' / folder / d).is_dir()), lang)
+            files = sorted((ROOT / 'store/images' / folder / src).glob('*.jpg'), key=lambda f: int(f.stem))
             if not files:
                 print(' ', loc, display, f'no store/images/{folder}/{lang}/*.jpg (run tools/store/export.py)')
                 continue

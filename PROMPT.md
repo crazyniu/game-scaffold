@@ -22,7 +22,7 @@ Game
 Read first, in this order: CLAUDE.md, docs/16 (fast path: one agent, four PRs, consoles on day one, three concept
 images as my only art sign-off, no device or payment tests), docs/00 (new-game checklist), docs/12 (pitfalls AND sections 10-11:
 product/design and collaboration rules decided by the owner), docs/02, docs/09, docs/01. Read the others when you
-touch their area; before any store image or store text read docs/13 (store images + ASO), and before any recording
+touch their area; before any store image or store text read docs/13 (store images) and docs/17 (ASO; its first step comes before the theme and name), and before any recording
 or promo video read docs/14 (recording, social videos, Zernio publishing, store videos; scripts in tools/promo/). Docs are the single source of truth: change the doc first, then the code, in the same commit.
 
 How to work
@@ -62,11 +62,9 @@ How to work
 8. Store images and ASO (docs/13, store/briefs/scenes/README.md): text-free AI scenes drawn with model
    `gpt-5.6-luna`, reasoning effort low like all art (owner 2026-12-14: never Astra; the brief fixes the composition), one set shared by all languages;
    headlines are drawn into the image by AI per language, kept below the top 10%. English first; once approved, the
-   other languages use the English final as reference and change only the headline. Store keywords come from what
-   peer games in the same genre use in each market (docs/13 §4: collect peers' localized names/subtitles, keep the
-   shared genre words, confirm each with store search hints, record peers + words in store/listing.md; App Store
-   keyword field = 100 characters, CJK counts 1; tools/store/check_listing.py); never peer game names, never words for
-   features the game lacks. Not available in mainland China; ignore China-only store prompts.
+   other languages use the English final as reference and change only the headline. ASO follows docs/17:
+   demand check before the theme and name, peers per market, only words that are searched, true and winnable;
+   tools/store/aso.py check and tools/store/check_listing.py pass before the upload. Not available in mainland China; ignore China-only store prompts.
    Store videos are pure animation from AI art + English voice-over, no gameplay recording (docs/14 §8).
 9. Copy: every player-visible string goes through tr('KEY'); 18 languages written the way local casual games say
    it, not literal translations; never shrink fonts, shorten instead. Re-run `node client/tools/i18n.mjs` and

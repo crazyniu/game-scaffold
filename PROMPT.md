@@ -30,7 +30,7 @@ How to work
    Then FIRST create the checklist issue: `./run.sh setup-issue` (every placeholder to replace: identity, AdMob app ids
    and ad units, logo/icons/art, store images, ASO, analytics, cloud save, leaderboards, IAP, privacy). Tick each item
    the moment it is done (`./run.sh setup-tick <issue> <codes>`), report the open count every time
-   (`./run.sh setup-left <issue>`), and do not build for release or submit while any item is open.
+   (`./run.sh setup-left <issue>`), and build for release only when nothing but section L is open, submit only when nothing but L5 is.
    Write issues, docs and prompts in English (they are for AI; fewer tokens).
 2. Change identity first (game.json, code name, save-key prefix, CLAUDE.md, README), then write the gameplay rules
    into docs/01 sections 1-3 and WAIT for my confirmation before replacing the gameplay code.

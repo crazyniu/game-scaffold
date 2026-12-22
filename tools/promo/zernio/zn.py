@@ -18,7 +18,7 @@ Account ids: Zernio dashboard, or GET https://api.zernio.com/v2/accounts with th
   python3 zn.py failed [hours=26]      failed / partially failed posts in the last N hours, with the platform error
   python3 zn.py now <schedule.json> <video>   publish one video right now to all four platforms (tests)
   python3 zn.py relink <schedule.json> [--dry]   rewrite long littlejoy.dev/apps/?utm_… links in the schedule to the short
-        links (littlejoy.dev/yt/<video> …) and re-create every not-yet-due post with the new text (delete + create)
+        links (littlejoy.dev/yt/<video> …) and re-create the not-yet-due posts whose text changed (delete + create; if a create fails, `push` makes it again)
   python3 zn.py replace <schedule.json> <video> <new mp4 url>   swap the file of an already scheduled video:
         deletes its two Zernio posts, points the schedule entries at the new url, re-creates them at the same times
         (use a NEW file name for the new url, e.g. <name>_v2.mp4, so no cached copy of the old file is served)
@@ -216,13 +216,16 @@ def relink(path, dry=False):
     changed = set()
     for p in sched:
         t = shorten(p['input']['text'])
-        if t != p['input']['text']: p['input']['text'] = t; changed.add(p['key'].split('/')[0])
+        if t != p['input']['text']: p['input']['text'] = t; changed.add(p['key'])
     soon = dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=15)
-    todo = sorted([j for j in jobs(sched) if dt.datetime.fromisoformat(j[2]) > soon and (st.get(j[0][0]) or {}).get('id')], key=lambda j: j[2])
-    log(f"relink {Path(path).name}: {len(changed)} videos had long links, {len(todo)} future posts to re-create")
+    # only the posts whose text changed: every other scheduled post keeps its id and slot
+    todo = sorted([j for j in jobs(sched) if changed.intersection(j[0]) and dt.datetime.fromisoformat(j[2]) > soon and (st.get(j[0][0]) or {}).get('id')], key=lambda j: j[2])
+    log(f"relink {Path(path).name}: {len(changed)} texts had long links, {len(todo)} future posts to re-create")
     if dry:
+        for keys, key, due, mk in todo: print(keys[0], due, st[keys[0]]['id'])
         for keys, key, due, mk in todo[:2]: print(json.dumps(mk(), ensure_ascii=False)[:700])
         return
+    if not changed: return
     Path(path).write_text(json.dumps(sched, ensure_ascii=False, indent=1))
     fails = 0
     for keys, key, due, mk in todo:

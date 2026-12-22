@@ -12,8 +12,8 @@ How to use (CLAUDE.md hard rule 16):
   `./run.sh setup-tick <issue> <codes...>` (e.g. A1 A2). `./run.sh setup-left <issue>` lists what is left.
 - Items that are really not done (an optOut the owner approved, no WeChat build):
   `./run.sh setup-tick <issue> <code> --na "<reason>"` ticks it, strikes it through and records the reason.
-- Every progress report says how many items are still open. No release build or store submission until every item
-  above "After launch" is ticked (`setup-left` counts only those); close the issue when the After launch items are done too.
+- Every progress report says how many items are still open. A release build starts when only section L is
+  open, a submission when only L5 is (`setup-left` does not count "After launch"); close the issue when the After launch items are done too.
 - Fast path (docs/16): one agent does the whole game, consoles are set up on day one beside the art, the owner signs off
   three concept images instead of every page.
 -->

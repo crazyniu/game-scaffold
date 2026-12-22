@@ -10,7 +10,8 @@ How to use (CLAUDE.md hard rule 16, docs/16):
 - Right after the new repo exists, run `./run.sh setup-issue --reskin` and note the issue number.
 - Tick an item as soon as it is done: `./run.sh setup-tick <issue> <codes...>`; `./run.sh setup-left <issue>` lists what is left.
 - An item the owner agreed to skip: `./run.sh setup-tick <issue> <code> --na "<reason>"`.
-- Every progress report says how many items are open. No store submission until everything above "After launch" is ticked.
+- Every progress report says how many items are open. A release build starts when only section L is
+  open, a submission when only L5 is ("After launch" is not counted).
 -->
 
 A reskin keeps the source game's gameplay, levels, level order, economy, ad pacing, IAP products and prices, odds pages

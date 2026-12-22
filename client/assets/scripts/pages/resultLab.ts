@@ -4,11 +4,11 @@
 // nothing is paid, no real ad or banner, every button comes back here). A debug tool: its words are written here.
 import { Mask, Node } from 'cc';
 import type { WinData } from '../game/flow';
-import { resultCtx, resultRow, shippedResultStyle } from '../game/result';
+import { resultCtx, shippedResultStyle } from '../game/result';
 import { RESULT_STYLES, ResultStyle } from '../game/resultStyles';
 import { App } from '../services/app';
-import { bottomPad, pageBg } from '../ui/glass';
-import { at, box, fit, onTap, slice, text } from '../ui/kit';
+import { boardPanel, bottomPad, pageBg } from '../ui/parts';
+import { at, box, fit, onTap, text } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import type { Scroller } from '../ui/scroll';
 import { Page, headBottom, pageHead, pageScroller, ui } from '../ui/shell';
@@ -78,7 +78,7 @@ export class ResultLabPage extends Page {
   /** One layout drawn still at scale k inside a clipped card; a tap opens it full screen */
   private thumb(st: ResultStyle, w: number, h: number, k: number): Node {
     const card = box(`thumb_${st.id}`, this.list.content, w, h);
-    const frame = slice(card, 'clay/glass', w + 16, h + 16, 'frame');
+    const frame = boardPanel(card, w + 16, h + 16, 'frame');
     frame.setSiblingIndex(0);
     const clip = box('clip', card, w, h);
     const mask = clip.addComponent(Mask);
@@ -86,7 +86,7 @@ export class ResultLabPage extends Page {
     const inner = box('screen', clip, Screen.W, Screen.H);
     inner.setScale(k, k, 1);
     const none = (): void => undefined;
-    st.draw(inner, resultCtx(sampleWin(), { again: true, preview: 'thumb', double: App.platform.hasCapability('ads'), rowB: resultRow(), next: none, home: none, watch: async () => false }));
+    st.draw(inner, resultCtx(sampleWin(), { again: true, preview: 'thumb', double: App.platform.hasCapability('ads'), next: none, watch: async () => false }));
     // taps open the full preview; nothing inside the thumbnail takes them
     const cover = box('tap', card, w, h);
     onTap(cover, () => ui.go('result', { ...sampleWin(), preview: 'full', style: st.id }), { press: 0.97 });

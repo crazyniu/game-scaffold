@@ -35,8 +35,8 @@ New game: demand check (`docs/17` §2 step 1) before the gameplay and theme are 
 1. Luna (low) draws three full-screen concepts from one shared style brief: **home**, **level screen**, **result page**.
    The home concept is drawn in the fixed layout (`docs/09` §6, zones in `docs/03` §4.10): it decides the world, hero,
    icons and colours, never where things stand. Camera, palette and margins are written into the brief; run each two or
-   three times and pick.
-   Matte, no gloss, no ribbons, no tab bar.
+   three times and pick. The result concept has Next (left) and the ad key (right) in one row, no Home key.
+   Matte, backgrounds sharp (never blurred or hazy), no gloss, no ribbons, no tab bar.
 2. Show the three to the owner with their paths. This is the only art sign-off (C1). The home picture becomes
    `art/style/anchor.png`.
 3. Everything else comes from these three without another round: backgrounds, buttons, icons, pieces, hero poses,

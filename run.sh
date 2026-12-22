@@ -407,7 +407,7 @@ case "$cmd" in
     if grep -rLE "const PREFIX = '${code}\\.'" client/assets/scripts/platform/platform{Debug,Wechat,Native}.ts | grep .; then
       die "上面几个文件的存档前缀 PREFIX 不是 '${code}.'（game.json 的 codeName），改成一致"
     fi
-    # Fixed layout, small keys, grey, ribbons, shapes iOS loses (docs/09 section 6, docs/12 section 8); the home picture only warns
+    # Fixed layout, small keys, grey, ribbons, shapes iOS loses (docs/09 section 6, docs/12 section 8); backgrounds never blurred; a busy home picture only warns
     (cd client && npx tsx tools/ui/rules.ts && npx tsx tools/ui/home_picture.ts)
     (cd client && npx tsc -p tsconfig.core.json && npx tsc -p tsconfig.tools.json)
     # Cocos 类型和其他依赖一起安装（@cocos/creator-types，锁定 3.8.8）；缺了就报错，不静默跳过（从 Animal Out 回推）

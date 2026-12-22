@@ -117,13 +117,13 @@ export function resync(): void {
   sync();
 }
 
-/** 成就达成的提示条：屏幕上方一条深色磨砂的条，左边奖杯、右边两行字（「成就达成」+ 成就名），停两秒多往上收走 */
+/** Notice of an achievement: a cream strip near the top, cup left, two lines right ("Unlocked" + its name); stays a good two seconds, then leaves upwards */
 function banner(name: string): void {
   const parent: Node = ui.toasts;
   if (!parent?.isValid) return;
   const w = Math.min(600, Screen.innerW - 48);
   const h = 116;
-  const n = slice(parent, 'clay/glass', w, h, 'honor');
+  const n = slice(parent, 'skin/f_board', w, h, 'honor');
   const y = Screen.top - 168 + Screen.lift;
   at(n, 0, y + 60);
   at(img(n, 'clay/ic_rank', 84, 84, 'cup'), -w / 2 + 64, 2);

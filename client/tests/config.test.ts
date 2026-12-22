@@ -65,9 +65,8 @@ describe('配置和资源对得上', () => {
     for (const t of ECO.tasks?.pool ?? []) assert.ok(hasKey(`TASK_NAME_${t.id.toUpperCase()}`), `文案 TASK_NAME_${t.id.toUpperCase()}`);
   });
 
-  it('主页展示的卡都存在', () => {
-    const ids = new Set(cards().map((c) => c.id));
-    for (const [id] of ui().homeDeco.hero) assert.ok(ids.has(id), id);
+  it('the pictures of the result page exist', () => {
+    for (const h of ui().heroes) assert.ok(existsSync(join(CLIENT, 'assets/resources', h.startsWith('card/') ? '' : 'ui', `${h}.png`)), h);
   });
 
   it('game.json 的语言在文案表里都有一列', () => {

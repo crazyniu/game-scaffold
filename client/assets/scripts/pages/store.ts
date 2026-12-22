@@ -8,7 +8,7 @@
 // 卡片是深色磨砂面板，标题不垫标题牌；价钱按钮、角标、金币条是底座的。左上返回键（底座没有页签栏，用户 2026-12-18）。
 import { Node, Sprite, UITransform } from 'cc';
 import type { IapProduct } from '../core/meta/iap';
-import { bottomPad, contentW, glassCell, glassPanel, pageBg } from '../ui/glass';
+import { bottomPad, contentW, boardCell, boardPanel, pageBg } from '../ui/parts';
 import { App } from '../services/app';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
@@ -115,7 +115,7 @@ export class StorePage extends Page {
 
   /** 去广告：左边图标，中间名字和一句说明，右边价钱 */
   private noAdsCard(p: IapProduct, w: number): Node {
-    const n = glassPanel(this.list.content, w, NOADS_H, `store_${p.id}`);
+    const n = boardPanel(this.list.content, w, NOADS_H, `store_${p.id}`);
     at(noAdsIcon(n, 112), -w / 2 + 84, 0);
     const room = w - 168 - 216;
     const x = -w / 2 + 160;
@@ -134,9 +134,9 @@ export class StorePage extends Page {
 
   /** 礼包：磨砂的底，左边浅色的一块里排着金币和道具各多少，右边价钱 */
   private pack(p: IapProduct, w: number): Node {
-    const n = glassPanel(this.list.content, w, PACK_H, `store_${p.id}`);
+    const n = boardPanel(this.list.content, w, PACK_H, `store_${p.id}`);
     const iw = w - 236;
-    const inset = glassCell(n, iw, PACK_H - 40, 'inset');
+    const inset = boardCell(n, iw, PACK_H - 40, 'inset');
     at(inset, -w / 2 + 20 + iw / 2, 0);
     const skills = Object.entries(p.skills ?? {});
     const cells: [string, string, number][] = [...(p.coins ? [['icon/coin', fmt(p.coins), 104] as [string, string, number]] : []), ...skills.map(([id, k]): [string, string, number] => [skillIcon(id), `×${k}`, 88])];
@@ -153,7 +153,7 @@ export class StorePage extends Page {
 
   /** 金币包：上面一堆金币、中间多少、下面价钱 */
   private coinPack(p: IapProduct, w: number, i: number): Node {
-    const n = glassPanel(this.list.content, w, COIN_H, `store_${p.id}`);
+    const n = boardPanel(this.list.content, w, COIN_H, `store_${p.id}`);
     const glow = img(n, 'kit/fx_glow', 250, 250, 'glow');
     (glow.getComponent(Sprite) as Sprite).color = hex('#FFD34D');
     at(glow, 0, 76);

@@ -5,7 +5,8 @@ import { App } from '../services/app';
 import { bannerBusy } from './banner';
 import { fadeIn, popIn } from './fx';
 import { backKey, backSize, coinPill } from './keys';
-import { COLOR, Capsule, at, fmtCoins, blockInput, box, fit, opacity, pageTitle, size, sizeOf, slice, text, tint, textWidth } from './kit';
+import { COLOR, Capsule, at, fmtCoins, blockInput, box, opacity, pageTitle, size, sizeOf, slice, text, tint, textWidth } from './kit';
+import { outlined } from './parts';
 import { closeAllPopups, initPopups, popupCount } from './popup';
 import { Screen } from './screen';
 import { Scroller } from './scroll';
@@ -21,8 +22,8 @@ export const PAGE_BOTTOM = 24;
 const HEAD_TITLE = 76;
 /** Room a title leaves for the coin pill at the head's right end */
 const COINS_ROOM = 204;
-/** 不垫标题牌的标题字号 */
-const BARE_TITLE = 50;
+/** Size of a side page's title written straight on the picture */
+const BARE_TITLE = 56;
 /** 页头下面的内容从这里开始（离屏幕顶） */
 export const HEAD_BOTTOM = 136;
 
@@ -141,8 +142,7 @@ export function pageHeight(bottom: number, pad: number, top = Screen.H / 2): num
 
 /** 不垫标题牌的页面标题：白字描边，太长就缩字 */
 function bareTitle(parent: Node, s: string, maxW: number): Node {
-  const l = text(parent, s, BARE_TITLE);
-  fit(l, maxW, BARE_TITLE, 30);
+  const l = outlined(parent, s, BARE_TITLE, maxW, 'center', 30);
   l.node.name = 'title';
   return l.node;
 }

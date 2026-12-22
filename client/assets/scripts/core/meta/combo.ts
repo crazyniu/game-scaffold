@@ -51,6 +51,14 @@ export class Combo {
     return res;
   }
 
+  /** What the next hit that pays would bring (0 = the most a level gives is reached) */
+  nextCoins(cfg: ComboConfig): number {
+    const at = Math.max(this.count + 1, cfg.startAt);
+    let coins = 0;
+    for (const t of cfg.tiers) if (at >= t.at) coins = t.coins;
+    return Math.max(0, Math.min(coins, cfg.maxCoinsPerLevel - this.coins));
+  }
+
   /** 结算时的最高连击奖 */
   bestBonus(cfg: ComboConfig): number {
     return bestBonusFor(this.best, cfg);

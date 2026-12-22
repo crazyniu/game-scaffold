@@ -34,10 +34,10 @@ How to work
    Write issues, docs and prompts in English (they are for AI; fewer tokens).
 2. Change identity first (game.json, code name, save-key prefix, CLAUDE.md, README), then write the gameplay rules
    into docs/01 sections 1-3 and WAIT for my confirmation before replacing the gameplay code.
-3. UI: the scaffold UI is the default and was approved screen by screen on a real phone in Animal Out
-   (glass dark panels over an AI-painted 9:16 background, five-tab icon-only bottom bar Shop / Gallery / Home /
-   Levels / Rank, avatar top-left, daily gift popup (no 7-day sign-in), free-gift / market / profile pages;
-   docs/09 sections 5-7). Keep layouts and widgets; change only
+3. UI: the layout is fixed in every game, only the theme changes (docs/09 section 6, checked by script): coins top
+   left, Settings alone top right, no avatar, no tab bar, named shortcuts left and right on calm ground, one big hero
+   before a small, simple, always sharp place, a quiet chapter bar, a big Play key; cream boards on every page; Next and
+   the ad key of the result page in one row without a Home key. Keep layouts, sizes and widgets; change only hero,
    backgrounds, icons, theme colour and copy. Any layout change: show a mockup first and code it only after I say
    "定版". Feature screens are full pages, not popups. Rewarded-ad buttons are the biggest, top-most, only pulsing
    element. No curved/arched titles. Scroll lists run to the bottom screen edge. Lock states say what is missing

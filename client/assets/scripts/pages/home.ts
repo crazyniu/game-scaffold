@@ -1,51 +1,40 @@
-// 主页（docs/09 第 6 节；版式从 Animal Out 搬来，2026-12-10 起是底座的默认版式）：
-// 左上金币条（点了进商城），右上设置键；金币条下面居中一条进度拼图（当前那幅的小图和「n/20」，点了进图册，scaffold #28）；
-// 左边一列磨砂圆入口键（config/home.json 的 side：礼包、集市，底座的每日挑战、转盘、任务也能放）；
-// 中间是展示区（每个游戏自己的画面，game/homeShow.ts；Animal Out 是背景图里的牛棚和趴在栅栏上的动物）；
-// 下面写着关号的绿色开始键（呼吸）。No tab bar (owner 2026-12-18): the pages (home.json `pages`: shop, level select; collection,
-// leaderboard possible) are frosted keys in a right column under settings, and show a back key.
-// 不放游戏名的标题图；入口键不写名字，没开的图标变灰、右下一把小锁，点了提示还差几关；有东西可领的右上一个红点。
-// 部件是底座的（ui/kit.ts、ui/glass.ts）；设置是底座的设置弹窗（测试包里连点标题开测试模式）。文字一律现场画（多语言）。
-import { Node, Sprite, Tween, UITransform } from 'cc';
+// Home, in the layout every game has (docs/09 section 6, owner 2026-12-22: "the layout is fixed, only the theme changes"): coins top left,
+// Settings alone top right, named shortcuts in two columns, one big hero in front of a small, simple, sharp place, a low chapter bar that opens
+// the level select, and the Play key as the only big strong key. No tab bar, no avatar, no game title.
+// Where everything stands: core/meta/uiLayout.ts homeLayout with config/ui_layout.json (checked by tests/uiLayout.test.ts).
+// What a game changes: ui/bg/home.jpg, ui/home/hero.png, ui/home/play.png, ui/clay/ic_levels.png (chapter bar), the shortcut icons, words.
+// Which shortcuts there are: config/home.json `side` (left) and `pages` (right), at most three each. Not open yet: grey with a padlock
+// and "Level N", a tap says how many levels are left; a red dot where something waits.
+import { Label, Node, Tween, tween, UITransform } from 'cc';
 import * as Achievements from '../core/meta/achievements';
 import * as Album from '../core/meta/album';
 import * as DailyChallenge from '../core/meta/dailyChallenge';
 import * as Features from '../core/meta/features';
 import * as Tasks from '../core/meta/tasks';
+import { homeLayout, HomeLayout } from '../core/meta/uiLayout';
 import * as Wheel from '../core/meta/wheel';
 import * as Flow from '../game/flow';
-import { HomeShow } from '../game/homeShow';
 import * as Honors from '../game/honors';
 import { kindTag, levelKind } from '../game/levelKind';
 import { App } from '../services/app';
 import { today } from '../services/clock';
+import { chapterDone, chapterName, chapterOf } from '../ui/chapters';
 import * as fx from '../ui/fx';
-import { glassKey } from '../ui/glass';
 import { tr } from '../ui/i18n';
-import { coinPill, hudRow, settingsKey } from '../ui/keys';
-import { at, box, Btn, button, Capsule, fit, fmtCoins, img, lazyImg, redDot, text } from '../ui/kit';
+import { coinPill, settingsKey } from '../ui/keys';
+import { at, Bar, box, button, Capsule, fit, fmtCoins, img, INK, lazyImg, onTap, progressBar, sizeOf, slice, text } from '../ui/kit';
+import { IconKey, iconKey } from '../ui/parts';
 import { openPopup } from '../ui/popup';
 import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
 import { arriveHome, gateOpen, openSide, sideState, SideId } from './side';
 
-/** 入口键的直径、上下两个键中心隔多远、最上面那个键的中心比屏幕顶（安全区下沿）低多少 */
-const SIDE = 124;
-const SIDE_STEP = 150;
-const SIDE_TOP = 210;
-/** 入口键最下面一个离开始键至少这么远（矮屏上键距跟着收一点） */
-const SIDE_CLEAR = 24;
-/** 开始键多宽多高、中心最少比屏幕底（安全区上沿）高多少、字号 */
-const PLAY = { w: 460, h: 132, above: 140, font: 60 };
-/** The showcase starts this far below the coin bar row */
-const SHOW_TOP = 60;
-
-/** 左边一列能放的入口：礼包、集市（pages/side.ts）；底座的每日挑战、转盘、任务（按关开放，core/meta/features.ts） */
+/** The left column: gifts and the market (pages/side.ts); daily challenge, wheel, tasks, achievements, leaderboard */
 interface SideDef {
   id: string;
   icon: string;
-  /** 名字的文案键（解锁动画上用；键上不写名字） */
+  /** Key of the name in the strings */
   name: string;
 }
 const SIDE_DEFS: Record<string, SideDef> = {
@@ -58,135 +47,202 @@ const SIDE_DEFS: Record<string, SideDef> = {
   rank: { id: 'rank', icon: 'clay/ic_rank', name: 'RANK_TITLE' },
 };
 const OWN_SIDE = ['gift', 'market'];
-
-/** Pages home opens from its right column (home.json `pages`): page name and icon */
-type PageId = 'store' | 'collect' | 'levels' | 'rank';
-const PAGE_ICON: Record<PageId, string> = { store: 'clay/ic_store', collect: 'icon/tab_collect', levels: 'clay/ic_levels', rank: 'clay/ic_rank' };
-
-/** The pages this build has keys for: shop only with purchases, leaderboard only with boards, collection once open */
-function homePages(): PageId[] {
-  return (App.config.home.pages as PageId[]).filter((id) => {
-    if (!(id in PAGE_ICON)) return false;
-    if (id === 'store') return storeOpen();
-    if (id === 'rank') return App.config.home.rank.source === 'demo' || App.platform.hasCapability('leaderboard');
-    if (id === 'collect') return App.featureOpen('album');
-    return true;
-  });
-}
 /**
- * Keys that stay hidden (not greyed with a lock) until their level in home.json `open` (owner 2026-12-12: leaderboard and
- * achievements join late in the game; the code is there from the start, the keys only appear once open)
+ * Shortcuts that stay hidden (not grey with a padlock) until their level in home.json `open` (owner 2026-12-12: leaderboard and
+ * achievements join late in the game; the code is there from the start, the shortcuts only appear once open)
  */
 const HIDDEN_UNTIL_OPEN = ['rank', 'achievements'];
 
+/** The right column: pages home opens (home.json `pages`). The level select has no shortcut: the chapter bar opens it */
+type PageId = 'store' | 'collect' | 'rank';
+const PAGE_DEFS: Record<PageId, { icon: string; name: string }> = {
+  store: { icon: 'clay/ic_store', name: 'STORE_TITLE' },
+  collect: { icon: 'icon/tab_collect', name: 'UI_TAB_COLLECTION' },
+  rank: { icon: 'clay/ic_rank', name: 'RANK_TITLE' },
+};
+
+/** The pages this build has shortcuts for: store only with purchases, leaderboard only with boards, collection once open */
+function homePages(): PageId[] {
+  return (App.config.home.pages as PageId[]).filter((id) => {
+    if (!(id in PAGE_DEFS)) return false;
+    if (id === 'store') return storeOpen();
+    if (id === 'rank') return App.config.home.rank.source === 'demo' || App.platform.hasCapability('leaderboard');
+    return App.featureOpen('album');
+  });
+}
+
 interface SideKey {
   def: SideDef;
-  node: Node;
-  glyph: Node;
-  lock: Node;
-  dot: Node;
+  key: IconKey;
 }
 
 export class HomePage extends Page {
   private root!: Node;
   private coins!: Capsule;
-  private play!: Btn;
-  /** 开始键的壳（呼吸放在壳上，按钮自己按下时要缩放，两样动画不能抢同一个节点） */
+  private hero!: Node;
+  private bar!: { name: Label; count: Label; progress: Bar; room: number };
+  /** The Play key in a shell: the shell breathes, the key itself gives way under the finger */
+  private play!: Node;
   private playShell!: Node;
+  private playLabel!: Label;
   private tag: Node | null = null;
   private keys: SideKey[] = [];
-  /** The pages' keys, right column under the settings key */
-  private pageKeys: { id: PageId; node: Node }[] = [];
-  private showcase = new HomeShow();
+  private pageKeys: { id: PageId; key: IconKey }[] = [];
 
   build(root: Node): void {
     this.root = root;
+    for (const id of App.config.home.side) {
+      const def = SIDE_DEFS[id];
+      if (def && (OWN_SIDE.includes(id) || HIDDEN_UNTIL_OPEN.includes(id) || !App.featureOff(id))) this.keys.push({ def, key: null as unknown as IconKey });
+    }
+    const l = this.layout();
     const bgH = Math.max(Screen.H, Screen.W * 1.5) + 40;
     lazyImg(root, 'bg/home', (bgH * 1024) / 1536, bgH);
+    this.buildHero(root, l);
 
-    const hudY = hudRow().y;
     this.coins = coinPill(root, '', storeOpen() ? () => ui.go('store') : undefined);
     watchCoins(this.coins);
     settingsKey(root, () => settingsPopup('home'));
 
-    // 开始键：展示区下面；键上直接写关号
-    const shell = box('play', root);
-    this.playShell = shell;
-    at(shell, 0, Screen.bottom + Math.max(PLAY.above, Screen.H * 0.27));
-    this.play = button(shell, { color: 'green', w: PLAY.w, h: PLAY.h, label: tr('UI_LEVEL', 1), fontSize: PLAY.font, onTap: () => Flow.startLevel(App.save.data.level) });
-
-    // 展示区：金币条下面到开始键上面
-    const top = hudY - SHOW_TOP;
-    const bottom = shell.position.y + PLAY.h / 2 + 20;
-    this.showcase.build(root, { top, bottom, k: Math.max(0.84, Math.min(1.22, (top - bottom) / 732)) });
-
-    for (const id of App.config.home.side) {
-      const def = SIDE_DEFS[id];
-      if (!def || (!OWN_SIDE.includes(id) && !HIDDEN_UNTIL_OPEN.includes(id) && App.featureOff(id))) continue;
-      const b = glassKey(root, def.icon, SIDE, () => this.tapSide(def), id);
-      const lock = img(b, 'kit/ic_lock', 46, 46, 'lock');
-      at(lock, SIDE / 2 - 18, -SIDE / 2 + 22);
-      const dot = redDot(b, SIDE / 2 - 10, SIDE / 2 - 10, 28);
-      this.keys.push({ def, node: b, glyph: b.getChildByName('icon') as Node, lock, dot });
-    }
+    for (const k of this.keys) k.key = iconKey(root, k.def.icon, tr(k.def.name), () => this.tapSide(k.def), k.def.id);
     this.buildPageKeys();
+    this.buildBar(root, l);
+    this.buildPlay(root, l);
   }
 
-  /** Shop, collection, level select, leaderboard as keys in the right column (same frosted keys as the left one) */
+  /** Where everything stands, from the shortcuts that show now */
+  private layout(): HomeLayout {
+    const left = this.keys.filter((k) => this.shown(k.def.id)).length;
+    return homeLayout(App.config.layout, Screen, { left, right: homePages().length });
+  }
+
+  private shown(id: string): boolean {
+    return !HIDDEN_UNTIL_OPEN.includes(id) || this.state(id).open;
+  }
+
+  /** The one hero of the game, alone in front. Its picture has the proportions of `hero.k`, the figure stands on its lower edge */
+  private buildHero(root: Node, l: HomeLayout): void {
+    const h = l.hero;
+    // Turns and bobs about a point near its foot
+    const pivot = h.h * 0.38;
+    this.hero = at(box('hero', root), h.x, h.y - pivot);
+    const pic = at(img(this.hero, 'home/hero', h.w, h.h, 'pic'), 0, pivot);
+    onTap(pic, () => fx.squash(this.hero, 0.95), { press: 0 });
+  }
+
+  /** Shop, collection, leaderboard in the right column */
   private buildPageKeys(): void {
-    for (const k of this.pageKeys) k.node.destroy();
-    this.pageKeys = homePages().map((id) => ({ id, node: glassKey(this.root, PAGE_ICON[id], SIDE, () => ui.go(id), `page_${id}`) }));
+    for (const k of this.pageKeys) k.key.node.destroy();
+    this.pageKeys = homePages().map((id) => ({ id, key: iconKey(this.root, PAGE_DEFS[id].icon, tr(PAGE_DEFS[id].name), () => ui.go(id), `page_${id}`) }));
+  }
+
+  /** The way to the level select: one quiet line. A small map, the chapter's name, cleared / levels, a thin line of progress under them */
+  private buildBar(root: Node, l: HomeLayout): void {
+    const { w, h } = l.bar;
+    const key = at(box('chapter', root, l.barTap.w, l.barTap.h), l.bar.x, l.bar.y);
+    const face = slice(key, 'skin/f_chapter_bar', w, h, 'face');
+    at(img(face, 'clay/ic_levels', h * 0.72, h * 0.72, 'map'), -w / 2 + 48, 2);
+    const left = -w / 2 + 86;
+    const right = w / 2 - 58;
+    const name = text(face, '', 30, { sharp: 2, align: 'left' });
+    at(name.node, left, 11);
+    const count = text(face, '', 26, { sharp: 2, align: 'right', color: INK.sub });
+    at(count.node, right, 11);
+    const progress = progressBar(face, right - left, 9, 'green');
+    at(progress.node, (left + right) / 2, -17);
+    at(img(face, 'kit/ic_next', 26, 26, 'next'), w / 2 - 34, 2);
+    onTap(key, () => ui.go('levels'), { press: 0.97 });
+    this.bar = { name, count, progress, room: right - left };
+  }
+
+  /**
+   * Play: an object of the game's world with the level number (ui/home/play.png, 600 wide; whatever rises above the key's 148 goes up from
+   * there). The number and the triangle are set here, for every language
+   */
+  private buildPlay(root: Node, l: HomeLayout): void {
+    const { w, h, x, y } = l.play;
+    const shell = (this.playShell = at(box('play', root), x, y));
+    const b = (this.play = box('button', shell, w, h));
+    const pic = img(b, 'home/play', w, undefined, 'pic');
+    at(pic, 0, Math.max(0, (sizeOf(pic).h - h) / 2));
+    at(img(b, 'kit/ic_play', h * 0.5, h * 0.5, 'tri'), w / 2 - 82, h * 0.05);
+    this.playLabel = text(b, '', App.config.layout.play.font, { sharp: 2, color: INK.cream, outline: null, shadow: false });
+    at(this.playLabel.node, -24, h * 0.05);
+    onTap(b, () => Flow.startLevel(App.save.data.level), { press: 0.96 });
   }
 
   override show(): void {
     // 测试模式的试玩、代打用的是临时存档：回到主页就换回真存档（services/save.ts）
     App.save.leaveSandbox();
     App.flags.autoplay = false;
+    if (this.pageKeys.map((k) => k.id).join() !== homePages().join()) this.buildPageKeys();
     this.refresh();
     // 新玩家打开直接进关是 Boot 的 direct()（game_ui.json 的 directStart）；这里不再跳，不然从第 1 关点「主页」又被弹回关里
-    this.showcase.show();
-    if (this.pageKeys.map((k) => k.id).join() !== homePages().join()) this.buildPageKeys();
-    enterStagger([...this.keys.filter((k) => k.node.active).map((k) => k.node), ...this.pageKeys.map((k) => k.node), this.playShell], 0.05);
+    this.idle(true);
+    enterStagger([...this.keys.filter((k) => k.key.node.active).map((k) => k.key.node), ...this.pageKeys.map((k) => k.key.node), this.playShell], 0.05);
     fx.delay(this.node, 0.5, () => {
       if (!this.node.active) return;
       Tween.stopAllByTarget(this.playShell);
       this.playShell.setScale(1, 1, 1);
-      fx.breathe(this.playShell, 0.04, 1.4);
+      fx.breathe(this.playShell, 0.02, 1.4);
     });
     // 上次没交上的分数、成就补交一遍（一次启动只做一回）
     Honors.sync();
-    // Newly opened keys play their unlock animation first; otherwise pop the daily gift if unclaimed (pages/side.ts)
+    // Newly opened shortcuts play their unlock animation first; otherwise pop the daily gift if unclaimed (pages/side.ts)
     const fresh = Flow.takeUnlocks().map((f) => this.keys.find((k) => k.def.id === f)).filter((k): k is SideKey => !!k);
     if (fresh.length) fx.delay(this.node, App.config.ui.unlockGuide.delay, () => this.unlockGuide(fresh));
     else this.arrive();
   }
 
   override hide(): void {
-    this.showcase.hide();
+    this.idle(false);
+  }
+
+  /** The hero rocks a little about its foot */
+  private idle(on: boolean): void {
+    Tween.stopAllByTarget(this.hero);
+    this.hero.angle = 0;
+    if (!on) return;
+    tween(this.hero)
+      .repeatForever(tween(this.hero).to(1.7, { angle: 1.6 }, { easing: 'sineInOut' }).to(1.7, { angle: -1.6 }, { easing: 'sineInOut' }))
+      .start();
   }
 
   override refresh(): void {
     if (!this.root?.isValid) return;
     const lvl = App.save.data.level;
     this.coins.set(fmtCoins(App.save.data.coins));
-    this.play.setLabel(tr('UI_LEVEL', lvl));
-    // 难关、超难关：开始键右上角压一块同色小牌子
+    const { w, h, font } = App.config.layout.play;
+    this.playLabel.string = tr('UI_LEVEL', lvl);
+    fit(this.playLabel, w - 236, font * 2, 60);
+    // Hard and super-hard levels: a small tag of their colour on the key's upper right corner
     this.tag?.destroy();
     this.tag = null;
     const kind = levelKind(lvl);
     if (kind !== 'normal') {
-      const t = (this.tag = kindTag(this.play.node, kind, 44, 'tag'));
-      at(t, PLAY.w / 2 - 18 - (t.getComponent(UITransform) as UITransform).width / 2, PLAY.h / 2 - 4);
+      const t = (this.tag = kindTag(this.play, kind, 44, 'tag'));
+      at(t, w / 2 - 30 - (t.getComponent(UITransform) as UITransform).width / 2, h / 2 - 6);
     }
+    this.drawChapter();
     for (const k of this.keys) {
       const st = this.state(k.def.id);
-      k.node.active = st.open || !HIDDEN_UNTIL_OPEN.includes(k.def.id);
-      k.lock.active = !st.open;
-      // 没开的图标变灰（不调透明：半透明的键上再调透明，底下的背景透上来，发灰发脏）
-      (k.glyph.getComponent(Sprite) as Sprite).grayscale = !st.open;
-      k.dot.active = st.dot;
+      k.key.node.active = this.shown(k.def.id);
+      k.key.setOpen(st.open, tr('H_ENTRY_LOCKED', st.at));
+      k.key.dot.active = st.dot;
     }
     this.layoutKeys();
+  }
+
+  private drawChapter(): void {
+    const c = chapterOf(App.save.data.level);
+    const { name, count, progress, room } = this.bar;
+    if (!c) return;
+    const all = c.to - c.from + 1;
+    const done = chapterDone(c);
+    count.string = `${done}/${all}`;
+    name.string = chapterName(c);
+    fit(name, room - 100, 60, 40);
+    progress.set(done / all);
   }
 
   /** 入口开没开、红点亮不亮、第几关开 */
@@ -227,18 +283,12 @@ export class HomePage extends Page {
     void arriveHome(() => this.refresh());
   }
 
-  /** 入口键从上往下挨着放；矮屏上最下面一个离开始键不到 SIDE_CLEAR 时，键距收小一点 */
+  /** Both columns on the same rows (homeLayout); names stay on the screen */
   private layoutKeys(): void {
-    const x = Screen.left + 24 + SIDE / 2;
-    const top = Screen.top - SIDE_TOP + Screen.lift;
-    const floor = this.playShell.position.y + PLAY.h / 2 + SIDE_CLEAR + SIDE / 2;
-    const shown = this.keys.filter((k) => k.node.active);
-    const n = shown.length;
-    const step = n > 1 ? Math.min(SIDE_STEP, (top - floor) / (n - 1)) : SIDE_STEP;
-    shown.forEach((k, i) => at(k.node, x, top - i * step));
-    const m = this.pageKeys.length;
-    const pStep = m > 1 ? Math.min(SIDE_STEP, (top - floor) / (m - 1)) : SIDE_STEP;
-    this.pageKeys.forEach((k, i) => at(k.node, Screen.right - 24 - SIDE / 2, top - i * pStep));
+    const l = this.layout();
+    const edge: [number, number] = [Screen.left + 6, Screen.right - 6];
+    this.keys.filter((k) => k.key.node.active).forEach((k, i) => k.key.place(l.left[i].x, l.left[i].y, edge));
+    this.pageKeys.forEach((k, i) => k.key.place(l.right[i].x, l.right[i].y, edge));
   }
 
   /** 入口到了关刚开放：播一次解锁动画并引导点进去 */
@@ -262,6 +312,6 @@ export class HomePage extends Page {
       },
     });
     at(go.node, 0, -180);
-    fx.breathe(k.node, 0.08, 0.8);
+    fx.breathe(k.key.node, 0.08, 0.8);
   }
 }

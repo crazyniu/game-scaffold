@@ -4,6 +4,7 @@ import { Color, Font, Game, Label, Node, Sprite, Vec3, game, tween, UITransform 
 import type { CardResult, Prize } from '../core/meta/save';
 import type { AdResult } from '../platform/platformBase';
 import { loadPlatformConfig } from '../platform/platformConfig';
+import * as Avatar from '../core/meta/avatar';
 import * as Cards from '../core/meta/cards';
 import * as Iap from '../core/meta/iap';
 import * as Lives from '../core/meta/lives';
@@ -15,7 +16,7 @@ import { adNow, now, today } from '../services/clock';
 import * as fx from './fx';
 import { noAdsIcon } from './noAds';
 import { LANGUAGE_NAMES, language, setLanguage, tr } from './i18n';
-import { at, box, Btn, button, COLOR, DARK_INK, fit, fmt, hex, img, INK, onTap, opacity, setImg, setInk, slice, text, textWidth, twoLines } from './kit';
+import { at, box, Btn, button, COLOR, DARK_INK, fit, fmt, hex, img, INK, lazyImg, onTap, opacity, setImg, setInk, slice, text, textWidth, twoLines } from './kit';
 
 /** 语言选择里没选中那一段的字色 */
 const SEG_DIM = hex('#5E86C0');
@@ -255,6 +256,8 @@ export function prizeCell(parent: Node, it: PrizeItem, s = 110): Node {
   const icon = img(n, it.icon, s * 0.86, it.wide ? undefined : s * 0.86, 'icon');
   at(icon, 0, 16);
   const l = text(n, it.amount, Math.max(28, Math.round(s * 0.28)));
+  // A word ("Avatar frame") stays over its own picture
+  fit(l, s * 1.24, l.fontSize, 20);
   at(l.node, 0, -s / 2 - 8);
   return n;
 }
@@ -395,13 +398,13 @@ export function canRestorePurchases(): boolean {
 export function noAdsPopup(): void {
   const product = noAdsOffer();
   if (!product) return;
-  const p = openPopup({ w: 600, h: 640, title: tr('NOADS_TITLE') });
+  const p = openPopup({ w: 600, h: 664, title: tr('NOADS_TITLE') });
   const icon = noAdsIcon(p.body, 170);
-  at(icon, 0, 150);
+  at(icon, 0, 160);
   fx.popIn(icon, 0.1, 0.3);
   ['NOADS_LINE1', 'NOADS_LINE2'].forEach((key, i) => {
     const l = text(p.body, tr(key), 32);
-    at(l.node, 0, 6 - i * 52);
+    at(l.node, 0, 18 - i * 50);
     fit(l, 520, 32, 18);
   });
   const buy = button(p.body, {
@@ -414,9 +417,9 @@ export function noAdsPopup(): void {
       if (await buyProduct(product)) p.close();
     },
   });
-  at(buy.node, 0, -136);
-  const restore = button(p.body, { color: 'blue', w: 420, h: 80, label: tr('STORE_RESTORE'), fontSize: 28, onTap: () => (p.close(), void restorePurchases()) });
-  at(restore.node, 0, -244);
+  at(buy.node, 0, -138);
+  const restore = button(p.body, { color: 'cream', w: 420, h: 80, label: tr('STORE_RESTORE'), fontSize: 28, onTap: () => (p.close(), void restorePurchases()) });
+  at(restore.node, 0, -256);
 }
 
 /** 付款窗开着（连点两下不弹两次） */
@@ -547,7 +550,7 @@ export function spend(cost: number, item?: AdItem): boolean {
 // ---------------------------------------------------------------- 离开确认
 
 export function confirmLeave(onLeave: () => void): void {
-  const p = openPopup({ w: 600, h: 528, title: tr('H_LEAVE_TITLE') });
+  const p = openPopup({ w: 600, h: 552, title: tr('H_LEAVE_TITLE') });
   const heart = img(p.body, 'icon/heart', 140, 140, 'heart');
   at(heart, -50, 120);
   const minus = text(p.body, '-1', 80, { color: hex('#E8473A') });
@@ -555,9 +558,9 @@ export function confirmLeave(onLeave: () => void): void {
   const line = text(p.body, tr('H_LEAVE_LINE'), 32);
   at(line.node, 0, 10);
   const keep = button(p.body, { color: 'green', w: 440, h: 100, label: tr('H_KEEP_PLAYING'), fontSize: 40, onTap: () => p.close() });
-  at(keep.node, 0, -84);
-  const leave = button(p.body, { color: 'blue', w: 440, h: 88, label: tr('H_LEAVE'), fontSize: 34, onTap: () => (p.close(), onLeave()) });
-  at(leave.node, 0, -190);
+  at(keep.node, 0, -80);
+  const leave = button(p.body, { color: 'cream', w: 440, h: 88, label: tr('H_LEAVE'), fontSize: 34, onTap: () => (p.close(), onLeave()) });
+  at(leave.node, 0, -196);
 }
 
 // ---------------------------------------------------------------- 生命
@@ -801,6 +804,12 @@ export const PAUSE_GUIDE_H = 112;
 /** Room for the version line at the bottom of Settings */
 const VERSION_H = 28;
 
+/** The arrow at the end of a settings row that opens something */
+function more(row: Node): void {
+  const arrow = at(img(row, 'kit/ic_next', 30, 30, 'next'), 556 / 2 - 36, 0);
+  (arrow.getComponent(Sprite) as Sprite).color = INK.ink;
+}
+
 export function settingsPopup(
   mode: 'home' | 'pause',
   o: { onHome?: () => void; onRetry?: () => void; onClose?: () => void; /** 暂停时多一个「玩法说明」键（游戏给了才有） */ onGuide?: () => void } = {},
@@ -810,8 +819,13 @@ export function settingsPopup(
   const test = mode === 'home' && TestMode.isOn();
   const adTest = test && App.platform.hasCapability('ad_test');
   const labOn = test && lab.enabled;
-  const extra = (test ? 112 : 0) + (adTest ? 112 : 0) + (App.platform.hasCapability('privacy_options') ? 112 : 0) + (App.platform.hasCapability('privacy_policy') ? 112 : 0) + (App.platform.hasCapability('community') ? 112 : 0) + (labOn ? 112 : 0);
-  const h = mode === 'pause' ? PAUSE_H + (o.onGuide ? PAUSE_GUIDE_H : 0) : 512 + extra + VERSION_H;
+  // Buttons of the test mode stand in one row: a short screen has no room for one each
+  const tests: { label: string; page: string }[] = [];
+  if (adTest) tests.push({ label: tr('UI_AD_TEST'), page: 'adtest' });
+  if (test) tests.push({ label: '结算画面', page: 'resultlab' });
+  if (labOn) tests.push({ label: '难度调试', page: 'lab' });
+  const extra = (tests.length ? 112 : 0) + (App.platform.hasCapability('privacy_options') ? 112 : 0) + (App.platform.hasCapability('privacy_policy') ? 112 : 0) + (App.platform.hasCapability('community') ? 112 : 0);
+  const h = mode === 'pause' ? PAUSE_H + (o.onGuide ? PAUSE_GUIDE_H : 0) : 512 + 112 + extra + VERSION_H;
   const p = openPopup({ w: 620, h, title: tr(mode === 'pause' ? 'PAUSE_TITLE' : 'UI_SETTINGS'), onClose: o.onClose });
   // App version at the bottom, so players can quote it in a bug report
   if (mode === 'home') {
@@ -895,10 +909,18 @@ export function settingsPopup(
       onTap(seg, () => void switchLanguage(language() === langs[0] ? langs[1] : langs[0]));
     } else {
       // 语言多（App）：右边写当前语言，点了弹语言列表
-      const cur = text(row, `${LANGUAGE_NAMES[language()] ?? language()}  ›`, 30, { align: 'right' });
-      at(cur.node, 556 / 2 - 28, 0);
+      const cur = text(row, LANGUAGE_NAMES[language()] ?? language(), 30, { align: 'right' });
+      at(cur.node, 556 / 2 - 62, 0);
+      more(row);
       onTap(row, () => languagePopup());
     }
+    y -= 96 + 16;
+    // Profile (platform sign-in, avatar, numbers) has no key on home (owner 2026-12-22: no avatar there); this row is the way in
+    const pr = at(slice(p.body, 'kit/row', 556, 96, 'profile'), 0, y);
+    at(lazyImg(pr, `avatar/${Avatar.current(App.config.home.avatars, s)}`, 60, 60), -556 / 2 + 48, 0);
+    at(text(pr, tr('PROFILE_TITLE'), 32, { align: 'left' }).node, -556 / 2 + 96, 0);
+    more(pr);
+    onTap(pr, () => (p.close(), ui.go('profile')));
     y -= 96 + 16;
     // No Restore purchases here (owner 2026-12-10): the shop page has it at the bottom (Apple 3.1.1), and it is rarely used
     // Studio Discord: bug reports and ideas
@@ -923,29 +945,19 @@ export function settingsPopup(
       at(b.node, 0, y - 8);
       y -= 112;
     }
-    if (adTest) {
-      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('UI_AD_TEST'), fontSize: 32, onTap: () => (p.close(), ui.go('adtest')) });
-      at(b.node, 0, y - 8);
-      y -= 112;
-    }
-    // Result screen gallery (test mode; owner 2026-12-12: result screens are picked from several layouts, pages/resultLab.ts)
-    if (test) {
-      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: '结算画面', fontSize: 32, onTap: () => (p.close(), ui.go('resultlab')) });
-      at(b.node, 0, y - 8);
-      y -= 112;
-    }
-    // 难度调试页（测试模式才有，devtools/；调试用，字直接写）：看路线、试玩、机器人代打（从这关起）都在里面
-    if (labOn) {
-      const b = button(p.body, { color: 'blue', w: 556, h: 88, label: '难度调试 · 机器人代打', fontSize: 32, onTap: () => (p.close(), ui.go('lab')) });
-      at(b.node, 0, y - 8);
-    }
+    // Test mode: ad test, the result screen gallery (owner 2026-12-12, pages/resultLab.ts), the difficulty page (devtools/: routes, robot play)
+    tests.forEach((t, i) => {
+      const w = (556 - 12 * (tests.length - 1)) / tests.length;
+      const b = button(p.body, { color: 'blue', w, h: 88, label: t.label, fontSize: 28, onTap: () => (p.close(), ui.go(t.page)) });
+      at(b.node, -556 / 2 + w / 2 + i * (w + 12), y - 8);
+    });
   } else {
     if (o.onGuide) {
       const g = button(p.body, { color: 'blue', w: 556, h: 88, label: tr('GUIDE_TITLE'), fontSize: 32, onTap: () => (p.close(), o.onGuide?.()) });
       at(g.node, 0, y - 8);
       y -= PAUSE_GUIDE_H;
     }
-    const home = button(p.body, { color: 'blue', w: 270, h: 112, label: tr('H_TO_HOME'), fontSize: 40, onTap: () => (p.close(), o.onHome?.()) });
+    const home = button(p.body, { color: 'cream', w: 270, h: 112, label: tr('H_TO_HOME'), fontSize: 40, onTap: () => (p.close(), o.onHome?.()) });
     at(home.node, -143, y - 24);
     const retry = button(p.body, { color: 'green', w: 270, h: 112, label: tr('H_RETRY'), fontSize: 40, onTap: () => (p.close(), o.onRetry?.()) });
     at(retry.node, 143, y - 24);

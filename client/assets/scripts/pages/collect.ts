@@ -17,7 +17,7 @@ import { RARITY_GLOW, prizeItems, rewardPopup, cardName, prizeCoins } from '../u
 import { Scroller } from '../ui/scroll';
 import { Screen } from '../ui/screen';
 import { PAGE_BOTTOM, Page, enterStagger, pageHead, ui } from '../ui/shell';
-import { pageBg } from '../ui/glass';
+import { pageBg } from '../ui/parts';
 
 /** 册子卡片：两列，卡片之间的空，最高多高 */
 const CARD_GAP = 16;

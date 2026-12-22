@@ -12,7 +12,7 @@ import { App } from '../services/app';
 import { sfx } from '../services/audio';
 import { now } from '../services/clock';
 import * as fx from '../ui/fx';
-import { bottomPad, contentW, glassCell, glassPanel, pageBg } from '../ui/glass';
+import { bottomPad, contentW, boardCell, boardPanel, pageBg } from '../ui/parts';
 import { tr } from '../ui/i18n';
 import { at, button, Capsule, COLOR, fit, fmtCoins, img, INK, progressBar, text } from '../ui/kit';
 import { prizeCoins, prizeItems, rewardPopup } from '../ui/popups';
@@ -113,7 +113,7 @@ export class AchievementsPage extends Page {
     // Summary: done n / total
     const done = cfg.list.filter((d) => Achievements.has(s, d.id)).length;
     this.doneCount = done;
-    const sum = glassPanel(list, W, SUM_H, 'summary');
+    const sum = boardPanel(list, W, SUM_H, 'summary');
     at(sum, 0, y - SUM_H / 2);
     const head = text(sum, tr('ACH_DONE_N', done, cfg.list.length), 36, { align: 'left' });
     fit(head, W - 80, 36, 24);
@@ -139,9 +139,9 @@ export class AchievementsPage extends Page {
     const has = Achievements.has(s, d.id);
     const can = Achievements.canClaim(s, d);
     const taken = has && !can;
-    const r = glassPanel(parent, W, ROW_H, d.id);
+    const r = boardPanel(parent, W, ROW_H, d.id);
     // Icon on a light cell; greyed until done
-    const cell = glassCell(r, ICON + 20, ICON + 20, 'iconCell');
+    const cell = boardCell(r, ICON + 20, ICON + 20, 'iconCell');
     at(cell, -W / 2 + 24 + (ICON + 20) / 2, 0);
     const icon = img(cell, KIND_ICON[d.kind] ?? 'clay/ic_rank', ICON, ICON, 'icon');
     if (!has) (icon.getComponent(Sprite) as Sprite).grayscale = true;

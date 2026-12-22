@@ -1,7 +1,9 @@
 // 局内页面（底座，换玩法时只改标了「玩法」的几处，见 docs/02）。
-// 版式：顶栏（设置 · 进度 · 关卡号 / 倒计时）→ 场地（尽量大）→ 连击计 → 暂存槽 → 技能栏。
+// Layout (docs/09 section 8): top row (coins, +N, level number or clock, Settings), under it the combo strip and the counters -> board (as
+// large as possible) -> tray -> booster bar.
 // 逻辑在 core 里立即结算，这里按事件播表现（动画不挡操作）。连击的「满屏」：四边光框、放射光、往上冒的光点、升档夸奖、过关庆祝。
-import { Color, Label, Node, Sprite, Tween, UITransform, Vec3, game, tween } from 'cc';
+import { Color, Node, Sprite, Tween, UITransform, Vec3, game, tween } from 'cc';
+import { boosterRow, levelTop, type Room } from '../core/meta/uiLayout';
 import { Combo } from '../core/meta/combo';
 import * as Skills from '../core/meta/skills';
 import * as Meta from '../core/meta/meta';
@@ -15,8 +17,9 @@ import { App } from '../services/app';
 import { buzz, sfx } from '../services/audio';
 import * as fx from '../ui/fx';
 import { language, tr } from '../ui/i18n';
-import { hudRow, settingsKey } from '../ui/keys';
-import { artNumber, at, blockInput, box, Capsule, capsule, COLOR, fit, fxImg, img, keyButton, lazyImg, onTap, opacity, recycleFx, resizeSlice, setSlice, size, slice, text, textWidth, tint } from '../ui/kit';
+import { coinPill, settingsKey } from '../ui/keys';
+import { BoosterKey, boosterKey, ComboChip, outlined, plusChip } from '../ui/parts';
+import { at, blockInput, box, Capsule, capsule, COLOR, fmtCoins, fxImg, img, INK, lazyImg, opacity, recycleFx, setSlice, size, sizeOf, slice, text, textWidth, tint } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import { gameFrames, loadFrames } from '../ui/res';
 import { WIN_FRAMES } from './winTitle';
@@ -26,7 +29,7 @@ import { Page, ui } from '../ui/shell';
 import { Board } from './board';
 import * as Flow from './flow';
 import { labTray } from './labHooks';
-import { KIND_STYLE, kindBanner, kindTag, levelKind } from './levelKind';
+import { kindBanner, kindTag, levelKind } from './levelKind';
 
 export interface GameArg {
   level: number;
@@ -50,12 +53,8 @@ const FEVER = [
   { frame: 210, rays: 110, turn: 8, rise: 14 },
   { frame: 240, rays: 135, turn: 5.5, rise: 18 },
 ];
-const PRAISE_TAG = 9202;
-/** 技能键多大、间隔多少 */
-const SKILL_S = 104;
-const SKILL_GAP = 28;
-const BADGE_W = 42;
-const BADGE_H = 36;
+/** The level's name in the top row */
+const TITLE = 46;
 /** 暂存格的高 */
 const SLOT_H = 96;
 /** 一次推进最多算多少秒（切到后台、读图卡住的那一下不全补上） */
@@ -64,6 +63,11 @@ const MAX_TICK = 0.25;
 function mmss(sec: number): string {
   const t = Math.max(0, Math.ceil(sec));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+
+/** Middle of something w wide: the middle of the screen, or as near to it as the room from..to allows */
+function midIn(room: Room, w: number): number {
+  return Math.min(room.to - w / 2, Math.max(0, room.from + w / 2));
 }
 
 export class GamePage extends Page {
@@ -102,6 +106,9 @@ export class GamePage extends Page {
   private stage!: Node;
   private fly!: Node;
   private board!: Board;
+  private coins!: Capsule;
+  private plus!: ReturnType<typeof plusChip>;
+  private strip!: ComboChip;
   private progress!: Capsule;
   private clockCap: Capsule | null = null;
   private clockSecond = -1;
@@ -110,20 +117,13 @@ export class GamePage extends Page {
   private traySlots: Node[] = [];
   /** 块号 → 暂存槽里那块的节点 */
   private trayNodes = new Map<number, Node>();
-  private skillNodes = new Map<string, { node: Node; icon: Node; count: Label; lock: Node; plus: Node; name: Node; badge: Node }>();
-  private comboRow!: Node;
-  private comboBadge!: Node;
-  private comboNum!: Node;
-  private comboWord!: Node;
-  private comboWordW = 78;
-  private comboY = 0;
+  private boosters = new Map<string, { key: BoosterKey; locked: boolean }>();
   private frame!: Node;
   private frameHi = 0;
   private feverRays!: Node;
   private comboTier = -1;
   private comboColor = COLOR.white;
   private riseT = 0;
-  private comboBreaking = false;
   private praiseNode: Node | null = null;
   private hintNode: Node | null = null;
   private tutorNode: Node | null = null;
@@ -249,7 +249,6 @@ export class GamePage extends Page {
     if (this.arg.daily || this.arg.demo) this.s.clock = Infinity;
     this.combo = new Combo();
     this.comboTier = -1;
-    this.comboBreaking = false;
     this.clock = 0;
     this.settleAt = 0;
     this.moved = false;
@@ -282,7 +281,6 @@ export class GamePage extends Page {
     for (const n of [this.bg, this.under, this.stage, this.fly]) size(n, Screen.W, Screen.H);
     this.combo.miss();
     this.setFever(-1, COLOR.white);
-    this.comboBreaking = false;
     this.layout(false);
     return true;
   }
@@ -295,7 +293,7 @@ export class GamePage extends Page {
     this.fly.destroyAllChildren();
     this.trayNodes.clear();
     this.traySlots = [];
-    this.skillNodes.clear();
+    this.boosters.clear();
     this.nudged.clear();
     this.pointedNode = null;
     this.hintNode = null;
@@ -309,41 +307,43 @@ export class GamePage extends Page {
     const bgH = Math.max(Screen.H, Screen.W * 1.5);
     lazyImg(this.bg, ch, (bgH * 1024) / 1536, bgH);
 
-    // ---- Top row, the same as home's (ui/keys.ts): Settings at the right end (WeChat: first in the capsule's row), the progress pill
-    // where home has the coins. 关卡号居中，限时关中间换成倒计时
-    const row = hudRow();
-    const hudY = row.y;
-    const levelName = this.arg.daily ? tr('UI_TAB_DAILY') : tr('UI_LEVEL', this.arg.level);
-    const rightEdge = Screen.cap ? Screen.headRight : row.right;
-    let progressRight = Screen.left;
-    const midX = (w: number): number => Math.min(rightEdge - w / 2, Math.max(0, progressRight + 12 + w / 2));
-    const timed = this.s.clock !== Infinity;
-    const h = Screen.cap ? Screen.headH : App.config.layout.coins.h;
-    const x0 = row.left;
+    // ---- Top, the same in every game (uiLayout.levelTop, docs/09 section 8): coins and Settings exactly as on home, the combo strip under
+    // the coins, the +N chip beside them, the level's number (timed levels: the clock) in what is left of the row, counters under it
     settingsKey(this.stage, () => Flow.pause(this));
-    // 进度：消掉了几块 / 一共几块（宽度按最长的写法定，整关不变）
-    this.progress = capsule(this.stage, Math.round((196 * h) / 66), h, 'icon/task_win', '', Math.round((34 * h) / 66), 'skin/f_hud', `${this.total}/${this.total}`);
-    const realW = (this.progress.node.getComponent(UITransform) as UITransform).width;
-    at(this.progress.node, x0 + realW / 2, hudY);
-    progressRight = x0 + realW;
-    this.levelTitle(levelName, hudY, midX, timed);
+    const under = box('under', this.stage);
+    this.coins = coinPill(this.stage, fmtCoins(App.save.data.coins));
+    const top = levelTop(App.config.layout, Screen, sizeOf(this.coins.node).w);
+    this.strip = new ComboChip(under, top.combo, top.top.y, eco.combo.tiers.length, tr('UI_COMBO_WORD'));
+    this.plus = plusChip(this.stage, top.plus);
+    this.plus.set(this.combo.coins);
+    const timed = this.s.clock !== Infinity;
     this.clockCap = null;
     this.clockSecond = -1;
     this.clockWarn = false;
     if (timed) {
       this.clockSecond = Math.ceil(this.s.clock);
-      this.clockCap = capsule(this.stage, Math.round((120 * h) / 66), h, null, mmss(this.s.clock), Math.round((34 * h) / 66), 'skin/f_hud');
-      const cw = (this.clockCap.node.getComponent(UITransform) as UITransform).width;
-      at(this.clockCap.node, midX(cw), hudY);
+      const h = App.config.layout.coins.h;
+      this.clockCap = capsule(this.stage, 0, h, null, mmss(this.s.clock), 34, 'skin/f_hud', '00:00');
+      at(this.clockCap.node, midIn(top.name, sizeOf(this.clockCap.node).w), top.name.y);
+    } else {
+      const name = outlined(this.stage, this.arg.daily ? tr('UI_TAB_DAILY') : tr('UI_LEVEL', this.arg.level), TITLE, top.name.to - top.name.from, 'center', 24);
+      at(name.node, midIn(top.name, textWidth(name)), top.name.y);
     }
+    this.counters(top.goals);
 
-    // ---- 技能栏：贴着底部安全区
-    const skillY = Screen.bottom + (Screen.safeBottom > 0 ? 10 : 26) + SKILL_S / 2;
+    // ---- Booster bar at the bottom, the same in every game (ui/parts.ts boosterKey, docs/09 section 6)
     const ids = Skills.ids(eco);
-    ids.forEach((sid, i) => this.buildSkill(sid, (i - (ids.length - 1) / 2) * (SKILL_S + SKILL_GAP), skillY));
+    const places = boosterRow(App.config.layout, Screen, ids.length);
+    ids.forEach((id, i) => {
+      const at0 = places[i];
+      const key = boosterKey(this.stage, `icon/skill_${id}`, skillName(id), at0.w, () => Flow.useSkill(this, id), id);
+      at(key.node, at0.x, at0.y);
+      this.boosters.set(id, { key, locked: false });
+    });
+    const barTop = places.length ? places[0].y + places[0].h / 2 : Screen.bottom;
 
     // ---- 暂存槽：技能栏上面
-    this.trayY = skillY + SKILL_S / 2 + 30 + SLOT_H / 2;
+    this.trayY = barTop + 18 + SLOT_H / 2;
     const cap = this.s.trayCap;
     const sw = this.slotW();
     for (let i = 0; i < cap; i++) {
@@ -352,24 +352,6 @@ export class GamePage extends Page {
       this.traySlots.push(sl);
     }
 
-    // ---- 连击计：暂存槽上面一行（放在特效层，不挡点击）
-    this.comboY = this.trayY + SLOT_H / 2 + 56;
-    this.comboRow = box('combo', this.fly, 420, 120);
-    at(this.comboRow, 0, this.comboY);
-    this.comboBadge = box('badge', this.comboRow, 420, 120);
-    // 「连击」：中文用艺术字图，其它语言用字
-    if (language() === 'zh_CN') {
-      this.comboWord = img(this.comboBadge, 'skin/j_combo_word', 110, 90, 'word');
-      (this.comboWord.getComponent(UITransform) as UITransform).setAnchorPoint(0, 0.5);
-      this.comboWordW = 110;
-    } else {
-      const word = text(this.comboBadge, tr('UI_COMBO_WORD'), 44, { align: 'left' });
-      word.updateRenderData(true);
-      this.comboWord = word.node;
-      this.comboWordW = (word.node.getComponent(UITransform) as UITransform).width;
-    }
-    this.comboNum = box('num', this.comboBadge);
-    this.comboRow.active = false;
     // 连击光框（四边柔光）和放射光（垫在玩法后面）
     this.frame = box('frame', this.under, Screen.W, Screen.H);
     for (const sx of [-1, 1]) at(img(this.frame, 'kit/fx_glow', 300, Screen.H * 1.2, 'side'), (sx * Screen.W) / 2, 0);
@@ -379,9 +361,9 @@ export class GamePage extends Page {
     this.feverRays = img(this.under, 'kit/fx_rays', raysS, raysS, 'rays');
     opacity(this.feverRays).opacity = 0;
 
-    // ---- 场地：顶栏和连击计之间的全部高度（玩法）
-    this.fieldTop = hudY - h / 2 - 20;
-    this.fieldBottom = this.comboY + 50;
+    // ---- 场地：顶栏和暂存槽之间的全部高度（玩法）
+    this.fieldTop = top.board;
+    this.fieldBottom = this.trayY + SLOT_H / 2 + 20;
     const fh = this.fieldTop - this.fieldBottom;
     at(this.feverRays, 0, (this.fieldTop + this.fieldBottom) / 2);
     const holder = box('fieldHolder', this.stage, Screen.W, fh);
@@ -427,58 +409,20 @@ export class GamePage extends Page {
     });
   }
 
-  private buildSkill(id: string, x: number, y: number): void {
-    const S = SKILL_S;
-    const node = img(this.stage, 'skin/f_skill', S, S, id);
-    at(node, x, y);
-    const icon = img(node, `icon/skill_${id}`, 76, 76, 'icon');
-    at(icon, 0, 11);
-    const name = text(node, skillName(id), 22);
-    at(name.node, 0, -37);
-    fit(name, S - 8, 22, 15);
-    const badge = slice(node, 'kit/tag_red', BADGE_W, BADGE_H, 'badge');
-    at(badge, S / 2 - BADGE_W / 2 + 8, S / 2 - 10);
-    const count = text(badge, '', 24);
-    at(count.node, 0, 2);
-    const plus = keyButton(node, 'green', 'kit/ic_plus', 42, null, 0.56);
-    at(plus, S / 2 - 12, S / 2 - 10);
-    const lock = box('lock', node, S, S);
-    at(img(lock, 'kit/ic_lock', 38, 38, 'icon'), 0, 12);
-    const lockLabel = text(lock, tr('H_ENTRY_LOCKED', Skills.unlockLevel(App.config.eco, id)), 20);
-    at(lockLabel.node, 0, -37);
-    fit(lockLabel, S - 8, 22, 14);
-    onTap(node, () => Flow.useSkill(this, id));
-    this.skillNodes.set(id, { node, icon, count, lock, plus, name: name.node, badge });
-  }
-
-  /** 技能键：没解锁灰 + 锁；有库存写数量，免费写「免费」，没有了换绿色加号（点了去买） */
+  /** Booster keys: not open yet = padlock and its level; the count, or "FREE"; used up = a green plus (a tap buys) */
   refreshSkills(): void {
     const save = App.save.data;
     const eco = App.config.eco;
     const lvl = this.arg.daily ? save.level : Math.max(save.level, this.arg.level);
-    for (const [id, v] of this.skillNodes) {
-      const unlocked = Skills.isUnlocked(eco, id, lvl);
-      v.lock.active = !unlocked;
-      (v.icon.getComponent(Sprite) as Sprite).grayscale = !unlocked;
-      opacity(v.icon).opacity = unlocked ? 255 : 110;
-      v.name.active = unlocked;
+    this.coins.set(fmtCoins(save.coins));
+    this.boosters.forEach((v, id) => {
+      v.locked = !Skills.isUnlocked(eco, id, lvl);
+      v.key.lock(v.locked ? tr('H_ENTRY_LOCKED', Skills.unlockLevel(eco, id)) : null);
       const n = Skills.count(save, id);
-      const free = this.skillFree(id);
-      v.badge.active = unlocked && (n > 0 || free);
-      v.plus.active = unlocked && n <= 0 && !free;
-      v.count.string = free ? tr('UI_SKILL_FREE') : String(Math.min(n, App.config.ui.badgeCap));
-      fit(v.count, SKILL_S - 26, 24, 16);
-      const bw = Math.max(BADGE_W, Math.round(textWidth(v.count) + 20));
-      resizeSlice(v.badge, bw, BADGE_H);
-      at(v.badge, SKILL_S / 2 - bw / 2 + 8, SKILL_S / 2 - 10);
-    }
-    // 撤销：没得撤销时变灰
-    const u = this.skillNodes.get('undo');
-    if (u && !u.lock.active) {
-      const off = !this.undoSnap;
-      (u.icon.getComponent(Sprite) as Sprite).grayscale = off;
-      opacity(u.icon).opacity = off ? 120 : 255;
-    }
+      v.key.set(this.skillFree(id) ? tr('UI_SKILL_FREE') : n > 0 ? String(Math.min(n, App.config.ui.badgeCap)) : '');
+      // Undo with nothing to undo
+      v.key.dim(id === 'undo' && !v.locked && !this.undoSnap);
+    });
   }
 
   /** 进度、暂存槽告急（剩 warnFree 格变红闪）、该用道具时技能键发光 + 小手 */
@@ -495,28 +439,29 @@ export class GamePage extends Page {
     const nudge = playing && this.moved && free <= cfg.skillNudgeFree;
     const hand = nudge ? (cfg.nudgeHand.find((id) => this.skillUsable(id)) ?? null) : null;
     this.pointSkill(hand);
-    for (const [id, v] of this.skillNodes) {
-      const on = nudge && !v.lock.active && cfg.rescueSkills.includes(id);
-      if (on && !this.nudged.has(id)) {
+    this.boosters.forEach((v, id) => {
+      const on = nudge && !v.locked && cfg.rescueSkills.includes(id);
+      if (on === this.nudged.has(id)) return;
+      if (on) {
         this.nudged.add(id);
-        fx.breathe(v.icon, 0.12, 0.6);
-      } else if (!on && this.nudged.has(id)) {
+        fx.breathe(v.key.icon, 0.12, 0.6);
+      } else {
         this.nudged.delete(id);
-        Tween.stopAllByTarget(v.icon);
-        v.icon.setScale(1, 1, 1);
+        Tween.stopAllByTarget(v.key.icon);
+        v.key.icon.setScale(1, 1, 1);
       }
-    }
+    });
   }
 
   private skillUsable(id: string): boolean {
-    const v = this.skillNodes.get(id);
-    if (!v || v.lock.active) return false;
+    const v = this.boosters.get(id);
+    if (!v || v.locked) return false;
     const why = Skills.canUse(App.save.data, App.config.eco, id, this.used[id] ?? 0, this.freeLevelId, this.usedAll);
     return (why === '' || why === 'empty') && Flow.hasEffect(this, id) === null;
   }
 
   private pointSkill(id: string | null): void {
-    const node = id === null ? null : (this.skillNodes.get(id)?.node ?? null);
+    const node = id === null ? null : (this.boosters.get(id)?.key.node ?? null);
     if (this.pointedNode === node) return;
     this.pointedNode?.getChildByName('finger')?.destroy();
     this.pointedNode = node;
@@ -657,43 +602,13 @@ export class GamePage extends Page {
     const r = this.combo.hit(this.clock, eco.combo, this.rng, this.arg.daily === true && App.featureOpen('album'));
     if (this.ended && this.s.status !== Status.WON) return;
     if (r.tier >= 0) sfx('hit', r.count - eco.combo.startAt);
-    if (r.count >= 2) buzz('light');
-    if (r.tier < 0) {
-      this.comboRow.active = false;
-      if (r.count >= 2) this.hitPop(`×${r.count}`, 30 + r.count * 4);
-      return;
+    if (r.count >= 2) {
+      buzz('light');
+      this.strip.set(r.count, r.tier + 1, this.combo.nextCoins(eco.combo));
     }
+    if (r.tier < 0) return;
     const col = COMBO_COLORS[r.tier] ?? COLOR.white;
-    const was = this.comboRow.active && !this.comboBreaking;
-    this.comboBreaking = false;
-    this.comboRow.active = true;
-    const dw = artNumber(this.comboNum, `×${r.count}`, 88, 'left');
-    const groupW = this.comboWordW + 16 + dw;
-    at(this.comboWord, -groupW / 2, 0);
-    at(this.comboNum, -groupW / 2 + this.comboWordW + 16, 0);
-    if (r.coins > 0) {
-      const cl = text(null, `+${r.coins}`, 28, { color: COLOR.yellow });
-      at(img(cl.node, 'icon/coin', 28, 28, 'coin'), -34, 0);
-      fx.floatUp(this.fly, cl.node, groupW / 2 + 50, this.comboY - 10, 26, 0.6);
-    }
-    if (!was) {
-      Tween.stopAllByTarget(this.comboRow);
-      Tween.stopAllByTarget(opacity(this.comboRow));
-      at(this.comboRow, 0, this.comboY);
-      opacity(this.comboRow).opacity = 255;
-      fx.popIn(this.comboRow, 0, 0.25);
-    }
-    // 数字砸下来：放大 2 倍、略歪，回弹到正
-    const ln = this.comboNum;
-    Tween.stopAllByTarget(ln);
-    ln.setScale(2, 2, 1);
-    ln.angle = (Math.random() - 0.5) * 8;
-    tween(ln).to(0.26, { scale: new Vec3(1, 1, 1), angle: 0 }, { easing: 'backOut' }).start();
-    const bd = this.comboBadge;
-    Tween.stopAllByTarget(bd);
-    bd.setScale(1.14, 1.14, 1);
-    tween(bd).to(0.16, { scale: new Vec3(1, 1, 1) }, { easing: 'quadOut' }).start();
-    fx.sparkle(this.fly, 0, this.comboY, 6 + Math.min(r.count, 10), 110, col, 28);
+    if (r.coins > 0) this.payCombo(r.coins);
     fx.glowPop(this.under, x, this.trayY, 300 + r.tier * 40, col, 0.3, 240);
     fx.ring(this.under, x, this.trayY, 80, 280 + r.tier * 40, col);
     fx.punch(this.stage, 1.008 + r.tier * 0.004);
@@ -703,11 +618,25 @@ export class GamePage extends Page {
     if (r.card) Flow.comboCard(this);
   }
 
-  private hitPop(s: string, size0: number): void {
-    const n = box('pop', null);
-    artNumber(n, s, size0);
-    n.angle = (Math.random() - 0.5) * 14;
-    fx.floatUp(this.fly, n, 0, this.comboY - 6, 24, 0.5);
+  /** Coins of a combo fly from the strip into the coin pill above it; the "+N" beside the pill counts them (paid out when the level is won) */
+  private payCombo(coins: number): void {
+    const from = this.strip.coinSpot();
+    const pill = this.coins;
+    const to = pill.node.position;
+    const dx = pill.icon ? pill.icon.position.x : 0;
+    const all = this.combo.coins;
+    for (let i = 0; i < Math.min(coins, 6); i++) {
+      fx.delay(this.stage, 0.1 + i * 0.07, () => {
+        const c = at(img(this.stage, 'icon/coin', 34, 34, 'combocoin'), from.x, from.y);
+        fx.flyArc(c, to.x + dx, to.y, 0.32, 40, 'quadIn', () => {
+          c.destroy();
+          if (!pill.node.isValid) return;
+          this.plus.set(all);
+          fx.punch(this.plus.node, 1.2, 0.14);
+          sfx('coin');
+        }, 1.3);
+      });
+    }
   }
 
   /** 连击满屏的常驻部分：四边光框、放射光、光点，随档位换色；tier < 0 全部收掉 */
@@ -789,9 +718,6 @@ export class GamePage extends Page {
   private praise(word: string, tier: number, col: Color): void {
     const y = (this.fieldTop + this.fieldBottom) / 2;
     if (this.praiseNode?.isValid) this.praiseNode.destroy();
-    const meter = opacity(this.comboBadge);
-    Tween.stopAllByTag(PRAISE_TAG, meter);
-    tween(meter).tag(PRAISE_TAG).to(0.08, { opacity: 0 }).delay(1.05).to(0.2, { opacity: 255 }).start();
     const holder = box('praise', this.fly, 420, 200);
     this.praiseNode = holder;
     at(holder, 0, y);
@@ -820,17 +746,16 @@ export class GamePage extends Page {
       .to(0.14, { scale: new Vec3(1.06, 1.06, 1) }, { easing: 'quadOut' })
       .to(0.1, { scale: new Vec3(1, 1, 1) })
       .start();
-    // 停一下，缩小飞进连击计
+    // 停一下，缩小飞进连击条
     fx.delay(this.fly, 0.9, () => {
       if (!holder.isValid) return;
-      fx.flyArc(holder, 0, this.comboY, 0.3, 40, 'quadIn', () => {
+      const strip = this.strip;
+      const to = strip.coinSpot();
+      fx.flyArc(holder, to.x, to.y, 0.3, 40, 'quadIn', () => {
         if (holder.isValid) holder.destroy();
-        if (!this.comboRow.active) return;
-        const bd = this.comboBadge;
-        Tween.stopAllByTarget(bd);
-        bd.setScale(1.3, 1.3, 1);
-        tween(bd).to(0.22, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
-        fx.sparkle(this.fly, 0, this.comboY, 12, 140, col, 32);
+        if (!strip.node.isValid || !strip.visible) return;
+        strip.punch(1.2);
+        fx.sparkle(this.fly, to.x, to.y, 12, 140, col, 32);
       }, 0.15);
       tween(opacity(holder)).delay(0.14).to(0.16, { opacity: 0 }).start();
     });
@@ -859,9 +784,9 @@ export class GamePage extends Page {
     }
   }
 
-  /** 过关庆祝：闪白、放射光、震屏、两角喷彩纸、三发烟花；连击计和满屏收掉。整个过关只有这一下是大场面，结算页只有小动作（docs/09 第 8 节） */
+  /** 过关庆祝：闪白、放射光、震屏、两角喷彩纸、三发烟花；连击条和满屏收掉。整个过关只有这一下是大场面，结算页只有小动作（docs/09 第 8 节） */
   private celebrate(): void {
-    this.comboRow.active = false;
+    this.strip.hide();
     this.setFever(-1, COLOR.white);
     const mid = (this.fieldTop + this.fieldBottom) / 2;
     const half = Screen.W / 2;
@@ -880,35 +805,11 @@ export class GamePage extends Page {
     buzz('heavy');
   }
 
-  /** 断连：数字变灰，整块抖一下往下掉、淡出 */
+  /** The combo broke: the strip goes back under the coins, the full-screen part fades */
   private missCombo(): void {
-    const had = this.comboRow.active && !this.comboBreaking;
     this.combo.miss();
     this.setFever(-1, COLOR.white);
-    if (!had) return;
-    this.comboBreaking = true;
-    for (const g of this.comboNum.children) {
-      const sp = g.getComponent(Sprite);
-      if (sp) sp.grayscale = true;
-    }
-    const row = this.comboRow;
-    Tween.stopAllByTarget(row);
-    const y = this.comboY;
-    tween(row)
-      .to(0.05, { position: new Vec3(-6, y, 0) })
-      .to(0.05, { position: new Vec3(6, y, 0) })
-      .to(0.05, { position: new Vec3(0, y, 0) })
-      .to(0.25, { position: new Vec3(0, y - 24, 0) }, { easing: 'quadIn' })
-      .call(() => {
-        this.comboBreaking = false;
-        row.active = false;
-        at(row, 0, y);
-        opacity(row).opacity = 255;
-      })
-      .start();
-    const op = opacity(row);
-    Tween.stopAllByTarget(op);
-    tween(op).delay(0.15).to(0.25, { opacity: 0 }).start();
+    this.strip.hide();
   }
 
   // ---------------------------------------------------------------- 每帧
@@ -918,7 +819,11 @@ export class GamePage extends Page {
     if (this.paused || ui.currentName !== 'game' || popupCount() > 0) return;
     this.clock += dt;
     // 连击到点就断
-    if (this.comboRow.active && !this.comboBreaking && this.clock - this.combo.lastAt > App.config.eco.combo.windowSeconds) this.missCombo();
+    if (this.combo.count > 0) {
+      const left = 1 - (this.clock - this.combo.lastAt) / App.config.eco.combo.windowSeconds;
+      this.strip.time(left);
+      if (left < 0) this.missCombo();
+    }
     if (this.comboTier >= 0) {
       this.riseT += dt * FEVER[Math.min(this.comboTier, FEVER.length - 1)].rise;
       while (this.riseT >= 1) {
@@ -981,30 +886,22 @@ export class GamePage extends Page {
     }
     if (warn !== this.clockWarn) {
       this.clockWarn = warn;
-      cap.label.color = warn ? COLOR.red : COLOR.white;
+      cap.label.color = warn ? COLOR.red : INK.ink;
     }
   }
 
-  /** 顶栏的关卡号：难关、超难关描边换色，右边挂同色小牌子 */
-  private levelTitle(levelName: string, hudY: number, midX: (w: number) => number, timed: boolean): void {
+  /** Second line of the top, clear of the combo strip: the level's counter (gameplay: tiles cleared / all) and the tag of a hard level */
+  private counters(room: Room): void {
+    const { y, h } = room;
+    // As wide as its longest form, so it stays put all level
+    this.progress = capsule(this.stage, 0, h, 'icon/task_win', '', 27, 'skin/f_hud', `${this.total}/${this.total}`);
     const kind = this.arg.daily ? 'normal' : levelKind(this.arg.level);
-    const lv = text(this.stage, levelName, 30, kind === 'normal' ? {} : { outline: KIND_STYLE[kind].outline });
-    const tw = textWidth(lv);
-    this.kindTagNode = null;
-    if (kind === 'normal') {
-      at(lv.node, midX(tw), hudY);
-      lv.node.active = !timed;
-      return;
-    }
-    const tag = kindTag(this.stage, kind, 40);
-    const tagW = (tag.getComponent(UITransform) as UITransform).width;
-    const total = tw + 8 + tagW;
-    const x0 = midX(total) - total / 2;
-    at(lv.node, x0 + tw / 2, hudY);
-    at(tag, x0 + tw + 8 + tagW / 2, hudY);
-    lv.node.active = !timed;
-    tag.active = !timed;
-    this.kindTagNode = tag;
+    const w = sizeOf(this.progress.node).w;
+    const tag = (this.kindTagNode = kind === 'normal' ? null : kindTag(this.stage, kind, 40, 'kindTag', room.to - room.from - w - 8));
+    const all = w + (tag ? 8 + sizeOf(tag).w : 0);
+    const left = midIn(room, all) - all / 2;
+    at(this.progress.node, left + w / 2, y);
+    if (tag) at(tag, left + all - sizeOf(tag).w / 2, y);
   }
 
   /** 开局说明看完后：难关、超难关出横幅 */
@@ -1042,7 +939,7 @@ export class GamePage extends Page {
 
   /** 新技能教学：压暗全屏，只留这个技能键能点，上方一句「试试新技能」+ 手指 */
   startTutorial(id: string, onUse: () => void): void {
-    const v = this.skillNodes.get(id);
+    const v = this.boosters.get(id);
     if (!v || this.tutorNode) return;
     this.clearHint();
     const layer = box('tutor', this.stage, Screen.W * 2, Screen.H * 2);
@@ -1051,20 +948,20 @@ export class GamePage extends Page {
     blockInput(shade);
     opacity(shade).opacity = 0;
     tween(opacity(shade)).to(0.2, { opacity: 255 }).start();
-    const p = v.node.position;
-    const ring = img(layer, 'kit/fx_ring', 190, 190, 'ring');
+    const p = v.key.node.position;
+    const ring = img(layer, 'kit/fx_ring', 230, 230, 'ring');
     (ring.getComponent(Sprite) as Sprite).color = new Color(255, 243, 107, 255);
     at(ring, p.x, p.y);
     fx.breathe(ring, 0.1, 0.8);
-    const copy = img(layer, 'skin/f_skill', SKILL_S, SKILL_S, 'copy');
-    at(copy, p.x, p.y);
-    at(img(copy, `icon/skill_${id}`, 76, 76, 'icon'), 0, 11);
-    onTap(copy, () => {
+    const twin = boosterKey(layer, `icon/skill_${id}`, skillName(id), sizeOf(v.key.node).w, () => {
       this.endTutorial();
       onUse();
     });
+    twin.set(tr('UI_SKILL_FREE'));
+    twin.choose(true);
+    const copy = at(twin.node, p.x, p.y);
     const tip = text(layer, tr('UI_SKILL_TRY', skillName(id)), 40, { color: COLOR.yellow });
-    at(tip.node, 0, p.y + 190);
+    at(tip.node, 0, p.y + 200);
     fx.popIn(tip.node, 0.1, 0.25);
     addFinger(copy);
     sfx('unlock');

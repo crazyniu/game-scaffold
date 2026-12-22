@@ -6,7 +6,7 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 
 1. **Mockup / spec**: `docs/ux/<screen>.md` per §2. Claude first studies 3+ games of the genre and writes "reference conclusions" (structure and principles only, never their visuals). **Every page, new or changed, gets a mockup picture** (Codex Luna concept, `docs/03` §5) saved as `docs/ux/img/concept-<screen>.jpg`; new art for it (backgrounds, buttons, pieces, icons) is shown as a labelled sheet of the candidates side by side.
 2. **Owner confirms** ("定版") the picture. No UI code, no commit or push of the art before that (owner 2026-12-17: 「所有页面做之前必须先做图确认」). Picking a direction in a question is not approval of the finished pictures.
-3. **Shell**: fake data, clickable, animated, following `docs/09`, only `ui/kit.ts` / `ui/glass.ts` parts.
+3. **Shell**: fake data, clickable, animated, following `docs/09`, only `ui/kit.ts` / `ui/keys.ts` / `ui/parts.ts` parts.
 4. **Review**: Claude screenshots on the web build (the Android phone only for safe area / device-specific layout), walks the §3 checklist, writes results in the PR; owner accepts.
 5. **Wire logic**: only after acceptance.
 
@@ -31,10 +31,10 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 6. Top and bottom clear of safe areas? Nothing under the WeChat capsule? Fits 16:9 short and 4:3 wide screens (`docs/09` §1)?
 7. All states done? Locked items say what is missing ("N more levels"), not just a lock icon?
 8. Restrained motion: at most 2 idle animations, none competing with the primary button?
-9. Same style as the other screens, only kit / glass parts?
+9. Same style as the other screens, only `kit` / `keys` / `parts` widgets?
 10. No hard-coded copy or magic numbers?
 11. Features are full pages (tab page or sub-page with a back key), not popups? Popups only for one-shot things (daily gift, confirm, claim).
-12. The watch-ad reward button is the biggest, top-most, the only pulsing element? On the win screen "watch ad to double" sits above "Next"?
+12. The watch-ad reward button is the biggest, top-most, the only pulsing element? On the result page it stands in one row with "Next": Next left, the ad key right, same height, no Home key in the row (checked)?
 13. Scroll lists run to the bottom screen edge (visible scrolling under the bottom edge), not cut mid-screen? Wide rows, not tall narrow cards?
 14. Balanced: not crowded top half with an empty bottom half?
 15. Titles straight (text on a kit plate or no plate), never arched or on ribbons?
@@ -42,13 +42,13 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 
 **The fixed layout** (`docs/09` §6, owner 2026-12-22). Places and sizes are checked by script; these a person must look at, at phone size, beside the approved picture:
 
-17. The hero stands out at the first glance: large, strong colours, alone; the place behind is pale, simple and near the middle?
+17. The hero stands out at the first glance: large, strong colours, alone; the place behind is small, simple, in softer colours, near the middle, and **sharp** (no blur, no fog, no fade, not on one single object either)?
 18. Only calm ground (sky, water, plain floor) behind every shortcut icon: no window, stripe, crowd or prop?
 19. The chapter bar is clearly weaker than Play (flat, quiet, thin line), and Play is the only big strong key?
 20. Every shortcut has its name, readable in every language of the game; no word under Settings, Back or Close?
 21. Nothing grey that can be pressed; second choices are cream with a coloured edge or the game's second colour?
 22. Settings, Back, Close and the coin pill are the same picture and size on home, level page, side pages and popups?
-23. The level page and every popup opened from it are in the home's material too (booster bar, badges, hearts)?
+23. The level page and every popup opened from it are in the home's material too (booster bar, badges, hearts)? With a combo running: the strip directly under the coin pill, "+N" beside the pill, neither over the level number, goals or counters (`docs/09` §8)?
 24. The whole scene of a level is visible (road, exits, arrows, both edges) for every board size on the narrowest phone; level 1 looked at too?
 25. Notch phone, 375 x 667 and tablet looked at; two games side by side can be told apart at a glance?
 26. On an iPhone every changed page opened **twice**: nothing round or drawn is missing the second time (`docs/12` §8)?

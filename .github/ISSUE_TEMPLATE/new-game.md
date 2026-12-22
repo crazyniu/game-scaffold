@@ -47,11 +47,11 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **C1** Three concept images (home, level screen, result page; Luna, `docs/16` §2) **confirmed by the owner**; the confirmed home picture is the style anchor `art/style/anchor.png`. Every other screen and art set is cut and drawn from them without a separate sign-off
 - [ ] **C2** App icon `art/approved/logo/logo_1024.png` -> `./run.sh native-icons`
 - [ ] **C3** Loading screen background and logo: `client/assets/boot/bg.jpg`, `logo.png`
-- [ ] **C4** Backgrounds: `resources/ui/bg/home.jpg`, `page.jpg`, `chapter_<n>.jpg` (the levels' backgrounds and the level select's chapter cards; `game_ui.json` `chapterPictures`)
-- [ ] **C5** Home page-key and side-key icons: `resources/ui/clay/ic_*.png` (scaffold ships Animal Out's)
+- [ ] **C4** Backgrounds: `resources/ui/bg/home.jpg`, `chapter_<n>.jpg` (the levels' backgrounds and the level select's chapter cards; `game_ui.json` `chapterPictures`)
+- [ ] **C5** Home shortcut icons: `resources/ui/clay/ic_*.png` (scaffold ships neutral placeholders)
 - [ ] **C7** Collection cards / board pieces: `resources/card/c01..c30.png` + `config/cards.json` + strings `CARD_*`
 - [ ] **C8** Coin, chest, card back, skill, level-kind icons: `resources/ui/icon/*` (redraw what does not fit the theme)
-- [ ] **C9** Home showcase: `game/homeShow.ts`, `game_ui.json` `homeDeco`; result-screen characters; hero and home background by `docs/03` §4.10 (strong hero alone, pale quiet place)
+- [ ] **C9** Home hero and Play key: `resources/ui/home/hero.png`, `play.png`; result-screen characters (`game_ui.json` `heroes`); hero and home background by `docs/03` §4.10 (strong hero alone, small simple sharp place)
 - [ ] **C11** Studio splash registered as Cocos custom splash (`studio/README.md`)
 - [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`; fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 - [ ] **C13** Result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)

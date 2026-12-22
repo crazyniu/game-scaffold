@@ -1,6 +1,6 @@
 # 09 UI design system (colours, fonts, widgets, page layouts)
 
-**The layout is fixed in every game; only the theme changes** (owner 2026-12-22: 「我们的排版都是固定的，突出主题」). Home, the top row, the chapter bar, Play, the level page's top row and booster bar and the popups stand where §6, §8 and §9 say, approved on Animal Out, Ship Jam and Car Jam; Ship Jam is the model where they differ. A game changes its world, hero, icon pictures, colours and words, nothing else. **No tab bar, ever** (owner 2026-12-18): home opens every page, every other page has a Back key. **The level select is a list of chapter cards and a chapter page with a scrolling grid** (owner 2026-12-18; §7, spec `docs/ux/img/levels-chapters.jpg`). Ask the owner before changing a layout.
+**The layout is fixed in every game; only the theme changes** (owner 2026-12-22: 「我们的排版都是固定的，突出主题」). Home, the top row, the chapter bar, Play, the level page's top row and booster bar and the popups stand where §6, §8 and §9 say, approved on Animal Out, Ship Jam and Car Jam; Ship Jam is the model where they differ. A game changes its world, hero, icon pictures, colours and words, nothing else. **No tab bar, ever** (owner 2026-12-18): home opens every page, every other page has a Back key. **The level select is a list of chapter cards and a chapter page with a scrolling grid** (owner 2026-12-18; §7). Ask the owner before changing a layout.
 
 All UI is **generated in code** (no prefabs, no editor scenes): `ui/kit.ts` provides widgets, `ui/shell.ts` manages pages and headers, `ui/popup.ts` manages popups. Page code only composes widgets, **never draws raw colour blocks or positions title plates itself**.
 
@@ -24,16 +24,17 @@ The UI is **flat solid colour**: no gradients, highlights or outlines. Raised pa
 | Use | Face | Bottom / dark | Used for |
 |---|---|---|---|
 | Primary action (green) | `#3CC62B` | `#268F1B` | The single primary button per screen: Play, Next, Claim, Buy |
-| Secondary action (blue) | `#3F8DFF` | `#1E55C4` | Secondary buttons, icon keys (back, settings), level buttons |
+| Second action (blue) | `#3F8DFF` | `#1E55C4` | Icon keys (back, settings), Next beside the ad key |
+| Second choice (cream) | `#FFF4DC`, edge `#3F8DFF` | cream, darker | `color: 'cream'`: Home, Back, Quit, Restore purchases, on a popup or page. Never grey |
 | Reward / ad (amber) | `#FFAA1C` | `#D07C00` | Watch ad, double, claim reward |
 | Danger / close (red) | `#F2553E` | `#BC3320` | Close key, count badges, give up |
 | Disabled (grey) | `#B4C0CF` | `#8894A8` | Locked, uses exhausted |
 | Title and label plates | `#2B7BEF` | `#1A52BE` | Page titles |
 | Blue blocks | `#3585F2` | `#1D58C2` | Product cards, task cards, album cards, list rows |
 | Gold blocks | `#FFB62E` | `#D98A00` | Today's claimable cell, highlighted rewards |
-| White container | white | - | Popup boards, panels |
-| Cells in containers | `#E4EEFB` | - | Settings rows, info cells (light blue, not raised) |
-| In-level info pill | Translucent dark blue (`f_hud`) | - | Level progress and timer; coin pill top right on sub-pages |
+| Board (cream) | `#FFF4DC` | cream, darker | **The one material of all containers**: popups (`f_popup`), panels and cards of the side pages (`f_board`), pills of the top row (`f_hud`), chapter bar (`f_chapter_bar`), booster disc (`f_tool`) |
+| Cells in boards | `#D5E9F7` | - | Settings rows, info cells (pale blue, not raised) |
+| Dark board | `#1C3A66` | navy, darker | A chapter not reached yet |
 | Progress fill | green `#43CF2F` · yellow `#FFC531` · blue `#4DA3FF` · purple `#A066F5` | track `#D3E1F4` (light) / dark translucent (dark) | |
 | Rarity | common ice blue `#7FB6F5` · uncommon grass green `#59CC4A` · rare sky blue `#3F8DFF` · epic purple `#A066F5` · legendary gold `#FFB62E` | | Card frames, name plates, glows |
 | Level types | hard orange `#FF7A3D` · super hard purple `#8E5CF7` | | Badges, level-select dots, start banner |
@@ -41,8 +42,8 @@ The UI is **flat solid colour**: no gradients, highlights or outlines. Raised pa
 
 **Text colour is automatic**: each part registers its "ink" when built (`PART_INK` in `kit.ts`); text and white icons take the nearest ancestor's ink, so page code doesn't specify it:
 
-- Dark backgrounds / directly on the scene: white text + dark blue outline (`#0B2A73`) + a darker hard shadow.
-- White containers, light cells: dark navy text `#1F56B0`, no outline; white icons tinted blue `#3F8DFF`.
+- Directly on the scene: white text + navy outline + a darker hard shadow (`outlined()` in `ui/parts.ts` for titles and names).
+- Cream boards, pale cells: navy text `#1C3A66`, no outline; white icons tinted blue `#3F8DFF`.
 - Coloured parts (buttons, blue blocks, title plates): white text without outline, a solid shadow in the part's bottom-edge colour.
 - In code, `COLOR.white` = the current surface's body colour, `COLOR.yellow` = accent (automatically dark amber `#D98200` on light surfaces).
 
@@ -77,18 +78,21 @@ The UI is **flat solid colour**: no gradients, highlights or outlines. Raised pa
 | Info pill | `capsule(parent, w, h, icon, s, size, skin, widest)` | Lives, progress, timer (coins: `coinPill`); `widest` sizes by the longest form so content changes don't jump |
 | Progress bar | `progressBar(parent, w, h, 'green'\|'yellow'\|'blue')` | `set(0..1)` |
 | Red dot | `redDot(parent, x, y)` | Something to claim |
-| Art digits | `artNumber(node, '×12', h)` | Combo digits (images `skin/j_dg_*`) |
+| Combo strip, "+N" | `new ComboChip(parent, place, homeY, steps, word)`, `plusChip(parent, place)` | Level page, places from `levelTop()` (§8). The strip slides out from under the coin pill: add it before the pill |
 | Page title plate | `pageTitle(parent, s)` | Normally via `pageHead()` |
 | Tap | `onTap(node, fn, { press, sound })` | Press scaling, drags don't count, tap sound |
 | Effect bits | `fxImg()` / `recycleFx()` | Sparks and glints use the object pool |
 
-Frosted widgets (`ui/glass.ts`, used by level select, shop, gift, market, profile):
+Shared parts (`ui/parts.ts`: home, level select, level page, side pages):
 
 | Widget | Function | Note |
 |---|---|---|
-| Frosted round key | `glassKey(parent, icon, diameter, fn)` | The leaderboard's achievement key |
-| Frosted panel / cell | `glassPanel(parent, w, h)`, `glassCell(parent, w, h)` | Dark panel, light cell inside panels (nine-slice) |
-| Page background | `pageBg(root)` | Blurred home background `ui/bg/page.jpg` |
+| Outlined words | `outlined(parent, s, size, maxW, align)` | Titles and names standing on the scene |
+| Shortcut | `iconKey(parent, icon, label, fn)` | Icon with its name, red dot, lock (`setOpen`); home's columns |
+| Booster key | `boosterKey(parent, icon, label, room, fn)` | Disc, tool, name, count badge; `set`, `lock`, `dim`, `choose` |
+| Board / cell | `boardPanel(parent, w, h, name, 'plain'\|'now'\|'dark')`, `boardCell(parent, w, h)` | Cream board (current: orange frame; not reached: navy), pale cell inside (nine-slice) |
+| Picture on a board | `roundTopPic(parent, w, h, corner, draw)` | Upper corners look round without a mask (iOS drops drawn masks) |
+| Page background | `pageBg(root)` | The home's own picture, sharp (`ui/bg/home.jpg`) |
 | Glow, spotlight | `halo(parent, size, rays)`, `spotlight(parent, radius, dim)` | Rotating glow behind things; tutorials dim the screen except one circle |
 | Text pill | `textPill(parent, bg, text, size, h, maxW)` | One line of text on a pill (weekly countdown etc.) |
 | Bottom padding for scrolling | `bottomPad()` | The last item stops above the safe area |
@@ -102,12 +106,14 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 - **No tab bar** (removed 2026-12-18 with `pages/tabs.ts` and the `layout` switch; owner: 「以后底座也不要 tab」). Home is the hub: the pages a game has (shop, level select, collection, leaderboard: `pages` in `config/home.json`) are shortcuts in home's columns (§6); every other page shows the Back key top left (`pageHead`) and its lists run to the bottom screen edge (`bottomPad()`).
 - `ui.go(name, arg)` changes page and records history, `ui.back()` goes back through it, and history clears on reaching home. **Level-gated pages** (`PAGE_FEATURE`) turn into the lock page via `go()` while locked; home entry keys don't use the lock page: tapping says "N more levels to unlock" on the spot (state levels remaining, not "level N"; Animal Out's owner found that unclear); the leaderboard can still be entered and draws a big locked trophy.
 - **Page classes**: extend `Page` and implement `build(root)` (once), `show(arg)` (each entry), `refresh()` (save changed, midnight passed; redraw numbers and red dots), `adsChanged()` (ad loaded / gone; defaults to a full `refresh`; pages without ad entries override it to do nothing), `canRelayout()` / `relayout()`, `hide()`, `back()`. Register in `Boot.ts` with `ui.register('<name>', () => new XxxPage())`. 
-- **Sub-page header** `pageHead(parent, title, { coins?, back?, plate?, title? })`: Back key top left (`backKey`, 104; `back: false` omits it), centred title (`plate: false` = no title plate, white outlined 50 pt text; all new pages do this), coin pill top right (`coins: true`; the one place where it is not top left, because Back is there). **Scrollable pages keep the title fixed and scroll only the content**: `pageScroller(parent, w, fixedNode, top)` creates the scroll area (from `top` to the bottom screen edge, content clipped at that line as it scrolls up; dragging on the title strip scrolls too); pages that redraw their title use `title: false` and `headTitle()` in their own layer. **Lists draw all the way to the bottom screen edge**, cards sliding out from under it, no empty strip at the bottom; scrolled to the end, the last item stops above the safe area (`bottomPad()`).
-- **Toast** `ui.toast(text)`, **full-screen input block** `ui.busy(true/false, spinner)`, **popup** `openPopup({ w, h, title, noClose, tapOutside, onClose, onX })`: white rounded board, straight title, Close at the top right (§9). **Features are full pages, not popups**: popups only for rewards (`rewardPopup`), not enough coins (`needCoins`), sign-in, settings and confirmations.
+- **Sub-page header** `pageHead(parent, title, { coins?, back?, plate?, title? })`: Back key top left (`backKey`, 104; `back: false` omits it), centred title (`plate: false` = no title plate, white outlined 56 pt text; all new pages do this), coin pill top right (`coins: true`; the one place where it is not top left, because Back is there). **Scrollable pages keep the title fixed and scroll only the content**: `pageScroller(parent, w, fixedNode, top)` creates the scroll area (from `top` to the bottom screen edge, content clipped at that line as it scrolls up; dragging on the title strip scrolls too); pages that redraw their title use `title: false` and `headTitle()` in their own layer. **Lists draw all the way to the bottom screen edge**, cards sliding out from under it, no empty strip at the bottom; scrolled to the end, the last item stops above the safe area (`bottomPad()`).
+- **Toast** `ui.toast(text)`, **full-screen input block** `ui.busy(true/false, spinner)`, **popup** `openPopup({ w, h, title, noClose, tapOutside, onClose, onX })`: cream board, the title written in its head, Close beside it (§9; sizes `popup` in `ui_layout.json`). **Features are full pages, not popups**: popups only for rewards (`rewardPopup`), not enough coins (`needCoins`), sign-in, settings and confirmations.
 
 ## 6. Home: the fixed layout (`pages/home.ts`)
 
 <img src="ux/img/home-fixed-layout.jpg" width="280" alt="Ship Jam's home, approved 2026-12-22, the model">
+
+The scaffold's own pages in this layout with its placeholder pictures, on three screens: [`ux/img/scaffold-fixed-layout.jpg`](ux/img/scaffold-fixed-layout.jpg).
 
 Ship Jam's home as the owner approved it (2026-12-22), 393 x 852 pt with a notch. All numbers are design units (750 wide) and live in one file, `client/assets/resources/config/ui_layout.json`; `core/meta/uiLayout.ts` turns them into places for any screen. A game does not touch them.
 
@@ -119,7 +125,7 @@ Ship Jam's home as the owner approved it (2026-12-22), 393 x 852 pt with a notch
 | Shortcut columns | icons 122, rows 162 apart, 24 from the edge, at most three a side; first row 249 below the top row (a short screen goes up to 189, then the rows close up); red dot top right | yes |
 | Shortcut names | under every icon, 30, light with a dark outline; lowest name 22 clear of the chapter bar | place |
 | Hero | one, 540-640 wide, strong colours, in front, standing on the chapter bar (its foot 20 above it) | size, place |
-| Place behind | one or two simple objects, small, pale, hazy, near the middle; only sky, water or plain ground behind the columns (`docs/03` §4.10) | a warning |
+| Place behind | one or two simple objects, small, in softer colours, **always sharp**, near the middle; only sky, water or plain ground behind the columns. Never blurred, fogged or faded to calm it: drawn smaller and simpler (`docs/03` §4.10) | blur: yes; busy: a warning |
 | Chapter bar | 525 x 70, tap 88, 24 above Play: small icon 50, chapter name 30, "16/50" 26, chevron 26, progress line 9; flat, quiet. Opens the chapter list | place, size, weaker than Play |
 | Play | 600 wide, an object of the game's world with "Level N" (66): the only big strong key. Lower edge 34 above the home indicator's area, 50 above a bare edge | yes |
 | Not there | tab bar, avatar, game title, square plates behind icons, extra characters beside the hero, text under Settings, Back or Close | avatar, tab bar |
@@ -132,101 +138,101 @@ Ship Jam's home as the owner approved it (2026-12-22), 393 x 852 pt with a notch
 - **Play** breathes inside a shell (the button scales itself on press; the two animations can't share a node). Hard and super-hard levels get a small same-colour badge at its top right. A new save goes straight into level 1.
 - **Returning home**: dots, locks and coins refresh; newly unlocked shortcuts show the "new feature" guide first; otherwise the daily gift pops if claimable, at most once per app launch (`arriveHome` in `pages/side.ts`).
 
-> Until the pull request after this one, `pages/home.ts` still draws the old home (frosted round keys without names, a green 460 key, no chapter bar); only its top row follows this section.
-
 ## 7. Sub-pages
 
 **These pages share one look** (scaffold widgets + their own layouts; Animal Out owner 2026-12-07: "build on the scaffold, not 1:1 with it"):
 
-- **Background** `pageBg`: the home background blurred and darkened, with extra darkening on the lower half (`ui/bg/page.jpg`, computed from `bg/home.jpg` by `client/tools/clay_shapes.py`; rerun after changing the home background).
-- **Panels** `glassPanel`: dark frosted (`ui/clay/glass.png`, nine-slice, radius 36); small cells inside are light frosted `glassCell` (`ui/clay/glass_cell.png`, radius 28). Both computed by script from distance fields (cut-outs had jaggies).
+- **Background** `pageBg`: the home's own picture (`ui/bg/home.jpg`), sharp. The blurred copy `page.jpg` is gone (owner 2026-12-22: no blurred backgrounds).
+- **Panels** `boardPanel`: cream boards like the popups (`ui/skin/f_board.png`, nine-slice); small cells inside are pale blue `boardCell`. Drawn by `tools/art/flat_skin.py`; the dark frosted panels are gone (2026-12-22).
 - **The current cell is gold** (`kit/cell_gold`): today's daily gift card, your own row. Done gets a green check, not yet reached a small lock, unusable greyed.
-- **Text**: white outlined text on backgrounds and frosted panels. No unnecessary small text; whatever an icon, dot or badge can say isn't written. At least 40 between a button and the name above it.
+- **Text**: white outlined text on the background, navy on boards. No unnecessary small text; whatever an icon, dot or badge can say isn't written. At least 40 between a button and the name above it.
 - **Buttons**: green primary action (claim, buy, price), yellow with a video icon for watch-ad, grey when unavailable. **The watch-ad reward button is the most prominent**: next to other buttons it sits on top, one size larger, always breathing (`fx.breathe`); the other is smaller and still.
 - **Glow behind things** `halo`: a slowly rotating ray glow behind today's reward and the current gift box.
-- **Content width = screen width minus 20 on each side, the same on every outside page, with the store page as the reference** (`ui/glass.ts` `contentW` / `SIDE_M`; Animal Out owner 2026-12-13: "every outside page keeps the same left and right margins, taken from the store page"; pages used to cap at 702 with 24 margins, wider gaps than the store on wide screens; the 702 widths below mean this width); content shorter than a screen shifts down a bit (35% space above, 65% below), and on short screens it scrolls up and down from under the page head instead of scaling down (scaling made the side margins wider than on other pages; Animal Out owner 2026-12-13: "make the left and right margins the same as the other pages"); scrollable pages follow §5. Pages check the date every second and redraw for the new day after midnight.
+- **Content width = screen width minus 20 on each side, the same on every outside page, with the store page as the reference** (`ui/parts.ts` `contentW` / `SIDE_M`; Animal Out owner 2026-12-13: "every outside page keeps the same left and right margins, taken from the store page"; pages used to cap at 702 with 24 margins, wider gaps than the store on wide screens; the 702 widths below mean this width); content shorter than a screen shifts down a bit (35% space above, 65% below), and on short screens it scrolls up and down from under the page head instead of scaling down (scaling made the side margins wider than on other pages; Animal Out owner 2026-12-13: "make the left and right margins the same as the other pages"); scrollable pages follow §5. Pages check the date every second and redraw for the new day after midnight.
 
 | Page | Top to bottom |
 |---|---|
 | Daily gift (popup, `pages/side.ts`; replaces the 7-day sign-in, owner 2026-12-10) | 560 x 640 (owner 2026-12-10: 680 x 820 nearly filled the screen), title "Daily Gift". A gift box 120 with a glow (`icon/gift`, breathing); a gold card 480 x 200 (`kit/cell_gold`, rotating glow) with today's combo: each item an icon (up to 110) and its amount below, side by side (up to 4); a small grey "Once a day" only in once-a-day mode (builds without ads; every-launch mode states no limit); one button 400 x 96: yellow with the video icon "Claim" when the build has ads (breathing, the only button), green "Claim" without ads; grey "Claimed" if it was claimed meanwhile. Rules and numbers in `docs/01` §4.6 |
-| Free gift `gift` (off by default, `docs/01` §4.6) | Three equal frosted wide cards (702 x 196): gift box on the left (150), contents in a light frosted strip in the middle, state on the right (opened: green check; current: yellow "Open" with ad; later: small lock). The current box has a glow behind it and wobbles gently; tapping the box opens it too |
-| Market `market` | A small countdown "Restock in xx:xx:xx" right under the title; a frosted strip for watch-ad coins; 3 x 3 goods (one booster per row, x1, x3, x9 left to right), each a frosted card: image, amount bottom right, green price button; on-sale cells get a red tag top left; sold ones greyed with "Sold" on the button. At the bottom "Restock" (yellow, ad) |
-| Shop `store` (home key) | Scrolls vertically. "Remove Ads" frosted wide card (only if not owned), bundles (coins and boosters laid out in a light block on the left, red "HOT" tag top left), coin packs in two columns (pricier = taller pile, green "Best value" tag), and at the very bottom "Restore purchases" as a single line of white text, no button. Prices are the store's local prices; products not found aren't shown (top of `pages/store.ts`) |
-| Collection `collect` (home key) | Overview with total progress + final prize chest, album cards in two columns below; cards inside an album in 3 columns (back key top left returns to the overview). A game's own collections (skins, trails, themes...) become tabs on this page; Animal Out's version is its `docs/ux/herd-collection.md` |
-| Levels `levels` (home key) and chapter `chapter` | Spec `docs/ux/img/levels-chapters.jpg` (owner 2026-12-18, from Travel Goods Sort and Tile Cove; replaced Animal Out's pasture path). **No coin pill on either page, so the title sits centred** (owner 2026-12-18). **Chapter list**: under the fixed title a vertical list of chapter cards (702 wide, 16 apart), opened with the current chapter in view. A chapter is 50 levels (`economy.json` `chapters`, `levelFrom` 1, 51, 101...). A card is the chapter's picture (the middle of `bg/chapter_<picture>`, pictures repeat in turn past the last one, `game_ui.json` `chapterPictures`) in a thin white rim, with a dark navy see-through band across its bottom third: the chapter name (`CHAPTER_N`, "Chapter 7"; a game that names its places uses its own keys) and "Levels 51–100" in light blue on the left; on the right "50/50" in green with a check (done), "16/50" in white over a gold progress bar (current; the card's rim is gold) or a padlock and "Unlocks at level 101" (locked; the picture greyed and darkened). Tapping a card opens its chapter; a locked one shakes and says how many levels are left. **Chapter page**: the chapter name as title; under it, scrolling together, a banner (the chapter picture in a thin white rim, the navy band with "Levels 51–100" left and "16/50" over a gold bar right) and one dark navy see-through panel with the level keys in 5 columns: cleared green disc with a white check under the number, the current level gold, one size up, breathing, locked a dark navy disc with a pale number and a small lock; a chest at the bottom right of progress-chest levels until cleared, the booster unlocked at a level (`features.skill_<id>`) as a small badge top right. Numbers take at most 0.6 of a key's width, so three digits fit. Opens with the current level's row in the middle. Tapping a locked key shakes it and says "Beat earlier levels first". Code `pages/levels.ts`, `pages/chapter.ts`, `ui/chapters.ts`; maths `core/meta/chapters.ts` |
-| Leaderboard `rank` (home key) | A frosted round key (medal) top right opens the platform's achievement UI. Tab strip "Levels / This week" (702 x 92, the selected half on light frost), a line of small text below (what the board ranks, weekly reset in N days); frosted wide rows (702 x 108): rank (medals for top three), avatar, name, score (yellow, right-aligned), your own row gold; **your own row is also pinned at the bottom** (above the safe area, on a dark strip). Before unlock: big locked trophy + "N more levels to unlock the leaderboard". Loading / nobody ranked / can't load ("Retry") / signed out ("Sign in") are each one sentence in a panel |
-| Profile `profile` | From its row in Settings (§6), with Back key and coin pill. Three frosted panels: card (avatar in a gold cell, name, a pill with platform account and level, a small "Sign in" key on the right when signed out), stats (two rows of three: big yellow number above, small white label below), avatars (title and a grey hint line each on their own line, then a row of 6; the one in use gold with a check; tap to switch at once) |
-| Achievements `achievements` | From the home key (trophy) or the profile's achievements cell, back key and coin bar. Title fixed, list scrolls to the bottom edge. Top: frosted summary panel "Done n/N" + yellow bar. Then one wide frosted row (176 high) per achievement: icon on a light cell (grey until done), name, grey line of what to do, progress bar with "n/need", reward icons with amounts under it; right side a green breathing "Claim", a check once claimed, or grey "In progress". Claimable rows first, then closest to done, claimed last |
-| Daily challenge, wheel, tasks | The scaffold's older pages (`pages/daily.ts`, `wheel.ts`, `tasks.ts`), placeable in the home left column (`side` in `home.json`); a new game using them re-lays them out in this section's style |
+| Free gift `gift` (off by default, `docs/01` §4.6) | Three equal wide boards (702 x 196): gift box on the left (150), contents in a pale strip in the middle, state on the right (opened: green check; current: yellow "Open" with ad; later: small lock). The current box has a glow behind it and wobbles gently; tapping the box opens it too |
+| Market `market` | A small countdown "Restock in xx:xx:xx" right under the title; a board strip for watch-ad coins; 3 x 3 goods (one booster per row, x1, x3, x9 left to right), each a board: image, amount bottom right, green price button; on-sale cells get a red tag top left; sold ones greyed with "Sold" on the button. At the bottom "Restock" (yellow, ad) |
+| Shop `store` (home shortcut) | Scrolls vertically. "Remove Ads" wide board (only if not owned), bundles (coins and boosters laid out in a light block on the left, red "HOT" tag top left), coin packs in two columns (pricier = taller pile, green "Best value" tag), and at the very bottom "Restore purchases" as a single line of white text, no button. Prices are the store's local prices; products not found aren't shown (top of `pages/store.ts`) |
+| Collection `collect` (home shortcut) | Overview with total progress + final prize chest, album cards in two columns below; cards inside an album in 3 columns (back key top left returns to the overview). A game's own collections (skins, trails, themes...) become tabs on this page; Animal Out's version is its `docs/ux/herd-collection.md` |
+| Levels `levels` (chapter bar) and chapter `chapter` | The three games' pages (owner 2026-12-22; before: `docs/ux/img/levels-chapters.jpg`). Sizes `levels` in `ui_layout.json`. **No coin pill on either page, so the title sits centred** (owner 2026-12-18). **Chapter list**: under the fixed title a vertical list of cream cards (272 high, 20 apart), opened with the current chapter in view. A chapter is 50 levels (`economy.json` `chapters`, `levelFrom` 1, 51, 101...). On top of a card the chapter's picture (a strip of `bg/chapter_<picture>`, pictures repeat in turn past the last one, `game_ui.json` `chapterPictures`), under it the chapter name 40 (`CHAPTER_N`, "Chapter 7"; a game that names its places uses its own keys) and "Levels 51–100" 28 on the left; on the right "50/50" with a green check (done), "16/50" over a progress bar (current; orange frame) or a padlock and "Unlocks at level 101" (not reached; navy card, darkened picture). Tapping a card opens its chapter; a locked one says how many levels are left. **Chapter page**: the chapter name as title; under it, scrolling together, a card like the list's (picture, "16/50", bar) and one cream board with the level keys in 5 columns: cleared = green disc with a white check under the number, the current level orange, one size up, breathing, not reached = pale disc with a small padlock. At a key's upper right the flame of a hard level or the booster unlocked there (`features.skill_<id>`), at the lower right the chest of a progress-chest level until cleared. Numbers take at most 0.6 of a key's width, so three digits fit. Opens with the current level's row in the middle. Code `pages/levels.ts`, `pages/chapter.ts`, `ui/chapters.ts`; maths `core/meta/chapters.ts` |
+| Leaderboard `rank` (home shortcut) | A medal key top right opens the platform's achievement UI. Tab strip "Levels / This week" (702 x 92, the selected half on a pale cell), a line of small text below (what the board ranks, weekly reset in N days); wide board rows (702 x 108): rank (medals for top three), avatar, name, score (yellow, right-aligned), your own row gold; **your own row is also pinned at the bottom** (above the safe area, on a cream strip). Before unlock: big locked trophy + "N more levels to unlock the leaderboard". Loading / nobody ranked / can't load ("Retry") / signed out ("Sign in") are each one sentence in a panel |
+| Profile `profile` | From its row in Settings (§6), with Back key and coin pill. Three boards: card (avatar in a gold cell, name, a pill with platform account and level, a small "Sign in" key on the right when signed out), stats (two rows of three: big yellow number above, small white label below), avatars (title and a grey hint line each on their own line, then a row of 6; the one in use gold with a check; tap to switch at once) |
+| Achievements `achievements` | From the home key (trophy) or the profile's achievements cell, back key and coin bar. Title fixed, list scrolls to the bottom edge. Top: summary board "Done n/N" + yellow bar. Then one wide board (176 high) per achievement: icon on a light cell (grey until done), name, grey line of what to do, progress bar with "n/need", reward icons with amounts under it; right side a green breathing "Claim", a check once claimed, or grey "In progress". Claimable rows first, then closest to done, claimed last |
+| Daily challenge, wheel, tasks | The scaffold's older pages (`pages/daily.ts`, `wheel.ts`, `tasks.ts`), placeable in home's columns (`side` in `home.json`); a new game using them re-lays them out in this section's style |
 | Lock `lock` | Big icon + "Unlocks at level N" + what it gives once unlocked + "Go play" |
 
 ## 8. Level shell (`game/gameView.ts`)
 
 ```
 ┌───────────────────────────────┐
-│ [★ 12/36]   Level 12 [Hard]   [⚙] │ ← home's top row: same line, same Settings key 96 (`settingsKey`), a pill 66 left (coins, or this gameplay's counter),
-│                                 │    level number centre (timer on timed levels). WeChat: Settings leftmost, the pill after it, on the capsule row
+│ [🪙 1234][+5]   Level 12     [⚙] │ ← home's top row: same coin pill, same Settings key. "+N" = coins earned in this level; level number (timed levels: the clock)
+│ [COMBO ×4 🪙+1] [★ 12/36][Hard]   │ ← combo strip directly under the coins, only while a combo runs; the level's counters and the hard tag beside it
 │                                 │
-│           ( board )             │ ← play area: all height between the top bar and the combo meter, as large as possible
+│           ( board )             │ ← play area: all height between the top and the tray, as large as possible
 │                                 │
 │                                 │
-│          Combo x8               │ ← combo meter (art digits without a plate, one row above the tray)
 │ [□][□][□][□][□][□][□]           │ ← holding tray: 7 slots (empty slots flash red when 2 remain)
-│  [↶]   [💡]   [⇄]               │ ← booster bar: 104 translucent dark blue cells, icon + name, count badge top right
+│   (↶)    (💡)    (⇄)             │ ← booster bar: discs of 146, tool 122, name under it, count badge top right
 └───────────────────────────────┘
 ```
 
 - **The level page is part of the home's look**: top row, booster keys, badges, hearts and the popups opened from here are in the same material as home, and a restyle is not finished before they are (Ship Jam 2026-12-22 kept a blue booster bar and another settings key after its home was approved). Pieces are round cartoon figures like the hero, not flat top views.
+- **Top left, the same in every game** (owner 2026-12-22 on Waddle Out; model Ship Jam): the coin pill where home has it; the **combo strip directly under it** (236 x 72, its upper 15 behind the pill, left edges in line); the **"+N" chip beside it on its height** (72 x 44, 6 apart). **Neither ever covers the level number, goals or counters.** The strip slides out from under the pill at the second hit and back when the combo breaks: "COMBO ×4" left, what the next hit pays right, a row of steps for the tiers, a thin line for the time left. Coins of a combo fly from the strip into the pill, then "+N" counts them; they are paid out with the win. Goals and counters stand in the second line, 48 high, right of the strip, with the hard tag after them (only its icon where the word has no room). WeChat's capsule takes the right half of the first row, so the level number goes beside the strip and the counters under it. Sizes `level` in `ui_layout.json`, places `levelTop()` in `core/meta/uiLayout.ts`; checked by `uiLayout.test.ts` (places, nothing covered) and `tools/ui/rules.ts` (the level page uses them, no combo counter of its own).
 - **The whole scene is visible** (road, exits, arrows, kerbs) for every board size on the narrowest phone: a framing that is right on 9:16 can cut both sides on 9:19.5 (`docs/12` §8). Look at level 1 and one level per board size.
-- **Booster keys, the fixed form** (Ship Jam's, ported with the pull request after this one): a disc of 146 in a rim, the tool 122 on it poking out a little over the top, its name (30) under it, the count on a badge of 54 at the disc's top right; used up = a plus instead of the count; chosen = a lit rim, 1.07 the size.
-- **Booster keys, states**: locked = grey + lock + "Level N"; with stock show the count, free shows "Free", out of stock a green plus top right (tap opens the buy popup: coins / watch an ad for one). When the tray is nearly full, boosters that can help glow and bounce, and the most fitting one gets a small hand. The first time a newly unlocked booster can be used, the screen dims leaving only that key tappable (forced tutorial).
+- **Booster keys, the fixed form** (`boosterKey`, Ship Jam's; sizes `boosters` in `ui_layout.json`): a disc of 146 in a rim, the tool 122 on it poking out a little over the top, its name (30) under it, the count on a badge of 54 at the disc's top right; used up = a plus instead of the count; chosen = a lit rim, 1.07 the size.
+- **Booster keys, states**: locked = grey + lock + "Level N"; with stock show the count, free shows "Free", out of stock a plus in the badge (tap opens the buy popup: coins / watch an ad for one). When the tray is nearly full, boosters that can help glow and bounce, and the most fitting one gets a small hand. The first time a newly unlocked booster can be used, the screen dims leaving only that key tappable (forced tutorial).
 - **Hints**: after a few idle seconds (shorter in the first two levels) a ring lights on the thing to tap; tutorial levels add a finger.
-- **Full-screen combo** (scaffold; reused when gameplay changes, the gameplay only calls `hitCombo` on a "hit"): from `startAt` the combo meter pops up and the number slams in; every hit: tier-coloured soft glow and shockwave, the whole board hitches, the four-edge frame flashes; ongoing: the frame breathes, background rays rotate, glints rise, brighter and faster with higher tiers; tier up: praise word (Chinese uses art images `j_praise_1..4`, other languages text) slams in big + full-screen flash + rays + two shockwaves + screen shake + confetti from both bottom corners, red tier and above add fireworks, then it pauses, shrinks and flies into the meter; chain broken: the number greys, shakes, drops and fades (silently).
+- **Full-screen combo** (scaffold; reused when gameplay changes, the gameplay only calls `hitCombo` on a "hit"): the strip under the coins counts (above); from `startAt` on, every hit: tier-coloured soft glow and shockwave, the whole board hitches, the four-edge frame flashes; ongoing: the frame breathes, background rays rotate, glints rise, brighter and faster with higher tiers; tier up: praise word (Chinese uses art images `j_praise_1..4`, other languages text) slams in big + full-screen flash + rays + two shockwaves + screen shake + confetti from both bottom corners, red tier and above add fireworks, then it pauses, shrinks and flies into the strip; chain broken: the strip slides back under the coins (silently).
 - **Win celebration**: half-beat pause -> white flash, rays, screen shake, confetti from both corners, three fireworks, about 0.9 s (`win.celebrate` in `game_ui.json`) before the result. **This is the only big moment of a win**; the result page has only small motions: a chain of big moments means no emphasis.
-- **Hard-level banner**: hard and super-hard levels open with a banner sliding in from the left, "Hard level! Win 60 coins", which pauses, then shrinks into the top-bar badge; tapping the board dismisses it at once.
+- **Hard-level banner**: hard and super-hard levels open with a banner sliding in from the left, "Hard level! Win 60 coins", which pauses, then shrinks into the tag beside the level's counter; tapping the board dismisses it at once.
 - **Pause** (settings key): the same popup as home settings (`settingsPopup('pause')`) with "Home" and "Retry" added; with lives on, leaving after moving asks for confirmation (costs a life).
 
 **Result** (`game/result.ts`, `game/winTitle.ts`; Animal Out's win screen, owner 2026-12-12: "the scaffold matches Animal Out", it replaced the white card with stars, chest and card flips). A whole page over the level:
 
-**Result layouts** (owner 2026-12-12: several to pick from): the result page keeps the rules (coins, the xN ad, banner, cards, leaving; `game/result.ts`) and draws one of the layouts in `game/resultStyles.ts`: `sky` (the page described above, `game/resultSky.ts`) and `board` (page background, a popup board with the title plate holding the heroes, coins and chest bar, the buttons under it; `game/resultBoard.ts`). `game_ui.json` `win.style` picks the shipped one. The test-build gallery `resultlab` (home settings in test mode → "结算画面", `pages/resultLab.ts`) shows every layout small with sample data and opens each full screen (nothing paid, no real ad, buttons return). Layouts use kit buttons and `boardFrame`; a new layout is a file with a `ResultStyle` added to `RESULT_STYLES`.
+**Result layouts** (owner 2026-12-12: several to pick from): the result page keeps the rules (coins, the xN ad, banner, cards, leaving; `game/result.ts`) and draws one of the layouts in `game/resultStyles.ts`: `sky` (the page described above, `game/resultSky.ts`) and `board` (page background, a board with its title holding the heroes, coins and chest bar, the buttons under it; `game/resultBoard.ts`). `game_ui.json` `win.style` picks the shipped one. The test-build gallery `resultlab` (home settings in test mode → "结算画面", `pages/resultLab.ts`) shows every layout small with sample data and opens each full screen (nothing paid, no real ad, buttons return). Layouts use kit buttons and `boardFrame`; a new layout is a file with a `ResultStyle` added to `RESULT_STYLES`.
 
 ```
-[🪙 1,234]                        coin bar top left (as on home): the ad's extra coins fly into it
+[🪙 1234]                         coin bar top left (as on home): the ad's extra coins fly into it
                                  
        G R E A T !                six coloured letter pictures (ui/win/*.png) drop one by one, squash, bounce,
                                   then wave together and hop left to right every few seconds; not translated
     🪙 +36  [COMBO +12]           the level's coins; combo coins also as a small pill (only when there were any)
-      ( heroes cheering )         homeDeco.hero cards hopping in front of slow rays (placeholder for the mascot;
+      ( heroes cheering )         `heroes` pictures (`game_ui.json`) hopping in front of slow rays (placeholder for the mascot;
                                   Animal Out: a 3D cow waving with four animals of the level)
   [▓▓▓▓▓░░░ 3/5]  [chest]         bar to the next progress chest + "Reward in 2 levels" ("+50" and an open chest on a chest level);
                                   no bar past the last chest
-     [ ▶ Get x4         ]         big yellow watch-ad button 440 x 116, breathing (only with ads and coins to multiply)
-  [🏠] [    NEXT    ]             blue Home key 112 x 92 (icon only) + green Next 314 x 92 (Next breathes when there is no ad button)
-[             banner             ] bn_result, when loaded; the buttons move up above it
+    [  NEXT  ] [▶ Get x4 ]        one row, both 284 x 116: Next left, the yellow ad key right, breathing
+         [  NEXT  ]               without the ad offer: Next alone in the middle, 360 wide, green, breathing
+[             banner             ] bn_result, when loaded; the row stays at least 24 above it
 ```
 
+- **The two keys stand in one row** (owner 2026-12-22: 「两个按钮放一行」, the same in all games; Ship Jam, Car Jam and Animal Out): Next left, "watch an ad for xN" right, same height; without the offer Next alone in the middle. **A Home key never takes a place in this row** (system back leads home; Home is also in the pause popup). The banner keeps clear distance below it against accidental taps. Every layout draws them with `drawResultKeys` (`game/resultKeys.ts`), places from `resultKeys()` in `core/meta/uiLayout.ts`, sizes `result` in `ui_layout.json`; checked by `uiLayout.test.ts` (places) and `tools/ui/rules.ts` (every layout uses it, no Home key).
 - Background: full-screen warm sky picture (`ui/win/bg.jpg`, sky colour until it loads), no in-level scene behind. The title, coins, heroes and bar are one group centred between the coin bar and the buttons, scaled down as a whole on short screens.
 - The big moment (flash, confetti cannons, fireworks) is still the in-level celebration (`gameView.celebrate`); the page adds only a little confetti behind the title.
 - "Get xN" (`winAdTimes`) always shows when the build has ads and the level paid coins, loaded or not (a tap waits with a spinner); after the ad the coins roll to N times, the button greys out showing "+extra" and the coins fly to the coin bar.
-- "Next" goes on to the following level, and is the only way an interstitial can show (`ads.json` `interstitial`, every other level); Home and system back never show one.
+- "Next" goes on to the following level, and is the only way an interstitial can show (`ads.json` `interstitial`, every other level); system back never shows one.
 - Cards won in the level (combo cards; chest cards when a game turns level chests on) flip one second in, after the letters land. Window change: drawn again at the new size, no flips.
 - Replay over a daily cap (only when `replay.rewardedPerDay` is positive): the coin line says so, no ad button.
 
 **Revive** (popup): image + effect by fail reason ("Undo last three tiles", "+30 seconds") + one amber "Watch ad to revive"; to decline tap the X top right, then the fail popup. Once per level. Without ads, fail directly.
 
-**Fail** (popup 640 x 640): sad image + reason + green "Retry" + blue "Home". With lives on, a "Life −1" row (only if one was lost) and the popup is 60 taller.
+**Fail** (popup 640 x 640): sad image + reason + green "Retry" + cream "Home". With lives on, a "Life −1" row (only if one was lost) and the popup is 60 taller.
 
 ## 9. Settings and common popups (`ui/popups.ts`)
 
 **Settings / pause** `settingsPopup('home' | 'pause')`:
 
 ```
-        ┌───[ Settings ]────┐(×)
-        │ 🎵 Music       [●━] │  ← light blue rows 556x96: icon 48 + name 32 pt + switch 116x55
+        ┌────────────────────┐
+        │      Settings     (×)│  ← title 66 in the board's head, Close in the same line
+        │ 🎵 Music       [●━] │  ← pale blue rows 556x96: icon 48 + name 32 pt + switch 116x55
         │ 🔊 Sound       [●━] │
         │ 📳 Vibration   [●━] │
         │ 🌐 Language English > │  ← opens the language list (this platform's languages, languages in game.json)
-        │ 👤 Profile          > │  ← only on home, only when that page holds sign-in, cloud save or data deletion (§6)
+        │ 👤 Profile          > │  ← only on home (the page holds sign-in, cloud save and data deletion, §6)
         │ [  Privacy policy   ] │  ← apps only (hasCapability)
         │ [  Privacy options  ] │  ← only when needed (EU UMP)
         │ [     Ad test       ] │  ← test mode (not in release builds, docs/10 §9)

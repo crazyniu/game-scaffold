@@ -1,14 +1,38 @@
-// The fixed layout of home and of the top row (docs/09 section 6, config/ui_layout.json): where everything stands, from the size of
-// the screen. Pure numbers, so tests/uiLayout.test.ts can hold the owner's rules on every phone shape.
+// The fixed layout of home, of the top of a level, of the booster bar and of the result page's keys (docs/09 section 6,
+// config/ui_layout.json): where everything stands, from the size of the screen. Pure numbers, so tests/uiLayout.test.ts can hold the
+// owner's rules on every phone shape.
 
 export interface UiLayoutConfig {
   top: { drop: number; side: number };
   keys: { settings: number; back: number; close: number; closeTap: number; capsule: number; tap: number };
   coins: { h: number; maxW: number };
+  level: { comboW: number; comboH: number; under: number; plusW: number; plusH: number; plusGap: number; goalsH: number; goalsGap: number; board: number };
   columns: { icon: number; step: number; side: number; dropMost: number; dropLeast: number; low: number; name: number; clear: number };
   hero: { minW: number; maxW: number; k: number; foot: number };
   bar: { w: number; h: number; gap: number };
   play: { w: number; h: number; font: number; clearBar: number; clearEdge: number };
+  boosters: { box: number; step: number; disc: number; discY: number; art: number; artY: number; name: number; badge: number; clearBar: number; clearEdge: number };
+  popup: { head: number; sink: number; title: number; closeX: number; closeY: number };
+  levels: {
+    card: number;
+    pic: number;
+    inset: number;
+    inFrame: number;
+    gap: number;
+    name: number;
+    range: number;
+    count: number;
+    side: number;
+    right: number;
+    banner: number;
+    bannerPic: number;
+    cols: number;
+    row: number;
+    key: number;
+    keyNow: number;
+    pad: number;
+  };
+  result: { w: number; h: number; gap: number; alone: number; font: number; up: number; banner: number };
 }
 
 /** What the layout needs to know of the screen (ui/screen.ts Screen fits): origin in the middle, y up, edges inside the safe area */
@@ -59,6 +83,51 @@ export function topRow(c: UiLayoutConfig, s: ScreenBox): TopRow {
   return { y, settings: { x: right - k / 2, y, w: k, h: k }, left, right: right - k - 12 };
 }
 
+/** A line of a level's top: its middle, its height, and the two x something may stand between */
+export interface Room {
+  y: number;
+  h: number;
+  from: number;
+  to: number;
+}
+
+/** The top of a level. `coinsW` = width of its coin pill (no plus there) */
+export interface LevelTop {
+  top: TopRow;
+  coins: Rect;
+  /** "+N": the coins earned in this level, beside the pill on its height */
+  plus: Rect;
+  /** The combo strip when it is out, directly under the pill */
+  combo: Rect;
+  /** Where the level's number (or the clock) goes: on the pill's height; WeChat's capsule leaves no room there, so one line lower */
+  name: Room;
+  /** Goals, counters and the tag of a hard level: the line under the pill, right of the strip; WeChat: the line under the strip */
+  goals: Room;
+  /** The board's upper edge at most */
+  board: number;
+}
+
+export function levelTop(c: UiLayoutConfig, s: ScreenBox, coinsW: number): LevelTop {
+  const l = c.level;
+  const top = topRow(c, s);
+  const half = c.coins.h / 2;
+  const right = top.left + coinsW;
+  const combo: Rect = { x: top.left + l.comboW / 2, y: top.y - half + l.under - l.comboH / 2, w: l.comboW, h: l.comboH };
+  const h = l.goalsH;
+  const y = top.y - half - l.goalsGap - h / 2;
+  const beside: Room = { y, h, from: top.left + l.comboW + 12, to: s.cap ? s.right - c.top.side : top.right };
+  const goals: Room = s.cap ? { y: combo.y - (l.comboH + h) / 2 - l.goalsGap, h, from: s.left + c.top.side, to: s.right - c.top.side } : beside;
+  return {
+    top,
+    coins: { x: top.left + coinsW / 2, y: top.y, w: coinsW, h: c.coins.h },
+    plus: { x: right + l.plusGap + l.plusW / 2, y: top.y, w: l.plusW, h: l.plusH },
+    combo,
+    name: s.cap ? beside : { y: top.y, h: c.coins.h, from: right + l.plusGap + l.plusW + 8, to: top.right },
+    goals,
+    board: Math.min(combo.y - l.comboH / 2, goals.y - h / 2) - l.board,
+  };
+}
+
 export interface HomeLayout {
   top: TopRow;
   /** Coin pill at its widest */
@@ -106,4 +175,30 @@ export function homeLayout(c: UiLayoutConfig, s: ScreenBox, rows: { left: number
     barTap: { ...bar, h: Math.max(bar.h, c.keys.tap) },
     play,
   };
+}
+
+/** The booster keys of a level in one row at the bottom: the boxes that take the tap, disc and name inside */
+export function boosterRow(c: UiLayoutConfig, s: ScreenBox, count: number): Rect[] {
+  const b = c.boosters;
+  const step = Math.min(b.step, (s.right - s.left - 16) / Math.max(1, count));
+  const y = s.bottom + (s.safeBottom > 0 ? b.clearBar : b.clearEdge) + b.box / 2;
+  return Array.from({ length: count }, (_, i) => ({ x: (i - (count - 1) / 2) * step, y, w: Math.min(b.box, step), h: b.box }));
+}
+
+export interface ResultKeys {
+  next: Rect;
+  /** "Watch an ad for xN"; null = not offered */
+  ad: Rect | null;
+}
+
+/**
+ * The result page's keys in one row (owner 2026-12-22): Next left, the ad key right, the same height; Next alone in the middle when no
+ * ad is offered. `banner` = the upper edge of the banner when one shows: the row keeps clear of it
+ */
+export function resultKeys(c: UiLayoutConfig, s: ScreenBox, offer: boolean, banner: number | null): ResultKeys {
+  const r = c.result;
+  const y = Math.max(s.bottom + r.up, banner === null ? -Infinity : banner + r.banner + r.h / 2);
+  if (!offer) return { next: { x: 0, y, w: r.alone, h: r.h }, ad: null };
+  const dx = (r.w + r.gap) / 2;
+  return { next: { x: -dx, y, w: r.w, h: r.h }, ad: { x: dx, y, w: r.w, h: r.h } };
 }

@@ -4,7 +4,7 @@
 import { Node, tween } from 'cc';
 import * as Home from '../core/meta/home';
 import * as Honors from '../game/honors';
-import { halo } from '../ui/glass';
+import { halo } from '../ui/parts';
 import { App } from '../services/app';
 import { today } from '../services/clock';
 import * as fx from '../ui/fx';
@@ -225,7 +225,7 @@ export function dailyGiftPopup(changed: () => void): void {
       at(card, 0, cy);
       if (can) at(halo(card, 260, true), 0, -6);
       const holder = box('reward', card);
-      bigReward(holder, Home.dailyGiftOf(c, day, n), DG_CARD_W - 60, 0);
+      bigReward(holder, Home.dailyGiftOf(c, day, n), DG_CARD_W - 60, 12);
       if (!can) opacity(holder).opacity = 150;
 
       // ---- "once a day" only in once-a-day mode (every-launch mode has no limit to state)

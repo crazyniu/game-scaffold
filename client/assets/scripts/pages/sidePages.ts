@@ -10,7 +10,7 @@ import * as Home from '../core/meta/home';
 import * as Rank from '../core/meta/rank';
 import { takeFreeCoin } from '../core/meta/meta';
 import * as Honors from '../game/honors';
-import { bottomPad, contentW, glassCell, glassPanel, halo, pageBg, textPill } from '../ui/glass';
+import { bottomPad, contentW, boardCell, boardPanel, halo, pageBg, textPill } from '../ui/parts';
 import type { GamePlayer } from '../platform/platformBase';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
@@ -166,13 +166,13 @@ export class GiftPage extends SidePage {
     const iw = pw - GIFT_BOX_W - GIFT_STATE_W;
     list.forEach((r, i) => {
       const cur = i === opened;
-      const row = glassPanel(col, pw, GIFT_H, `gift${i}`);
+      const row = boardPanel(col, pw, GIFT_H, `gift${i}`);
       at(row, 0, -GIFT_H / 2 - i * (GIFT_H + CARD_GAP));
       const gx = -pw / 2 + GIFT_BOX_W / 2 + 6;
       if (cur) at(halo(row, 150, true), gx, 0);
       const gift = img(row, 'clay/ic_gift', 150, 150, 'box');
       at(gift, gx, 0);
-      const inset = glassCell(row, iw, GIFT_H - 40, 'inset');
+      const inset = boardCell(row, iw, GIFT_H - 40, 'inset');
       at(inset, -pw / 2 + GIFT_BOX_W + iw / 2, 0);
       drawReward(inset, r, iw - 20, 84, 20);
       const sx = pw / 2 - GIFT_STATE_W / 2;
@@ -239,7 +239,7 @@ export class MarketPage extends SidePage {
     // 看广告领金币（底座的 freeCoin，和「金币不足」共用每天的次数）
     if (coinAds) {
       const rh = 136;
-      const row = glassPanel(col, pw, rh, 'free');
+      const row = boardPanel(col, pw, rh, 'free');
       at(row, 0, y - rh / 2);
       at(img(row, 'icon/coin', 92, 92, 'coin'), -pw / 2 + 80, 0);
       const amount = text(row, `+${eco.freeCoin.amount}`, 48, { align: 'left' });
@@ -285,7 +285,7 @@ export class MarketPage extends SidePage {
     slots.forEach((sl, i) => {
       const x = ((i % cols) - (cols - 1) / 2) * (cw + CARD_GAP);
       const cy = y - ch / 2 - Math.floor(i / cols) * (ch + CARD_GAP);
-      const card = glassPanel(col, cw, ch, `slot${i}`);
+      const card = boardPanel(col, cw, ch, `slot${i}`);
       at(card, x, cy);
       const it = Home.parseItem(sl.item);
       const icon = img(card, propIcon(it.tool), 120, 120, 'icon');
@@ -405,7 +405,7 @@ export class ProfilePage extends SidePage {
 
   /** 名片：头像、名字、平台账号那颗胶囊 */
   private card(col: Node, c: HomeConfig, pw: number, y: number): number {
-    const p = glassPanel(col, pw, CARD_H, 'card');
+    const p = boardPanel(col, pw, CARD_H, 'card');
     at(p, 0, y - CARD_H / 2);
     const fx0 = -pw / 2 + 28 + FACE / 2;
     const ring = slice(p, 'kit/cell_gold', FACE + 16, FACE + 16, 'ring');
@@ -470,11 +470,11 @@ export class ProfilePage extends SidePage {
     const gap = 12;
     const rows = Math.ceil(items.length / STAT_COLS);
     const h = pad * 2 + rows * STAT_H + (rows - 1) * gap;
-    const p = glassPanel(col, pw, h, 'stats');
+    const p = boardPanel(col, pw, h, 'stats');
     at(p, 0, y - h / 2);
     const cw = (pw - pad * 2 - gap * (STAT_COLS - 1)) / STAT_COLS;
     items.forEach(([v, k], i) => {
-      const cell = glassCell(p, cw, STAT_H, `st${i}`);
+      const cell = boardCell(p, cw, STAT_H, `st${i}`);
       at(cell, ((i % STAT_COLS) - (STAT_COLS - 1) / 2) * (cw + gap), h / 2 - pad - STAT_H / 2 - Math.floor(i / STAT_COLS) * (STAT_H + gap));
       const n = text(cell, v, 48, { color: COLOR.yellow });
       fit(n, cw - 20, 48, 28);
@@ -496,7 +496,7 @@ export class ProfilePage extends SidePage {
     const cw = (pw - AV_PAD * 2 - AV_GAP * (AV_COLS - 1)) / AV_COLS;
     const rows = Math.ceil(list.length / AV_COLS);
     const h = AV_PAD + AV_HINT + rows * cw + (rows - 1) * AV_GAP + AV_PAD;
-    const p = glassPanel(col, pw, h, 'avatars');
+    const p = boardPanel(col, pw, h, 'avatars');
     at(p, 0, y - h / 2);
     // 标题一行、下面一行灰色小字，都靠左（原来并排一行，英文的提示长、缩不到那么小，压住了标题，真机看过）
     const title = text(p, tr('PROFILE_AVATAR'), 34, { align: 'left' });
@@ -506,7 +506,7 @@ export class ProfilePage extends SidePage {
     at(hint.node, -pw / 2 + AV_PAD + 6, h / 2 - AV_PAD - 64);
     list.forEach((id, i) => {
       const on = id === now;
-      const cell = on ? slice(p, 'kit/cell_gold', cw, cw, `av_${id}`) : glassCell(p, cw, cw, `av_${id}`);
+      const cell = on ? slice(p, 'kit/cell_gold', cw, cw, `av_${id}`) : boardCell(p, cw, cw, `av_${id}`);
       const x = ((i % AV_COLS) - (AV_COLS - 1) / 2) * (cw + AV_GAP);
       const cy = h / 2 - AV_PAD - AV_HINT - cw / 2 - Math.floor(i / AV_COLS) * (cw + AV_GAP);
       at(cell, x, cy);

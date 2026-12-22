@@ -37,7 +37,7 @@ export const COLOR = {
 };
 
 // ---------------------------------------------------------------- 面的「墨色」
-// 设计规范（docs/09）：浅色卡片上用深藏青字、蓝色图标，深色底上白字；按钮各有自己的字色。
+// 设计规范（docs/09）：米白的底板、信息条上用深藏青字、蓝色图标，深色底上白字；按钮各有自己的字色。
 // 部件建出来时登记在节点上，文字、图标按最近的祖先自动取色，页面代码不用分别写。
 
 export interface Ink {
@@ -54,8 +54,10 @@ export interface Ink {
 }
 
 export const INK = {
-  ink: hex('#1F56B0'),
-  sub: hex('#5E86C0'),
+  ink: hex('#1C3A66'),
+  sub: hex('#5B7596'),
+  /** Words straight on a picture, always with a thick dark outline (ui/parts.ts outlined) */
+  cream: hex('#FFF8E8'),
   blue: hex('#1B6FD1'),
   amber: hex('#D98200'),
 };
@@ -72,6 +74,8 @@ const ON_GRAY = flatInk('#7C889C');
 /** 蓝色的标签牌、列表行、技能键：强调色还是黄 */
 const ON_FLAT_BLUE = flatInk('#1A52BE', COLOR.yellow);
 const ON_GOLD = flatInk('#C47400');
+/** A locked chapter's dark card */
+const ON_NAVY: Ink = { text: hex('#FFF8E8'), accent: hex('#9FD0FF'), glyph: null, outline: null };
 
 /** 部件 → 上面放的字用什么颜色 */
 const PART_INK: Record<string, Ink> = {
@@ -80,9 +84,14 @@ const PART_INK: Record<string, Ink> = {
   'skin/j_btn_amber': ON_AMBER,
   'skin/j_btn_red': ON_RED,
   'skin/j_btn_gray': ON_GRAY,
+  'skin/j_btn_cream': ON_LIGHT,
   'skin/f_plate_blue': ON_FLAT_BLUE,
   'skin/f_dock': ON_LIGHT,
-  'skin/f_hud': ON_DARK,
+  'skin/f_hud': ON_LIGHT,
+  'skin/f_board': ON_LIGHT,
+  'skin/f_board_now': ON_LIGHT,
+  'skin/f_board_dark': ON_NAVY,
+  'skin/f_chapter_bar': ON_LIGHT,
   'skin/f_card': ON_LIGHT,
   'skin/f_card_s': ON_LIGHT,
   'skin/f_popup': ON_LIGHT,
@@ -98,6 +107,9 @@ const PART_INK: Record<string, Ink> = {
   'skin/f_node_blue': ON_BLUE,
   'skin/f_node_purple': flatInk('#6B3CC4'),
   'skin/f_node_gray': ON_GRAY,
+  'skin/f_badge': ON_RED,
+  'skin/f_node_orange': flatInk('#C2410C'),
+  'skin/f_node_pale': ON_LIGHT,
 };
 
 const inks = new WeakMap<Node, Ink>();
@@ -293,7 +305,7 @@ export function lazyImg(parent: Node, path: string, w: number, h?: number): Node
  * plate = 横向三宫格（按高度缩放，圆角跟着高度走），nine = 九宫格（圆角、下边粗细固定）
  */
 const ALIAS: Record<string, [string, 'plate' | 'nine']> = {
-  // 容器：白色、不凸起，上面写深蓝字
+  // 容器：米白、不凸起，上面写深蓝字
   'kit/panel_glass': ['skin/f_card', 'nine'],
   'kit/capsule': ['skin/f_dock', 'plate'],
   // 容器里的格子：浅蓝
@@ -341,6 +353,10 @@ const IMG_ALIAS: Record<string, string> = {
   'kit/ic_vibrate': 'skin/f_g_vibrate',
   'kit/ic_globe': 'skin/f_g_globe',
   'kit/ic_timer': 'skin/f_g_timer',
+  'kit/ic_play': 'skin/f_g_play',
+  'kit/ic_next': 'skin/f_g_next',
+  'kit/ic_tick': 'skin/f_g_tick',
+  'kit/ic_padlock': 'skin/f_g_lock',
 };
 const plates = new WeakSet<Node>();
 
@@ -665,17 +681,19 @@ export function onTap(n: Node, fn: (e: EventTouch) => void, o: TapOpts = {}): vo
 // ---------------------------------------------------------------- 按钮
 
 /**
- * Button colours by meaning (docs/09): green the main action, blue the second choice, yellow rewards and ads, red danger. One main
- * button a screen. Grey is no colour to choose: it means "cannot be pressed" and comes only from `enabled: false` / setEnabled(false)
- * (owner 2026-12-22: "grey only for what cannot be pressed")
+ * Button colours by meaning (docs/09): green the main action, blue further ways in, yellow rewards and ads, red danger, cream (a light
+ * face in a blue edge) the second choice beside a main one: Home, Back, Quit, Restore purchases. One main button a screen. Grey is no
+ * colour to choose: it means "cannot be pressed" and comes only from `enabled: false` / setEnabled(false) (owner 2026-12-22: "grey
+ * only for what cannot be pressed")
  */
-export type BtnColor = 'green' | 'blue' | 'yellow' | 'red';
+export type BtnColor = 'green' | 'blue' | 'yellow' | 'red' | 'cream';
 
 const BTN_SKIN: Record<BtnColor, string> = {
   green: 'skin/j_btn_green',
   blue: 'skin/j_btn_blue',
   yellow: 'skin/j_btn_amber',
   red: 'skin/j_btn_red',
+  cream: 'skin/j_btn_cream',
 };
 const BTN_OFF = 'skin/j_btn_gray';
 /** 按下时皮压暗到这个颜色 */
@@ -889,32 +907,6 @@ export function progressBar(parent: Node, w: number, h: number, color: 'green' |
   };
   set(0);
   return { node: track, set };
-}
-
-/**
- * Codex 画的艺术数字（连击用）：'0'-'9' 和 '×'，金色糖果字。h = 数字高度；返回整行的宽。
- * 内容变了就清空重排（字数很少）
- */
-export function artNumber(n: Node, s: string, h: number, align: 'left' | 'center' = 'center'): number {
-  n.destroyAllChildren();
-  const k = h / 180;
-  const parts: [Node, number][] = [];
-  for (const ch of s) {
-    const path = ch === '×' ? 'skin/j_dg_x' : /[0-9]/.test(ch) ? `skin/j_dg_${ch}` : null;
-    if (!path) continue;
-    const f = frame(path);
-    if (!f) continue;
-    const g = img(n, path, f.originalSize.width * k, f.originalSize.height * k, 'g');
-    parts.push([g, f.originalSize.width * k]);
-  }
-  const gap = -h * 0.07;
-  const total = parts.reduce((a, [, w]) => a + w, 0) + gap * Math.max(0, parts.length - 1);
-  let x = align === 'left' ? 0 : -total / 2;
-  for (const [g, w] of parts) {
-    at(g, x + w / 2, 0);
-    x += w + gap;
-  }
-  return total;
 }
 
 /** 红点（右上角），可脉动 */

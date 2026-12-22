@@ -4,6 +4,9 @@
 //   word    those functions take no text
 //   grey    the grey key picture only for "cannot be pressed" (kit.ts: enabled: false, setEnabled, lockPlate)
 //   ribbon  no ribbon picture, anywhere
+//   picture every picture the code names is there (a missing one shows nothing: a count badge without its plate, 2026-12-22)
+//   top     the level page takes its top row from uiLayout.levelTop, with the coin pill, and its combo counter is ComboChip
+//   result  every result layout takes its keys from game/resultKeys.ts (Next and the ad key in one row), and no Home key stands there
 // Each rule is shown to catch a bad sample in tests/uiRules.test.ts. Usage: npx tsx tools/ui/rules.ts (in client/)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -11,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 export interface Problem {
-  rule: 'shape' | 'key' | 'word' | 'grey' | 'ribbon';
+  rule: 'shape' | 'key' | 'word' | 'grey' | 'ribbon' | 'result' | 'picture' | 'top';
   file: string;
   line: number;
   text: string;
@@ -40,7 +43,6 @@ export const DRAWN: Record<string, string> = {
   'ui/loading.ts#showFail': 'the loading page is shown once and destroyed',
   'ui/shell.ts#spinner': 'built for one wait and destroyed after it',
   'ui/noAds.ts#noAdsIcon': 'the store and the popup build it anew each time they open',
-  'game/homeShow.ts#build': 'show() clears and draws it again on every visit',
   'studio/splash.ts#showStudioSplash': 'the splash is shown once and destroyed',
 };
 
@@ -92,6 +94,29 @@ export function checkSource(file: string, text: string, drawn: Set<string> = new
     ts.forEachChild(n, visit);
   };
   visit(src);
+  if (/^game\/result\w*\.ts$/.test(file)) {
+    const home = /'(clay\/ic_home|H_TO_HOME|UI_TAB_HOME)'/.exec(text);
+    if (home) out.push({ rule: 'result', file, line: text.slice(0, home.index).split('\n').length, text: `${home[0]}: no Home key on the result page (owner 2026-12-22)` });
+    if (/:\s*ResultStyle\s*=\s*\{/.test(text) && !/\bdrawResultKeys\(/.test(text)) out.push({ rule: 'result', file, line: 1, text: 'a result layout with keys of its own: draw them with drawResultKeys() of game/resultKeys.ts' });
+  }
+  return out;
+}
+
+/** Pictures named in full in the code: 'skin/f_board', 'kit/ic_plus' (kit.ts maps kit/ names to skin/ files) */
+const PICTURE_NAME = /'((?:skin|icon|clay|home|kit|win|avatar)\/[a-z0-9_]*[a-z0-9])'/g;
+
+export function missingPictures(files: Map<string, string>, pictures: string[]): Problem[] {
+  const there = new Set(pictures.map((p) => p.replace(/^.*\/ui\//, '').replace(/\.(png|jpg)$/, '')));
+  const mapped = new Set(Array.from((files.get(KIT) ?? '').matchAll(/^\s*'(kit\/[a-z0-9_]+)':/gm)).map((m) => m[1]));
+  const out: Problem[] = [];
+  files.forEach((text, file) => {
+    text.split('\n').forEach((row, i) => {
+      if (/^\s*(\/\/|\*|\/\*)/.test(row)) return;
+      for (const m of Array.from(row.matchAll(PICTURE_NAME))) {
+        if (!there.has(m[1]) && !mapped.has(m[1])) out.push({ rule: 'picture', file, line: i + 1, text: `'${m[1]}': no such picture in ${PICTURES}; nothing would be drawn` });
+      }
+    });
+  });
   return out;
 }
 
@@ -111,6 +136,14 @@ export function checkAll(files: Map<string, string>, pictures: string[] = []): P
   for (const [dir, what] of [['pages/', 'home'], ['game/', 'the level page']]) {
     if (!users.some((f) => f.startsWith(dir))) out.push({ rule: 'key', file: dir, line: 1, text: `${what} does not take its Settings key from ui/keys.ts` });
   }
+  // Coins top left, the combo strip under them, the "+N" beside them (owner 2026-12-22): one maths, one strip
+  files.forEach((t, f) => {
+    if (!f.startsWith('game/')) return;
+    const miss = (what: string): void => void out.push({ rule: 'top', file: f, line: 1, text: `${what} (docs/09 section 8)` });
+    if (/\bsettingsKey\(/.test(t)) for (const fn of ['levelTop(', 'coinPill(']) if (!t.includes(fn)) miss(`the top of a level without ${fn}...)`);
+    if (t.includes("'UI_COMBO_WORD'") && !t.includes('new ComboChip(')) miss('a combo counter of its own: use ComboChip of ui/parts.ts, directly under the coin pill');
+  });
+  if (pictures.length) out.push(...missingPictures(files, pictures));
   for (const p of pictures) if (/ribbon/i.test(p)) out.push({ rule: 'ribbon', file: p, line: 1, text: 'no ribbon pictures (docs/03 section 4.9)' });
   return out;
 }

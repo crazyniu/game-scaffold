@@ -38,7 +38,7 @@ Lay out per `docs/02` §5 and write this game's layout table here (template in `
 
 ## 3. In-level presentation (template)
 
-What moves, how taps / hits / failures look. What the scaffold already has (top bar, holding tray, booster bar, full-screen combo, hard-level banner, win celebration, hint ring, tutorial finger) is in `docs/09` §8; don't rewrite it.
+What moves, how taps / hits / failures look. What the scaffold already has (top row with coins, combo strip and "+N", holding tray, booster bar, full-screen combo, hard-level banner, win celebration, hint ring, tutorial finger) is in `docs/09` §8; don't rewrite it.
 
 ## 4. Meta systems (built into the scaffold)
 
@@ -105,7 +105,7 @@ Unlocks at level `features.tasks`. `tasks.count` tasks per day: `tasks.fixed` al
 
 ### 4.10 Combos
 
-Each "hit" in a level (sample: clearing a set) counts one; hits within `combo.windowSeconds` s chain. Counting starts at `combo.startAt`, four tiers `combo.tiers` (tier copy `UI_COMBO_T1..4`), coins per hit (capped per level at `maxCoinsPerLevel`), and the result adds `bestBonus` for the best combo. In the daily challenge, reaching `cardChance` hits may give a card. Visuals in `docs/09` §8. Code `core/meta/combo.ts`.
+Each "hit" in a level (sample: clearing a set) counts one; hits within `combo.windowSeconds` s chain. Counting starts at `combo.startAt`, four tiers `combo.tiers` (tier copy `UI_COMBO_T1..4`), coins per hit (capped per level at `maxCoinsPerLevel`), and the result adds `bestBonus` for the best combo. In the daily challenge, reaching `cardChance` hits may give a card. Shown by the strip under the coin pill and "+N" beside it (`docs/09` §8). Code `core/meta/combo.ts`.
 
 ### 4.11 Daily challenge
 
@@ -143,14 +143,14 @@ All data lives on the platform (Play Games Services on Android, Game Center on i
 - **Achievements** (`achievements.list`, one list for both platforms): kinds are levels passed `level`, accumulated main counter `released`, flawless win `clean` (counted from level `cleanFrom`), best combo `combo`, collection count `collection`, days the daily gift was claimed `signin`, booster used `tool`. On completion an "Achievement unlocked" toast shows and the platform is notified; measurable ones report progress. Apple achievements can't be deleted after launch: only add, never change IDs. Names `ACH_<ID upper-case>`, console descriptions and points in `store/achievements.csv`, icons `store/achievements/<id>.png` (made by `tools/store/achievements.py`); `client/tests/rank.test.ts` checks they match.
 - **In-game achievements page** (scaffold #26, meta loop 2026-12-10): a full page (`pages/achievements.ts`) from a home key (`achievements` in `side`, default on) and from the profile's achievements cell. Each achievement has a `reward` (mostly boosters, small coins; coins get the usual watch-ad x2 in the "You got" popup); done ones show a green "Claim" until claimed (`home.achClaimed` in the save), red dot on the key and on the Home tab while one waits. **Honor tiers** (`kind: "honor"`, `need` = how many other achievements are done, the last one needs all) are `local`: in-game only, not created in the consoles nor reported (adding platform achievements means console work in every game). No "watch N ads" achievements (looks like forcing ads; AdMob policy risk). Descriptions use one string per kind (`ACH_DESC_<KIND>`, `%d` = the need); a game whose `released` is not "pieces" rewrites `ACH_DESC_RELEASED`.
 - **Avatars**: AI-drawn round avatars (`resources/ui/avatar/<id>.png`, 192 x 192, front-facing, looking at the player, solid background), picked on the profile page; the player's own row and what others see on real platform boards both use it (the avatar number travels with the score). The order of `avatars.list` is the avatar number; after launch only append. No custom nicknames (no server); names come from the platform account.
-- **Profile page**: via the avatar button top-left on home. Card (avatar, name, platform account and level, "Sign in" when signed out), stats (levels, total, this week, best combo, collection, achievements), avatar picker.
+- **Profile page**: from its row in Settings on home. Card (avatar, name, platform account and level, "Sign in" when signed out), stats (levels, total, this week, best combo, collection, achievements), avatar picker.
 
 ## 5. Meta system entry points
 
 | Entry | Where | Unlock |
 |---|---|---|
 | Market (free gift, daily challenge, wheel, tasks also possible) | Shortcuts in home's left column (`side` in `home.json`; grey with a lock before unlock; `docs/09` §6) | `open`, `features` in `home.json` |
-| Shop (coins, bundles, Remove Ads, Restore purchases), level select (collection when a game turns the album on) | Shortcuts in home's right column (`pages` in `home.json`: shop, level select; no shop without IAP); no tab bar (owner 2026-12-18) | Shop from the start, others `features` / `open` |
+| Shop (coins, bundles, Remove Ads, Restore purchases; collection when a game turns the album on) | Shortcuts in home's right column (`pages` in `home.json`: shop; no shop without IAP); level select from the chapter bar over Play; no tab bar (owner 2026-12-18) | Shop from the start, others `features` / `open` |
 | Play | Below the home showcase, level number on the button | From the start |
 | Settings | Top right on home and in level | From the start |
 | Coins | Top left on home (tap opens the shop); top right on sub-pages | From the start |
@@ -198,7 +198,7 @@ Master switch `ads.enabled` in `game.json`; buyers of Remove Ads (6.1) get no in
 | `rv_wheel` | Rewarded | Extra wheel spin |
 | `rv_daily_gift` | Rewarded | Daily gift (claiming needs the ad) |
 | `rv_life` | Rewarded | One life from the lives popup |
-| `int_level_end` | Interstitial | When "Next" is tapped on the result (never on Home, owner 2026-12-11), capped by `interstitial` in `ads.json`: **from level 10** (before that is onboarding, learning mechanics, first losses, when interstitials drive players away most), at least 90 s and 2 levels apart, not right after a rewarded video (`Meta.shouldShowInterstitial`); counts only when actually shown; if nothing is loaded, move on without a waiting overlay (and nudge a load); if one is loaded, a dimmed, locked screen with the loading spinner stands for `leadSeconds` (1 s) before it, so no finger still tapping "Next" lands on the ad; going to the background meanwhile = no ad, and the next level starts only when the player is back; if it took too long and later turned out shown, it still counts |
+| `int_level_end` | Interstitial | When "Next" is tapped on the result (never on the way home, owner 2026-12-11), capped by `interstitial` in `ads.json`: **from level 10** (before that is onboarding, learning mechanics, first losses, when interstitials drive players away most), at least 90 s and 2 levels apart, not right after a rewarded video (`Meta.shouldShowInterstitial`); counts only when actually shown; if nothing is loaded, move on without a waiting overlay (and nudge a load); if one is loaded, a dimmed, locked screen with the loading spinner stands for `leadSeconds` (1 s) before it, so no finger still tapping "Next" lands on the ad; going to the background meanwhile = no ad, and the next level starts only when the player is back; if it took too long and later turned out shown, it still counts |
 | `bn_result` | Banner | Bottom of the result page and pause popup, **from level 6** (`banner.minLevel` in `ads.json`, `Meta.shouldShowBanner`); only when loaded and it fits, no empty space otherwise (`ui/banner.ts`, `docs/04` §5); never in the in-level play area or on home |
 
 **No ads in the first levels**: levels 1-5 have no automatic ads, banners on the result page and pause popup from level 6, interstitials only from level 10. Rewarded video is player-initiated and always available. Starting too late means most players leave before seeing any ad and early revenue is zero; too early drives them away. All numbers are in `ads.json`; new games shift them to their own onboarding.

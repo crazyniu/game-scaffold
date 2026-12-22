@@ -185,7 +185,7 @@ export class Boot extends Component {
   /** 首页出来之前读好的卡面：主页中间展示的、头像（其余卡面在首页出来后后台读） */
   private startupCards(): string[] {
     const { config, save } = App;
-    const ids = config.ui.homeDeco.hero.map(([id]) => id);
+    const ids = config.ui.heroes.filter((p) => p.startsWith('card/')).map((p) => p.slice(5));
     if (save.data.avatar) ids.push(save.data.avatar);
     return ids.map((id) => `card/${id}`);
   }

@@ -6,6 +6,8 @@
   "keys": { "settings": 96, "back": 104, "close": 72, "closeTap": 108, "capsule": 76, "tap": 88 },
   "_coins": "Coin pill, top left; maxW = room kept for it (the longest number and the plus)",
   "coins": { "h": 66, "maxW": 260 },
+  "_level": "Top of a level (owner 2026-12-22, model Ship Jam): the coin pill where home has it; the combo strip slides out directly under it (under = how much of its upper edge stays behind the pill), as far left as the pill; the +N chip (coins earned in this level) beside the pill, on its height, plusGap from it; the level's counters in a second line, goalsGap under the pill; board = room between all that and the board",
+  "level": { "comboW": 236, "comboH": 72, "under": 15, "plusW": 72, "plusH": 44, "plusGap": 6, "goalsH": 48, "goalsGap": 8, "board": 14 },
   "_columns": "Shortcut icons: size, one row to the next, distance from the screen's edge, first row under the top row (most; a short screen may go up to least), from an icon's middle to the lower edge of its name, name size, room between the lowest name and the chapter bar",
   "columns": { "icon": 122, "step": 162, "side": 24, "dropMost": 249, "dropLeast": 189, "low": 91, "name": 30, "clear": 22 },
   "_hero": "The one hero: width, height / width of its picture, its foot above the chapter bar",
@@ -13,5 +15,13 @@
   "_bar": "Chapter bar over Play",
   "bar": { "w": 525, "h": 70, "gap": 24 },
   "_play": "The play key; clearBar / clearEdge = its lower edge above the home indicator's area / above the edge of a screen without one",
-  "play": { "w": 600, "h": 148, "font": 66, "clearBar": 34, "clearEdge": 50 }
+  "play": { "w": 600, "h": 148, "font": 66, "clearBar": 34, "clearEdge": 50 },
+  "_boosters": "Booster bar of a level: the box that takes the tap, one key to the next, the disc and its middle in the box, the picture and its middle, name under the disc, count badge, distance from the home indicator's area / from a bare edge",
+  "boosters": { "box": 168, "step": 208, "disc": 146, "discY": 13, "art": 122, "artY": 20, "name": 30, "badge": 54, "clearBar": 10, "clearEdge": 26 },
+  "_popup": "Head of a popup with a title (added above its content), how far the whole sits below the middle, title size, middle of Close from the board's right and upper edge",
+  "popup": { "head": 104, "sink": 20, "title": 66, "closeX": 60, "closeY": 58 },
+  "_levels": "Chapter list: card, picture on it, its distance from the card's edge (inFrame: the current and the locked card), gap, words. Chapter page: banner and its picture, columns, height of a row, a level key, the next level's key, the panel's padding",
+  "levels": { "card": 272, "pic": 164, "inset": 12, "inFrame": 16, "gap": 20, "name": 40, "range": 28, "count": 38, "side": 32, "right": 236, "banner": 268, "bannerPic": 156, "cols": 5, "row": 130, "key": 110, "keyNow": 138, "pad": 26 },
+  "_result": "The keys of the result page (owner 2026-12-22, one row in every game): Next on the left and the ad key on the right, the same size; Next alone in the middle, `alone` wide, without the ad offer; the row's middle above the screen's bottom, its least room above the banner. Never a Home key here",
+  "result": { "w": 284, "h": 116, "gap": 20, "alone": 360, "font": 46, "up": 150, "banner": 24 }
 }

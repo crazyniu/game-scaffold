@@ -52,6 +52,11 @@ export function thaiBreaks(s) {
   return out;
 }
 
+/** Keep Arabic trailing punctuation at the end of the RTL run in an LTR web canvas. */
+export function arabicEnd(s) {
+  return /[\u0600-\u06FF]/.test(s) && /[!?.:…؟،)»]$/.test(s) ? `${s}\u200F` : s;
+}
+
 const rows = parseCsv(readFileSync(SRC, 'utf8'));
 const [head, ...body] = rows;
 const langs = head.slice(1);
@@ -61,7 +66,7 @@ for (const r of body) {
   const key = r[0];
   if (seen.has(key)) throw new Error(`重复的 key：${key}`);
   seen.add(key);
-  langs.forEach((l, i) => (out[l][key] = l === 'th' ? thaiBreaks(r[i + 1] ?? '') : (r[i + 1] ?? '')));
+  langs.forEach((l, i) => (out[l][key] = l === 'th' ? thaiBreaks(r[i + 1] ?? '') : l === 'ar' ? arabicEnd(r[i + 1] ?? '') : (r[i + 1] ?? '')));
 }
 const text = JSON.stringify(out, null, 1) + '\n';
 const boot = Object.fromEntries(langs.map((l) => [l, Object.fromEntries(Object.entries(out[l]).filter(([k]) => k.startsWith('BOOT_')))]));

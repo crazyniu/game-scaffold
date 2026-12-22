@@ -656,7 +656,7 @@ export class GamePage extends Page {
 
   private hitCombo(x = 0): void {
     const eco = App.config.eco;
-    const r = this.combo.hit(this.clock, eco.combo, this.rng, this.arg.daily === true);
+    const r = this.combo.hit(this.clock, eco.combo, this.rng, this.arg.daily === true && App.featureOpen('album'));
     if (this.ended && this.s.status !== Status.WON) return;
     if (r.tier >= 0) sfx('hit', r.count - eco.combo.startAt);
     if (r.count >= 2) buzz('light');

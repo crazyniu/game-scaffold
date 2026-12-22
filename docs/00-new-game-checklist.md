@@ -33,7 +33,7 @@ cd client && npm ci && cd ..
 ./run.sh setup-issue    # FIRST: create the new-game checklist issue (CLAUDE.md hard rule 16)
 ```
 
-**Checklist issue (hard rule 16)**: `./run.sh setup-issue` creates an issue listing every scaffold placeholder to replace and every release must-do (template `.github/ISSUE_TEMPLATE/new-game.md`, codes A1-L5). Tick each item right after it is done with `./run.sh setup-tick <issue> <codes>`; items the owner agreed to skip get `--na "<reason>"`. Report the open count (`./run.sh setup-left <issue>`) in every progress report; nothing ships while an item is open.
+**Checklist issue (hard rule 16)**: `./run.sh setup-issue` creates an issue listing every scaffold placeholder to replace and every release must-do (template `.github/ISSUE_TEMPLATE/new-game.md`, codes A1-L5). Tick each item right after it is done with `./run.sh setup-tick <issue> <codes>`; items the owner agreed to skip get `--na "<reason>"`. Report the open count (`./run.sh setup-left <issue>`) in every progress report; a release build starts when only section L is open, a submission when only L5 is.
 
 When the scaffold later gets bug fixes or shared features, a game can `git remote add scaffold <scaffold url>` and cherry-pick; generic bugs fixed in a game go back to the scaffold too (with the owner's okay).
 

@@ -212,7 +212,7 @@ python3 zn.py status                            # per account: scheduled / publi
 python3 zn.py failed [hours]                    # recently failed posts and the platform's reason
 python3 zn.py now <schedule.json> <video name>  # publish one immediately (testing)
 python3 zn.py replace <schedule.json> <video name> <new url>   # swap the file of a scheduled video
-python3 zn.py relink <schedule.json> [--dry]    # replace long links with short links and recreate unpublished posts
+python3 zn.py relink <schedule.json> [--dry]    # replace long links with short links and recreate the unpublished posts whose text changed
 ```
 
 State is kept in `zernio_state.json` (`$ZERNIO_STATE_DIR`, default next to the script), log in `zernio.log`.

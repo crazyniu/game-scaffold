@@ -604,8 +604,8 @@ SHOT_SETS = {'app_store_6.9': 'APP_IPHONE_67', 'app_store_6.3': 'APP_IPHONE_61'}
 
 def shots(apply: bool, langs: list) -> None:
     """Store screenshots of the editable version: store/images/app_store_6.9|6.3/<lang>/<n>.jpg, one set per size and
-    locale. A set already holding the same files (names, all processed) is left alone; otherwise it is emptied and
-    refilled in order. Locales without screenshots show the primary language's (en-US) in the store."""
+    locale. Matching names, checksums and completion states leave the set unchanged. A confirmed difference
+    replaces the set in order. Locales without screenshots show the primary language's (en-US) in the store."""
     game = json.loads((ROOT / 'game.json').read_text())
     v = editable_version(app_by_bundle(game['ios']['bundleId'])['id'])
     locs = {l['attributes']['locale']: l['id']
@@ -625,12 +625,17 @@ def shots(apply: bool, langs: list) -> None:
                 continue
             sid = sets.get(display)
             have = get_all(f'/v1/appScreenshotSets/{sid}/appScreenshots') if sid else []
-            # same names AND same bytes: new images keep the names 1.jpg… so a name match alone skipped them
-            done = [(h['attributes'].get('fileName'), h['attributes'].get('sourceFileChecksum')) for h in have
+            done = [h['attributes'] for h in have
                     if (h['attributes'].get('assetDeliveryState') or {}).get('state') == 'COMPLETE']
-            if done == [(f.name, hashlib.md5(f.read_bytes()).hexdigest()) for f in files]:
-                print(' ', loc, display, len(files), 'already there')
-                continue
+            if len(done) == len(have) and [h.get('fileName') for h in done] == [f.name for f in files]:
+                local = [hashlib.md5(f.read_bytes()).hexdigest() for f in files]
+                remote = [(h.get('sourceFileChecksum') or '').lower() for h in done]
+                if remote == local:
+                    print(' ', loc, display, len(files), 'already there')
+                    continue
+                if not any(r and r != l for r, l in zip(remote, local)):
+                    raise RuntimeError(f'{loc} {display}: App Store Connect did not return all screenshot checksums; '
+                                       'verify these screenshots before replacing the set')
             print(' ', loc, display, f'{len(have)} -> {len(files)}', '' if apply else '[dry]')
             if not apply:
                 continue

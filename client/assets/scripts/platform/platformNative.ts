@@ -559,7 +559,15 @@ export class PlatformNative extends PlatformBase {
     return r.ok === true;
   }
 
-  override async gamePlayer(): Promise<GamePlayer> {
+  private player: Promise<GamePlayer> | null = null;
+
+  /** A page opened again while the first query is out waits for that answer instead of showing "offline" */
+  override gamePlayer(): Promise<GamePlayer> {
+    this.player ??= this.askPlayer().finally(() => { this.player = null; });
+    return this.player;
+  }
+
+  private async askPlayer(): Promise<GamePlayer> {
     const service = this.id === 'ios' ? 'gamecenter' : 'play';
     // 测试包不碰平台的游戏账号（和榜一样看示例）
     if (this.rankDemo()) return { status: 'ok', service, name: '', title: '', level: 0, demo: true };

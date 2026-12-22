@@ -18,6 +18,8 @@ export interface ResultCtx {
   preview: 'thumb' | 'full' | null;
   /** Offer "watch an ad, get xN" (the level paid coins and ads are on) */
   double: boolean;
+  /** Kept by the result page, not by individual layout buttons. */
+  adState?: 'watching' | 'claimed';
   /** N of "get xN" (economy.json winAdTimes) */
   times: number;
   /** Centre y of the lowest button row: above the banner when one shows (screen coordinates) */

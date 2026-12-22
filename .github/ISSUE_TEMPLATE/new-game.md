@@ -98,6 +98,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **J2** Scene briefs in `store/briefs/scenes/` (common + one per image), `store/gen.sh` run (Luna low), **approved by the owner**
 - [ ] **J3** Headlines in `store/captions.csv`; English `store/caption.sh en` first and **approved by the owner**; the other 17 languages from the English finals, every word checked
 - [ ] **J4** `python3 tools/store/export.py` exported every size (1206x2622, 1320x2868, 1080x1920, feature graphic 1024x500); `python3 tools/store/sheet.py` and every picture of every language looked at on the sheets (headline complete, its subject in view, nothing important cut), Google Play size included
+- [ ] **J6** After the AI-made pictures are uploaded to Google Play: AI mark set in the Console on icon, feature graphic and every screenshot of every language, read back (`docs/13` §3)
 
 ## K. ASO and store copy (docs/17)
 

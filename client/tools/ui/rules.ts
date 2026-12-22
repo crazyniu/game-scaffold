@@ -6,16 +6,20 @@
 //   ribbon  no ribbon picture, anywhere
 //   picture every picture the code names is there (a missing one shows nothing: a count badge without its plate, 2026-12-22)
 //   top     the level page takes its top row from uiLayout.levelTop, with the coin pill, and its combo counter is ComboChip;
-//           it follows a window change under open popups too
+//   resize  the level and the result page follow a window change under open popups too
 //   result  every result layout takes its keys from game/resultKeys.ts (Next and the ad key in one row), and no Home key stands there
+// A game keeps what the owner accepted through tools/ui/accepted.json; shape, picture and resize are faults in any design.
 // Each rule is shown to catch a bad sample in tests/uiRules.test.ts. Usage: npx tsx tools/ui/rules.ts (in client/)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { readAccepted, sift } from './accepted';
+
+const RULES = ['shape', 'key', 'word', 'grey', 'ribbon', 'result', 'picture', 'top', 'resize'] as const;
 
 export interface Problem {
-  rule: 'shape' | 'key' | 'word' | 'grey' | 'ribbon' | 'result' | 'picture' | 'top';
+  rule: (typeof RULES)[number];
   file: string;
   line: number;
   text: string;
@@ -103,12 +107,14 @@ export function checkSource(file: string, text: string, drawn: Set<string> = new
   return out;
 }
 
-/** Pictures named in full in the code: 'skin/f_board', 'kit/ic_plus' (kit.ts maps kit/ names to skin/ files) */
-const PICTURE_NAME = /'((?:skin|icon|clay|home|kit|win|avatar)\/[a-z0-9_]*[a-z0-9])'/g;
+/** Pictures are named in full in the code: 'skin/f_board', 'icon/coin'. These folders and every folder of the game's own; kit.ts maps names to other files (ALIAS, IMG_ALIAS) */
+const FOLDERS = ['skin', 'icon', 'clay', 'home', 'kit', 'win', 'avatar'];
 
 export function missingPictures(files: Map<string, string>, pictures: string[]): Problem[] {
   const there = new Set(pictures.map((p) => p.replace(/^.*\/ui\//, '').replace(/\.(png|jpg)$/, '')));
-  const mapped = new Set(Array.from((files.get(KIT) ?? '').matchAll(/^\s*'(kit\/[a-z0-9_]+)':/gm)).map((m) => m[1]));
+  const mapped = new Set(Array.from((files.get(KIT) ?? '').matchAll(/^\s*'([a-z0-9_]+\/[a-z0-9_]+)':/gm)).map((m) => m[1]));
+  const folders = new Set([...FOLDERS, ...Array.from(there).filter((p) => p.includes('/')).map((p) => p.split('/')[0])]);
+  const PICTURE_NAME = new RegExp(`'((?:${Array.from(folders).join('|')})\\/[a-z0-9_]*[a-z0-9])'`, 'g');
   const out: Problem[] = [];
   files.forEach((text, file) => {
     text.split('\n').forEach((row, i) => {
@@ -142,7 +148,7 @@ export function checkAll(files: Map<string, string>, pictures: string[] = []): P
     if (!f.startsWith('game/')) return;
     const miss = (what: string): void => void out.push({ rule: 'top', file: f, line: 1, text: `${what} (docs/09 section 8)` });
     if (/\bsettingsKey\(/.test(t)) for (const fn of ['levelTop(', 'coinPill(']) if (!t.includes(fn)) miss(`the top of a level without ${fn}...)`);
-    if (/\bsettingsKey\(/.test(t) && !/\brelayoutUnderPopups\s*=\s*true/.test(t)) miss('a level that waits for its popups to close before it follows the window: relayoutUnderPopups = true');
+    if (/\bextends Page\b/.test(t) && !/\brelayoutUnderPopups\s*=\s*true/.test(t)) out.push({ rule: 'resize', file: f, line: 1, text: 'a level or result page that waits for its popups to close before it follows the window: relayoutUnderPopups = true (docs/12 section 8)' });
     if (t.includes("'UI_COMBO_WORD'") && !t.includes('new ComboChip(')) miss('a combo counter of its own: use ComboChip of ui/parts.ts, directly under the coin pill');
   });
   if (pictures.length) out.push(...missingPictures(files, pictures));
@@ -160,11 +166,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = join(client, SCRIPTS);
   const files = new Map(walk(root).filter((f) => f.endsWith('.ts')).map((f) => [relative(root, f), readFileSync(f, 'utf8')]));
   const pictures = walk(join(client, PICTURES)).filter((f) => /\.(png|jpg)$/.test(f)).map((f) => relative(client, f));
-  const found = checkAll(files, pictures);
+  const list = readAccepted();
+  const { left: found, kept, wrong } = sift(checkAll(files, pictures), list, [...RULES]);
+  for (const w of wrong) console.error(`client/tools/ui/accepted.json: ${w}`);
   for (const p of found) console.error(`${p.file}:${p.line}  [${p.rule}] ${p.text}`);
-  if (found.length) {
-    console.error(`UI rules: ${found.length} broken. Why they exist: docs/09 section 6 (fixed layout), docs/12 section 8 (iOS and Graphics)`);
+  if (found.length || wrong.length) {
+    console.error(`UI rules: ${found.length + wrong.length} broken. Why they exist: docs/09 section 6 (fixed layout), docs/12 section 8 (iOS and Graphics)`);
     process.exit(1);
   }
-  console.log(`UI rules: ${files.size} scripts, ${pictures.length} pictures, all kept`);
+  console.log(`UI rules: ${files.size} scripts, ${pictures.length} pictures, all kept${kept ? `, ${kept} accepted (client/tools/ui/accepted.json)` : ''}${list.look.check ? '' : `; the look is not checked: ${list.look.reason}`}`);
 }

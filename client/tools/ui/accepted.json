@@ -1,0 +1,5 @@
+{
+  "_doc": "What this game's pages keep although the look checks would report it (docs/09 section 6). look.check false = the owner has not asked for a restyle of this game: its pages stay as they are and only real faults are checked. accepted = single exceptions of a restyled game, each approved by the owner. A reason is needed everywhere; an entry that matches nothing any more stops the check",
+  "look": { "check": true, "reason": "" },
+  "accepted": []
+}

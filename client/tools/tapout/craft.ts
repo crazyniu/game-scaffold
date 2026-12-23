@@ -189,10 +189,12 @@ interface Found {
   read: Read;
 }
 
-/** other work on the machine goes first: waits while its load is above LOAD_MAX (0 = never) */
-function calm(): void {
+/** other work on the machine goes first: waits while its load is above LOAD_MAX (0 = never); returns the milliseconds waited */
+function calm(): number {
   const max = Number(process.env.LOAD_MAX ?? 0);
+  const from = Date.now();
   while (max > 0 && loadavg()[0] > max) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
+  return Date.now() - from;
 }
 
 /** a layout with its countdowns and bombs, and how far it is from the lines of its kind (0 = on them) */
@@ -330,13 +332,15 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
   const no = (s: string): void => {
     why.set(s, (why.get(s) ?? 0) + 1);
   };
-  const until = Date.now() + SECONDS * 1000;
-  const want = wanted(n, seen, L, new Rng(n * 7717 + 100));
+  let until = Date.now() + SECONDS * 1000;
   const hard = kindOf(n) === 'hard';
   const dig = ['teach', 'mild'].includes(kindOf(n)) ? 3 : 4;
   let tries = 0;
   for (let t = 0; Date.now() < until; t++) {
+    // the time others need the machine does not count
+    until += calm();
     const rng = new Rng(n * 100003 + t * 31 + 7);
+    const want = wanted(n, seen, L, new Rng(n * 7717 + 100 + t));
     const source = ORDER[(n * 131 + t * 17) % ORDER.length];
     if (used.has(source)) continue;
     const units = rng.rangeI(L.units[0], L.units[1]);
@@ -443,7 +447,6 @@ if (args.includes('--check')) {
   };
   load();
   for (const n of list) {
-    calm();
     seen.clear();
     for (let k = 1; k < n; k++) if (existsSync(fileOf(k))) for (const m of read(k).has ?? []) seen.set(m as Mechanic, k);
     const t0 = Date.now();

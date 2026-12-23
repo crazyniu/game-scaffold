@@ -78,6 +78,11 @@ Development (Linux or CI, Node 22+):
   board-build [from] [to] [--tries N] [--missing | --remake | --copies | --failing]
                         Shared tap-out board (boards/tapout): build version-2 levels from curriculum.json and the
                         source layouts; every level passes the board checks (boards/tapout/README.md "Making levels")
+  board-measure [from] [to] [--games N] [--slips N] [--moments] [--json]
+                        Tap-out board: how each level plays for people who do not think and for people who do
+  board-craft <levels> [--seconds N] [--check]
+                        Tap-out board, levels 1-100: make levels from key moments (17, 11-30 or 14,24,34), or only
+                        say which ones break the lines of their kind (--check; curriculum.json "first100")
   shelf-build gen|verify|pick|measure|table|probe [from] [to]
                         Shared shelf board (boards/shelf): pick each level's deal with the solver, write the level
                         files, check them, print the solver's numbers (boards/shelf/README.md "Making levels")
@@ -455,6 +460,14 @@ case "$cmd" in
   board-build)
     need_node_modules
     (cd client && npx tsx tools/tapout/build.ts "$@")
+    ;;
+  board-measure)
+    need_node_modules
+    (cd client && npx tsx tools/tapout/measure.ts "$@")
+    ;;
+  board-craft)
+    need_node_modules
+    (cd client && npx tsx tools/tapout/craft.ts "$@")
     ;;
   shelf-build)
     need_node_modules

@@ -101,8 +101,8 @@ tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build lev
 ./run.sh level-verify          # every level passes by its reference solution
 ./run.sh level-copies [folder] --gap=30   # which levels are copies of which (docs/02 6.0.1)
 ./run.sh level-sight shelf 21-50   # shelf / tile: can the player see the right choice, or is it a guess (docs/02 6.0.1)
-./run.sh board-craft 1-100 --check   # tap-out board: which of levels 1-100 have a fault (without --check: makes them anew; --obstacles: mends obstacles that do nothing; boards/tapout/README.md)
-./run.sh board-twin 11 50      # tap-out board: does each obstacle ask anything of the player (level against its twin without it)
+./run.sh board-steps 1 50 --check   # tap-out board: key steps (what a wrong step does later) and which levels have a named fault (boards/tapout/README.md)
+./run.sh board-mend 28,35      # tap-out board: mend those levels on their own boards; board-copies: levels after 50 = looks of the good ones, also as another game's set
 ./run.sh board-play new 30 <file>   # tap-out board: play a level by hand from what the screen shows (blind play)
 ./run.sh level-publish         # online levels: level checks, then upload changed packs + manifest to R2 (--dry-run, --status, --live V; docs/15)
 python3 tools/store/aso.py     # ASO: demand, peers, suggest, check, rank (docs/17)

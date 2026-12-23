@@ -1,14 +1,14 @@
 # Changelog
 
-## 2026-12-23: levels 1–100 checked one by one, the faulty ones made anew
+## 2026-12-23: key steps; levels 11-50 mended, after 50 looks of the good ones
 
-The owner: 「所有游戏，前 100 关都正式生成。」, 「难应该难在哪里，而不是机器人通过的概率。难是让他动脑去选择先放哪个方块，后放哪个方块。」, and then 「难度不要乱改。总之，前50关就要出现所有的玩法，50关以后就不要有那种太简单的玩法了。」
+The owner: 「难度是难在了用户走错一步，他以后都不好走。难度是难在让用户考虑好往后怎么走。」, 「障碍物这一块，一定是要有门槛的」, 「难度不要乱改」, 「用一样的棋盘……左右镜像和上下镜像」.
 
-- **A level keeps its number and its tier; only a named fault gets it replaced** (README "Levels 1-100: from key moments"): 9 levels of 1–50 (13, 20, 28, 30, 35, 36, 40, 48, 50) and 42 of 51–100 (all but 55, 58, 62, 65, 71, 80, 86, 93).
-- Main fault: a hard level, or one after 50, that somebody wins who taps without thinking. Every one of them had a countdown and a bomb, but they stood where the careless order did not touch them.
-- New: a ruler (`core/tapout/players.ts`, `moments.ts`, `./run.sh board-measure`), a maker (`tools/tapout/craft.ts`, `./run.sh board-craft`, `--check`) and `./run.sh board-play` (a level by hand from what the screen shows).
-- **Every obstacle asks something** (owner: 「障碍物这一块，一定是要有门槛的，不要让手点一下什么的，就类似情况就没有了」): the twin test (`./run.sh board-twin`, README) plays each level against the same level without one kind. On the old 1–100 no cage of 16 did anything, 1 of 21 turners, 4 of 19 mud patches, 4 of 16 trains, 17 of 46 small animals, 12 of 26 patrols, 37 of 86 bombs. No rule had to change: the pieces stood in the wrong place or were gone too early. `./run.sh board-craft <levels> --obstacles` gives them another place or count on the same board, or leaves them out; the number, the tier and how hard the level is stay.
-- The lessons keep their places (countdown 10, bomb 15). The mirror copies 201–1500 follow the new 21–50.
+- **New ruler**: the key steps of a level (`core/tapout/steps.ts`, `./run.sh board-steps`, README "Key steps"). A level is changed only for a named fault: no key step where its tier has some, a guess, a piece that causes none.
+- **What was wrong**: cages, trains, mud and turners almost never caused a key step, half of the bombs had bumps to spare. No rule had to change: the pieces stood in the wrong place, opened too early or were counted too kindly.
+- **1-50**: @@CHANGED@@
+- **After 50**: @@LOOKS@@ (`./run.sh board-copies`).
+- A level may do without a bomb now, never without a countdown or a bomb.
 
 ## 2026-12-14 (night, last): ropes retired
 

@@ -80,14 +80,15 @@ Development (Linux or CI, Node 22+):
   board-build [from] [to] [--tries N] [--missing | --remake | --copies | --failing]
                         Shared tap-out board (boards/tapout): build version-2 levels from curriculum.json and the
                         source layouts; every level passes the board checks (boards/tapout/README.md "Making levels")
-  board-measure [from] [to] [--games N] [--slips N] [--moments] [--json]
-                        Tap-out board: how each level plays for people who do not think and for people who do
-  board-craft <levels> [--seconds N] [--check]
-                        Tap-out board, levels 1-100: make levels from key moments (17, 11-30 or 14,24,34), or only
-                        say which ones break the lines of their kind (--check; curriculum.json "first100")
-  board-twin [from] [to] [--dir <levels>] [--games N] [--json]
-                        Tap-out board: does each obstacle ask anything of the player (the level against its twin
-                        without that kind of obstacle)
+  board-steps [from] [to] [--check] [--json] [--dir <levels>]
+                        Tap-out board: the key steps of a level: what tempts, what goes wrong later and after how many
+                        taps, which piece causes it; --check: which levels have a named fault (boards/tapout/README.md)
+  board-mend <levels> [--seconds N] [--take 153,163] [--dry]
+                        Tap-out board: mend levels with a fault on their own board (28,35 or 11-50), or put a good
+                        level from further on, flipped, in the place (--take)
+  board-copies [--to <levels folder> --flip x|y|xy --seed N] [--dry]
+                        Tap-out board: write the levels after 50 as looks of the good ones (curriculum.json "copies");
+                        --to: the same set with another face for another game
   board-play new <level> <file> | show <file> | tap <file> <piece>...
                         Tap-out board: play a level by hand from what the screen shows, no solution (blind play)
   shelf-build gen|verify|pick|measure|table|probe [from] [to]
@@ -477,17 +478,17 @@ case "$cmd" in
     need_node_modules
     (cd client && npx tsx tools/tapout/build.ts "$@")
     ;;
-  board-measure)
+  board-steps)
     need_node_modules
-    (cd client && npx tsx tools/tapout/measure.ts "$@")
+    (cd client && npx tsx tools/tapout/steps.ts "$@")
     ;;
-  board-craft)
+  board-mend)
     need_node_modules
-    (cd client && npx tsx tools/tapout/craft.ts "$@")
+    (cd client && npx tsx tools/tapout/mend.ts "$@")
     ;;
-  board-twin)
+  board-copies)
     need_node_modules
-    (cd client && npx tsx tools/tapout/twin.ts "$@")
+    (cd client && npx tsx tools/tapout/copies.ts "$@")
     ;;
   board-play)
     need_node_modules

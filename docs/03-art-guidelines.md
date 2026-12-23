@@ -118,6 +118,7 @@ The hand that shows where to tap (tutorial finger, hint paw, glove, a hand on a 
 - **Right**: a smooth back (knuckles, a finger nail, the three seams of a glove); the other fingers are folded away underneath and only their knuckles show at the upper edge; on a right hand the thumb is on the left.
 - **Reversed, redraw it**: curled fingers lying in front of the palm, a visible palm, paw pads.
 - **Brief**: "seen from the BACK of the hand, palm facing away from the viewer; the other fingers fold away behind and are hidden; NO curled fingers in front, NO palm, NO paw pads; matte, NO gloss, NO white highlight". Luna often draws the palm side although the brief says "from the back": run it three times and look at each at large size before cutting.
+- **Place**: only the fingertip touches the piece, from the side where nothing is to be read (often from the right, level); no sign, number or face the lesson is about lies under it. While the result shows (a tag falls, a cover opens) the hand is gone for about a second.
 - The scaffold's glove (`resources/ui/skin/j_finger.png`) lies the right way round. A new game or reskin draws its own hand in its own material and checks it against this list.
 
 ## 5.0 Building a screen to an approved concept image (Yarn Sort, owner 2026-12-14)

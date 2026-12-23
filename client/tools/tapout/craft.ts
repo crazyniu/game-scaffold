@@ -379,6 +379,12 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
       no('layout: clears almost without a bump');
       continue;
     }
+    // bombs and countdowns only take ways away: a layout with a first tap that already loses keeps it
+    const first = losingOpenings(Game.from(s.l));
+    if (first.exits || first.bumps > L.openings) {
+      no('layout: a first tap already loses');
+      continue;
+    }
     for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < PATIENCE && Date.now() < until; step++) {
       const l = change(s, L, dig, rng);
       idleSteps++;

@@ -6,6 +6,7 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 
 1. **Mockup / spec**: `docs/ux/<screen>.md` per §2. Claude first studies 3+ games of the genre and writes "reference conclusions" (structure and principles only, never their visuals). **Every page, new or changed, gets a mockup picture** (Codex Luna concept, `docs/03` §5) saved as `docs/ux/img/concept-<screen>.jpg`; new art for it (backgrounds, buttons, pieces, icons) is shown as a labelled sheet of the candidates side by side.
 2. **Owner confirms** ("定版") the picture. No UI code, no commit or push of the art before that (owner 2026-12-17: 「所有页面做之前必须先做图确认」). Picking a direction in a question is not approval of the finished pictures.
+   - **A new obstacle, sign or lesson picture is first shown to three fresh agents**, one picture of the level each and no explanation: "What do you see? What is this piece? What would you do?" Write their words down beside the picture. If one of the three reads it wrongly, change the picture, not the lesson text. This comes before the owner sees it and before any code.
 3. **Shell**: fake data, clickable, animated, following `docs/09`, only `ui/kit.ts` / `ui/keys.ts` / `ui/parts.ts` parts.
 4. **Review**: Claude screenshots on the web build (the Android phone only for safe area / device-specific layout), walks the §3 checklist, writes results in the PR; owner accepts.
 5. **Wire logic**: only after acceptance.
@@ -52,6 +53,8 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 24. The whole scene of a level is visible (road, exits, arrows, both edges) for every board size on the narrowest phone; level 1 looked at too?
 25. Notch phone, 375 x 667 and tablet looked at; two games side by side can be told apart at a glance?
 26. On an iPhone every changed page opened **twice**: nothing round or drawn is missing the second time (`docs/12` §8)?
+
+27. Lesson and hint hand: at every moment the piece, sign or number the lesson is about can be read, nothing of it under the hand (`docs/03` §4.11)?
 
 **After a correction by the owner**: change exactly what was named, leave approved parts alone, and look for the same fault on the other pages and in the other games.
 

@@ -67,6 +67,11 @@ const DESIGN_HEIGHT = 1334;
 const RETRY_WAIT = [1, 2, 4, 5];
 const SILENT_RETRIES = 3;
 
+function windowSize(): string {
+  const f = view.getFrameSize();
+  return `${f.width}x${f.height}`;
+}
+
 /** 按现在的窗口定设计分辨率，量屏幕和引擎给的安全区 */
 function fitScreen(): void {
   view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, Screen.wide() ? ResolutionPolicy.FIXED_HEIGHT : ResolutionPolicy.FIXED_WIDTH);
@@ -87,7 +92,7 @@ export class Boot extends Component {
   private look = 0;
 
   protected override onLoad(): void {
-    fitScreen();
+    this.fit();
     profiler.hideStats();
     const canvas = this.createCanvas();
     if (DEBUG && sys.isBrowser) forgetHiddenShapes();
@@ -111,6 +116,12 @@ export class Boot extends Component {
       });
   }
 
+  /** Lays out for the window of now and notes which one that was */
+  private fit(): void {
+    fitScreen();
+    this.frame = windowSize();
+  }
+
   /** 加载的几步（[进度占比, 做什么]）；失败停在那一步，显示「重试」，点了从那一步接着来 */
   private load(view: LoadingView): Promise<void> {
     let lang = 'zh_CN';
@@ -120,6 +131,9 @@ export class Boot extends Component {
         0.04,
         async () => {
           await App.start();
+          // The window changed since onLoad (foldable opened, split screen entered while the game starts): `shape` below would call the
+          // old layout one for the window of now, and it stayed wrong for good
+          if (windowSize() !== this.frame) this.fit();
           Screen.applyPlatform(App.platform);
           this.shape = Screen.measure(App.platform);
           lang = startLanguage();
@@ -322,8 +336,7 @@ export class Boot extends Component {
    * 窗口变了、或者刚回到前台，再看几秒安全区。停下来了（连着两秒一样）、界面也闲着（ui.canRelayout）才动手
    */
   private watchScreen(): void {
-    const f = view.getFrameSize();
-    const size = `${f.width}x${f.height}`;
+    const size = windowSize();
     if (this.frame !== '' && size !== this.frame) this.look = LOOK_SECONDS;
     this.frame = size;
     if (this.look <= 0) return;

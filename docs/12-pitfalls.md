@@ -269,3 +269,4 @@ Each was set after the owner looked at a version on a device and rejected it. Go
 | **Announce before spending shared quotas** | Tripo exports, paid APIs and other quotas shared by tasks: tell the other tasks first |
 | **Backport fixed generic pitfalls to the scaffold** | After fixing a generic problem in a game, backport it to the scaffold and record it here; ask the owner before each backport |
 | **Docs, issues and prompts in English; replies to the owner in Chinese** | Docs are for AI (fewer tokens); the owner reads Chinese replies (2026-12-10) |
+

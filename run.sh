@@ -83,6 +83,8 @@ Development (Linux or CI, Node 22+):
   board-craft <levels> [--seconds N] [--check]
                         Tap-out board, levels 1-100: make levels from key moments (17, 11-30 or 14,24,34), or only
                         say which ones break the lines of their kind (--check; curriculum.json "first100")
+  board-play new <level> <file> | show <file> | tap <file> <piece>...
+                        Tap-out board: play a level by hand from what the screen shows, no solution (blind play)
   shelf-build gen|verify|pick|measure|table|probe [from] [to]
                         Shared shelf board (boards/shelf): pick each level's deal with the solver, write the level
                         files, check them, print the solver's numbers (boards/shelf/README.md "Making levels")
@@ -468,6 +470,10 @@ case "$cmd" in
   board-craft)
     need_node_modules
     (cd client && npx tsx tools/tapout/craft.ts "$@")
+    ;;
+  board-play)
+    need_node_modules
+    (cd client && npx tsx tools/tapout/play.ts "$@")
     ;;
   shelf-build)
     need_node_modules

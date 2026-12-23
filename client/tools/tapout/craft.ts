@@ -418,6 +418,9 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
 /** other ways through a hard level is looked at on */
 const WAYS = 5;
 
+const twinKindOf = (m: Mechanic): TwinKind => (m === 'duck' ? 'block' : (m as TwinKind));
+/** a player who slips one tap in ten still wins at least this share of a lesson and of the level after it */
+const LESSON_SLIP = 0.9;
 const mechanicOf = (k: TwinKind): Mechanic => (k === 'block' ? 'duck' : k);
 
 /** how far a level that keeps its place may move when its obstacles get another place (owner 2026-12-23: 「难度不要乱改」) */
@@ -430,28 +433,31 @@ function obstacles(n: number, b: BoardLevel): { found: Found; moved: string[]; l
   if (!was.plan) return 'no way through at a thinking pace';
   const hard = kindOf(n) === 'hard';
   const S = stayOf(n);
+  // the level that shows a piece first and the one after it: that piece has to ask something, and it stays easy
+  const fresh = introOf(n) ?? introOf(n - 1);
+  const lesson = fresh && fresh !== 'large' ? twinKindOf(fresh) : '';
   const real = (ms: Moment[]): number => ms.filter((m) => m.seen).length;
   /** the same level for everybody: `slack` for the few games of a first look */
   const far = (r: Read, slack = 0): string[] => {
     const out: string[] = [];
-    if (r.thoughtless > (hard ? S.thoughtless : was.thoughtless + NEARLY) + slack) out.push(`easier: won without thinking ${Math.round(r.thoughtless * 100)}%`);
+    if (!lesson && r.thoughtless > (hard ? S.thoughtless : was.thoughtless + NEARLY) + slack) out.push(`easier: won without thinking ${Math.round(r.thoughtless * 100)}%`);
     if (!hard && r.thoughtless < was.thoughtless - NEARLY - slack) out.push(`harder: won without thinking ${Math.round(r.thoughtless * 100)}%`);
-    if (r.slip < was.slip - NEARLY - slack) out.push(`harder: a slip leaves ${Math.round(r.slip * 100)}%`);
-    if (r.open.exits || r.open.bumps > S.openings) out.push('an opening that loses');
+    if (r.slip < (lesson ? LESSON_SLIP : was.slip - NEARLY) - slack) out.push(`harder: a slip leaves ${Math.round(r.slip * 100)}%`);
+    if (r.open.exits || r.open.bumps > (lesson ? 0 : S.openings)) out.push('an opening that loses');
     if (r.moments.length > real(r.moments)) out.push('a guess');
     if (hard && real(r.moments) < Math.min(real(was.moments), lineOf(n).moments[0])) out.push('fewer key moments');
     return out;
   };
   const until = worked() + SECONDS * 1000;
   let why = '';
-  for (let t = 0; t < 12 && worked() < until; t++) {
+  for (let t = 0; t < 60 && worked() < until; t++) {
     calm();
     const m = mend(b, n, n * 31 + t, (l, plan) => {
       const g = Game.from(l);
       return !far({ plan, thoughtless: thoughtlessShare(g, n, 30).share, best: '', slip: slipShare(g, n, plan, 10), moments: moments(g, plan), open: losingOpenings(g) }, 0.05).length;
-    }, () => worked() >= until);
+    }, () => worked() >= until, lesson);
     if (!m) {
-      why = 'no place for an obstacle that asks something and leaves the level as hard as it is';
+      why ||= 'no place for an obstacle that asks something and leaves the level as hard as it is';
       continue;
     }
     if (!m.moved.length && !m.left.length) return 'as it is';
@@ -519,7 +525,7 @@ if (args.includes('--obstacles')) {
     }
     writeFileSync(fileOf(n), write(m.found.level));
     const w = readLevel(n, b);
-    console.log(`✓ ${line(n, m.found.level, m.found.read)} (before ${Math.round(w.thoughtless * 100)}%, ${Math.round(w.slip * 100)}%, ${say(w.moments)}), moved ${m.moved.join(',') || '-'}, left out ${m.left.join(',') || '-'}, ${secs} s`);
+    console.log(`✓ ${line(n, m.found.level, m.found.read)} (before ${Math.round(w.thoughtless * 100)}%, ${Math.round(w.slip * 100)}%, ${say(w.moments)}), has ${(m.found.level.has ?? []).join(',')}, moved ${m.moved.join(',') || '-'}, left out ${m.left.join(',') || '-'}, ${secs} s`);
   }
 } else if (args.includes('--check')) {
   let bad = 0;

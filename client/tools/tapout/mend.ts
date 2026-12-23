@@ -157,13 +157,18 @@ export interface Mended {
 
 /**
  * Every kind on the board asks something of the player, or is gone; null when that does not go with `fits` (the caller's
- * word on how hard the level is) before `out()` says the time is over.
+ * word on how hard the level is) before `out()` says the time is over. `lesson`: the kind this level or the one before it shows
+ * first; it has to stay, and other kinds that do nothing go rather than make the lesson harder.
  */
-export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, plan: Plan) => boolean, out: () => boolean, tries = 120): Mended | null {
+export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, plan: Plan) => boolean, out: () => boolean, lesson: TwinKind | '' = '', tries = 120): Mended | null {
   let l = copy(from);
   const moved = new Set<TwinKind>();
   const left = new Set<TwinKind>();
   const rng = new Rng(seed);
+  const no = (s: string): null => {
+    if (process.env.VERBOSE) console.log(`    mend ${n}: ${s}`);
+    return null;
+  };
   // moving one may take the point away from another: a few rounds
   for (let round = 0; round < 4; round++) {
     const bad = silent(l, n, 30);
@@ -173,9 +178,9 @@ export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, pl
     }
     for (const kind of bad) {
       if (!has(l, kind) || asks(l, n, kind, 15)) continue;
-      if (!PLACED.includes(kind)) return null;
+      if (!PLACED.includes(kind)) return no(`the ${kind} asks nothing`);
       let done = false;
-      for (let k = 0; k < tries && !done && !out(); k++) {
+      for (let k = 0; k < tries && !done && !out() && (!lesson || kind === lesson); k++) {
         const next = again(l, kind, rng);
         if (!next) continue;
         const g = Game.from(next);
@@ -186,13 +191,15 @@ export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, pl
         done = true;
       }
       if (done) continue;
+      if (kind === lesson) return no(`no place for the ${kind} of the lesson`);
       const next = without(l, kind);
       const plan = planFrom(Game.from(next));
-      if (!plan || !fits(next, plan)) return null;
+      if (!plan) return no(`no way through without the ${kind}`);
+      if (!fits(next, plan)) return no(`another level without the ${kind}`);
       l = next;
       left.add(kind);
     }
-    if (out()) return null;
+    if (out()) return no('time');
   }
-  return null;
+  return no('one takes the point away from the other');
 }

@@ -10,6 +10,9 @@ import { measure } from '../assets/scripts/core/tapout/metrics';
 import { checkLevel } from '../assets/scripts/core/tapout/check';
 import { aimedTaps, idle, onRim } from '../assets/scripts/core/tapout/matters';
 import { flip } from '../assets/scripts/core/tapout/layout';
+import { HEARTS, planFrom, playThoughtless } from '../assets/scripts/core/tapout/players';
+import { Rng } from '../assets/scripts/core/rng/rng';
+import { kindOf } from '../tools/tapout/first100';
 import { ROOT } from './helpers';
 
 /** a unit of `size` facing `f` with its top-left cell at x, y */
@@ -253,9 +256,9 @@ describe('tap-out levels (boards/tapout/levels)', () => {
         assert.equal(b.copyOf, undefined, `level ${b.level}`);
         continue;
       }
-      // built anew after level 50 (build.ts, curriculum.late): not too easy (owner 2026-12-14)
+      // built anew after level 100 (build.ts, curriculum.late): not too easy (owner 2026-12-14); 51-100 have lines of their own (next test)
       if (!b.copyOf) {
-        assert.ok(b.difficulty.grade >= cur.late.minGrade, `level ${b.level} grade ${b.difficulty.grade}`);
+        assert.ok(b.level <= 100 || b.difficulty.grade >= cur.late.minGrade, `level ${b.level} grade ${b.difficulty.grade}`);
         continue;
       }
       const at = { level: c.of[0] + ((b.level - c.from) % span), flip: c.flips[Math.floor((b.level - c.from) / span) % c.flips.length] };
@@ -265,6 +268,19 @@ describe('tap-out levels (boards/tapout/levels)', () => {
       assert.deepEqual([b.units, b.obstacles, b.overlays], [l.units, l.obstacles, l.overlays], `level ${b.level} is level ${at.level} flipped ${at.flip}`);
       assert.deepEqual([b.tier, b.has, b.difficulty, b.solution], [o.tier, o.has, o.difficulty, o.solution], `level ${b.level}`);
       assert.equal(b.tier, b.level % 10 === 0 ? 'hard' : 'normal', `level ${b.level} tier`);
+    }
+  });
+
+  it('levels 1-100: a player who thinks gets through, one who does not is stopped on the medium and hard ones (curriculum "first100", ./run.sh board-craft 1-100 --check)', () => {
+    for (const b of levels.slice(0, 100)) {
+      const kind = kindOf(b.level);
+      const g = Game.from(b);
+      assert.ok(planFrom(g), `level ${b.level}: no way through at a thinking pace`);
+      if (kind !== 'medium' && kind !== 'hard') continue;
+      // a rough look (the tool plays a hundred games): the line is 2 of 10, chance may double it here
+      let won = 0;
+      for (let k = 0; k < 12; k++) if (playThoughtless(g, k % 2 ? 'near' : 'glance', new Rng(b.level * 50 + k), HEARTS) === 'won') won++;
+      assert.ok(won <= 6, `level ${b.level} (${kind}): won without thinking ${won} of 12 times`);
     }
   });
 

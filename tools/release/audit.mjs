@@ -13,6 +13,7 @@
 //      are listed as warnings
 //   4. no previous identity: the scaffold's com.example placeholder and every string in game.json
 //      release.forbiddenIds (a reskin lists the source game's package ids, code name, publisher and AdMob / Play ids)
+//      or in the list outside git that release.forbiddenIdsFile names (tools/release/forbidden.mjs; a missing list fails)
 //   5. Android: package name, versionCode / versionName = game.json build / version, BILLING permission,
 //      AdMob APPLICATION_ID = game.json android.admobAppId, no debuggable; AAB arm64 libraries 16 KB aligned
 //   6. iOS: bundle id, CFBundleShortVersionString / CFBundleVersion, GADApplicationIdentifier =
@@ -28,12 +29,11 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, lstatSync, rmSync }
 import { tmpdir, homedir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { comparable, forbidden } from './forbidden.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const game = JSON.parse(readFileSync(join(ROOT, 'game.json'), 'utf8'));
 const GOOGLE_TEST = 'ca-app-pub-3940256099942544';
-// Previous identities that must never ship: the scaffold placeholder + game.json release.forbiddenIds (docs/16)
-const OLD_IDS = ['com.example', ...(game.release?.forbiddenIds ?? [])].filter((s) => typeof s === 'string' && s.trim());
 
 const input = process.argv[2];
 if (!input || !existsSync(input)) {
@@ -168,20 +168,22 @@ else ok('config/game_ui playtest = false');
 
 const testHits = [];
 const oldHits = new Map();
-const needles = OLD_IDS.map((s) => s.toLowerCase());
+const { list: oldIds, outside, problem: listProblem } = forbidden(game);
+if (listProblem) bad(listProblem);
+const needles = oldIds.map((s) => ({ ...s, bytes: comparable(s.text) }));
 for (const p of all) {
   const buf = readFileSync(p);
   if (buf.includes(GOOGLE_TEST)) testHits.push(p);
-  const low = buf.toString('latin1').toLowerCase();
-  for (const n of needles) if (low.includes(n)) (oldHits.get(n) ?? oldHits.set(n, []).get(n)).push(rel(p));
+  const low = comparable(buf);
+  for (const n of needles) if (low.includes(n.bytes)) (oldHits.get(n.label) ?? oldHits.set(n.label, []).get(n.label)).push(rel(p));
 }
 const testInData = testHits.filter((p) => isGameData(p) || /AndroidManifest|Info\.plist$/.test(p));
 const testInCode = testHits.filter((p) => !testInData.includes(p));
 if (testInData.length) bad(`Google sample ad id ${GOOGLE_TEST} in game data / manifest: ${testInData.map(rel).join(', ')}`);
 else ok('no Google sample ad id in game data, manifest or Info.plist');
 if (testInCode.length) warn(`Google sample ad id inside SDK code (expected for the Ads SDK, check it is not ours): ${testInCode.map(rel).join(', ')}`);
-if (oldHits.size) for (const [n, ps] of oldHits) bad(`previous publisher string "${n}" in: ${ps.slice(0, 8).join(', ')}${ps.length > 8 ? ` (+${ps.length - 8})` : ''}`);
-else ok(`no previous identity (${OLD_IDS.join(', ')})`);
+if (oldHits.size) for (const [n, ps] of oldHits) bad(`previous publisher string ${n} in: ${ps.slice(0, 8).join(', ')}${ps.length > 8 ? ` (+${ps.length - 8})` : ''}`);
+else if (!listProblem) ok(`no previous identity (${oldIds.slice(0, oldIds.length - outside).map((s) => s.label).join(', ')}${outside ? `, ${outside} strings of ${game.release.forbiddenIdsFile}` : ''})`);
 
 // ---------------------------------------------------------------- 5. Android manifest, 16 KB
 

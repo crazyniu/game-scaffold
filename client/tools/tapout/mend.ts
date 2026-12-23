@@ -1,6 +1,6 @@
 // ./run.sh board-mend <levels, e.g. 11-50,62> [--seconds 90] [--dry]: a tap-out level whose key steps have a named fault (steps.ts `faults`) is
 // mended on its own board: the piece that causes no key step gets another place or count, everything else stays. Two tries;
-// after that the useless piece is left out. `--take 153,163`: the first of these levels that fits, flipped, stands there instead. The number and the tier stay (~/.claude/rules/levels.md, boards/tapout/README.md
+// after that the useless piece is left out. `--take 153,163`: the first of these levels that fits, flipped, stands there instead (`--less`: also without one or two of its kinds). The number and the tier stay (~/.claude/rules/levels.md, boards/tapout/README.md
 // "Key steps").
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -295,20 +295,22 @@ function mend(n: number, b: BoardLevel, seconds: number): { level: BoardLevel; h
 }
 
 /** a good level from further on, flipped, in the place of level n; its own place gets a look of it (copies.ts) */
-function take(n: number, b: BoardLevel, from: BoardLevel, how: string, ease: number): { level: BoardLevel; how: string; r: StepsRead } | string {
-  const l = flip({ cols: from.cols, rows: from.rows, units: from.units, obstacles: from.obstacles, overlays: from.overlays }, how);
+function take(n: number, b: BoardLevel, from: BoardLevel, how: string, ease: number, out: readonly Cause[] = []): { level: BoardLevel; how: string; r: StepsRead } | string {
+  let l: Layout = flip({ cols: from.cols, rows: from.rows, units: from.units, obstacles: from.obstacles, overlays: from.overlays }, how);
+  for (const k of out) l = without(l, k);
   for (const u of l.units) if (u.seconds !== undefined) u.seconds += ease;
   const s = look(n, l, 4, 0);
   if (!s) return 'no way through at a thinking pace';
   const why = faults(n, s.r).map((f) => f.what);
-  const early = (from.has ?? []).filter((m) => C.intro[m as Mechanic] > n);
+  const now = MECHANICS.filter((k) => present(l)[k] > 0);
+  const early = now.filter((m) => C.intro[m] > n);
   if (early.length) why.push(`shows ${early.join(', ')} too early`);
-  if (b.teaches && b.teaches !== 'bump' && !(from.has ?? []).includes(b.teaches)) why.push(`does not show ${b.teaches}`);
+  if (b.teaches && b.teaches !== 'bump' && !now.includes(b.teaches as Mechanic)) why.push(`does not show ${b.teaches}`);
   const slip = lessonOf(n) ? slipping(n, Game.from(l), s.plan) : 1;
   if (slip < FORGIVES) why.push(`a slip leaves ${Math.round(slip * 100)}%`);
   if (why.length) return why.join('; ');
   const level = finish(n, { ...b, source: from.source }, s, 0, 0);
-  return typeof level === 'string' ? level : { level, how: `level ${from.level} flipped ${how}${ease ? `, countdowns ${ease} s longer` : ''}`, r: s.r };
+  return typeof level === 'string' ? level : { level, how: `level ${from.level}${how ? ` flipped ${how}` : ''}${out.length ? ` without ${out.join(', ')}` : ''}${ease ? `, countdowns ${ease} s longer` : ''}`, r: s.r };
 }
 
 const args = process.argv.slice(2);
@@ -321,14 +323,23 @@ for (const part of (args[0] ?? '11-50').split(',')) {
     let m: ReturnType<typeof mend> = 'nothing fits';
     if (args.includes('--take')) {
       for (const f of args[args.indexOf('--take') + 1].split(',').map(Number)) {
-        // a lesson gets time to look
-        for (const ease of lessonOf(n) ? [0, 15, 30, 45] : [0]) {
-          const t = take(n, b, JSON.parse(readFileSync(fileOf(f), 'utf8')) as BoardLevel, 'x', ease);
-          if (typeof t !== 'string') {
-            m = t;
-            break;
+        const o = JSON.parse(readFileSync(fileOf(f), 'utf8')) as BoardLevel;
+        const on = PLACED.concat('train').filter((k) => has(o, k) && k !== lessonOf(n));
+        // --less: also without one or two of its kinds
+        const less: Cause[][] = [[]];
+        if (args.includes('--less')) for (const k of on) less.push([k], ...on.slice(on.indexOf(k) + 1).map((q) => [k, q]));
+        less.sort((p, q) => p.length - q.length);
+        for (const out of less) {
+          // a lesson gets time to look
+          for (const ease of lessonOf(n) ? [0, 15, 30, 45] : args.includes('--less') ? [0, -10, 15] : [0]) {
+            const t = take(n, b, o, f === n ? '' : 'x', ease, out);
+            if (typeof t !== 'string') {
+              m = t;
+              break;
+            }
+            console.log(`    ${n}: not level ${f}${out.length ? ` without ${out.join(', ')}` : ''}+${ease}: ${t}`);
           }
-          console.log(`    ${n}: not level ${f}+${ease}: ${t}`);
+          if (typeof m !== 'string') break;
         }
         if (typeof m !== 'string') break;
       }

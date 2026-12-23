@@ -123,7 +123,7 @@ Measured by `core/tapout/metrics.ts` from the reference play and written into ev
 | measure | what |
 |---|---|
 | `taps` | taps of the reference play (chain run-outs and trains make it shorter than the unit count) |
-| `bumps` | taps in it that are bumps: moves that only make room. The first one is taught on level 7 |
+| `bumps` | taps in it that are bumps: moves that only make room. The first one is taught on level 12 |
 | `timers` | countdowns on the level (on timers, sleepers, tied units) |
 | `links` | pieces that depend on another one: tied units, sleepers carrying a countdown or bomb, caged countdowns |
 | `spare` | bumps the bombs could still take at the end of the reference play, summed (0 = not one to spare) |
@@ -135,17 +135,27 @@ Measured by `core/tapout/metrics.ts` from the reference play and written into ev
 
 `tools/tapout/build.ts` makes `levels/level_N.json` from `curriculum.json` and `source/`. Random choices are seeded by the level number: random once when built, fixed after.
 
-1. **What the level shows.** Levels 1–5: plain units only, no bump needed, grade 1–2 (owner: "the first five are for learning how it plays, easy to pass"). Each mechanic first shows on its `intro` level (duck 6, large 8, bomb 9, timer 15, patrol 22, sleeper 25, mud 28, turner 32, train 35, cage 38; the rope, once 18, is retired: `curriculum.retired`, GAMEPLAY §3). Countdowns and bombs are on every level from their first show (they are the difficulty); of the other mechanics, every level draws at random from the mechanics already shown (each with probability `pick.normal`; on a first-show level `pick.intro`; on a hard level `pick.hard`), at least two of them, and a mechanic missing for more than `pick.forceAfter` levels is always drawn (longest-missing first): what was learned keeps coming back (owner: "everything shown before should keep appearing, flexibly, at random"). At most `pick.max` of these other mechanics on one level (3; 2 on a first-show level, so the new one stands out; 4 on a hard level): more do not fit one board and cannot be read. How many of each: `counts` (hard levels: `hardCounts`); countdowns, bombs and ropes: `pressure`.
-2. **Layout.** Each level has its own 20 source layouts (hand-made 1–1140, mirrors left out; past level ~54 they come round again with another window, flip and mechanics). A try: flip at random, cut a window of about the planned unit count, centre it. Before level 7 (the bump lesson) the window must clear without a bump.
+1. **What the level shows.** Levels 1–5: plain units only, no bump needed, grade 1–2 (owner: "the first five are for learning how it plays, easy to pass"). Each mechanic first shows on its `intro` level (duck 6, large 8, timer 10, bomb 15, patrol 22, sleeper 25, mud 28, turner 32, train 35, cage 38; the rope, once 18, is retired: `curriculum.retired`, GAMEPLAY §3). Countdowns and bombs are on every level from their first show (they are the difficulty); of the other mechanics, every level draws at random from the mechanics already shown (each with probability `pick.normal`; on a first-show level `pick.intro`; on a hard level `pick.hard`), at least two of them, and a mechanic missing for more than `pick.forceAfter` levels is always drawn (longest-missing first): what was learned keeps coming back (owner: "everything shown before should keep appearing, flexibly, at random"). At most `pick.max` of these other mechanics on one level (3; 2 on a first-show level, so the new one stands out; 4 on a hard level): more do not fit one board and cannot be read. How many of each: `counts` (hard levels: `hardCounts`); countdowns, bombs and ropes: `pressure`.
+2. **Layout.** Each level has its own 20 source layouts (hand-made 1–1140, mirrors left out; past level ~54 they come round again with another window, flip and mechanics). A try: flip at random, cut a window of about the planned unit count, centre it. Before level 12 the window must clear without a bump.
 3. **Mechanics onto the layout, no unit moved** (`adders.ts`), one kind at a time; a kind that breaks the level (no longer clears) is put somewhere else, up to 4 places: source pieces the level should not show are taken out, and so are source pieces that would do nothing ("Every piece matters"); missing ones are added: a duck on an empty cell right in front of some unit (heading not free, facing nothing head-on, not next to another duck; of source ducks side by side only one stays); mud as one patch of `counts.mud` empty cells in a row in one unit's lane (2–3, off the rim of the herd), one of them right in front of someone else, that unit becoming the clearer (only a unit that can't leave with the first tap); a cage over one unit or two side by side (`cageDurability`); three small units that exactly fill 2 × 3 merged into a large one, only where the large one is blocked and stands right in front of somebody; a unit with at least two empty cells along its axis made a patrol, its road crossing a lane; a straight line of 2–3 units, nose to tail, made a train whose leader can't leave with the first tap.
 4. **The hard part first** (`roles.ts` `design`, numbers in `curriculum.pressure`, rows by level and tier). Turners and plain sleepers are placed (a sleeper only where a unit runs straight into it and it stands in someone's way). Then the countdowns go on units deep inside (`minDig` aimed taps), far apart; some of them are **held** (`hold`): tied to another unit nearby (3–7 cells: a rope across the board is hard to read) that can't leave at once, asleep where a unit can run into them, or caged, by whichever of rope, sleeper and cage the level shows (sleeper and cage after their first show). A countdown is never so deep that its rescue from the start takes more than half the level (`rescueShare` 0.5 of the units): a countdown freed only at the end is a timer for the whole level, not a "this one first". Sleeping bombs (`sleepBombs`) and plain ropes (`ropes`) next. The **reference play** rescues the countdowns one by one, the quickest rescue first (`focus.ts`: free whatever stands first in the countdown's way, then whatever stands in that one's way; untie it by freeing the rope's holder; wake it by running a unit into it; any out for a cage; push forward with a bump when nothing in the way can leave), then the solver clears the rest. From that play: each countdown gets `seconds = tap at which it is out × pace (3 s: a player who knows the order, thinking a little) + slack`, rounded up to 5, no two the same (`slack` 30 s on the timer's first level, 15 normal, 10 hard); `bombs` go on units that bump in it (those on the way to a countdown first, never one that left by following another out: a bomb doesn't follow), deep inside and apart, with `bumps = bumps it makes and takes + margin` (3 on the bomb's first level, 2 normal, 1 hard: not one spare bump); a sleeping bomb gets the same. The reference play must still win with the real seconds and bumps.
 5. **Accept.** Ducks nobody runs into in the reference play are lifted and the level is measured again; then every check below must pass (`checkLevel`); levels 1–5 and every level before the bump lesson need no bump, the bump lesson 1–2; a first-show level before 20 locks at most `introTrapMax` of casual plays, any level at most `trapMax` (0.6, hard 0.9: hard, not hopeless). Of the tries (`--tries`, default 24; levels 1–50 needed 48 to 160) the one closest to the planned grade and size is kept (a hard level short of its grade counts as further off).
 
 ### Levels 1-100: from key moments (owner 2026-12-23)
 
-The owner: 「所有游戏，前 100 关都正式生成。」 These levels are made and checked by `tools/tapout/craft.ts` (`./run.sh board-craft`), not by the plan of grades above; the numbers are in `curriculum.first100`.
+The owner: 「所有游戏，前 100 关都正式生成。」 and then: 「难度不要乱改。总之，前50关就要出现所有的玩法，50关以后就不要有那种太简单的玩法了。」
 
-**The curve.** 1-9 and every level that shows a piece for the first time teach; the level after a new piece is mild; 10 is the first hard one, then 14, 20, 24, 30, 34, 40 and every fifth from 45; the level after a hard one is easy (or the next lesson); the rest are medium. 50 and 100 are the hardest. The tag Hard and the double coins stay on every tenth level from 20 (`curriculum.hard`, a rule of the games).
+**A level keeps its number and its tier.** teach = 1-9 and the levels that show a piece first; hard = every tenth from 20 (`curriculum.hard`, the tag Hard and the double coins); normal = the others up to 50; late = the others after 50. All pieces show by level 38. A level is made anew only for a named fault, by one of the same tier; `./run.sh board-craft 1-100 --check` names them (`curriculum.first100.stay`):
+
+| fault | when |
+|---|---|
+| does not do what its tier says | a hard level, or any level after 50, that a thoughtless way of tapping wins in more than 2 of 10 games |
+| a lesson that is too hard | a teach level that a player who slips one tap in ten wins in less than 7 of 10 |
+| lost by guessing | a bump that lets somebody out at once and loses for sure, with no bomb in it and no ring of up to 6 waiting pieces that shows why |
+| an opening that loses | more than 2 first bumps lose for sure, or a piece that leaves first (there are always pieces free to leave, so nobody has to bump at the start) |
+| a repeat | a mirror copy inside the first 100 |
+
+"For sure" = a long search at 2 s a tap finds no way either. A normal level up to 50 that is won without thinking is no fault.
 
 **What can be a choice in this game.** Leaving the board never hurts, so there are two: *now or later* (which countdown is dug out while others and all the free pieces wait) and *whose bump is spent* (a bump that makes room costs a bomb a bump it needs, or locks pieces against each other). Countdowns that do not depend on each other are no trap: the lowest number first is always right.
 
@@ -157,23 +167,21 @@ The owner: 「所有游戏，前 100 关都正式生成。」 These levels are m
 | planner | works out the order of the countdowns and whose bump makes room before the first tap (the clocks wait for it), 3 s a tap |
 | slip | the planner with one tap in ten going wrong, planning anew after it |
 | key moment | a point on the planner's way where the choice that looks best loses: `sweep` (clear away what is free first), `order` (the lowest countdown first), `bomb` (a bump that lets somebody out but spends a bump the bomb needs), `jam` (a bump that lets somebody out but closes a ring of at most 4 pieces). A bomb that shows 1 and goes off with that very bump tempts nobody and does not count |
-| guess | such a point without a bomb and without a short ring near it: the screen does not say why it loses. Not allowed |
 
-**The lines** (`first100.kinds`; `./run.sh board-craft 1-100 --check` says which levels break one):
+**What a new one must be** (`first100.kinds`):
 
-| kind | key moments | of them choices of a bump or an order | thoughtless wins at most | a slipping player wins at least | first bumps that already lose |
-|---|---|---|---|---|---|
-| teach | 0-2 | - | - | 90 % | 0 |
-| mild | 0-2 | - | 50 % | 90 % | 0 |
-| easy | 1-2 | - | 50 % | 80 % | 0 |
-| medium | 2-3 | 1 | 20 % | 60 % | 0 |
-| hard (10: 2-3 moments, 14: 3-5: bombs only, the countdown comes on 15) | 4-5 | 2 | 20 % | 50 % | at most 2 |
+| tier | key moments | of them choices of a bump or an order | thoughtless wins at most | a slipping player wins at least |
+|---|---|---|---|---|
+| teach | 0-2 | - | - | 90 % |
+| normal | 0-3 | - | 60 % | 75 % |
+| hard | 4-5 (20: 3-5) | 2 | 20 % | 50 % |
+| late | 2-3 | 1 | 20 % | 60 % |
 
-A piece that can leave may be the first tap on any level. The rates only check; the key moments decide.
+No opening that loses, no guess. The rates only check; the key moments decide.
 
-**How one is made.** A layout as in steps 1-3 above (a source no other level up to 200 uses, 40-64 pieces), then small changes one at a time, kept when they come nearer to the lines: a bomb on a piece that a tempting wrong bump would touch while the plan still needs a bump of its own; a countdown deep inside, its seconds from the plan at 3 s a tap plus 10-30 s; a plain piece turned round. Then every check below. A level that is on its lines is left alone.
+**How one is made** (`tools/tapout/craft.ts`, `./run.sh board-craft <levels>`). First the level's own board is repaired with small changes, one at a time, kept when they come nearer to the lines: a bomb on a piece that a tempting wrong bump would touch while the plan still needs a bump of its own; a countdown deep inside, its seconds from the plan at 3 s a tap plus 10-30 s; a plain piece turned round. Where eight goes at that do not do it, a new layout as in steps 1-3 above (a source no other level up to 200 uses), then the same small changes. Then every check below.
 
-**What was wrong before** (measured 2026-12-23): 63 of the levels 10-100 were won by a thoughtless player in more than 3 of 10 games, 83 held at most one key moment, 22 a guess, 52 had no way through at 3 s a tap, 72 and 76 were mirror copies. The old `trap` measure missed it because its casual player takes 3 s a tap: free pieces cost him the time that a quick thoughtless player has.
+**Before** (measured 2026-12-23): in 1-50 nine levels had a fault: 20, 30, 40 and 50 (won without thinking in 38-55 % of games), 13 and 48 (guesses), 28 and 35 (lessons a slipping player lost in 35-40 %), 36 (four losing first bumps). In 51-100 it was 42: most were won without thinking, 72 and 76 were mirror copies. The old `trap` measure missed it because its casual player takes 3 s a tap: free pieces cost him the time that a quick thoughtless player has.
 
 **After level 100: harder, by grade** (the plan below was made for 51-200)
 

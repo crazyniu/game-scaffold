@@ -1,13 +1,13 @@
 # Changelog
 
-## 2026-12-23: levels 1–100 made from key moments
+## 2026-12-23: levels 1–100 checked one by one, the faulty ones made anew
 
-The owner: 「所有游戏，前 100 关都正式生成。」 and 「难应该难在哪里，而不是机器人通过的概率。难是让他动脑去选择先放哪个方块，后放哪个方块。」
+The owner: 「所有游戏，前 100 关都正式生成。」, 「难应该难在哪里，而不是机器人通过的概率。难是让他动脑去选择先放哪个方块，后放哪个方块。」, and then 「难度不要乱改。总之，前50关就要出现所有的玩法，50关以后就不要有那种太简单的玩法了。」
 
-- **Measured first** (`./run.sh board-measure`): of the levels 10–100, 63 were won by a thoughtless player in more than 3 of 10 games, 83 held at most one key moment, 22 held a guess, 52 could not be cleared at 3 s a tap, 72 and 76 were mirror copies. Every one had a countdown and a bomb; they stood where the careless order did not touch them.
-- **New lines per kind of level** (`curriculum.first100`: teach, mild, easy, medium, hard), a ruler (`core/tapout/players.ts`, `moments.ts`) and a maker (`tools/tapout/craft.ts`, `./run.sh board-craft`); README "Levels 1-100: from key moments". `./run.sh board-play` plays a level by hand from what the screen shows.
-- **Order of the lessons**: the bump is taught on 7, the bomb moves from 15 to 9 and the countdown from 9 to 15, so that the first hard level (10) can hang on whose bump is spent: with countdowns alone "the lowest number first" is always right. The games explain a piece when it first shows, not on a level number, so nothing changes in them.
-- Levels that kept every line stayed as they were; the others are new boards. The mirror copies 201–1500 follow the new 21–50.
+- **A level keeps its number and its tier; only a named fault gets it replaced** (README "Levels 1-100: from key moments"): 9 levels of 1–50 (13, 20, 28, 30, 35, 36, 40, 48, 50) and 42 of 51–100 (all but 55, 58, 62, 65, 71, 80, 86, 93).
+- Main fault: a hard level, or one after 50, that somebody wins who taps without thinking. Every one of them had a countdown and a bomb, but they stood where the careless order did not touch them.
+- New: a ruler (`core/tapout/players.ts`, `moments.ts`, `./run.sh board-measure`), a maker (`tools/tapout/craft.ts`, `./run.sh board-craft`, `--check`) and `./run.sh board-play` (a level by hand from what the screen shows).
+- The lessons keep their places (countdown 10, bomb 15). The mirror copies 201–1500 follow the new 21–50.
 
 ## 2026-12-14 (night, last): ropes retired
 

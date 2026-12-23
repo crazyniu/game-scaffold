@@ -76,7 +76,12 @@ export function kindOf(n: number): Kind {
   if (F.hard.includes(n - 1)) return 'easy';
   return 'medium';
 }
-const lineOf = (n: number): Line => ({ ...F.kinds[kindOf(n)], ...(F.levels[String(n)] ?? {}) });
+function lineOf(n: number): Line {
+  const L: Line = { ...F.kinds[kindOf(n)], ...(F.levels[String(n)] ?? {}) };
+  if (C.intro.timer > n) L.timers = [0, 0];
+  if (C.intro.bomb > n) L.bombs = [0, 0];
+  return L;
+}
 
 interface Read {
   plan: Plan | null;

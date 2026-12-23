@@ -174,14 +174,17 @@ function weigh(n: number, l: Layout, L: Line, bar: number, games = 24, slips = 1
   const lack = Math.max(0, L.bombs[0] - bombs) + Math.max(0, L.timers[0] - clocks);
   let off = 3 * Math.max(miss, few) + 3 * over + 3 * guess + lack;
   const why = [lack ? 'too few bombs or countdowns' : '', miss || few ? 'too few key moments' : '', over ? 'too many key moments' : '', guess ? 'guesses' : ''].filter(Boolean);
+  // cheapest question first; a candidate that is already farther off than the one it would replace is not asked on
+  if (off > bar) return { l, plan, off, why: why.join(' + ') };
+  const tl = Math.max(0, thoughtlessShare(g, n, games).share - L.thoughtless);
+  if (tl) why.push('won without thinking');
+  off += 6 * tl;
   if (off > bar) return { l, plan, off, why: why.join(' + ') };
   const open = losingOpenings(g);
   const lose = Math.max(0, open.exits) + Math.max(0, open.bumps - L.openings);
   if (lose) why.push('an opening that loses');
   off += lose;
-  const tl = Math.max(0, thoughtlessShare(g, n, games).share - L.thoughtless);
-  if (tl) why.push('won without thinking');
-  off += 6 * tl;
+  if (off > bar) return { l, plan, off, why: why.join(' + ') };
   const sl = Math.max(0, L.slip - slipShare(g, n, plan, slips));
   if (sl) why.push('a slip costs the level');
   off += 6 * sl;
@@ -333,9 +336,11 @@ function change(s: State, L: Line, dig: number, rng: Rng): Layout | null {
   return l;
 }
 
-/** changes tried on one layout, and how many in a row may fail to bring it nearer */
-const STEPS = 60;
+/** changes tried on one layout, and how many in a row may fail to bring it nearer: more on one that is nearly there */
+const STEPS = 240;
 const PATIENCE = 18;
+const PATIENCE_NEAR = 70;
+const NEAR = 4;
 
 function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { found: Found | null; why: Map<string, number>; tries: number } {
   const L = lineOf(n);
@@ -381,7 +386,7 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
       no('layout: first taps already lose');
       continue;
     }
-    for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < PATIENCE && Date.now() < until; step++) {
+    for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < (s.off <= NEAR ? PATIENCE_NEAR : PATIENCE) && Date.now() < until; step++) {
       const l = change(s, L, dig, rng);
       idleSteps++;
       if (!l) continue;

@@ -64,8 +64,26 @@ function outs(l: Layout, taps: number[]): number[] {
   return at;
 }
 
+/** countdowns that a new obstacle holds up get the time the way through needs now, never less than they had */
+function retime(l: Layout): Layout | null {
+  if (!l.units.some((u) => u.seconds !== undefined)) return l;
+  const slow = copy(l);
+  for (const u of slow.units) if (u.seconds !== undefined) u.seconds += 200;
+  const plan = planFrom(Game.from(slow));
+  if (!plan) return null;
+  const { out } = trace(slow, plan.taps);
+  for (const [i, u] of l.units.entries()) if (u.seconds !== undefined && out[i] > 0) u.seconds = Math.max(u.seconds, Math.ceil((out[i] * C.pressure.pace + SPARE) / 5) * 5);
+  return l;
+}
+const SPARE = 20;
+
 /** the same kind once more on the board, somewhere else or with another count; null when this try finds no place */
 export function again(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
+  const o = place(l, kind, rng);
+  return o && kind !== 'timer' && kind !== 'bomb' ? retime(o) : o;
+}
+
+function place(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
   if (kind === 'cage') {
     const cages = l.overlays.filter((o) => o.type === 'cage');
     const o = without(l, kind);

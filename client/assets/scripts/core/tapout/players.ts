@@ -54,7 +54,7 @@ export function harmless(g: Game, i: number): boolean {
   return !g.units[i].bomb && !(r.hit >= 0 && g.units[r.hit].bomb);
 }
 
-function thoughtlessTap(g: Game, who: Thoughtless, rng: Rng): number {
+export function thoughtlessTap(g: Game, who: Thoughtless, rng: Rng): number {
   if (who === 'any') {
     const all: number[] = [];
     g.units.forEach((u, i) => {

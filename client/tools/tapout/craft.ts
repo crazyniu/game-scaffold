@@ -17,9 +17,10 @@ import { Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
 import { aimedTaps, idle, onRim } from '../../assets/scripts/core/tapout/matters';
 import { measure } from '../../assets/scripts/core/tapout/metrics';
 import { losingOpenings, Moment, moments } from '../../assets/scripts/core/tapout/moments';
-import { End, HEARTS, HEARTS_FROM, Plan, planFrom, playPlanner, playThoughtless, THOUGHTLESS } from '../../assets/scripts/core/tapout/players';
+import { End, HEARTS, HEARTS_FROM, Plan, planFrom, playPlanner, playThoughtless, stirring, THOUGHTLESS } from '../../assets/scripts/core/tapout/players';
 import { candidates, design, DesignPlan } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
+import { exits } from '../../assets/scripts/core/tapout/solver';
 import { C, copy, layOut, ORDER, ROOT } from './make';
 import { write } from './write';
 
@@ -269,9 +270,44 @@ function trace(l: Layout, taps: number[]): { hits: number[]; out: number[]; chai
   return { hits, out, chained };
 }
 
+/**
+ * pieces a tempting wrong bump would touch while the plan still needs a bump of theirs: a bomb there makes that bump a
+ * choice of whose bump is spent
+ */
+function lures(l: Layout, taps: number[]): number[] {
+  const g = Game.from(l);
+  // bumps the plan still makes and takes, per piece, after each tap
+  const total = trace(l, taps).hits;
+  const done = l.units.map(() => 0);
+  const out = new Set<number>();
+  for (const t of taps) {
+    if (!g.canExit(t)) {
+      const before = new Set(exits(g));
+      for (const i of stirring(g)) {
+        if (i === t) continue;
+        const h = g.reach(i).hit;
+        const both = h >= 0 ? [i, h] : [i];
+        const need = both.filter((j) => total[j] - done[j] > 0);
+        if (!need.length) continue;
+        const c = g.clone();
+        c.tap(i);
+        if (c.status === 'won' || exits(c).some((k) => !before.has(k))) for (const j of need) out.add(j);
+      }
+    }
+    for (const ev of g.tap(t).concat(g.elapse(C.pressure.pace))) {
+      if (ev.type !== 'bump') continue;
+      done[ev.unit]++;
+      if (ev.hit >= 0) done[ev.hit]++;
+    }
+  }
+  return Array.from(out);
+}
+
+const BACK: Record<string, string> = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
 const deepIn = (l: Layout, i: number, dig: number): boolean => aimedTaps(l, i) >= dig && !onRim(l, l.units[i].x, l.units[i].y, l.units[i].w, l.units[i].h);
 
-/** one small change of the countdowns and bombs, never of the layout: whose bumps count, which piece has a clock, how long */
+/** one small change: whose bumps count, which piece has a clock, how long, or a plain piece that faces the other way */
 function change(s: State, L: Line, dig: number, rng: Rng): Layout | null {
   const l = copy(s.l);
   const { hits, out, chained } = trace(l, s.plan.taps);
@@ -296,8 +332,16 @@ function change(s: State, L: Line, dig: number, rng: Rng): Layout | null {
     if (clocks.length) ways.push('seconds', 'seconds', 'move clock');
     if (clocks.length > L.timers[0]) ways.push('no clock');
   }
+  if (L.moments[1] > 0) ways.push('turn', 'turn', 'turn');
   if (!ways.length) return null;
   const way = rng.pick(ways);
+  if (way === 'turn') {
+    const pool = candidates(l).filter((i) => BACK[l.units[i].facing]);
+    if (!pool.length) return null;
+    const i = rng.pick(pool);
+    l.units[i] = { ...l.units[i], facing: BACK[l.units[i].facing] as (typeof l.units)[number]['facing'] };
+    return l;
+  }
   const plain = (i: number): void => {
     const { bumps: _b, seconds: _s, ...u } = l.units[i];
     void _b;
@@ -314,7 +358,8 @@ function change(s: State, L: Line, dig: number, rng: Rng): Layout | null {
     if (way === 'move bomb') plain(rng.pick(bombs));
     const pool = free(marked).filter((i) => hits[i] > 0 && hits[i] + L.margin[0] <= 5);
     if (!pool.length) return null;
-    const i = rng.pick(pool);
+    const lure = lures(l, s.plan.taps).filter((i) => pool.includes(i));
+    const i = rng.pick(lure.length && rng.randf() < 0.8 ? lure : pool);
     l.units[i] = { ...l.units[i], role: 'bomb', bumps: Math.min(5, hits[i] + rng.rangeI(L.margin[0], L.margin[1])) };
   }
   if (way === 'seconds') {
@@ -379,10 +424,10 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
       no('layout: clears almost without a bump');
       continue;
     }
-    // bombs and countdowns only take ways away: a layout with a first tap that already loses keeps it
+    // bombs and countdowns only take ways away: a layout with several first taps that already lose hardly gets rid of them
     const first = losingOpenings(Game.from(s.l));
-    if (first.exits || first.bumps > L.openings) {
-      no('layout: a first tap already loses');
+    if (first.exits > 1 || first.bumps > L.openings + 1) {
+      no('layout: first taps already lose');
       continue;
     }
     for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < PATIENCE && Date.now() < until; step++) {

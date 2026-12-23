@@ -1,12 +1,26 @@
 // client/tools/font_shape.mjs finds a letter part the cut font lacks (a box inside a word), in the scripts that take letters apart.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, it } from 'node:test';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, describe, it } from 'node:test';
 import { CLIENT } from './helpers';
 
 const tool = import('../tools/font_shape.mjs');
 const font = (lang: string): Buffer => readFileSync(join(CLIENT, `assets/resources/font/game_${lang}.ttf`));
+
+/** What the check says about a game with the shipped fonts and these texts */
+async function check(csv: string): Promise<string[]> {
+  const game = mkdtempSync(join(tmpdir(), 'font-shape-'));
+  after(() => rmSync(game, { recursive: true, force: true }));
+  for (const path of ['assets/scripts/ui/res.ts', 'assets/boot', 'assets/resources/font']) {
+    mkdirSync(dirname(join(game, 'client', path)), { recursive: true });
+    symlinkSync(join(CLIENT, path), join(game, 'client', path));
+  }
+  mkdirSync(join(game, 'i18n'));
+  writeFileSync(join(game, 'i18n/strings.csv'), csv);
+  return (await tool).checkGame(game).out;
+}
 
 /** The font with one character taken out of every Unicode table (format 4 and 12), as a subset that never asked for it */
 function without(bytes: Buffer, code: number): Buffer {
@@ -48,6 +62,20 @@ describe('every text has its glyphs in the shipped fonts (tools/font_shape.mjs)'
   it('a letter the font does not have at all is named', async () => {
     const { missingGlyphs, openFont } = await tool;
     assert.deepEqual(missingGlyphs(openFont(font('latin')), ['Ход 3']), { boxes: [], letters: ['Х', 'о', 'д'] });
+  });
+
+  it('the whole check fails for a letter outside the cut, in every language, also those shown in the game font', async () => {
+    const head = 'keys,zh_CN,ja,it,ru\n';
+    assert.deepEqual(await check(`${head}A,设置,設定,Livello,Уровень\n`), []);
+    assert.deepEqual(await check(`${head}A,设置龘,設定,Livello,Уровень\n`), ['zh_CN: not in the font: 龘']);
+    assert.deepEqual(await check(`${head}A,设置,設定鱻,Livello,Уровень\n`), ['ja: not in the font: 鱻']);
+    assert.deepEqual(await check(`${head}A,设置,設定,Livelloǯ,Уровень\n`), ['it: not in the font: ǯ']);
+    assert.deepEqual(await check(`${head}A,设置,設定,Livello,Уровеньѫ\n`), ['ru: not in the font: ѫ']);
+  });
+
+  it('a missing sign counts too; a space or line break draws nothing, and the arrow is the one sign Russian and Bengali type lacks', async () => {
+    assert.deepEqual(await check('keys,zh_CN,ru,bn\nA,"设置\u202f\n置⚙",Повтор →,→\n'), ['zh_CN: not in the font: ⚙']);
+    assert.deepEqual(await check('keys,ru\nA,Повтор ↦\n'), ['ru: not in the font: ↦']);
   });
 
   it('reads the languages and their fonts from ui/res.ts, and quoted CSV fields', async () => {

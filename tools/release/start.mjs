@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// First step of every version update (owner 2026-12-22): open PRs and issues are dealt with before the version is raised.
-//   ./run.sh release-start            what is open, and what still needs a decision; exit 1 while anything is undecided
+// First step of every version update (owner 2026-12-22): every open PR is merged or closed and every issue decided before the version is raised.
+//   ./run.sh release-start            what is open; exit 1 while a PR is open, whatever its labels, or an issue is undecided
 //   ./run.sh release-start --submit   the same before the store submission: also exit 1 while a `next-release` issue is open,
 //                                     or while nobody confirmed that the store page shows the game as it is (store_current.mjs)
 //
 // 1. Pull requests, oldest first. Read the diff, bring it up to date with main, merge after CI passes; finish a draft or close it
-//    with the reason. One that another session is working on: ask that session, don't take it over.
+//    with the reason; no label leaves a PR for later. One that another session is working on: ask that session, don't take it over.
 // 2. Issues, `next-release` first, then all others. Do it and close it; or label it `next-release` (goes into this version);
 //    or label it `later` with a comment that says why. Earlier `later` items are read again at every version.
 // 3. Only then raise the version. Run it again with --submit before the stores: steps that can only happen after the release
@@ -48,15 +48,15 @@ const all = list('issue', 'number,title,labels,body,updatedAt').map((i) => ({ ..
 const checklists = all.filter((i) => /^- \[[ x]\] (~~)?\*\*A1\*\*/m.test(i.body));
 const issues = all.filter((i) => !checklists.includes(i));
 
-const later = [...prs, ...issues].filter((x) => has(x, 'later'));
-const undecided = [...prs, ...issues].filter((x) => !has(x, 'later') && !(x.kind === 'issue' && has(x, 'next-release')));
+const later = issues.filter((x) => has(x, 'later'));
+const undecided = [...prs, ...issues.filter((x) => !has(x, 'later') && !has(x, 'next-release'))];
 const now = issues.filter((i) => has(i, 'next-release') && !has(i, 'later'));
 
 const show = (title, items) => {
   console.log(`\n${title}: ${items.length}`);
   for (const x of items) console.log(`  ${x.kind} #${x.number}  ${x.title}${x.note ? `  [${x.note}]` : ''}  (${x.updatedAt.slice(0, 10)})`);
 };
-show('To decide (merge or close the PR, do the issue, or label it next-release / later)', undecided);
+show('To decide (merge or close the PR; do the issue, or label the issue next-release / later)', undecided);
 show('In this version (next-release)', now);
 show('Left for later (read again: still true?)', later);
 for (const c of checklists) console.log(`\nChecklist issue #${c.number}: ./run.sh setup-left ${c.number}`);
@@ -73,5 +73,5 @@ if (submit) {
 }
 const open = undecided.length + (submit ? now.length : 0) + page;
 console.log(open ? `\n✗ ${open} to deal with before ${submit ? 'the submission' : 'the version is raised'}`
-  : `\n✓ ${submit ? 'nothing open for this version' : `every PR and issue is decided; ${now.length} to do in this version`}`);
+  : `\n✓ ${submit ? 'nothing open for this version' : `no PR is open, every issue is decided; ${now.length} to do in this version`}`);
 process.exit(open ? 1 : 0);

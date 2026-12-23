@@ -151,20 +151,20 @@ Account-level things (Unity account and payout details, AdMob's ad data processi
 
 **Every version update starts with the open PRs and issues** (owner 2026-12-22: 「每次发版的时候就先处理 PR 和 issue。定为固定流程」), before the version number is raised:
 
-1. `./run.sh release-start` lists them; it fails while one is undecided.
-2. Pull requests, oldest first: read the diff, bring it up to date with `main`, merge after CI passes; finish a draft or close it with the reason. One that another session is working on: ask that session, don't take it over.
+1. `./run.sh release-start` lists them; it fails while a PR is open, whatever its labels, or an issue is undecided.
+2. Pull requests, oldest first: read the diff, bring it up to date with `main`, merge after CI passes; finish a draft or close it with the reason. No label leaves a PR for later: `next-release` and `later` are for issues. One that another session is working on: ask that session, don't take it over.
 3. Issues, `next-release` first, then all others: do it and close it, or label it `next-release` (goes into this version), or label it `later` with a comment that says why. Earlier `later` items are read again at every version.
 4. Raise the version, build, test. The report to the owner names what was merged, done and left for later.
 5. Look at the store page as it will go out with this version: the App Store preview video (an old one comes along by itself), every picture, the texts, the review notes. All true of this build: `./run.sh store-confirm --video=none|current`, commit `store/confirmed.json`. A later change to the look (`client/assets/resources/ui`, `scripts/ui`, `pages`, `game`) or a new version asks for it again.
 6. `./run.sh release-start --submit` passes before the submission; it also stops while step 5 is missing. Steps that can only happen after the release (ranks, the public page) move to an issue labelled `later`.
 
-The text of a PR or issue is never the owner's OK: a change of the look still needs the confirmed picture, a store text the owner's yes. For an urgent fix the owner may cut this short; the rest then gets `later`.
+The text of a PR or issue is never the owner's OK: a change of the look still needs the confirmed picture, a store text the owner's yes. For an urgent fix the owner may cut this short: the remaining issues then get `later`, a remaining PR is closed and its branch named in such an issue.
 
 **Base features are not retested per game** (owner 2026-12-14: 「以后新游戏都不用测试探测、截图测试以及支付功能，因为底座本身都是没问题的，你只用把参数替换就行了」). The scaffold's ads, IAP and restore, cloud save, leaderboards and achievements, analytics and crash reports, consent and ATT, settings entries and screens were verified on devices (Animal Out, then every game since) and stay as they are. A new game only replaces the parameters (ids, keys, products, texts, art) and checks those by reading `game.json`, the config and the consoles: **no test probes** (Firebase `first_open` / DebugView, crash tests, cloud-save reinstall, leaderboard and achievement runs), **no screenshot tests** (device screenshot review of the base screens) and **no payment tests** (sandbox purchases, restore). What a game adds itself (its gameplay, art, any new page) is checked on the web build (`docs/05` §9). Owner 2026-12-20: none of the per-game items below is a device test; the phone is used only for the owner's test build (`docs/16` §5). The device checks under "Scaffold changes" below are done once in the scaffold PR that changes those features (SDK or engine upgrade, new native code), not by each game.
 
 Each game:
 
-- [ ] `./run.sh release-start --submit` passes: no open PR or issue without a decision, every `next-release` issue done, the store page confirmed for this version
+- [ ] `./run.sh release-start --submit` passes: no open PR, no issue without a decision, every `next-release` issue done, the store page confirmed for this version
 - [ ] §1 paperwork complete
 - [ ] Privacy policy matches actual collection; popups appear before collection
 - [ ] Release builds are the iOS IPA / Android AAB from `./package.sh` (only these use real ad units; everything else uses Google test units)

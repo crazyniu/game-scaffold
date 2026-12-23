@@ -56,7 +56,11 @@ export class GameState {
   /** Per cell: still covered */
   cover: boolean[];
   readonly frost: boolean[];
+  /** Per cell: finished orders at which its ice thaws; 0 = no ice, or ice of an old level that a neighbour opens */
+  readonly thaw: number[];
   readonly chainIce: boolean;
+  /** The cells lie as a heap (types.ts `pile`) */
+  readonly pile?: 1 | -1;
   readonly mystery: boolean[];
   readonly sides: number;
   readonly magic: number;
@@ -96,7 +100,12 @@ export class GameState {
     this.stacks = lv.cells.map((c) => (c ? c.slice() : []));
     this.gap = lv.cells.map((c) => c === null);
     this.chainIce = !!lv.chainIce;
+    this.pile = lv.pile;
     this.frost = lv.cells.map((c, i) => !!c && !!lv.frost?.includes(i));
+    this.thaw = lv.cells.map(() => 0);
+    lv.frost?.forEach((i, k) => {
+      if (this.frost[i]) this.thaw[i] = lv.thaw?.[k] ?? 0;
+    });
     this.mystery = lv.cells.map((c, i) => !!c && !!lv.mystery?.includes(i));
     this.cover = this.frost.slice();
     for (const i of lv.cover ?? []) if (i >= 0 && i < this.cover.length && !this.gap[i]) this.cover[i] = true;
@@ -161,9 +170,19 @@ export function boxFor(s: GameState, kind: number): number {
   return best;
 }
 
-/** The four cells next to `cell` */
+/** The number on the ice of `cell`: orders still to finish until it thaws; 0 = no ice there, or ice without a number */
+export function iceLeft(s: GameState, cell: number): number {
+  return s.cover[cell] && s.thaw[cell] ? Math.max(1, s.thaw[cell] - s.done) : 0;
+}
+
+/** Does taking an item next to `cell` open it? True for paper (and the ice of old levels), never for ice with a number */
+export function opensByNeighbour(s: GameState, cell: number): boolean {
+  return s.cover[cell] && !s.thaw[cell];
+}
+
+/** The cells touching `cell` */
 export function around(s: GameState, cell: number): number[] {
-  return neighbours(s.cols, s.rows, cell);
+  return neighbours(s.cols, s.rows, cell, s.pile);
 }
 
 /** Cells the player can tap now */
@@ -184,13 +203,13 @@ export function trayFree(s: GameState): number {
   return s.traySize - s.tray.length;
 }
 
-export type Mechanic = 'stack' | 'cover' | 'frost' | 'mystery' | 'sides' | 'magic' | 'chain';
-/** What this position uses, for the level's intro tips */
+export type Mechanic = 'stack' | 'cover' | 'ice' | 'mystery' | 'sides' | 'magic' | 'block';
+/** What this position uses, for the level's intro tips. Ice without a number (a run saved before rules 5) has no card */
 export function mechanics(s: GameState): Mechanic[] {
   const out: Mechanic[] = [];
   if (s.stacks.some((st) => st.length > 1)) out.push('stack');
   if (s.cover.some((c, i) => c && !s.frost[i])) out.push('cover');
-  if (s.cover.some((c, i) => c && s.frost[i])) out.push(s.chainIce ? 'chain' : 'frost');
+  if (s.cover.some((c, i) => c && s.thaw[i] > 0)) out.push(s.chainIce ? 'block' : 'ice');
   if (s.mystery.some((m, i) => m && s.stacks[i].length > 1)) out.push('mystery');
   if (s.sides > 1) out.push('sides');
   if (s.done < s.magic) out.push('magic');
@@ -204,7 +223,7 @@ export function armRocket(s: GameState): GameEvent[] {
   return [{ t: 'arm', cell: s.rocket }];
 }
 
-// Clear each cell once. Only ice propagates, using the same face-local neighbours as a tap.
+// Clear each cell once. Only linked ice propagates, using the same face-local neighbours as a tap.
 function unlock(s: GameState, cells: number[], ev: GameEvent[]): void {
   if (!cells.length) return;
   for (const i of cells) s.cover[i] = false;
@@ -219,6 +238,27 @@ function unlock(s: GameState, cells: number[], ev: GameEvent[]): void {
     }
   }
   ev.push({ t: 'open', cells });
+}
+
+// An order was finished: ice whose number is reached thaws, on both faces
+function melt(s: GameState, ev: GameEvent[]): void {
+  const cells: number[] = [];
+  for (let i = 0; i < s.cover.length; i++) if (s.cover[i] && s.thaw[i] > 0 && s.thaw[i] <= s.done) cells.push(i);
+  unlock(s, cells, ev);
+}
+
+// Ice never ends a game: when nothing is left to tap, the ice with the lowest number thaws at once. Levels are made so
+// that this needs items in the bag (level.ts iceTooLate); without it a player who used the bag often could be stuck
+function rescue(s: GameState, ev: GameEvent[]): void {
+  if (s.status !== Status.Playing) return;
+  let low = Infinity;
+  for (let i = 0; i < s.cover.length; i++) {
+    if (!s.cover[i] && s.stacks[i].length > 0) return;
+    if (s.cover[i] && s.thaw[i] > 0) low = Math.min(low, s.thaw[i]);
+  }
+  const cells: number[] = [];
+  for (let i = 0; i < s.cover.length; i++) if (s.cover[i] && s.thaw[i] === low) cells.push(i);
+  unlock(s, cells, ev);
 }
 
 /** The charged Magic Box opens the busiest row. Ties keep the first row. */
@@ -294,9 +334,9 @@ export function useShuffle(s: GameState, side = 0): GameEvent[] {
   return [{ t: 'shuffle', cells, stacks: stacks.map((st) => st.slice()) }];
 }
 
-// An item left `cell`: the covers around it break, and its own if the cell is empty now
+// An item left `cell`: the paper around it tears, and its own cover goes if the cell is empty now
 function opened(s: GameState, cell: number, ev: GameEvent[]): void {
-  const cells = around(s, cell).filter(n => s.cover[n]);
+  const cells = around(s, cell).filter((n) => opensByNeighbour(s, n));
   if (s.cover[cell] && !s.stacks[cell].length) cells.push(cell);
   unlock(s, cells, ev);
 }
@@ -307,6 +347,7 @@ function settle(s: GameState, box: number, ev: GameEvent[]): void {
   while (b.kind !== NONE && b.have >= s.need) {
     s.done++;
     ev.push({ t: 'done', box, kind: b.kind, done: s.done });
+    melt(s, ev);
     if (s.magic === s.done) {
       ev.push({ t: 'magic' });
       breakRow(s, ev);
@@ -352,6 +393,7 @@ function finish(s: GameState, ev: GameEvent[]): void {
     s.loseReason = LoseReason.Tray;
     ev.push({ t: 'lose', reason: LoseReason.Tray });
   }
+  rescue(s, ev);
 }
 
 /** A rocket with no blocked neighbour opens the nearest blocked cell on its own face, else the nearest anywhere */
@@ -451,7 +493,9 @@ export function revive(s: GameState): GameEvent[] {
   s.status = Status.Playing;
   s.loseReason = LoseReason.None;
   s.revived++;
-  return useBag(s);
+  const ev = useBag(s);
+  rescue(s, ev);
+  return ev;
 }
 
 /** The in-level bag is a voluntary sweep and does not count as a continue. */
@@ -547,6 +591,8 @@ export function loadState(lv: ShelfLevel, rules: ShelfRules, d: SavedState | nul
   s.taps = d.taps ?? 0;
   s.shuffles = d.shuffles ?? 0;
   if (s.shuffles < 0) return null;
+  // Ice still there although its number is reached: not a position of this level
+  if (s.cover.some((c, i) => c && s.thaw[i] > 0 && s.thaw[i] <= s.done)) return null;
   return fitsLevel(lv, s) ? s : null;
 }
 

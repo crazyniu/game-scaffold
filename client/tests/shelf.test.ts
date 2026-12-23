@@ -4,15 +4,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { passRate } from '../assets/scripts/core/shelf/bot';
-import { build, copyLevel, copyPlan, frameOf, generate, paramsFor } from '../assets/scripts/core/shelf/level';
+import { build, copyLevel, copyPlan, frameOf, generate, iceTooLate, kindOf, paramsFor } from '../assets/scripts/core/shelf/level';
 import * as Rules from '../assets/scripts/core/shelf/rules';
 import { GameState, LoseReason, Status } from '../assets/scripts/core/shelf/rules';
 import { dealSum, measure, pressure, routeAt, squeeze } from '../assets/scripts/core/shelf/solve';
-import { NONE, boardsOf, levelFileName } from '../assets/scripts/core/shelf/types';
+import { NONE, boardsOf, iceGroups, levelFileName, neighbours } from '../assets/scripts/core/shelf/types';
 import type { ShelfLevel, ShelfLevelsConfig, ShelfRules } from '../assets/scripts/core/shelf/types';
+import { Rng } from '../assets/scripts/core/rng/rng';
+import { bases, fits, frameOfLevel, misfit, unseen } from '../tools/shelf/fit';
+import { judge, STEPS, stepsOf } from '../tools/shelf/steps';
 import { ROOT, readJson } from './helpers';
 
-/** The shelf board: its plan and its level files */
+/** The shelf board: its plan, its bases and its level files */
 const CONFIG = join(ROOT, 'boards/shelf');
 
 const cfg = readJson<ShelfLevelsConfig>(join(CONFIG, 'curriculum.json'));
@@ -250,48 +253,67 @@ test('parameters that cannot work are reported', () => {
   assert.throws(() => frameOf({ ...p, map: ['ooooo', 'ooooo'] }), /map row 2/);
 });
 
-/** Levels 1-50 are designed; 51-500 are the boards of 21-50 again, flipped and with other pictures (owner 2026-12-18, boards/shelf/README.md "Copies") */
-const ORIGINALS = cfg.copies?.to ?? cfg.total;
+/** The last level of its own; the ones after it are bases seen again */
+const LAST = cfg.copies!.from - 1;
+const read = (id: number): ShelfLevel => readJson<ShelfLevel>(join(CONFIG, 'levels', `${levelFileName(id)}.json`));
+/** Levels that stand on a base of the shared shelf set (boards/shelf/README.md) */
+const MADE = new Map(fits().map((p) => [p.id, p]));
+const UP_TO_50 = [...MADE.values()].filter((p) => p.id <= LAST);
 
-test('levels after 50 are the boards of 21-50 in turn, never the easy ones, and no two passes look alike', () => {
-  assert.equal(cfg.total, 500);
-  assert.deepEqual(cfg.copies, { from: 21, to: 50, sets: ['a', 'b'] });
-  assert.equal(copyPlan(cfg, 50), null);
+test('from 51 on every level is a base mirrored or with other items, none of them easy, and no two look alike', () => {
+  const c = cfg.copies!;
+  assert.deepEqual([LAST, c.order.length, c.sets], [50, cfg.total - 50, ['a', 'b']]);
+  assert.equal(copyPlan(cfg, LAST, read(LAST)), null);
   const looks = new Map<number, Set<string>>();
-  for (let id = ORIGINALS + 1; id <= cfg.total; id++) {
-    const plan = copyPlan(cfg, id);
-    assert.ok(plan, 'plan ' + id);
-    assert.equal(plan.source, 21 + ((id - 51) % 30));
-    assert.ok((paramsFor(cfg, plan.source).tier ?? 0) >= 2, 'level ' + id + ' copies an easy level');
-    const source = generate(cfg, plan.source).level;
-    const copy = generate(cfg, id).level;
-    assert.deepEqual(copy, copyLevel(source, plan, id), 'level ' + id + ' copies ' + plan.source);
-    assert.equal(copy.kind, source.kind, 'kind ' + id);
-    assert.ok(plan.shift > 0 && plan.shift < source.kinds, 'pictures move on ' + id);
-    assert.equal(new Set(copy.cells.flatMap((c) => c ?? [])).size, source.kinds, 'kinds kept ' + id);
-    // the same pictures never sit on the same board twice: every pass of a board has its own set and shift
-    const seen = looks.get(plan.source) ?? new Set<string>([source.set + ' 0']);
-    const look = plan.set + ' ' + plan.shift;
-    assert.ok(!seen.has(look), 'level ' + id + ' repeats the look of an earlier pass of ' + plan.source);
-    looks.set(plan.source, seen.add(look));
+  const seen = new Map<number, number>();
+  for (let id = LAST + 1; id <= cfg.total; id++) {
+    const source = unseen(c.order[id - LAST - 1]) ?? read(c.order[id - LAST - 1]);
+    const plan = copyPlan(cfg, id, source)!;
+    const copy = read(id);
+    assert.deepEqual(copy, copyLevel(source, plan, id, kindOf(cfg, id)), `level ${id} is not made from ${source.id} (./run.sh shelf-build gen ${id} ${id})`);
+    assert.ok(id - (seen.get(source.id) ?? (source.id > cfg.total ? 0 : source.id)) >= 30, `level ${id} comes too soon after another one of ${source.id}`);
+    seen.set(source.id, id);
+    const look = `${plan.flipX} ${plan.set} ${plan.shift}`;
+    const before = looks.get(source.id) ?? new Set([`false ${source.set} 0`]);
+    assert.ok(!before.has(look), `level ${id} looks like an earlier one of ${source.id}`);
+    looks.set(source.id, before.add(look));
     const [a, b] = [Rules.replay(copy, cfg.rules, copy.ref), Rules.replay(source, cfg.rules, source.ref)];
-    assert.deepEqual([a.ok, a.peak], [b.ok, b.peak], 'plays as ' + plan.source);
-    assert.equal(dealSum(copy) === dealSum(source), false);
+    assert.deepEqual([a.ok, a.peak], [true, b.peak], `level ${id} plays as ${source.id}`);
+    const base = MADE.get(source.id)!;
+    const hard = base.tier === 'hard' || base.tier === 'super';
+    assert.equal(copy.kind !== 'normal', hard, `label of ${id}`);
+    assert.ok(stepsOf(base.got!) >= STEPS.medium[0], `level ${id} is too easy for its place`);
+    if (kindOf(cfg, id - 1) !== 'normal') assert.ok(!hard && stepsOf(base.got!) <= STEPS.medium[1], `level ${id} comes after a hard one`);
   }
 });
 
-test('curriculum.json: one parameter set per level, in order', () => {
-  assert.equal(cfg.fixed.length, ORIGINALS);
-  cfg.fixed.forEach((p, i) => assert.equal(p.id, i + 1));
+test('the labels stand where the apps in the stores have them: they pay the reward by their own list', () => {
+  // up to 1.0.6 a level after 50 has the label of 21 + (id - 51) % 30
+  for (let id = LAST + 1; id <= cfg.total; id++) assert.equal(kindOf(cfg, id), kindOf(cfg, 21 + ((id - 51) % 30)), `label ${id}`);
+  const want = { 10: 'hard', 16: 'hard', 20: 'hard', 25: 'boss', 30: 'hard', 35: 'hard', 40: 'boss', 45: 'hard', 50: 'boss' };
+  assert.deepEqual(Object.fromEntries(Object.entries(cfg.labels).filter(([id]) => Number(id) <= LAST)), want);
+  for (let id = 1; id <= cfg.total; id++) assert.equal(read(id).kind, kindOf(cfg, id), `label in the file of ${id}`);
+});
+
+test('curriculum.json: every level up to 50 has its parameters there or a base of the shared set, never both, and no base twice', () => {
+  const own = cfg.fixed.map((p) => p.id);
+  assert.deepEqual([...own, ...UP_TO_50.map((p) => p.id)].sort((a, b) => a - b), Array.from({ length: LAST }, (_, i) => i + 1));
+  for (const p of cfg.fixed) assert.equal(p.kind ?? 'normal', kindOf(cfg, p.id));
+  assert.equal(new Set([...MADE.values()].map((p) => p.base)).size, MADE.size);
+  // the other game on this set shows the base at its own number: the same level never stands at the same number in both
+  for (const p of MADE.values()) assert.ok(p.base !== p.id, `level ${p.id} is the same number in Bubble Fish`);
   assert.ok(cfg.rules.tray > 1 && cfg.rules.need > 1 && cfg.rules.boxes > 0);
 });
 
-test('every level file is what its parameters make, and its reference solution wins', () => {
+test('every level file is what its parameters or its base make, and its reference solution wins', () => {
+  const set = bases();
   for (let id = 1; id <= cfg.total; id++) {
     const path = join(CONFIG, 'levels', `${levelFileName(id)}.json`);
     assert.ok(existsSync(path), `level ${id} has no file (./run.sh shelf-build gen)`);
     const lv = JSON.parse(readFileSync(path, 'utf8')) as ShelfLevel;
-    assert.deepEqual(lv, generate(cfg, id).level, `level ${id} is stale (./run.sh shelf-build gen ${id} ${id})`);
+    const made = MADE.get(id);
+    if (made) assert.deepEqual(misfit(made, lv, set), [], `level ${id} (./run.sh shelf-build fit)`);
+    else if (id <= LAST) assert.deepEqual(lv, generate(cfg, id).level, `level ${id} is stale (./run.sh shelf-build gen ${id} ${id})`);
     const r = Rules.replay(lv, cfg.rules, lv.ref);
     assert.ok(r.ok, `level ${id}: the reference solution does not win`);
     assert.ok(r.peak < cfg.rules.tray);
@@ -302,36 +324,70 @@ test('every level file is what its parameters make, and its reference solution w
   }
 });
 
-test('difficulty is the tray squeeze the solver measures: every designed level sits in its tier and the curve rises', () => {
+test('a heap: a cell touches up to six others, both ways, and a mirrored heap keeps every contact', () => {
+  for (const pile of [1, -1] as const) {
+    for (const [cols, rows] of [[5, 5], [5, 4], [4, 3]]) {
+      for (let i = 0; i < cols * rows; i++) {
+        const near = neighbours(cols, rows, i, pile);
+        assert.ok(near.length <= 6 && new Set(near).size === near.length);
+        for (const n of near) assert.ok(neighbours(cols, rows, n, pile).includes(i), `${i} and ${n}`);
+        // on the picture a contact is one step along a row, or half a step on the next row
+        const x = (c: number): number => (c % cols) + (Math.floor(c / cols) % 2 ? -pile : pile) / 4;
+        for (const n of near) assert.ok(Math.abs(x(n) - x(i)) <= 1 && (Math.floor(n / cols) === Math.floor(i / cols) || Math.abs(x(n) - x(i)) === 0.5));
+      }
+    }
+  }
+  assert.equal(neighbours(5, 5, 12, 1).length, 6);
+  const p = { id: 0, cols: 5, rows: 4, pile: 1 as const, map: ['xoxox', 'ooooo', 'x999x', 'ooooo'], depth: 3, set: 'a', kinds: 8, dig: { rate: 0.97, peak: 4 }, chainIce: true as const };
+  let src: ReturnType<typeof build> = null;
+  for (let n = 1; !src && n <= 60; n++) src = build(p, R, n);
+  assert.ok(src);
+  for (const [flipX, flipY] of [[true, false], [false, true], [true, true]]) {
+    const copy = copyLevel(src.level, { source: 0, flipX, flipY, set: 'b', shift: 1 }, 1);
+    assert.equal(copy.pile, flipX !== flipY ? -1 : 1);
+    const [a, b] = [Rules.replay(src.level, R, src.level.ref), Rules.replay(copy, R, copy.ref)];
+    assert.ok(a.ok && b.ok && a.peak === b.peak);
+  }
+});
+
+test('every base of the set is won by its own route on the board it was made on (the heap of Bubble Fish)', () => {
+  for (const b of bases()) {
+    const r = Rules.replay(b.level, cfg.rules, b.level.ref);
+    assert.ok(r.ok && r.peak < cfg.rules.tray, `base ${b.id}`);
+    assert.equal(!!b.level.pile, b.id <= 50, `base ${b.id}: only 111 and 113 were made on a shelf`);
+  }
+});
+
+test('level 10 is the measure of the owner and never changes', () => {
+  assert.equal(dealSum(read(10)), '4642a9d3');
+});
+
+test('a level on a shared base measures as stored: its key steps, hardly a guess, every obstacle causes one', () => {
+  // the whole set takes a minute (./run.sh shelf-build fit measure 11-50); here one of each tier
+  for (const id of [17, 24, 30, 42, 50]) {
+    const p = MADE.get(id)!;
+    const { got, v, why } = judge(p.tier, read(id), cfg.rules);
+    assert.equal(v, 0, `level ${id}: ${why.join(', ')}`);
+    assert.deepEqual({ ...got, sum: p.got?.sum }, p.got, `level ${id}`);
+  }
+});
+
+test('the tutorial and level 26: the tray squeeze the solver measures sits in its tier', () => {
   // boards/shelf/README.md "Difficulty" (owner 2026-12-18): a robot's win rate is not the ruler. `got` is what solve.ts measured on the deal
-  assert.deepEqual(cfg.tiers.map((t) => t.name), ['tutorial', 'easy', 'medium', 'upper-middle', 'hard', 'super hard']);
   cfg.tiers.forEach((t, i) => i > 0 && assert.equal(t.tight[0], cfg.tiers[i - 1].tight[1] + 1, 'tiers leave no hole'));
-  const tight: number[] = [];
-  for (let id = 1; id <= ORIGINALS; id++) {
-    const p = paramsFor(cfg, id);
-    const lv = generate(cfg, id).level;
+  for (const p of cfg.fixed) {
+    const lv = generate(cfg, p.id).level;
     if (!p.tier) {
-      assert.ok(id <= 5, `level ${id} has no tier`);
-      assert.ok(Rules.replay(lv, cfg.rules, lv.ref).peak <= 1, `tutorial level ${id} needs the tray`);
+      assert.ok(p.id <= 5, `level ${p.id} has no tier`);
+      assert.ok(Rules.replay(lv, cfg.rules, lv.ref).peak <= 1, `tutorial level ${p.id} needs the tray`);
       continue;
     }
     const band = cfg.tiers[p.tier].tight;
-    assert.ok(p.got && p.tight, `level ${id} has no measure (./run.sh shelf-build pick)`);
-    assert.equal(p.got.sum, dealSum(lv), `level ${id}: the measure belongs to another deal (./run.sh shelf-build measure --write)`);
-    assert.ok(p.got.tight >= band[0] && p.got.tight <= band[1], `level ${id}: ${p.got.tight} tight decisions, tier ${cfg.tiers[p.tier].name} has ${band}`);
-    assert.ok(p.got.tight >= p.tight[0] && p.got.tight <= p.tight[1], `level ${id}: ${p.got.tight} tight decisions, wanted ${p.tight}`);
+    assert.ok(p.got && p.tight, `level ${p.id} has no measure (./run.sh shelf-build pick)`);
+    assert.equal(p.got.sum, dealSum(lv), `level ${p.id}: the measure belongs to another deal (./run.sh shelf-build measure --write)`);
+    assert.ok(p.got.tight >= band[0] && p.got.tight <= band[1], `level ${p.id}: ${p.got.tight} tight decisions, tier ${cfg.tiers[p.tier].name} has ${band}`);
     assert.ok(p.got.forced <= p.got.tight && p.got.tight <= p.got.parks);
-    tight[id] = p.got.tight;
   }
-  // labelled levels stand above the levels around them, and each stretch of ten is harder than the one before
-  const mean = (from: number, to: number): number => {
-    let sum = 0;
-    for (let id = from; id <= to; id++) sum += tight[id];
-    return sum / (to - from + 1);
-  };
-  for (const p of cfg.fixed) if (p.kind && p.kind !== 'normal') assert.ok(tight[p.id] > tight[p.id - 1] && tight[p.id] > tight[p.id + 1 > ORIGINALS ? p.id - 1 : p.id + 1], `level ${p.id} is labelled ${p.kind} but does not stand out`);
-  assert.ok(mean(6, 10) < mean(11, 20) && mean(11, 20) < mean(21, 30) && mean(21, 30) < mean(31, 40) && mean(31, 40) < mean(41, 50), 'the curve rises');
-  assert.equal(Math.max(...tight.filter((x) => x !== undefined)), tight[ORIGINALS], 'the last designed level is the hardest');
 });
 
 test('the stored measures are what the solver gives, and a tight decision is one where most choices lose', () => {
@@ -358,7 +414,7 @@ test('the stored measures are what the solver gives, and a tight decision is one
 
 test('ice shows a front but does not allow a tap, and a mystery hides each preview', () => {
   const s = new GameState(level([[1, 0], [0, 1, 1], [0]], [0, 1], { frost: [0], mystery: [1] }), R);
-  assert.deepEqual(Rules.mechanics(s), ['stack', 'frost', 'mystery']);
+  assert.deepEqual(Rules.mechanics(s), ['stack', 'mystery'], 'ice without a number has no card any more');
   assert.equal(Rules.front(s, 0), 1);
   assert.deepEqual(Rules.tap(s, 0), []);
   assert.equal(Rules.behind(s, 0), NONE);
@@ -485,7 +541,7 @@ test('the bag frees the tray without a continue, and the magic box fires once du
 
 test('a locked island cannot borrow a neighbour on the other face; previews need depth', () => {
   const p = { ...paramsFor(cfg, 1), rows: 1, cols: 3, kinds: 1, depth: 1 };
-  assert.throws(() => build({ ...p, map: ['ooo', 'fff'], sides: 2 }, R, 1), /never be opened/);
+  assert.throws(() => build({ ...p, map: ['ooo', 'xxx'], sides: 2 }, R, 1), /never be opened/);
   assert.throws(() => frameOf({ ...p, map: ['?oo'] }), /second item/);
   assert.throws(() => frameOf({ ...p, map: ['oox'], rocket: 2 }), /rocket/);
 });
@@ -510,11 +566,10 @@ test('all mechanics debut in the first fifty and every level works with or witho
     for (const c of lv.ref) assert.ok(Rules.tap(s, c).length, 'rocket route ' + id);
     assert.equal(s.status, Status.Won);
   }
-  assert.deepEqual(debut, { stack: 3, cover: 5, rocket: 12, frost: 17, mystery: 21, sides: 26, magic: 32, chain: 36 });
+  assert.deepEqual(debut, { stack: 3, cover: 5, rocket: 12, ice: 17, mystery: 21, sides: 26, magic: 32, block: 36 });
 });
 
 test('the first board is safe in any order and the debut levels leave room for mistakes', () => {
-  const read = (id: number) => readJson<ShelfLevel>(join(CONFIG, 'levels', levelFileName(id) + '.json'));
   const first = read(1);
   const start = new GameState(first, cfg.rules);
   // Even taking all non-targets first cannot fill the tray. Then every order is on screen.
@@ -526,9 +581,9 @@ test('the first board is safe in any order and the debut levels leave room for m
     const lv = read(id);
     assert.equal(lv.kind, 'normal', 'teaching level ' + id);
     if (id > 5) {
-      // past the tutorial a lesson is a real level, but never the hard one of its stretch
-      const next = cfg.fixed.find((p) => p.id > id && p.kind && p.kind !== 'normal');
-      assert.ok(next && (paramsFor(cfg, id).got?.tight ?? 99) < (next.got?.tight ?? 0), 'lesson ' + id + ' is easier than level ' + next?.id);
+      // past the tutorial a lesson holds one key step at most, and a slip can be repaired
+      const made = MADE.get(id);
+      if (made) assert.ok(stepsOf(made.got!) <= 1 && (made.tier !== 'teach' || made.got!.slips! >= 90), 'lesson ' + id);
       continue;
     }
     assert.ok(Rules.replay(lv, cfg.rules, lv.ref).peak <= 1, 'tray pressure ' + id);
@@ -566,7 +621,9 @@ test('an optional rocket can start a thaw, with no duplicate openings', () => {
     assert.deepEqual(cells.sort(), [1, 2, 4, 5]);
   }
   assert.throws(() => frameOf({ id: 0, rows: 2, cols: 3, depth: 1, kinds: 2, set: 'a',
-    map: ['foo', 'ofo'], chainIce: true }), /adjacent pair/);
+    map: ['2oo', 'o2o'], chainIce: true }), /adjacent pair/);
+  assert.throws(() => frameOf({ id: 0, rows: 2, cols: 3, depth: 1, kinds: 2, set: 'a',
+    map: ['23o', 'ooo'], chainIce: true }), /one number per block/);
 });
 
 test('extra tray slots require completed videos and reject duplicates, skips, overclaims and finished games', () => {
@@ -624,4 +681,131 @@ test('legacy runs default to five places and invalid reward counts never unlock 
   delete d.trayRewards;
   assert.equal(Rules.loadState(lv, R, d)?.traySize, 5);
   for (const trayRewards of [-1, 1.5, 3, NaN]) assert.equal(Rules.loadState(lv, R, { ...d, trayRewards }), null);
+});
+
+/** Four suitcases of one kind each, their items in open cells 0-3; the ice under test follows */
+const packs = [[0, 0, 0], [1, 1, 1], [2, 2, 2], [3, 3, 3]];
+const pack = (s: GameState, cell: number): Rules.GameEvent[] => [0, 0, 0].flatMap(() => Rules.tap(s, cell));
+
+test('ice with a number thaws after that many packed suitcases, on both faces, and never because of a neighbour', () => {
+  const lv = level([...packs, [4], [4], [4, 5], [5], [5], null], [3, 0, 1, 2, 4, 5], { cols: 5, sides: 2, frost: [4, 6, 7], thaw: [2, 2, 3] });
+  const s = new GameState(lv, R);
+  assert.deepEqual([4, 6, 7, 0].map((c) => Rules.iceLeft(s, c)), [2, 2, 3, 0]);
+  assert.deepEqual(Rules.mechanics(s), ['stack', 'ice', 'sides']);
+  assert.deepEqual(Rules.tap(s, 4), [], 'locked');
+  assert.equal(Rules.front(s, 6), 4, 'the item in the ice is seen');
+  // the neighbour of the ice on cell 4 leaves three times: only the packed suitcase counts
+  assert.equal(types(pack(s, 3)), 'take take take done order');
+  assert.deepEqual([4, 6, 7].map((c) => Rules.iceLeft(s, c)), [1, 1, 2]);
+  const again = Rules.loadState(lv, R, Rules.saveState(s))!;
+  assert.deepEqual(again, s, 'a saved run keeps the numbers');
+  const ev = pack(again, 0);
+  assert.deepEqual(ev.filter((e) => e.t === 'open'), [{ t: 'open', cells: [4, 6] }]);
+  assert.equal(types(ev), 'take take take done open order');
+  assert.deepEqual([4, 6, 7].map((c) => Rules.iceLeft(again, c)), [0, 0, 1]);
+  assert.equal(Rules.loadState(lv, R, { ...Rules.saveState(again), cover: [4, 7] }), null, 'ice past its number');
+  // a neighbour still tears paper
+  const paper = new GameState(level([[0, 1], [0], [0], [1], [1]], [0, 1], { cover: [1], frost: [2], thaw: [1] }), R);
+  assert.deepEqual(Rules.tap(paper, 0).filter((e) => e.t === 'open'), [{ t: 'open', cells: [1] }]);
+});
+
+test('suitcases packed in one move count one by one, and waiting items count like tapped ones', () => {
+  const s = new GameState(level([[1], [1], [1], [0], [0], [0], [2], [2], [2]], [0, 1, 2], { frost: [6, 7], thaw: [1, 2] }), { ...R, boxes: 1 });
+  for (const i of [0, 1, 2]) Rules.tap(s, i);
+  Rules.useBag(s);
+  for (const i of [3, 4]) Rules.tap(s, i);
+  const ev = Rules.tap(s, 5);
+  assert.equal(types(ev), 'take done open order claim claim claim done open order');
+  assert.deepEqual(ev.filter((e) => e.t === 'open'), [{ t: 'open', cells: [6] }, { t: 'open', cells: [7] }]);
+});
+
+test('boosters open ice whatever its number says; a shuffle and a full tray leave the number alone', () => {
+  const ice = { cols: 4, rows: 2, frost: [4, 5, 6], thaw: [3, 3, 4] };
+  const cells = [[0], [0], [0], [1], [1], [1], [2], [2, 2]];
+  // Rocket: its neighbour, and the whole block when the ice is linked
+  for (const [chainIce, opened] of [[undefined, [4]], [true, [4, 5, 6]]] as [true | undefined, number[]][]) {
+    const s = new GameState(level(cells, [0, 1, 2], { ...ice, thaw: chainIce ? [3, 3, 3] : ice.thaw, chainIce, rocket: 0 }), R);
+    Rules.armRocket(s);
+    assert.deepEqual(Rules.tap(s, 0)[1], { t: 'open', cells: opened });
+  }
+  // Magnet: pulls out of the ice, which stays until its number is reached
+  const m = new GameState(level([[0, 1], [0], [0, 2], [1], [1], [2], [2]], [0, 1, 2], { frost: [0, 5], thaw: [2, 2] }), R);
+  Rules.useMagnet(m);
+  assert.equal(m.done, 1);
+  assert.deepEqual([Rules.front(m, 0), Rules.iceLeft(m, 0), Rules.iceLeft(m, 5)], [1, 1, 1]);
+  Rules.useMagnet(m);
+  assert.equal(m.done, 2);
+  assert.ok(!m.cover.includes(true), 'the second suitcase thaws the rest');
+  // Magic Box: what thaws with the same suitcase goes first, then the row with the most covers opens
+  const box = new GameState(level([[0], [0], [0], [1], [1], [1], [2], [2], [2]], [0, 1, 2], { cols: 3, rows: 3, frost: [3, 6, 7], thaw: [1, 9, 9], magic: 1 }), R);
+  const ev = [0, 1, 2].flatMap((c) => Rules.tap(box, c));
+  assert.deepEqual(ev.filter((e) => e.t === 'open' || e.t === 'magic'), [{ t: 'open', cells: [3] }, { t: 'magic' }, { t: 'open', cells: [6, 7] }]);
+  // Shuffle leaves ice alone
+  const sh = new GameState(level([[0, 1], [1, 0], [0, 1], [2, 2], [2]], [0, 1, 2], { frost: [3], thaw: [1] }), R);
+  Rules.useShuffle(sh);
+  assert.deepEqual([sh.stacks[3], Rules.iceLeft(sh, 3)], [[2, 2], 1]);
+});
+
+test('ice never strands the player: with nothing left to tap the lowest number thaws at once', () => {
+  const lv = level([[1], [1], [2], [0], [0], [0], [1], [2], [2]], [0, 1, 2], { frost: [3, 4, 5, 6, 7, 8], thaw: [2, 2, 2, 5, 5, 5] });
+  const s = new GameState(lv, { ...R, boxes: 1 });
+  for (const i of [0, 1]) assert.equal(types(Rules.tap(s, i)), 'take');
+  assert.deepEqual(Rules.tap(s, 2).filter((e) => e.t === 'open'), [{ t: 'open', cells: [3, 4, 5] }]);
+  assert.equal(Rules.iceLeft(s, 6), 5);
+  // the item that empties the shelf also fills the tray: the continue thaws it
+  const full = new GameState(lv, { ...R, boxes: 1, tray: 3, trayVideos: 0 });
+  for (const i of [0, 1, 2]) Rules.tap(full, i);
+  assert.equal(full.status, Status.Lost);
+  assert.equal(types(Rules.revive(full)), 'sweep open');
+  assert.deepEqual(Rules.tappable(full), [3, 4, 5]);
+});
+
+test('no designed level can run dry before its ice thaws, however it is played', () => {
+  for (let id = 1; id <= LAST; id++) {
+    const lv = read(id);
+    if (!lv.frost) continue;
+    assert.equal(iceTooLate(frameOfLevel(lv), cfg.rules), NONE, 'level ' + id);
+    for (let seed = 1; seed <= 6; seed++) {
+      const rng = new Rng(id * 100 + seed);
+      const s = new GameState({ ...lv, magic: undefined }, cfg.rules);
+      // odd seeds use both video places and never the bag; even ones sweep the tray whenever it is nearly full
+      if (seed % 2) for (const slot of [5, 6]) Rules.rewardTraySlot(s, slot, true);
+      while (s.status === Status.Playing) {
+        if (seed % 2 === 0 && Rules.trayFree(s) === 1) Rules.useBag(s);
+        const cells = Rules.tappable(s);
+        assert.ok(cells.length > 0, `level ${id} seed ${seed}: nothing to tap`);
+        const early = Rules.tap(s, rng.pick(cells)).some((e) => e.t === 'open' && e.cells.some((c) => s.thaw[c] > s.done));
+        assert.ok(!early || seed % 2 === 0, `level ${id} seed ${seed}: ice had to give way without the bag`);
+      }
+      if (seed % 2 === 0) assert.equal(s.status, Status.Won, `level ${id} seed ${seed}`);
+    }
+  }
+  const p = { id: 0, cols: 4, rows: 2, depth: 3, set: 'a', kinds: 4 };
+  assert.equal(iceTooLate(frameOf({ ...p, map: ['oooo', 'o2oo'] }), R), NONE);
+  assert.throws(() => build({ ...p, map: ['oooo', 'o9oo'] }, R, 1), /thaws too late/);
+});
+
+test('a copied board keeps each number on its ice', () => {
+  const src = level([[0], [1], [2], [0], [1], [2], [0], [1], [2]], [0, 1, 2], { cols: 3, rows: 3, kinds: 3, frost: [0, 5], thaw: [2, 7] });
+  const out = copyLevel(src, { source: 1, flipX: true, flipY: true, set: 'b', shift: 1 }, 60);
+  assert.deepEqual([out.frost, out.thaw], [[3, 8], [7, 2]]);
+});
+
+test('every joined block of ice is a rectangle with one number, at most four cells wide: the pictures cover it (game/ice.ts)', () => {
+  const shapes = new Set<string>();
+  for (let id = 1; id <= LAST; id++) {
+    const lv = read(id);
+    if (!lv.frost?.length) continue;
+    const s = new GameState(lv, cfg.rules);
+    for (const cells of iceGroups(lv.cols, lv.rows, s.frost, s.chainIce)) {
+      const across = cells.map((c) => c % lv.cols);
+      const down = cells.map((c) => Math.floor(c / lv.cols));
+      const w = Math.max(...across) - Math.min(...across) + 1;
+      const h = Math.max(...down) - Math.min(...down) + 1;
+      assert.ok(cells.length === w * h && w <= 4, `level ${id}: ${w}x${h}, ${cells.length} cells`);
+      assert.equal(new Set(cells.map((c) => s.thaw[c])).size, 1, `level ${id}: one number`);
+      shapes.add(`${w}x${h}`);
+    }
+  }
+  assert.ok(['2x1', '3x1', '4x1', '2x2'].every((x) => shapes.has(x)), `long blocks are seen: ${Array.from(shapes)}`);
 });

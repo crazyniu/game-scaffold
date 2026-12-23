@@ -1,7 +1,9 @@
-// Level tool of the shelf board (boards/shelf/README.md): ./run.sh shelf-build <command>
-//   gen [from] [to]      build boards/shelf/levels/level_XXXX.json from boards/shelf/curriculum.json (commit the result)
-//   verify [from] [to]   every level file is there, fits its parameters, its reference solution wins, and the stored
-//                        measure of every designed level belongs to its deal and sits in its band
+// Level tool of the shelf gameplay.
+//   gen [from] [to]      build boards/shelf/levels/level_XXXX.json from boards/shelf/curriculum.json, and the levels after 50 from the files of
+//                        their bases (commit the result). The levels in boards/shelf/fits.json come from fit.ts (boards/shelf/README.md)
+//   arrange [--seed=N]   which base every level from `copies.from` on is made from (curriculum.json `copies.order`)
+//   verify [from] [to]   every level file is there, fits its parameters or its base, its reference solution wins, and the
+//                        stored measure belongs to its deal and sits in its band
 //   pick [from] [to] [--redo] [--seeds=N] [--skip=N]
 //                        find a deal for every level that has a `tight` band and no seed yet: deals are tried one seed
 //                        after another and measured with the solver (boards/shelf/README.md "Difficulty"); writes seed and `got` to curriculum.json
@@ -13,10 +15,13 @@ import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { passRate } from '../../assets/scripts/core/shelf/bot';
-import { build, estimateSeconds, frameOf, generate, paceLimit, paramsFor } from '../../assets/scripts/core/shelf/level';
+import { build, copyLevel, copyPlan, estimateSeconds, frameOf, generate, iceTooLate, kindOf, paceLimit, paramsFor, sourceOf } from '../../assets/scripts/core/shelf/level';
 import { GameState, replay, wanted } from '../../assets/scripts/core/shelf/rules';
 import { dealSum, measure } from '../../assets/scripts/core/shelf/solve';
-import { levelFileName } from '../../assets/scripts/core/shelf/types';
+import { Rng } from '../../assets/scripts/core/rng/rng';
+import { bases, fits, misfit, unseen } from './fit';
+import { STEPS, stepsOf } from './steps';
+import { levelFileName, NONE } from '../../assets/scripts/core/shelf/types';
 import type { LevelParams, Measured, ShelfLevel, ShelfLevelsConfig } from '../../assets/scripts/core/shelf/types';
 
 const CONFIG = join(dirname(fileURLToPath(import.meta.url)), '../../../boards/shelf');
@@ -28,14 +33,31 @@ const flag = (name: string): string | undefined => {
   return hit === undefined ? undefined : hit.includes('=') ? hit.slice(hit.indexOf('=') + 1) : '';
 };
 const [from = 1, to = cfg.total] = args.filter((a) => !a.startsWith('--')).map(Number);
-const DESIGNED = cfg.copies?.to ?? cfg.total;
+const DESIGNED = cfg.copies ? cfg.copies.from - 1 : cfg.total;
+/** Levels between two that share a base */
+const GAP = 30;
+/** Levels that stand on a base of the shared set */
+const MADE = new Map(fits().map((p) => [p.id, p]));
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`.padStart(4);
 const read = (id: number): ShelfLevel => JSON.parse(readFileSync(join(OUT, `${levelFileName(id)}.json`), 'utf8')) as ShelfLevel;
 
+/** The file of level `id` from `copies.from` on: its base's file, mirrored and with other pictures */
+function copyOf(id: number): ShelfLevel | null {
+  if (sourceOf(cfg, id) === NONE) return null;
+  const src = unseen(sourceOf(cfg, id)) ?? read(sourceOf(cfg, id));
+  return copyLevel(src, copyPlan(cfg, id, src)!, id, kindOf(cfg, id));
+}
+
 if (cmd === 'gen') {
   if (!existsSync(OUT)) mkdirSync(OUT, { recursive: true });
   for (let id = from; id <= to; id++) {
+    if (MADE.has(id)) continue;
+    const copy = copyOf(id);
+    if (copy) {
+      writeFileSync(join(OUT, `${levelFileName(id)}.json`), JSON.stringify(copy) + '\n');
+      continue;
+    }
     const t = Date.now();
     const r = generate(cfg, id);
     const lv = r.level;
@@ -47,6 +69,8 @@ if (cmd === 'gen') {
         `${r.pass !== undefined ? `, robot ${pct(r.pass)}${r.off ? ' OUTSIDE its band' : ''}` : ''}, ${Date.now() - t} ms`,
     );
   }
+} else if (cmd === 'arrange') {
+  arrange();
 } else if (cmd === 'probe') {
   console.log('level | reader | careful | average | random   (share of games won without continuing)');
   for (let id = from; id <= to; id++) {
@@ -74,16 +98,16 @@ if (cmd === 'gen') {
       const seed = id * 100003 + n;
       const b = build(p, cfg.rules, seed);
       if (!b || !fair(b.level)) continue;
-      const m = measured(b.level);
-      if (!m) continue;
       tried++;
+      const m = measured(b.level, lo);
+      if (!m) continue;
       const gap = (x: number): number => (x < lo ? lo - x : x > hi ? x - hi : 0);
       if (!near || gap(m.tight) < gap(near.m.tight)) near = { seed, m };
       console.log(`level ${id} seed ${seed}: parks ${m.parks} tight ${m.tight} forced ${m.forced}${gap(m.tight) === 0 ? '  <- picked' : ''}`);
       if (gap(m.tight) === 0) break;
     }
     if (!near || near.m.tight < lo || near.m.tight > hi) {
-      console.log(`level ${id}: no deal with ${lo}-${hi} tight decisions in ${tried} deals (nearest ${near?.m.tight ?? 'none'}, seed ${near?.seed ?? '-'}); change the shelf or run with more --seeds`);
+      console.log(`level ${id}: no deal with ${lo}-${hi} tight decisions in ${tried} deals (nearest above ${near?.m.tight ?? 'none'}, seed ${near?.seed ?? '-'}); change the shelf or run with more --seeds`);
       continue;
     }
     store(id, { seed: near.seed, got: near.m });
@@ -110,21 +134,23 @@ if (cmd === 'gen') {
     1: 'Tap what a suitcase wants', 2: 'Find the targets', 3: 'Stacks', 4: 'First tray use', 5: 'Paper', 7: 'Split boards', 8: 'Magnet',
     12: 'Rocket', 13: 'Shuffle', 15: 'Bag', 17: 'Ice', 21: 'Mystery parcel', 26: 'Two faces', 32: 'Magic Box', 36: 'Linked ice',
   };
-  console.log('| Level | Label | Tier | New | Set | Shelf | Faces | Deepest | Kinds | Items | Orders | Paper / ice / ? | Rocket | Magic | Linked ice | Parks | Tight | Forced | Sec |');
+  console.log('| Level | Label | Tier | New | Set | Shelf | Faces | Deepest | Kinds | Items | Orders | Paper / ice (thaws after) / ? | Rocket | Magic | Linked ice | Parks | Tight | Forced | Sec |');
   console.log('|---:|---|---|---|---|---|---:|---:|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|');
-  for (let id = 1; id <= DESIGNED; id++) {
+  for (const { id } of cfg.fixed) {
     const p = paramsFor(cfg, id);
     const lv = read(id);
     const g = p.got;
+    const n = lv.thaw?.length ? ` (${Array.from(new Set(lv.thaw)).sort().join(', ')})` : '';
     const yes = (b: unknown): string => (b ? 'yes' : '–');
     console.log(
       `| ${id} | ${lv.kind === 'boss' ? 'super hard' : lv.kind === 'hard' ? 'hard' : '–'} | ${p.tier ?? 0} ${cfg.tiers[p.tier ?? 0].name} | ${lessons[id] ?? '–'} | ${lv.set.toUpperCase()} | ${lv.cols}x${lv.rows} | ${lv.sides ?? 1}` +
-        ` | ${Math.max(...lv.cells.map((c) => c?.length ?? 0))} | ${lv.kinds} | ${lv.ref.length} | ${lv.orders.length} | ${lv.cover?.length ?? 0} / ${lv.frost?.length ?? 0} / ${lv.mystery?.length ?? 0}` +
+        ` | ${Math.max(...lv.cells.map((c) => c?.length ?? 0))} | ${lv.kinds} | ${lv.ref.length} | ${lv.orders.length} | ${lv.cover?.length ?? 0} / ${lv.frost?.length ?? 0}${n} / ${lv.mystery?.length ?? 0}` +
         ` | ${yes(lv.rocket !== undefined)} | ${yes(lv.magic)} | ${yes(lv.chainIce)} | ${g?.parks ?? '–'} | ${g?.tight ?? '–'} | ${g?.forced ?? '–'} | ${Math.round(estimateSeconds(cfg, lv))} |`,
     );
   }
 } else if (cmd === 'verify') {
   let bad = 0;
+  const SET = bases();
   const fail = (id: number, why: string): void => {
     bad++;
     console.error(`✗ level ${id}: ${why}`);
@@ -136,16 +162,32 @@ if (cmd === 'gen') {
       continue;
     }
     const lv = read(id);
+    const sec = estimateSeconds(cfg, lv);
+    if (sec > paceLimit(cfg, lv.kind)) fail(id, `about ${Math.round(sec)} s, over the ${paceLimit(cfg, lv.kind)} s cap`);
+    if (lv.kind !== kindOf(cfg, id)) fail(id, 'its label differs from curriculum.json `labels`: players would get another reward than the screen says');
+    const made = MADE.get(id);
+    if (made) {
+      for (const why of misfit(made, lv, SET)) fail(id, why);
+      continue;
+    }
+    const copy = copyOf(id);
+    if (copy) {
+      if (JSON.stringify(lv) !== JSON.stringify(copy)) fail(id, `is no copy of level ${sourceOf(cfg, id)} (./run.sh shelf-build gen ${id} ${id})`);
+      else if (!replay(lv, cfg.rules, lv.ref).ok) fail(id, 'the reference solution does not win');
+      continue;
+    }
     const p = paramsFor(cfg, id);
     const f = frameOf(p);
     if (lv.id !== id) fail(id, `file says id ${lv.id}`);
-    if (lv.cells.length !== f.gap.length) fail(id, 'cell count differs from the parameters (run level-gen)');
+    if (lv.cells.length !== f.gap.length) fail(id, 'cell count differs from the parameters (run shelf-build gen)');
     if (lv.cols !== p.cols || lv.rows !== p.rows || lv.sides !== p.sides || lv.rocket !== p.rocket || lv.magic !== p.magic || lv.chainIce !== p.chainIce
       || lv.set !== p.set || lv.kinds !== p.kinds || lv.kind !== (p.kind ?? 'normal')) fail(id, 'level settings differ from the parameters');
     const paper = f.cover.flatMap((c, i) => c && !f.frost.includes(i) ? [i] : []);
     const matches = (a: number[] = [], b: number[] = []): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
-    if (!matches(lv.cover, paper) || !matches(lv.frost, f.frost) || !matches(lv.mystery, f.mystery) || !matches(lv.cuts, p.cuts)
+    if (!matches(lv.cover, paper) || !matches(lv.frost, f.frost) || !matches(lv.thaw, f.thaw) || !matches(lv.mystery, f.mystery) || !matches(lv.cuts, p.cuts)
       || lv.cells.some((c, i) => (c === null) !== f.gap[i] || (c?.length ?? 0) !== f.depth[i])) fail(id, 'shelf layout differs from the map');
+    const late = iceTooLate(f, cfg.rules);
+    if (late >= 0) fail(id, `the ice on cell ${late} thaws too late: the shelf can run dry before it`);
     const items = lv.cells.reduce((a, c) => a + (c ? c.length : 0), 0);
     if (items !== lv.orders.length * cfg.rules.need) fail(id, `${items} items for ${lv.orders.length} orders`);
     const r = replay(lv, cfg.rules, lv.ref);
@@ -161,14 +203,48 @@ if (cmd === 'gen') {
       else if (entry.got.tight < band[0] || entry.got.tight > band[1] || band[0] < tier[0] || band[1] > tier[1])
         fail(id, `${entry.got.tight} tight decisions, wanted ${band.join('-')} inside the tier's ${tier.join('-')}`);
     }
-    const sec = estimateSeconds(cfg, lv);
-    if (sec > paceLimit(cfg, lv.kind)) fail(id, `about ${Math.round(sec)} s, over the ${paceLimit(cfg, lv.kind)} s cap`);
   }
   if (bad > 0) process.exit(1);
   console.log(`✓ levels ${from}-${to}: files present, reference solutions win`);
 } else {
-  console.error('usage: shelf-build gen|verify|pick|measure|table|probe [from] [to]');
+  console.error('usage: shelf-build gen|arrange|verify|pick|measure|table|probe [from] [to], shelf-build fit ...');
   process.exit(1);
+}
+
+/**
+ * The order of the bases after 50 (~/.claude/rules/levels.md §1). The labels stand still: the installed app holds them and pays by them, so every fifth level is
+ * a hard or super hard one; after it comes one with few key steps; nothing easy. Each time the base that has been used least and was seen longest ago
+ */
+function arrange(): void {
+  const c = cfg.copies!;
+  const rng = new Rng(Number(process.argv.find((a) => a.startsWith('--seed='))?.slice(7) ?? 20261223));
+  const list = fits().filter((p) => p.got && stepsOf(p.got) >= STEPS.medium[0]);
+  const hard = list.filter((p) => p.tier === 'hard' || p.tier === 'super');
+  const rest = list.filter((p) => !hard.includes(p));
+  const mild = rest.filter((p) => stepsOf(p.got!) <= STEPS.medium[1]);
+  const seen = new Map(list.map((p) => [p.id, p.id > cfg.total ? -GAP : p.id]));
+  const used = new Map(list.map((p) => [p.id, 0]));
+  const order: number[] = [];
+  // what a level looks like: its obstacles and pieces
+  const look = (p?: { id: number }): string => {
+    const lv = p && (unseen(p.id) ?? read(p.id));
+    return lv ? [lv.cover && 'paper', lv.frost && 'ice', lv.mystery && 'marks', lv.sides && 'faces'].filter(Boolean).join() : '';
+  };
+  const looks = new Map(list.map((p) => [p.id, look(p)]));
+  for (let id = c.from; id <= cfg.total; id++) {
+    const peak = id in cfg.labels;
+    const after = id - 1 in cfg.labels;
+    const pool = peak ? hard : after ? mild : rest;
+    const free = pool.filter((p) => id - seen.get(p.id)! >= GAP);
+    if (!free.length) throw new Error(`level ${id}: every base came less than ${GAP} levels ago`);
+    const last = looks.get(order[order.length - 1]);
+    const pick = rng.pick(free.sort((x, y) => used.get(x.id)! - used.get(y.id)! || Number(looks.get(x.id) === last) - Number(looks.get(y.id) === last) || seen.get(x.id)! - seen.get(y.id)!).slice(0, 2));
+    order.push(pick.id);
+    seen.set(pick.id, id);
+    used.set(pick.id, used.get(pick.id)! + 1);
+  }
+  writeFileSync(join(CONFIG, 'curriculum.json'), formatConfig({ ...cfg, copies: { ...c, order } }));
+  console.log(`${list.length} bases (${hard.length} hard), levels ${c.from}-${cfg.total}; a base comes ${Math.min(...used.values())}-${Math.max(...used.values())} times`);
 }
 
 /** What a deal must be besides its difficulty: every kind used, something to take at the start on the first face, not too long */
@@ -180,8 +256,9 @@ function fair(lv: ShelfLevel): boolean {
   );
 }
 
-function measured(lv: ShelfLevel): Measured | null {
-  const m = measure(lv, cfg.rules);
+/** null = no route proved, or fewer than `atLeast` tight decisions */
+function measured(lv: ShelfLevel, atLeast = 0): Measured | null {
+  const m = measure(lv, cfg.rules, 40000, atLeast);
   return m ? { parks: m.parks, tight: m.tight, forced: m.forced, sum: dealSum(lv) } : null;
 }
 

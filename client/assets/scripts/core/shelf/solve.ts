@@ -1,4 +1,4 @@
-// Difficulty as the tray squeeze (boards/shelf/README.md "Difficulty"; owner 2026-12-18: 「首先你要搞清楚什么是"难"」).
+// Difficulty as the tray squeeze (boards/shelf/README.md "Difficulty", owner 2026-12-18: 「首先你要搞清楚什么是"难"」).
 // A player loses only when the tray fills, so a level is as hard as the parking it forces: how many items
 // must wait on the tray at once (peak) with the best play, and how many of those parks there are.
 // Taking an item an order wants is never worse than waiting (it costs no slot and opens what lies behind),
@@ -154,15 +154,29 @@ function winnable(s: GameState, cap: number, memo: Memo, budget: { left: number 
   return false;
 }
 
-/** How narrow the winning way is along `route`: every park decision is tried with every other choice */
-export function pressure(lv: ShelfLevel, rules: ShelfRules, route: readonly number[], budget = 3000): Pressure {
+/**
+ * How narrow the winning way is along `route`: every park decision is tried with every other choice. Stops early and
+ * gives null once `atLeast` tight decisions are out of reach (picking a deal looks at hundreds that are far too easy)
+ */
+export function pressure(lv: ShelfLevel, rules: ShelfRules, route: readonly number[], budget?: number): Pressure;
+export function pressure(lv: ShelfLevel, rules: ShelfRules, route: readonly number[], budget: number, atLeast: number): Pressure | null;
+export function pressure(lv: ShelfLevel, rules: ShelfRules, route: readonly number[], budget = 3000, atLeast = 0): Pressure | null {
   const s = new GameState(lv, rules);
+  let ahead = 0;
+  if (atLeast > 0) {
+    const run = s.clone();
+    for (const cell of route) {
+      if (cell !== run.rocket && boxFor(run, run.stacks[cell][0]) === NONE) ahead++;
+      tap(run, cell);
+    }
+  }
   const cap = s.traySize - 1;
   const memo: Memo = { dead: new Set(), live: new Set() };
   const out: Pressure = { parks: 0, edge: 0, tight: 0, forced: 0, open: 0 };
   let share = 0;
   for (const cell of route) {
     if (cell !== s.rocket && boxFor(s, s.stacks[cell][0]) === NONE) {
+      if (atLeast > 0 && out.tight + ahead-- < atLeast) return null;
       const options = tappable(s).filter((i) => i !== s.rocket);
       let wins = 0;
       for (const o of options) {
@@ -185,16 +199,20 @@ export function pressure(lv: ShelfLevel, rules: ShelfRules, route: readonly numb
 /** Checksum of a deal (shelf and orders), to tell which deal a stored measure belongs to */
 export function dealSum(lv: ShelfLevel): string {
   let h = 2166136261;
-  const text = JSON.stringify([lv.cols, lv.rows, lv.cells, lv.orders, lv.cover, lv.frost, lv.mystery, lv.sides, lv.magic, lv.chainIce]);
+  const parts: unknown[] = [lv.cols, lv.rows, lv.cells, lv.orders, lv.cover, lv.frost, lv.mystery, lv.sides, lv.magic, lv.chainIce];
+  if (lv.pile) parts.push(lv.pile);
+  if (lv.thaw) parts.push(lv.thaw);
+  const text = JSON.stringify(parts);
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
 /**
  * The ruler of difficulty (boards/shelf/README.md "Difficulty"): the route a planning player takes at the full tray, and how narrow it is.
- * null = no route found within the budget
+ * null = no route found within the budget, or fewer than `atLeast` tight decisions
  */
-export function measure(lv: ShelfLevel, rules: ShelfRules, budget = 40000): Pressure | null {
+export function measure(lv: ShelfLevel, rules: ShelfRules, budget = 40000, atLeast = 0): Pressure | null {
   const route = routeAt(lv, rules, rules.tray - 1, budget);
-  return route ? pressure(lv, rules, route) : null;
+  const p = route ? pressure(lv, rules, route, 3000, atLeast) : null;
+  return p && p.tight >= atLeast ? p : null;
 }

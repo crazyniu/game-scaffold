@@ -1,4 +1,4 @@
-// Making levels (boards/shelf/README.md "Making levels"): a level is built from its solution. First a legal order of taking every item off the
+// Making levels (boards/shelf/README.md): a level is built from its solution. First a legal order of taking every item off the
 // shelf is laid out, then the kinds are dealt along that order so that each item goes straight into an order (or,
 // where the parameters ask for it, waits in the tray for an order that comes later). Tapping in that order always
 // wins, so no solver is needed.
@@ -12,9 +12,12 @@ import { botOptions, passRate } from './bot';
 export interface Frame {
   cols: number;
   rows: number;
+  pile?: 1 | -1;
   gap: boolean[];
   cover: boolean[];
   frost: number[];
+  /** Per cell of `frost`: finished orders at which it thaws */
+  thaw: number[];
   mystery: number[];
   depth: number[];
   items: number;
@@ -22,25 +25,27 @@ export interface Frame {
 
 export function paramsFor(cfg: ShelfLevelsConfig, id: number): LevelParams {
   const p = cfg.fixed.find((x) => x.id === id);
-  if (p) return p;
-  const plan = copyPlan(cfg, id);
-  if (!plan) throw new Error(`curriculum.json has no parameters for level ${id}`);
-  return copyParams(paramsFor(cfg, plan.source), plan, id);
+  if (!p) throw new Error(`curriculum.json has no parameters for level ${id}`);
+  return p;
+}
+
+/** The base level `id` is made from; NONE = a level of its own */
+export function sourceOf(cfg: ShelfLevelsConfig, id: number): number {
+  const c = cfg.copies;
+  return !c || id < c.from ? NONE : c.order[(id - c.from) % c.order.length];
 }
 
 export function kindOf(cfg: ShelfLevelsConfig, id: number): LevelKind {
-  const p = cfg.fixed.find((x) => x.id === id);
-  if (p) return p.kind ?? 'normal';
-  const plan = copyPlan(cfg, id);
-  return plan ? kindOf(cfg, plan.source) : 'normal';
+  const c = cfg.copies;
+  return cfg.labels[c && id >= c.from ? c.from + ((id - c.from) % c.order.length) : id] ?? 'normal';
 }
 
-/** How a copied level differs from its source board (curriculum.json `copies`) */
+/** How a level made from a base differs from it (curriculum.json `copies`) */
 export interface CopyPlan {
   source: number;
   /** Left-right mirror */
   flipX: boolean;
-  /** Upside down (each face on its own) */
+  /** Upside down (each face on its own); not used */
   flipY: boolean;
   /** Item set of the copy */
   set: string;
@@ -48,24 +53,16 @@ export interface CopyPlan {
   shift: number;
 }
 
-/** The mirror of each pass through the source boards: [flipX, flipY]. The plain board comes back with other pictures */
-const FLIPS: [boolean, boolean][] = [[true, false], [false, true], [true, true], [false, false]];
-
-/** Level `id` past the designed run: which board it copies and how (null = a designed level) */
-export function copyPlan(cfg: ShelfLevelsConfig, id: number): CopyPlan | null {
+/** Level `id` from `copies.from` on: which base it is and how it differs (null = a level of its own); `src` = the base's item set and kinds */
+export function copyPlan(cfg: ShelfLevelsConfig, id: number, src: { set: string; kinds: number }): CopyPlan | null {
+  const source = sourceOf(cfg, id);
   const c = cfg.copies;
-  if (!c || id <= c.to) return null;
-  const span = c.to - c.from + 1;
-  const n = id - c.to - 1;
-  const source = c.from + (n % span);
-  const pass = Math.floor(n / span);
-  const [flipX, flipY] = FLIPS[pass % FLIPS.length];
-  const src = paramsFor(cfg, source);
-  // Pass by pass the next item set, and after every round of the sets the pictures move on by one more: the same
-  // pictures come back on a board only after sets x kinds passes
-  const turn = pass + 1;
+  if (!c || source === NONE) return null;
+  let turn = 0;
+  for (let i = c.from; i <= id; i++) if (sourceOf(cfg, i) === source) turn++;
+  // the first time mirrored, then in turn; each time the next item set, and after every round of the sets the pictures move on by one
   const set = c.sets[(Math.max(0, c.sets.indexOf(src.set)) + turn) % c.sets.length];
-  return { source, flipX, flipY, set, shift: Math.ceil(turn / c.sets.length) % src.kinds };
+  return { source, flipX: turn % 2 === 1, flipY: false, set, shift: Math.ceil(turn / c.sets.length) % src.kinds };
 }
 
 /** Where cell `i` of the source lands in the copy */
@@ -76,43 +73,31 @@ function copyCell(cols: number, rows: number, plan: CopyPlan, i: number): number
   return face * cols * rows + (plan.flipY ? rows - 1 - r : r) * cols + (plan.flipX ? cols - 1 - c : c);
 }
 
-/** Per-row lists (map lines, depths) upside down within each face */
-function flipRows<T>(list: T[], rows: number, plan: CopyPlan): T[] {
-  return plan.flipY ? list.map((_, i) => list[Math.floor(i / rows) * rows + rows - 1 - (i % rows)]) : list.slice();
-}
-
-/** The parameters a copied board matches (the level check compares the file with them) */
-function copyParams(p: LevelParams, plan: CopyPlan, id: number): LevelParams {
-  const out: LevelParams = { ...p, id, set: plan.set };
-  delete out.seed;
-  delete out.pass;
-  delete out.dig;
-  delete out.tight;
-  delete out.got;
-  if (p.map) out.map = flipRows(p.map, p.rows, plan).map((line) => (plan.flipX ? line.split('').reverse().join('') : line));
-  if (typeof p.depth !== 'number') out.depth = flipRows(p.depth, p.rows, plan).map((d) => (plan.flipX && Array.isArray(d) ? d.slice().reverse() : d));
-  if (p.cuts && plan.flipX) out.cuts = p.cuts.map((c) => p.cols - 2 - c).sort((a, b) => a - b);
-  if (p.rocket !== undefined) out.rocket = copyCell(p.cols, p.rows, plan, p.rocket);
-  return out;
+/** The lean of a mirrored heap: a left-right mirror turns it, and so does turning an even number of rows upside down */
+function copyPile(pile: 1 | -1, rows: number, plan: CopyPlan): 1 | -1 {
+  return plan.flipX !== (plan.flipY && rows % 2 === 0) ? (pile === 1 ? -1 : 1) : pile;
 }
 
 /** The source level moved to its copy's cells: same stacks, orders and solution, so it plays exactly as well */
-export function copyLevel(src: ShelfLevel, plan: CopyPlan, id: number): ShelfLevel {
+export function copyLevel(src: ShelfLevel, plan: CopyPlan, id: number, label: LevelKind = src.kind): ShelfLevel {
   const at = (i: number): number => copyCell(src.cols, src.rows, plan, i);
   const list = (l?: number[]): number[] | undefined => (l ? l.map(at).sort((a, b) => a - b) : undefined);
   const cells: (number[] | null)[] = new Array<number[] | null>(src.cells.length).fill(null);
   src.cells.forEach((c, i) => (cells[at(i)] = c ? c.slice() : null));
   const kind = (k: number): number => (k + plan.shift) % src.kinds;
   cells.forEach((c) => c?.forEach((k, i) => (c[i] = kind(k))));
-  const out: ShelfLevel = { ...src, id, cells, orders: src.orders.map(kind), set: plan.set, ref: src.ref.map(at) };
+  const out: ShelfLevel = { ...src, id, kind: label, cells, orders: src.orders.map(kind), set: plan.set, ref: src.ref.map(at) };
   const cover = list(src.cover);
-  const frost = list(src.frost);
+  // each number stays with its ice
+  const ice = (src.frost ?? []).map((c, i) => [at(c), src.thaw?.[i] ?? 0]).sort((a, b) => a[0] - b[0]);
   const mystery = list(src.mystery);
   if (cover) out.cover = cover;
-  if (frost) out.frost = frost;
+  if (src.frost) out.frost = ice.map((x) => x[0]);
+  if (src.thaw) out.thaw = ice.map((x) => x[1]);
   if (mystery) out.mystery = mystery;
   if (src.cuts && plan.flipX) out.cuts = src.cuts.map((c) => src.cols - 2 - c).sort((a, b) => a - b);
   if (src.rocket !== undefined) out.rocket = at(src.rocket);
+  if (src.pile) out.pile = copyPile(src.pile, src.rows, plan);
   return out;
 }
 
@@ -122,6 +107,7 @@ export function frameOf(p: LevelParams): Frame {
   const gap: boolean[] = [];
   const cover: boolean[] = [];
   const frost: number[] = [];
+  const thaw: number[] = [];
   const mystery: number[] = [];
   if (p.map && p.map.length > rows) throw new Error(`level ${p.id}: too many rows`);
   for (let r = 0; r < rows; r++) {
@@ -129,11 +115,15 @@ export function frameOf(p: LevelParams): Frame {
     if (p.map && (line === undefined || line.length !== p.cols)) throw new Error(`level ${p.id}: map row ${r} must have ${p.cols} characters`);
     for (let c = 0; c < p.cols; c++) {
       const ch = line ? line[c] : 'o';
-      if (!'oxf?.'.includes(ch)) throw new Error(`level ${p.id}: map character "${ch}"`);
-      if (ch === 'f') frost.push(gap.length);
+      const ice = ch >= '1' && ch <= '9';
+      if (!ice && !'ox?.'.includes(ch)) throw new Error(`level ${p.id}: map character "${ch}"`);
+      if (ice) {
+        frost.push(gap.length);
+        thaw.push(Number(ch));
+      }
       if (ch === '?') mystery.push(gap.length);
       gap.push(ch === '.');
-      cover.push(ch === 'x' || ch === 'f');
+      cover.push(ch === 'x' || ice);
     }
   }
   const depth: number[] = new Array<number>(n).fill(0);
@@ -152,8 +142,10 @@ export function frameOf(p: LevelParams): Frame {
   let items = 0;
   for (const d of depth) items += d;
   if (mystery.some(i => depth[i] < 2)) throw new Error(`level ${p.id}: mystery needs a second item`);
-  if (p.chainIce && !frost.some(i => neighbours(p.cols, p.rows, i).some(n => frost.includes(n)))) {
-    throw new Error(`level ${p.id}: linked ice needs an adjacent pair`);
+  if (p.chainIce) {
+    const pairs = frost.flatMap((i, a) => neighbours(p.cols, p.rows, i, p.pile).map((n) => [a, frost.indexOf(n)])).filter((x) => x[1] >= 0);
+    if (!pairs.length) throw new Error(`level ${p.id}: linked ice needs an adjacent pair`);
+    if (pairs.some(([a, b]) => thaw[a] !== thaw[b])) throw new Error(`level ${p.id}: linked ice needs one number per block`);
   }
   if (p.rocket !== undefined && (!depth[p.rocket] || cover[p.rocket] || !cover.includes(true)))
     throw new Error(`level ${p.id}: rocket needs an open spot and a locked target`);
@@ -162,36 +154,70 @@ export function frameOf(p: LevelParams): Frame {
   for (let first = 0; first < n; first += p.cols * p.rows) {
     if (!depth.slice(first, first + p.cols * p.rows).some(Boolean)) throw new Error(`level ${p.id}: empty side`);
   }
-  return { cols: p.cols, rows: p.rows, gap, cover, frost, mystery, depth, items };
+  return { cols: p.cols, rows: p.rows, pile: p.pile, gap, cover, frost, thaw, mystery, depth, items };
 }
 
-/** A random legal order of taking every item (cell per step); null when covers leave some cell out of reach */
-export function takeOrder(f: Frame, rng: Rng, sideRun?: number): number[] | null {
+/**
+ * The ice that could leave a player with nothing to tap (boards/shelf/README.md "Rules"); NONE = no such ice. Until ice N thaws at most
+ * N - 1 orders are finished, the ones on screen lack an item each and the tray, both video places included, has one place
+ * free. While the shelf offers more items than all that holds, something is left to tap; only the bag can hold more
+ */
+export function iceTooLate(f: Frame, rules: ShelfRules): number {
+  const hold = rules.boxes * (rules.need - 1) + rules.tray + (rules.trayVideos ?? 0) - 1;
+  for (let k = 0; k < f.frost.length; k++) {
+    // what can be reached without this ice and any that thaws later
+    const shut = f.cover.slice();
+    f.frost.forEach((i, j) => (shut[i] = f.thaw[j] >= f.thaw[k]));
+    const reach: number[] = [];
+    for (let i = 0; i < f.depth.length; i++) if (f.depth[i] > 0 && !shut[i]) reach.push(i);
+    let items = 0;
+    for (let at = 0; at < reach.length; at++) {
+      items += f.depth[reach[at]];
+      for (const n of neighbours(f.cols, f.rows, reach[at], f.pile)) {
+        if (!shut[n] || f.frost.includes(n)) continue;
+        shut[n] = false;
+        reach.push(n);
+      }
+    }
+    if (items <= (f.thaw[k] - 1) * rules.need + hold) return f.frost[k];
+  }
+  return NONE;
+}
+
+/** Picks the cells of a solution one by one, opening covers as the rules do; the picker gives NONE when nothing is open */
+function picker(f: Frame, rng: Rng, sideRun?: number): (done: number) => number {
   const left = f.depth.slice();
   const cover = f.cover.slice();
-  const order: number[] = [];
-  while (order.length < f.items) {
+  let steps = 0;
+  return (done) => {
+    f.frost.forEach((i, k) => {
+      if (f.thaw[k] <= done) cover[i] = false;
+    });
     const open: number[] = [];
     for (let i = 0; i < left.length; i++) if (left[i] > 0 && !cover[i]) open.push(i);
-    if (open.length === 0) return null;
+    if (open.length === 0) return NONE;
     // Avoid a solution that needs to turn the shelf after every other tap.
-    const side = sideRun ? Math.floor(order.length / sideRun) % 2 : 0;
+    const side = sideRun ? Math.floor(steps / sideRun) % 2 : 0;
     const local = sideRun ? open.filter(i => Math.floor(i / (f.rows * f.cols)) === side) : open;
     const cell = rng.pick(local.length ? local : open);
     left[cell]--;
-    order.push(cell);
-    for (const n of neighbours(f.cols, f.rows, cell)) cover[n] = false;
-  }
-  return order;
+    steps++;
+    for (const n of neighbours(f.cols, f.rows, cell, f.pile)) if (!f.frost.includes(n)) cover[n] = false;
+    return cell;
+  };
 }
 
 interface Dealt {
   cells: (number[] | null)[];
   orders: number[];
+  ref: number[];
 }
 
-/** Deal the kinds along a take order (see the top of the file); null when the parameters can't be met */
-export function deal(f: Frame, order: readonly number[], p: LevelParams, rules: ShelfRules, rng: Rng): Dealt | null {
+/**
+ * Deal the kinds along a solution (see the top of the file); null when the parameters can't be met. `next` gives the cell
+ * of each step, told how many orders are finished by then
+ */
+function deal(f: Frame, next: (done: number) => number, p: LevelParams, rules: ShelfRules, rng: Rng): Dealt | null {
   if (f.items % rules.need !== 0) throw new Error(`level ${p.id}: ${f.items} items is not a multiple of ${rules.need}`);
   const total = f.items / rules.need;
   if (p.kinds > total) throw new Error(`level ${p.id}: ${p.kinds} kinds but only ${total} orders`);
@@ -205,6 +231,8 @@ export function deal(f: Frame, order: readonly number[], p: LevelParams, rules: 
   const boxes: { kind: number; have: number }[] = [];
   const tray: number[] = [];
   const orders: number[] = [];
+  const ref: number[] = [];
+  let done = 0;
   const cells: (number[] | null)[] = f.gap.map((g) => (g ? null : []));
 
   const inTray = (k: number): number => tray.filter((x) => x === k).length;
@@ -224,6 +252,7 @@ export function deal(f: Frame, order: readonly number[], p: LevelParams, rules: 
   };
   const settle = (i: number): void => {
     while (boxes[i].kind !== NONE && boxes[i].have >= rules.need) {
+      done++;
       const kind = nextOrder();
       boxes[i] = { kind, have: 0 };
       if (kind === NONE) return;
@@ -237,7 +266,9 @@ export function deal(f: Frame, order: readonly number[], p: LevelParams, rules: 
   };
   for (let i = 0; i < rules.boxes; i++) boxes.push({ kind: nextOrder(), have: 0 });
 
-  for (const cell of order) {
+  while (ref.length < f.items) {
+    const cell = next(done);
+    ref.push(cell);
     const stack = cells[cell];
     if (!stack) return null;
     // kinds that may wait in the tray: an order of theirs is still to come and holds fewer than one order's worth
@@ -266,7 +297,7 @@ export function deal(f: Frame, order: readonly number[], p: LevelParams, rules: 
     settle(at);
   }
   if (tray.length > 0 || boxes.some((b) => b.kind !== NONE) || orders.length !== total) return null;
-  return { cells, orders };
+  return { cells, orders, ref };
 }
 
 export interface GenResult {
@@ -285,39 +316,49 @@ export interface GenResult {
 export function build(p: LevelParams, rules: ShelfRules, seed: number): { level: ShelfLevel; peak: number } | null {
   const rng = new Rng(seed);
   const f = frameOf(p);
-  const order = takeOrder(f, rng, p.sideRun);
-  if (!order) throw new Error(`level ${p.id}: some covered cell can never be opened`);
-  const d = deal(f, order, p, rules, rng);
+  const late = iceTooLate(f, rules);
+  if (late !== NONE) throw new Error(`level ${p.id}: the ice on cell ${late} thaws too late, the shelf can run dry before it`);
+  const pick = picker(f, rng, p.sideRun);
+  let next = pick;
+  if (!f.frost.length) {
+    // Without ice the whole order is laid out before the deal, which is what the seeds in curriculum.json stand for
+    const order: number[] = [];
+    while (order.length < f.items) order.push(pick(0));
+    if (order.includes(NONE)) throw new Error(`level ${p.id}: some covered cell can never be opened`);
+    let at = 0;
+    next = () => order[at++];
+  }
+  const d = deal(f, next, p, rules, rng);
   if (!d) return null;
   const cover: number[] = [];
   f.cover.forEach((c, i) => {
     if (c && !f.frost.includes(i)) cover.push(i);
   });
-  const level: ShelfLevel = { id: p.id, kind: p.kind ?? 'normal', cols: p.cols, rows: p.rows, cells: d.cells, orders: d.orders, set: p.set, kinds: p.kinds, ref: order.slice() };
+  const level: ShelfLevel = { id: p.id, kind: p.kind ?? 'normal', cols: p.cols, rows: p.rows, cells: d.cells, orders: d.orders, set: p.set, kinds: p.kinds, ref: d.ref };
   if (cover.length > 0) level.cover = cover;
-  if (f.frost.length) level.frost = f.frost;
+  if (f.frost.length) {
+    level.frost = f.frost;
+    level.thaw = f.thaw;
+  }
   if (f.mystery.length) level.mystery = f.mystery;
   if (p.sides) level.sides = p.sides;
   if (p.rocket !== undefined) level.rocket = p.rocket;
   if (p.magic) level.magic = p.magic;
   if (p.chainIce) level.chainIce = true;
+  if (p.pile) level.pile = p.pile;
   if (p.cuts && p.cuts.length > 0) level.cuts = p.cuts.slice();
   const r = replay(level, rules, level.ref);
   if (!r.ok || r.peak >= rules.tray || r.peak > (p.dig?.peak ?? 0)) return null;
   return { level, peak: r.peak };
 }
 
-/** The level for `id`: the same parameters always give the same level. Candidates are measured when `pass` is given */
-const made = new WeakMap<ShelfLevelsConfig, Map<number, GenResult>>();
+/** The level for `id` of `fixed`: the same parameters always give the same level. Candidates are measured when `pass` is given */
+const dealt = new WeakMap<ShelfLevelsConfig, Map<number, GenResult>>();
 
 export function generate(cfg: ShelfLevelsConfig, id: number): GenResult {
-  // A copy is its source board moved (copyLevel); sources are made once per config, as many copies share them
-  let memo = made.get(cfg);
-  if (!memo) made.set(cfg, (memo = new Map()));
-  const hit = memo.get(id);
-  if (hit) return { ...hit, level: JSON.parse(JSON.stringify(hit.level)) as ShelfLevel };
-  const plan = copyPlan(cfg, id);
-  const r = plan ? { ...generate(cfg, plan.source), level: copyLevel(generate(cfg, plan.source).level, plan, id), tries: 1 } : dealLevel(cfg, id);
+  let memo = dealt.get(cfg);
+  if (!memo) dealt.set(cfg, (memo = new Map()));
+  const r = memo.get(id) ?? dealLevel(cfg, id);
   memo.set(id, r);
   return { ...r, level: JSON.parse(JSON.stringify(r.level)) as ShelfLevel };
 }

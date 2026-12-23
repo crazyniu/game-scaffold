@@ -1,37 +1,43 @@
-# Shelf board (format `littlejoy-shelf/1`)
+# Shelf board (format `littlejoy-shelf/2`)
 
-One level set and one rule set for every "tap the items on a shelf, three of a kind fill an order, the rest wait on a tray" game (a triple-match with orders and stacks). A game only chooses the look: what the items, the orders and the shelf are. Rules and levels are the same everywhere.
+One level set and one rule set for every "tap the items on a shelf, three of a kind fill an order, the rest wait on a tray" game (a triple-match with orders and stacks). A game chooses the look: what the items, the orders and the shelf are. **A game of this kind makes no levels: it takes the set** (owner 2026-12-23: 「有几个游戏的棋盘都是通用的。你应该就做一套就行了。」, "How a game takes the set").
 
-Made in Travel Goods Sort (repo `yarnsort`, 2026-12-18), after its first level set had no difficulty for the owner. **Read "Difficulty" and "Making levels" before making or changing any level of a game of this kind**; they record what went wrong and the order of work that fixed it.
+Games: Travel Goods Sort (repo `yarnsort`, a shelf) and Bubble Fish (repo `fishsort`, a heap of bubbles).
 
 ```
-README.md          this file: format, rules, difficulty, how levels are made, checks, copies, reskinning
+README.md          this file: format, rules, key steps, how a game takes the set, copies, checks, reskinning
 GAMEPLAY.md        what every piece is for, what the player must see, and when a piece is pointless
-LEVELS.md          the numbers of the 50 designed levels (printed by ./run.sh shelf-build table)
+LEVELS.md          the numbers of the 50 levels of levels/ (printed by ./run.sh shelf-build table)
 CHANGELOG.md       what changed and why
-curriculum.json    the plan the levels are built from: rules, tiers, copies, and per level the shelf, tier, seed and measure
-levels/            the levels games read: 1–50 designed, 51–500 copies of 21–50
+bases.json         the bases: 41 levels as they were made (10-50 of Bubble Fish) and two of Travel Goods (111, 113)
+fits.json          Travel Goods: which base stands at which number, on which shelf, with which pieces of its own
+curriculum.json    rules, labels, the levels dealt from a seed (1-10, 26), the order of the bases after 50
+levels/            the levels of Travel Goods, all 500: written from the three files above
 ```
 
 Code, in the scaffold client (pure logic, usable by any game made from the scaffold):
 
 | file | what |
 |---|---|
-| `core/shelf/types.ts` | the level file, the plan (`LevelParams`, `ShelfLevelsConfig`) |
+| `core/shelf/types.ts` | the level file, the plan (`LevelParams`, `ShelfLevelsConfig`), who touches whom (`neighbours`, shelf and heap) |
 | `core/shelf/rules.ts` | the rules engine (`GameState`, `tap`, boosters, save and load, events to draw) |
-| `core/shelf/level.ts` | making a level from its parameters and a seed; the copies |
-| `core/shelf/solve.ts` | **the ruler of difficulty**: `squeeze`, `pressure`, `measure` |
+| `core/shelf/level.ts` | a level from its parameters and a seed; the copies after 50 (`copyPlan`, `copyLevel`) |
+| `core/shelf/solve.ts` | the older ruler: `squeeze`, `pressure`, `measure` |
 | `core/shelf/bot.ts` | a robot player, for the in-game demo and for reference numbers only |
-| `tools/shelf/build.ts` | `./run.sh shelf-build`: pick deals, write the level files, check, measure |
-| `tests/shelf.test.ts` | the rules, the solver, and every level in `levels/` |
+| `tools/shelf/moments.ts`, `steps.ts` | **the ruler of difficulty**: key steps, guesses, what each obstacle does |
+| `tools/shelf/place.ts`, `fit.ts` | the converter: a base on a game's own shelf |
+| `tools/shelf/build.ts` | `./run.sh shelf-build`: level files, order after 50, checks |
+| `tests/shelf.test.ts` | the rules, every base, every level in `levels/` |
 
 ```bash
-./run.sh shelf-build pick 21 30      # find the deal of levels 21–30 (those with a `tight` band and no seed yet)
-./run.sh shelf-build gen             # write levels/ from curriculum.json
-./run.sh shelf-build verify          # files fit the plan, reference routes win, stored measures are in band
-./run.sh shelf-build measure 20 20   # the solver's numbers again (up to 90 s for a hard level)
-./run.sh shelf-build table           # the table of LEVELS.md
-(cd client && npx tsx --test tests/shelf.test.ts)   # also part of ./run.sh check
+./run.sh shelf-build fit try 11-50 > hits.jsonl   # bases that suit each number, on neat shelves, held against the tier (seconds per level)
+./run.sh shelf-build fit match hits.jsonl         # one base per level; writes fits.json and the level files (--avoid=<fits.json of another game>)
+./run.sh shelf-build fit measure 20-25            # key steps of any level files (--folder=<levels>)
+./run.sh shelf-build arrange [--seed=N]           # which base every level after 50 is
+./run.sh shelf-build gen 51 500                   # write those levels
+./run.sh shelf-build fit check && ./run.sh shelf-build verify
+./run.sh shelf-build table                        # the tables of LEVELS.md
+(cd client && npx tsx --test tests/shelf.test.ts) # also part of ./run.sh check
 ```
 
 ## Level file
@@ -41,7 +47,7 @@ Code, in the scaffold client (pure logic, usable by any game made from the scaff
  "cells": [[3, 7, 1, 0, 4], [5, 2], null, …],
  "orders": [4, 0, 9, …],
  "set": "b", "kinds": 12,
- "cover": [0, 4, 12], "frost": [1, 3], "mystery": [6, 8],
+ "cover": [0, 4, 12], "frost": [1, 3], "thaw": [5, 7], "mystery": [6, 8],
  "ref": [2, 7, 7, 11, …]}
 ```
 
@@ -53,6 +59,8 @@ Code, in the scaffold client (pure logic, usable by any game made from the scaff
 | `set`, `kinds` | which pictures: kind k is picture k of item set `set`; the level uses kinds 0..`kinds`-1 |
 | `kind` | `normal`, `hard` or `boss` (super hard): a label and a bigger reward, nothing in the rules |
 | `cover`, `frost`, `mystery` | cells under paper, in ice, with a mystery mark (GAMEPLAY.md) |
+| `thaw` | per cell of `frost`: finished orders, counted from the start of the level, at which its ice melts. Without it (levels before 2026-12-22) ice opens like paper |
+| `pile` | the cells lie as a heap: every other row is moved half a cell, a cell touches up to six others. `1` = the first row is moved right, `-1` = left. Not given = a shelf (four neighbours) |
 | `sides` | `2` = a two-sided shelf: the cells of face B follow those of face A, each face has `rows` rows |
 | `rocket`, `magic`, `chainIce` | the cell of the optional starting rocket; orders needed to fire the Magic Box; linked ice |
 | `cuts` | columns after which each shelf board is cut (a look only) |
@@ -67,11 +75,36 @@ Numbers: `curriculum.json` `rules`: 3 orders on screen, 3 items per order, 5 tra
 3. An order with its third item leaves; the next one of the list arrives and at once takes what waits on the tray. That may complete it too, and so on.
 4. **Lose**: an item takes the last tray place. **Win**: every order is done; the shelf and the tray are empty then.
 5. A cell is a stack. The player sees the front item and a glimpse of the second; deeper items are hidden.
-6. Obstacles, boosters, continue: GAMEPLAY.md.
+6. **Paper** (a clam, a parcel) opens when an item on a cell touching it is taken. **Ice** shows its item and a number: it melts after that many finished orders, on both faces, never because of a neighbour. With nothing left to tap the ice with the lowest number melts at once.
+7. The other obstacles, boosters, continue: GAMEPLAY.md.
 
 ## Difficulty
 
-### What hard means
+### Key steps: what a wrong step does later (owner 2026-12-23, this rules)
+
+「难度应该不是按照机器人的通过率来算」「难在用户走错一步，他以后都不好走」「难在让用户考虑好往后怎么走」「障碍物一定是要有门槛的，不要让手点一下就没有了」
+
+`./run.sh shelf-build fit measure <levels>` walks 24 good ways through a level (the one that always looks best and eleven others, and as many through its mirror image) and asks an exact solver at every choice how many tray places are needed from there on:
+
+- **tempting**: what looks best at first sight: it uncovers a wanted item or finishes an order now;
+- **harm**: after it the level needs more places than after the best choice, and then at least three of the four, or it is lost;
+- a **key step**: at least half of what tempts does harm, the harm shows two or more steps later, and the reason was on the screen;
+- a **guess**: the screen cannot tell and a wrong pick loses. Never on the way that looks best, on two of the 24 ways at most;
+- key steps less than two orders apart are one place in the level; the middle of the 24 ways counts;
+- **an obstacle has its threshold** when a player who plans as if it were not there walks into harm: on a third of the ways (a sixth in its lesson), on both sides of the mirror. Otherwise it is left out.
+
+| tier | key steps | |
+|---|---:|---|
+| lesson | 0–1 | a player who slips once in ten choices still wins 90% |
+| easy | 0–1 | |
+| medium | 2–3 | |
+| upper-middle | 2–4 | |
+| hard | 4–5 | |
+| super hard | 4–6 | |
+
+What the numbers do not say: in hard levels most key steps are "three of the four safe places are taken, the wrong pick loses two steps later"; one or two per level reach five to ten steps ahead. On ways the search never saw, 10 of 40 levels lay one key step lower and 3.6% of the ways held a guess. The counts are guides. No level is accepted, refused or ranked by a robot's win rate.
+
+### Where it comes from (2026-12-18)
 
 The only way to lose is a full tray, and an item goes to the tray only when no order wants it. So a level is hard exactly when the player **is forced to park items, and most ways of doing it lose**. What makes that happen:
 
@@ -84,14 +117,16 @@ The only way to lose is a full tray, and an item goes to the tray only when no o
 
 What does **not** make a level hard: more obstacles on a wide shelf, more items on a wide shelf, a second face (more fronts: easier), or a low robot win rate.
 
-### The ruler is the solver, not a robot
+### The older ruler: tight decisions
+
+It still holds the levels dealt from a seed (6–10 and 26). It knows every hidden item, the player does not; key steps took its place.
 
 `core/shelf/solve.ts` sees every hidden item. It always takes a wanted item at once (that never costs anything) and searches only over what to park.
 
 | number | meaning |
 |---|---|
 | `parks` | times the planning route has to put an item on the tray |
-| **`tight`** | of those decisions, the ones where **at most a third of the choices still lead to a win** (every other choice is tried and searched). **This number is the tier** |
+| **`tight`** | of those decisions, the ones where **at most a third of the choices still lead to a win** (every other choice is tried and searched). This number was the tier |
 | `forced` | of those, the decisions with a single winning choice |
 | `peak` (`squeeze`) | fewest tray places any winning route needs; 4 is the whole tray |
 
@@ -116,62 +151,57 @@ A careless park at a tight decision loses two times in three or more, so k tight
 4. **The playtest build did not show the samples.** The phone played the cached online levels, not the sample levels in the package, and the owner judged the old levels a second time.
 5. **All levels were made before one was played.** Twice.
 
-### Tight is not the same as "can be worked out" (2026-12-23)
+## How a game takes the set
 
-The solver knows every hidden item, the player does not. `./run.sh level-sight shelf <levels>` asks at every tight decision whether the best plan made from what is on show (fronts, glimpses, orders, tray) wins. On eleven upper-middle to super hard levels between 20 and 50, 29% of the tight decisions are **key moments** (the first glance loses, the look at the whole shelf wins) and 47% are **guesses** (even the best look mostly loses; level 50: 13 of 16). For levels past 50 pick deals by key moments (easy 1, medium 2-3, hard 4-6) with at most one guess, on stacks about 4 deep: `./run.sh level-sight shelf 35 --deals=200 --params='{"depth":4,"kinds":12}'`. The method: `docs/02` §6.0.1. The owner's anchor (tiers by `tight`) stands until the owner has played samples made this way.
+Nothing is made or searched. A game holds a copy of the files here (`curriculum.json` as `config/levels.json`, `levels/` as `config/levels/`, `bases.json`, `fits.json` and `tools/shelf/` in its level tools) and changes them by these steps (minutes of computing):
 
-## Making levels
+1. **Same board as Travel Goods**: take `levels/` as it is only when no other game on the board has players yet. Otherwise go on: our players come from one game to the next, so the same level never stands at the same number in two games (`match --avoid=<fits.json>`; Bubble Fish shows every base at its own number, that is refused without asking).
+2. **Write `SLOTS`** in `fit.ts`: per number the tier and the pieces that are shown there. Every piece comes in on a lesson, all of them by 50; labelled hard levels at 10, then about every fifth, a milder one after each.
+3. **`fit try`** puts the bases that suit a number on neat shelves (rows the same from both sides, obstacles in pairs, linked ice as rectangles the pictures cover, a two-sided shelf turned at most once in five items) and holds each against its tier. 0.1–20 s per base; three processes side by side for the whole set take minutes. **`fit match`** gives every number one base.
+   - **Stacks may stand anywhere** as long as nothing opens by a neighbour: orders, stacks and numbered ice do not care where a stack is. Such a base is the same level on every shelf and in every heap.
+   - **Paper ties a base to its places**: it is measured again on the new neighbours and refused if its threshold is gone.
+   - What fits nowhere stays out, or comes in after 50 (`fits.json` ids above the total: 500 + the base).
+   - Pieces only one game has (rocket, Magic Box, two faces, split boards, linked ice) are laid over a base. The Magic Box is part of the measure; the rocket is an extra the player may leave out and is not. The reference route wins without either.
+   - A number with no hit gets one more round (`--salt=N --tries=N`), then another tier or no obstacle. No longer search.
+4. **`arrange --seed=N`** with a seed of the game's own, `gen`, `fit check`, `verify`.
+5. Look at one sheet of levels on the web build, then publish (`docs/15`).
 
-The order matters. Steps 1–3 come before any level set is made.
+A new base is made only with a new mechanic, or when many players really get past level 100. The maker (a board and its obstacles are planned, then a dealt level is changed until its key steps are those of the plan, about ten seconds per level) lives in Bubble Fish: `docs/made-levels.md`, `./run.sh level-plan`, `level-farm`, `level-moments`. A new base goes into `bases.json` here, then into both games.
 
-1. **Say where the difficulty is** for this game, in a sentence the owner agrees with. For this board: forced parks with few winning choices (above).
-2. **Pick the shelves by it**: few cells, deep stacks. A level's size is its depth, not its width.
-3. **One sample per tier, played by the owner.** Three to five levels, not fifty.
-   - The playtest build must show them: a phone build plays the cached online levels before the package levels. On the playtest branch set `onlineLevels.rules` in `game.json` to a number nothing is published under (99), so the build plays the package levels only.
-   - Tell the owner which level is which tier, and check on the device that those are the levels that show.
-   - Keep the level the owner accepts as the anchor: write its numbers next to the tier, with the owner's words.
-4. **Plan the curve** in `curriculum.json` `fixed`: per level the shelf (`cols`, `rows`, `map`, `depth`), `kinds`, the `tier` and a `tight` band inside the tier.
-   - Tutorial first (5 levels), then the tray matters on every level.
-   - Each stretch of ten is harder than the one before. A labelled level every five stands above its neighbours; the level after it steps down, never back to easy.
-   - A new mechanic arrives on a level at the low end of the current stretch. After the tutorial a lesson is a real level.
-   - A level's coins must not buy a booster: at most 45 orders (135 items) with the scaffold's default prices.
-5. **Pick the deals with the solver**: `./run.sh shelf-build pick`. One shelf gives deals from 0 to 16 tight decisions, so a deal is never taken as it comes. The tool tries seed after seed, measures each deal, and writes the first one in the band as `seed` and `got`.
-   - Easy and medium bands take seconds. A hard deal takes 60–90 s to measure and 20–50 deals to find; super hard takes 100 or more. Run several ranges at once (`--skip=300 --seeds=300`); the tool locks `curriculum.json` when it writes.
-   - If 150 deals of a shelf give nothing in the band, the shelf is wrong for the tier: fewer cells, deeper, more hidden cells, or a single face. Do not widen the band.
-6. `./run.sh shelf-build gen`, `verify`, `table` (paste into LEVELS.md), `./run.sh check`.
-7. **Look and play on the web build**: every new shelf shape drawn, one hard level played through with its `ref`.
-8. Publish (online levels, `docs/15`), then a build for the owner. Say which level numbers show what.
+## Levels after 50
 
-`map` characters: `o` open, `x` paper, `f` ice, `?` mystery stack, `.` gap. `depth`: one number, one per row, or per row one per board. `dig` `{rate, peak}`: how much of the tray the reference route uses; `{0.97, 4}` for every level after the tutorial, the difficulty comes from the pick.
+Levels 51–500 are bases again (`curriculum.copies.order`, `level.ts` `copyPlan` / `copyLevel`): the medium and hard ones, no lesson and nothing easy.
 
-## Checks (run by `shelf-build verify` and the tests)
+- The first time a base comes back it is mirrored left to right, the next time not, and so on; each time it has the other item set, and after every round of the sets the pictures move on by one (`shift`). 2 sides x 2 sets x up to 12 turns: no new pictures are needed.
+- At least 30 levels between two of the same base; hard ones at the labelled numbers, a milder one after each. That takes at least 24 bases that are not hard and 7 that are.
+- **The order inside a level is never changed**: that is another level, perhaps one that cannot be won.
+- **The labels never move** once a version is out: installed apps pay the reward by the list in their own package.
 
-- Every level file is what its parameters and seed make; its `ref` wins without filling the tray, also with the Magic Box and linked ice turned off.
-- Every level after the tutorial has a stored measure that belongs to its deal (`got.sum`) and sits in its `tight` band, inside its tier.
-- Labelled levels stand above both neighbours; each stretch of ten is harder than the one before; the last designed level is the hardest.
-- Tutorial levels cannot be lost by a careful player; a lesson is easier than the next labelled level.
-- Two levels are measured again in the tests, so the stored numbers are what the solver gives.
+## What went wrong (do not repeat)
 
-## Copies
+1. **The ruler was a robot's win rate** (first set, 2026-12-18). A "skilled reader" robot won 50–72% of the hard levels; the owner played to level 25 and found no difficulty at all: 「你用机器人跑通关率这个流程首先都是错的。首先你要搞清楚什么是"难"」. The robot lost through its own poor planning.
+2. **Nobody had said where the difficulty is.** The shelves were wide and shallow; later levels had more obstacles, not fewer fronts: 「只是加了几个障碍物」.
+3. **Obstacles were free**: 「冰冻盒子，其实也没有任何影响啊，我无脑地点它就解开了」. The second set still had this fault nearly everywhere: measured on 2026-12-23, most paper and ice of 11–50 opened by one tap next to it and changed nothing.
+4. **The solver saw what the player cannot.** In the second set 47% of the "tight" decisions were guesses: 4–6 deep stacks hide half of the items. The bases are 3 to 5 deep.
+5. **The playtest build did not show the samples**: a phone build plays the cached online levels before the package levels. On a playtest branch set `onlineLevels.rules` in `game.json` to a number nothing is published under (99).
+6. **Each game made its own set.** Two games with the same rules, twice the work.
 
-A stopgap until made levels replace them through online levels (`docs/02` §6.0.1).
+## Checks (`shelf-build fit check`, `verify` and the tests)
 
-Only 50 levels are designed. Levels 51–500 are the boards of 21–50 again (`curriculum.copies`, `level.ts` `copyPlan` / `copyLevel`): **the easy levels are never copied**, so nothing after level 50 is easier than "medium, low end", and every stretch of 30 climbs to a super hard level.
-
-A copy plays exactly like its source (stacks, orders and route are moved, not dealt again). What changes is what the player sees:
-
-- **the pictures**: each pass uses the next item set of `copies.sets`, and after every round of the sets the pictures move on by one (`shift`). The same pictures come back on a board only after sets x kinds passes;
-- **the mirror**: left-right, upside down, both, none, in turn.
-
-A game with more item sets (one per chapter) lists them in `copies.sets`; repeats are then even harder to notice.
+- Every base is won by its own route on the board it was made on.
+- Every level on a base is that base on its shelf; its stored measure belongs to its deal and lies in its tier; every obstacle causes a key step; a lesson forgives a slip.
+- Every level from a seed is what its parameters make, its measure sits in its band.
+- Every `ref` wins without filling the tray, also with the Magic Box and linked ice turned off, and ice never leaves the player with nothing to tap.
+- Every level after 50 is a mirrored base with other items, 30 levels away from the last one, with the label of its number.
 
 ## Reskinning a game
 
 - **Item sets**: 12 kinds per set, at least 2 sets. Kinds of one set must be told apart at a glance at shelf size (colour and outline, not detail).
 - Orders (suitcases, boxes, customers…), the tray, the shelf, paper, ice, the mystery mark, the rocket, the three boosters: GAMEPLAY.md says what each must show.
-- Copy `levels/` and `curriculum.json` into the game (`config/levels/`, `config/levels.json`) or publish them as its online levels. Change no rule and no level for one game only; change the board here.
+- The levels: "How a game takes the set". Change no rule and no base for one game only; change the board here, then copy it.
 - The level kind (`hard`, `boss`) of a level number is also read from the plan in the game's package for labels and rewards, so keep the labelled level numbers where they are once a version is out.
 
 ## Versions
 
+- `littlejoy-shelf/2` (2026-12-23): ice melts by a number (`thaw`; an app that does not know it must not read these levels: a new `onlineLevels.rules` folder), heaps (`pile`), levels 11–500 from the shared bases. Travel Goods Sort's rules version 5, Bubble Fish's 2.
 - `littlejoy-shelf/1` (2026-12-18): rules as in Travel Goods Sort's rules version 4; 50 designed levels picked with the solver, 450 copies of 21–50.

@@ -91,9 +91,11 @@ Development (Linux or CI, Node 22+):
                         --to: the same set with another face for another game
   board-play new <level> <file> | show <file> | tap <file> <piece>...
                         Tap-out board: play a level by hand from what the screen shows, no solution (blind play)
-  shelf-build gen|verify|pick|measure|table|probe [from] [to]
-                        Shared shelf board (boards/shelf): pick each level's deal with the solver, write the level
-                        files, check them, print the solver's numbers (boards/shelf/README.md "Making levels")
+  shelf-build gen|arrange|verify|pick|measure|table|probe [from] [to]
+                        Shared shelf board (boards/shelf): write and check the level files, choose the order after 50
+  shelf-build fit try|match|write|measure|check [levels]
+                        The bases of the shelf set on a game's own shelves, held against their tier by key steps
+                        (boards/shelf/README.md "How a game takes the set")
   tile-build gen|verify|pick|measure|table|probe [from] [to]
                         Shared tile board (boards/tile): layered triple tiles and a tray; same commands as shelf-build
                         (boards/tile/README.md "Making levels")
@@ -496,7 +498,9 @@ case "$cmd" in
     ;;
   shelf-build)
     need_node_modules
-    (cd client && npx tsx tools/shelf/build.ts "$@")
+    if [ "${1:-}" = fit ]; then shift; (cd client && npx tsx tools/shelf/fit.ts "$@")
+    elif [ "${1:-}" = table ]; then (cd client && npx tsx tools/shelf/fit.ts table && echo && npx tsx tools/shelf/build.ts table)
+    else (cd client && npx tsx tools/shelf/build.ts "$@"); fi
     ;;
   tile-build)
     need_node_modules

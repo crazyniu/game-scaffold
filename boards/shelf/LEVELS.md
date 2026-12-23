@@ -1,13 +1,61 @@
-# The 50 designed levels
+# The 50 levels of `levels/` (Travel Goods Sort)
 
-Printed by `./run.sh shelf-build table` from `curriculum.json` and `levels/`. Levels 51–500 are the boards of 21–50 again (README "Copies").
+Both tables are printed by `./run.sh shelf-build table`. Levels 51–500 are the bases again (README "Levels after 50"). Paper / ice / ? count the covered, frozen and mystery cells at the start; the numbers in brackets say after how many finished orders the ice melts. Set A and B are the two item sets of a game.
 
-- **Parks**: times the planning route has to put an item on the tray.
-- **Tight**: of those decisions, the ones where at most a third of the choices still win. This number is the tier (README "Difficulty").
-- **Forced**: of those, the decisions with one winning choice.
-- Paper / ice / ? count the covered, frozen and mystery cells at the start. Deepest is the tallest stack. Sec is 1.6 s per item. Set A and B are the two item sets of the game.
+## 11–25 and 27–50: on a base
 
-| Level | Label | Tier | New | Set | Shelf | Faces | Deepest | Kinds | Items | Orders | Paper / ice / ? | Rocket | Magic | Linked ice | Parks | Tight | Forced | Sec |
+Base is the level of Bubble Fish it is made from ("own": made in Travel Goods). Key steps are those of the way that looks best, as `<what tempts> at <orders finished>: <tray places needed after the right choice> > <after the tempting one>`; the tier counts the middle of 24 ways, so a row can show one more or fewer.
+
+| Level | Label | Tier | New | Base | Set | Shelf | Faces | Kinds | Items | Paper / ice (thaws after) / ? | Own pieces | Key steps on the way that looks best |
+|---:|---|---|---|---:|---|---|---:|---:|---:|---|---|---|
+| 11 | – | easy | – | own | A | 6x4 | 1 | 10 | 72 | 0 / 0 / 0 | – | none |
+| 12 | – | teach | Rocket | 15 | B | 6x3 | 1 | 10 | 60 | 6 / 0 / 0 | rocket | open at 3: 1 > 3, shows after 3, seen 1 ahead |
+| 13 | – | teach | Shuffle | own | A | 6x4 | 1 | 11 | 84 | 0 / 0 / 0 | – | none |
+| 14 | – | medium | – | 18 | B | 6x3 | 1 | 10 | 60 | 5 / 0 / 0 | – | finish at 10: 4 > lost, shows after 2, seen 1 ahead |
+| 15 | – | teach | Bag | 21 | A | 5x5 | 1 | 10 | 90 | 0 / 0 / 0 | – | none |
+| 16 | hard | upper | – | 19 | B | 7x3 | 1 | 11 | 78 | 5 / 0 / 0 | split boards | pair at 3: 2 > 3, shows after 10, seen 1 ahead<br>finish at 15: 3 > 4, shows after 2, seen 1 ahead |
+| 17 | – | teach | Ice | 26 | A | 6x3 | 1 | 10 | 66 | 0 / 4 (3) / 0 | – | none |
+| 18 | – | medium | – | 10 | B | 6x3 | 1 | 10 | 66 | 6 / 0 / 0 | – | open at 0: 1 > 3, shows after 5, seen 3 ahead<br>finish at 13: 3 > 4, shows after 2, seen 1 ahead |
+| 19 | – | medium | – | 12 | A | 4x5 | 1 | 11 | 66 | 6 / 0 / 0 | – | open at 0: 2 > 3, shows after 4, seen 3 ahead<br>finish at 12: 3 > 4, shows after 2, seen 1 ahead |
+| 20 | hard | upper | – | 33 | B | 5x4 | 1 | 12 | 69 | 0 / 4 (5) / 0 | – | finish at 10: 4 > lost, shows after 2, seen 1 ahead<br>finish at 13: 4 > lost, shows after 2, seen 1 ahead |
+| 21 | – | teach | Mystery parcel | 11 | A | 5x4 | 1 | 9 | 60 | 0 / 0 / 4 | – | none |
+| 22 | – | upper | – | 42 | B | 5x4 | 1 | 12 | 66 | 0 / 0 / 4 | – | look at 3: 3 > 4, shows after 6, seen 1 ahead<br>finish at 9: 4 > lost, shows after 2, seen 1 ahead |
+| 23 | – | upper | – | 32 | A | 5x4 | 1 | 12 | 60 | 0 / 6 (7, 8) / 0 | rocket | finish at 2: 4 > lost, shows after 2, seen 1 ahead<br>pair at 11: 2 > 3, shows after 3, seen 1 ahead |
+| 24 | – | upper | – | 43 | B | 5x4 | 1 | 12 | 63 | 0 / 6 (6, 9) / 0 | – | finish at 8: 4 > lost, shows after 2, seen 1 ahead |
+| 25 | super hard | hard | – | 45 | A | 4x5 | 1 | 12 | 66 | 0 / 5 (5) / 3 | – | finish at 3: 3 > 4, shows after 5, seen 1 ahead<br>pair at 6: 3 > 4, shows after 5, seen 3 ahead<br>finish at 8: 4 > lost, shows after 2, seen 1 ahead<br>pair at 9: 4 > lost, shows after 3, seen 1 ahead<br>finish at 10: 4 > lost, shows after 2, seen 1 ahead |
+| 27 | – | medium | – | 16 | A | 5x2 | 2 | 11 | 63 | 4 / 0 / 0 | – | room at 1: 4 > lost, shows after 3, seen 1 ahead<br>open at 1: 4 > lost, shows after 2, seen 1 ahead<br>finish at 7: 4 > lost, shows after 2, seen 1 ahead<br>finish at 15: 4 > lost, shows after 2, seen 1 ahead |
+| 28 | – | upper | – | 46 | B | 7x3 | 1 | 12 | 69 | 0 / 5 (6, 7) / 0 | split boards | finish at 1: 4 > lost, shows after 2, seen 1 ahead<br>finish at 13: 4 > lost, shows after 2, seen 1 ahead<br>finish at 14: 4 > lost, shows after 2, seen 1 ahead<br>finish at 15: 4 > lost, shows after 2, seen 1 ahead<br>reach at 16: 3 > 4, shows after 2, seen 1 ahead |
+| 29 | – | upper | – | 41 | A | 5x2 | 2 | 12 | 60 | 0 / 6 (7) / 0 | – | finish at 0: 4 > lost, shows after 2, seen 1 ahead<br>finish at 4: 4 > lost, shows after 2, seen 1 ahead<br>finish at 13: 4 > lost, shows after 2, seen 1 ahead |
+| 30 | hard | hard | – | 49 | B | 5x2 | 2 | 12 | 72 | 0 / 0 / 4 | – | look at 7: 4 > lost, shows after 9, seen 1 ahead<br>look at 10: 4 > lost, shows after 4, seen 1 ahead<br>finish at 14: 4 > lost, shows after 2, seen 1 ahead<br>finish at 16: 4 > lost, shows after 2, seen 1 ahead<br>look at 18: 3 > 4, shows after 2, seen 1 ahead |
+| 31 | – | upper | – | 47 | A | 4x5 | 1 | 12 | 66 | 0 / 4 (7, 9) / 2 | – | finish at 5: 4 > lost, shows after 2, seen 1 ahead<br>finish at 11: 4 > lost, shows after 2, seen 1 ahead<br>finish at 13: 4 > lost, shows after 2, seen 1 ahead |
+| 32 | – | teach | Magic Box | 13 | B | 6x3 | 1 | 10 | 63 | 0 / 6 (7) / 0 | Magic Box | none |
+| 33 | – | upper | – | 28 | A | 7x3 | 1 | 12 | 54 | 0 / 0 / 5 | split boards | finish at 3: 4 > lost, shows after 2, seen 1 ahead<br>look at 6: 4 > lost, shows after 2, seen 1 ahead<br>finish at 9: 4 > lost, shows after 2, seen 1 ahead |
+| 34 | – | upper | – | 31 | B | 5x4 | 1 | 12 | 63 | 4 / 0 / 4 | rocket | none |
+| 35 | hard | hard | – | 44 | A | 5x4 | 1 | 12 | 66 | 0 / 4 (7, 8) / 2 | Magic Box | look at 0: 3 > 4, shows after 4, seen 1 ahead<br>finish at 3: 4 > lost, shows after 2, seen 1 ahead<br>finish at 5: 4 > lost, shows after 2, seen 1 ahead<br>finish at 10: 4 > lost, shows after 2, seen 1 ahead<br>finish at 14: 4 > lost, shows after 2, seen 1 ahead |
+| 36 | – | teach | Linked ice | 17 | B | 5x4 | 1 | 10 | 57 | 0 / 4 (2, 3) / 0 | linked ice | pair at 8: 2 > 3, shows after 2, seen 3 ahead |
+| 37 | – | upper | – | 22 | A | 5x4 | 1 | 12 | 60 | 0 / 2 (7) / 4 | rocket, linked ice | finish at 2: 4 > lost, shows after 2, seen 1 ahead<br>finish at 5: 4 > lost, shows after 2, seen 1 ahead |
+| 38 | – | upper | – | 29 | B | 4x2 | 2 | 12 | 60 | 0 / 4 (8, 9) / 4 | Magic Box, linked ice | look at 7: 4 > lost, shows after 2, seen 1 ahead |
+| 39 | – | hard | – | 30 | A | 5x5 | 1 | 12 | 72 | 2 / 3 (5, 7) / 3 | – | finish at 0: 4 > lost, shows after 2, seen 1 ahead<br>look at 5: 4 > lost, shows after 4, seen 1 ahead<br>look at 5: 4 > lost, shows after 2, seen 1 ahead<br>finish at 9: 4 > lost, shows after 2, seen 1 ahead |
+| 40 | super hard | super | – | 50 | B | 5x4 | 1 | 12 | 66 | 0 / 6 (7, 8) / 0 | – | finish at 9: 4 > lost, shows after 2, seen 1 ahead<br>finish at 12: 4 > lost, shows after 2, seen 1 ahead<br>finish at 13: 4 > lost, shows after 2, seen 1 ahead<br>finish at 15: 4 > lost, shows after 2, seen 1 ahead<br>finish at 17: 4 > lost, shows after 2, seen 1 ahead |
+| 41 | – | upper | – | 23 | A | 5x5 | 1 | 12 | 81 | 0 / 4 (8, 9) / 0 | rocket, linked ice | finish at 8: 4 > lost, shows after 3, seen 2 ahead<br>finish at 8: 4 > lost, shows after 2, seen 1 ahead<br>finish at 14: 4 > lost, shows after 2, seen 1 ahead |
+| 42 | – | upper | – | 38 | B | 5x5 | 1 | 12 | 78 | 0 / 4 (4, 7) / 4 | Magic Box, linked ice | look at 4: 2 > 3, shows after 10, seen 2 ahead |
+| 43 | – | upper | – | 20 | A | 5x3 | 2 | 10 | 87 | 0 / 6 (7, 8) / 0 | – | finish at 4: 4 > lost, shows after 2, seen 1 ahead<br>pair at 9: 3 > 4, shows after 6, seen 2 ahead<br>pair at 12: 4 > lost, shows after 3, seen 1 ahead<br>pair at 12: 4 > lost, shows after 2, seen 1 ahead |
+| 44 | – | hard | – | 35 | B | 4x5 | 1 | 12 | 78 | 0 / 6 (6, 7) / 0 | linked ice | finish at 2: 4 > lost, shows after 2, seen 1 ahead<br>finish at 8: 4 > lost, shows after 3, seen 1 ahead<br>finish at 9: 4 > lost, shows after 2, seen 1 ahead<br>finish at 10: 4 > lost, shows after 2, seen 1 ahead<br>pair at 12: 4 > lost, shows after 2, seen 1 ahead<br>finish at 15: 4 > lost, shows after 2, seen 1 ahead<br>finish at 16: 4 > lost, shows after 2, seen 1 ahead<br>pair at 17: 2 > 3, shows after 5, seen 1 ahead |
+| 45 | hard | hard | – | 48 | A | 7x3 | 1 | 12 | 63 | 5 / 0 / 2 | – | look at 0: 3 > 4, shows after 8, seen 3 ahead<br>finish at 12: 4 > lost, shows after 2, seen 1 ahead<br>finish at 14: 4 > lost, shows after 2, seen 1 ahead |
+| 46 | – | upper | – | 27 | B | 4x5 | 1 | 12 | 63 | 2 / 4 (6, 7) / 0 | rocket, linked ice | finish at 4: 4 > lost, shows after 2, seen 1 ahead<br>finish at 5: 4 > lost, shows after 2, seen 1 ahead<br>finish at 6: 4 > lost, shows after 2, seen 1 ahead |
+| 47 | – | upper | – | 36 | A | 5x2 | 2 | 12 | 66 | 2 / 5 (5) / 0 | Magic Box, linked ice | pair at 10: 3 > 4, shows after 5, seen 2 ahead<br>finish at 14: 4 > lost, shows after 2, seen 1 ahead |
+| 48 | – | hard | – | 39 | B | 7x3 | 1 | 12 | 66 | 0 / 6 (7) / 3 | linked ice, split boards | look at 5: 3 > 4, shows after 2, seen 1 ahead<br>look at 5: 4 > lost, shows after 2, seen 1 ahead<br>finish at 8: 4 > lost, shows after 2, seen 1 ahead<br>finish at 11: 4 > lost, shows after 2, seen 1 ahead<br>finish at 14: 4 > lost, shows after 2, seen 1 ahead<br>finish at 16: 4 > lost, shows after 2, seen 1 ahead |
+| 49 | – | hard | – | 25 | A | 5x4 | 1 | 12 | 66 | 0 / 4 (4, 7) / 4 | rocket | finish at 3: 4 > lost, shows after 2, seen 1 ahead<br>finish at 11: 4 > lost, shows after 2, seen 1 ahead<br>look at 13: 3 > 4, shows after 5, seen 1 ahead<br>look at 15: 3 > 4, shows after 2, seen 1 ahead |
+| 50 | super hard | super | – | 40 | B | 5x4 | 1 | 12 | 72 | 2 / 4 (7, 9) / 2 | – | finish at 6: 4 > lost, shows after 2, seen 1 ahead<br>finish at 8: 4 > lost, shows after 2, seen 1 ahead<br>look at 10: 2 > 3, shows after 4, seen 1 ahead<br>finish at 16: 4 > lost, shows after 2, seen 1 ahead<br>pair at 17: 3 > 4, shows after 2, seen 1 ahead<br>finish at 18: 4 > lost, shows after 2, seen 1 ahead |
+| after 50 | – | medium | – | 24 | B | 4x5 | 1 | 12 | 66 | 4 / 4 (7, 9) / 0 | – | open at 0: 2 > 3, shows after 3, seen 1 ahead<br>finish at 7: 4 > lost, shows after 2, seen 1 ahead<br>finish at 9: 4 > lost, shows after 2, seen 1 ahead<br>finish at 11: 4 > lost, shows after 2, seen 1 ahead |
+| after 50 | – | upper | – | 34 | B | 5x5 | 1 | 12 | 75 | 0 / 0 / 4 | – | finish at 15: 4 > lost, shows after 2, seen 1 ahead |
+| after 50 | – | upper | – | 37 | A | 6x3 | 1 | 12 | 57 | 0 / 0 / 5 | – | look at 6: 4 > lost, shows after 2, seen 1 ahead<br>finish at 9: 4 > lost, shows after 2, seen 1 ahead |
+
+## 1–10 and 26: dealt from a seed
+
+Tight is the older ruler (README): the tray decisions where at most a third of the choices still win. Parks counts all tray decisions, Forced those with one winning choice, Deepest is the tallest stack, Sec is 1.6 s per item.
+
+| Level | Label | Tier | New | Set | Shelf | Faces | Deepest | Kinds | Items | Orders | Paper / ice (thaws after) / ? | Rocket | Magic | Linked ice | Parks | Tight | Forced | Sec |
 |---:|---|---|---|---|---|---:|---:|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|
 | 1 | – | 0 tutorial | Tap what a suitcase wants | A | 4x3 | 1 | 1 | 4 | 12 | 4 | 0 / 0 / 0 | – | – | – | – | – | – | 19 |
 | 2 | – | 0 tutorial | Find the targets | B | 5x5 | 1 | 1 | 6 | 21 | 7 | 0 / 0 / 0 | – | – | – | – | – | – | 34 |
@@ -19,43 +67,4 @@ Printed by `./run.sh shelf-build table` from `curriculum.json` and `levels/`. Le
 | 8 | – | 1 easy | Magnet | B | 5x4 | 1 | 3 | 9 | 60 | 20 | 6 / 0 / 0 | – | – | – | 6 | 2 | 2 | 96 |
 | 9 | – | 1 easy | – | A | 5x5 | 1 | 3 | 9 | 63 | 21 | 0 / 0 / 0 | – | – | – | 6 | 2 | 1 | 101 |
 | 10 | hard | 2 medium | – | B | 5x5 | 1 | 3 | 10 | 75 | 25 | 5 / 0 / 0 | – | – | – | 6 | 4 | 3 | 120 |
-| 11 | – | 1 easy | – | A | 6x4 | 1 | 3 | 10 | 72 | 24 | 4 / 0 / 0 | – | – | – | 6 | 2 | 0 | 115 |
-| 12 | – | 2 medium | Rocket | B | 6x4 | 1 | 4 | 10 | 84 | 28 | 12 / 0 / 0 | yes | – | – | 7 | 4 | 3 | 134 |
-| 13 | – | 2 medium | Shuffle | A | 6x4 | 1 | 4 | 11 | 84 | 28 | 4 / 0 / 0 | – | – | – | 6 | 4 | 2 | 134 |
-| 14 | – | 2 medium | – | B | 6x5 | 1 | 4 | 11 | 90 | 30 | 2 / 0 / 0 | – | – | – | 9 | 6 | 3 | 144 |
-| 15 | – | 2 medium | Bag | A | 5x5 | 1 | 4 | 11 | 90 | 30 | 4 / 0 / 0 | – | – | – | 7 | 6 | 5 | 144 |
-| 16 | hard | 3 upper-middle | – | B | 6x4 | 1 | 4 | 12 | 96 | 32 | 8 / 0 / 0 | – | – | – | 7 | 7 | 2 | 154 |
-| 17 | – | 2 medium | Ice | A | 6x4 | 1 | 4 | 10 | 84 | 28 | 0 / 6 / 0 | – | – | – | 5 | 4 | 3 | 134 |
-| 18 | – | 2 medium | – | B | 6x5 | 1 | 4 | 11 | 102 | 34 | 2 / 8 / 0 | – | – | – | 12 | 5 | 2 | 163 |
-| 19 | – | 2 medium | – | A | 5x5 | 1 | 5 | 12 | 105 | 35 | 5 / 6 / 0 | – | – | – | 9 | 5 | 1 | 168 |
-| 20 | hard | 3 upper-middle | – | B | 5x5 | 1 | 5 | 12 | 120 | 40 | 8 / 8 / 0 | – | – | – | 11 | 8 | 3 | 192 |
-| 21 | – | 2 medium | Mystery parcel | A | 5x4 | 1 | 5 | 10 | 90 | 30 | 0 / 0 / 6 | – | – | – | 9 | 5 | 3 | 144 |
-| 22 | – | 3 upper-middle | – | B | 6x4 | 1 | 5 | 11 | 108 | 36 | 4 / 0 / 8 | – | – | – | 10 | 7 | 7 | 173 |
-| 23 | – | 3 upper-middle | – | A | 6x4 | 1 | 5 | 12 | 120 | 40 | 8 / 0 / 8 | yes | – | – | 16 | 7 | 7 | 192 |
-| 24 | – | 3 upper-middle | – | B | 5x5 | 1 | 5 | 12 | 120 | 40 | 4 / 4 / 9 | – | – | – | 12 | 7 | 3 | 192 |
-| 25 | super hard | 4 hard | – | A | 5x5 | 1 | 6 | 12 | 135 | 45 | 4 / 4 / 8 | – | – | – | 16 | 10 | 6 | 216 |
 | 26 | – | 2 medium | Two faces | B | 4x3 | 2 | 4 | 10 | 96 | 32 | 0 / 0 / 0 | – | – | – | 9 | 5 | 2 | 154 |
-| 27 | – | 2 medium | – | A | 5x3 | 2 | 4 | 11 | 120 | 40 | 4 / 0 / 0 | – | – | – | 8 | 6 | 4 | 192 |
-| 28 | – | 3 upper-middle | – | B | 6x5 | 1 | 5 | 12 | 132 | 44 | 2 / 4 / 6 | – | – | – | 13 | 8 | 5 | 211 |
-| 29 | – | 3 upper-middle | – | A | 4x4 | 2 | 4 | 11 | 120 | 40 | 4 / 4 / 8 | – | – | – | 8 | 7 | 4 | 192 |
-| 30 | hard | 4 hard | – | B | 5x3 | 2 | 5 | 12 | 135 | 45 | 3 / 3 / 12 | – | – | – | 18 | 12 | 6 | 216 |
-| 31 | – | 3 upper-middle | – | A | 7x5 | 1 | 6 | 12 | 114 | 38 | 4 / 0 / 7 | – | – | – | 13 | 7 | 4 | 182 |
-| 32 | – | 3 upper-middle | Magic Box | B | 6x4 | 1 | 5 | 11 | 120 | 40 | 6 / 6 / 2 | – | yes | – | 9 | 8 | 3 | 192 |
-| 33 | – | 3 upper-middle | – | A | 7x4 | 1 | 5 | 12 | 126 | 42 | 6 / 4 / 10 | – | – | – | 14 | 9 | 5 | 202 |
-| 34 | – | 3 upper-middle | – | B | 5x5 | 1 | 5 | 12 | 120 | 40 | 8 / 0 / 12 | yes | – | – | 12 | 8 | 6 | 192 |
-| 35 | hard | 4 hard | – | A | 6x4 | 1 | 6 | 12 | 132 | 44 | 4 / 4 / 12 | – | yes | – | 15 | 10 | 5 | 211 |
-| 36 | – | 3 upper-middle | Linked ice | B | 6x5 | 1 | 5 | 11 | 126 | 42 | 0 / 8 / 2 | – | – | yes | 14 | 8 | 6 | 202 |
-| 37 | – | 3 upper-middle | – | A | 6x4 | 1 | 5 | 12 | 120 | 40 | 4 / 4 / 4 | yes | – | yes | 12 | 9 | 3 | 192 |
-| 38 | – | 3 upper-middle | – | B | 6x3 | 2 | 4 | 12 | 132 | 44 | 4 / 8 / 8 | – | yes | yes | 13 | 8 | 6 | 211 |
-| 39 | – | 4 hard | – | A | 6x4 | 1 | 6 | 12 | 132 | 44 | 4 / 4 / 12 | – | – | – | 16 | 10 | 6 | 211 |
-| 40 | super hard | 5 super hard | – | B | 5x5 | 1 | 5 | 12 | 120 | 40 | 4 / 4 / 8 | – | – | – | 19 | 16 | 8 | 192 |
-| 41 | – | 3 upper-middle | – | A | 7x4 | 1 | 5 | 11 | 126 | 42 | 6 / 6 / 4 | yes | – | yes | 11 | 8 | 3 | 202 |
-| 42 | – | 3 upper-middle | – | B | 6x5 | 1 | 5 | 12 | 132 | 44 | 4 / 8 / 10 | – | yes | yes | 16 | 9 | 5 | 211 |
-| 43 | – | 3 upper-middle | – | A | 5x3 | 2 | 5 | 12 | 135 | 45 | 4 / 4 / 12 | – | – | – | 15 | 8 | 5 | 216 |
-| 44 | – | 4 hard | – | B | 4x5 | 1 | 6 | 12 | 120 | 40 | 2 / 2 / 8 | – | – | yes | 15 | 10 | 5 | 192 |
-| 45 | hard | 4 hard | – | A | 5x5 | 1 | 6 | 12 | 135 | 45 | 8 / 1 / 12 | – | – | – | 14 | 12 | 4 | 216 |
-| 46 | – | 3 upper-middle | – | B | 6x4 | 1 | 6 | 12 | 132 | 44 | 4 / 4 / 8 | yes | – | yes | 15 | 9 | 7 | 211 |
-| 47 | – | 3 upper-middle | – | A | 4x4 | 2 | 5 | 12 | 132 | 44 | 4 / 4 / 12 | – | yes | yes | 12 | 9 | 5 | 211 |
-| 48 | – | 4 hard | – | B | 7x4 | 1 | 6 | 12 | 132 | 44 | 4 / 2 / 14 | – | – | yes | 21 | 10 | 6 | 211 |
-| 49 | – | 4 hard | – | A | 5x4 | 1 | 6 | 12 | 120 | 40 | 4 / 0 / 8 | yes | – | – | 16 | 10 | 5 | 192 |
-| 50 | super hard | 5 super hard | – | B | 6x4 | 1 | 6 | 12 | 132 | 44 | 4 / 4 / 12 | – | – | – | 20 | 16 | 10 | 211 |

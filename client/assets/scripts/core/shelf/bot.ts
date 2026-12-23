@@ -3,7 +3,7 @@
 import { Rng } from '../rng/rng';
 import { NONE } from './types';
 import type { PickConfig, ShelfLevel, ShelfRules } from './types';
-import { GameState, Status, around, behind, boxFor, front, tap, tappable, wanted } from './rules';
+import { GameState, Status, around, behind, boxFor, front, opensByNeighbour, tap, tappable, wanted } from './rules';
 
 export interface BotOptions {
   /** Chance per step of a random tap */
@@ -44,7 +44,7 @@ export function botMove(s: GameState, rng: Rng, o: BotOptions, peeks: boolean): 
     // same kind as items already waiting: one order frees them together
     score += 3 * s.tray.filter((k) => k === kind).length;
     if (peeks && boxFor(s, behind(s, cell)) !== NONE) score += 2;
-    for (const n of around(s, cell)) if (s.cover[n]) score += 1;
+    for (const n of around(s, cell)) if (opensByNeighbour(s, n)) score += 1;
     if (score > bestScore) {
       bestScore = score;
       best = cell;
@@ -94,7 +94,7 @@ export function visibleRoute(lv: ShelfLevel, rules: ShelfRules, seed: number): b
       let best = -1;
       for (const c of tappable(s)) {
         const box = boxFor(s, behind(s, c));
-        const locks = around(s, c).filter((i) => s.cover[i]);
+        const locks = around(s, c).filter((i) => opensByNeighbour(s, i));
         if (box === NONE && !locks.some((i) => s.frost[i] && boxFor(s, front(s, i)) !== NONE)) continue;
         const score = (box === NONE ? 0 : 1 + s.boxes[box].have * 2) + locks.length * 0.3 + rng.randf();
         if (score > best) {

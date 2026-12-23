@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23: one set for both shelf games (format `littlejoy-shelf/2`)
+
+- **Why**: in nearly all levels 11–50 a wrong pick had no later consequence and the obstacles opened by one tap next to them; Bubble Fish and Travel Goods Sort each had a set of their own for the same rules (owner 2026-12-23, `~/.claude/rules/levels.md`).
+- `bases.json`: 41 levels made for Bubble Fish by key steps, and Travel Goods' old levels 11 and 13 without the paper that did nothing.
+- `fits.json`, `levels/`: Travel Goods' set. 11–25 and 27–50 stand on bases (none at the number it has in Bubble Fish), 1–10 and 26 are as before. 51–500 are 34 bases (10 hard), mirrored, other items, at least 30 levels apart; the labels are those of the first set.
+- Levels are shorter: 23 orders on average in 11–50 instead of 39. Coins are paid per order: fewer per level, about the same per minute.
+- Rules: ice melts after a number of finished orders (`thaw`), linked ice is one block with one number, heaps (`pile`). A level without `thaw` still plays by the old rule (saved runs).
+- Tools: `tools/shelf/{moments,steps,place,fit}.ts`, `shelf-build fit`, `shelf-build arrange`.
+
 ## 2026-12-18: Shuffle replaces the Hammer
 
 The owner, after playing the new levels: the middle booster was the wrong tool. Three candidates were shown as a picture; Shuffle was chosen (Travel Goods Sort PR #44).

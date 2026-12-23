@@ -85,7 +85,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **L1** `game.json` has no TODO, empty value or Google sample id left
 - [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; `./run.sh release-audit` passes on both files
 - [ ] **L3** The owner played the test build on their phone and accepted it
-- [ ] **L5** Submitted to both stores
+- [ ] **L5** Submitted to both stores; the repo is private and listed in `REPOS` in `~/.claude/tools/repo-ci.sh` (`docs/05` §4)
 
 ## After launch (not counted by `setup-left`, never blocks submission)
 

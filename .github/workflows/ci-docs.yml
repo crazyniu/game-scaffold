@@ -1,0 +1,30 @@
+name: CI for docs
+
+# ci.yml does not run when only docs, *.md, store/ or art/ changed. While the repo is public the rule on main would wait for its
+# check "CI" for ever, so this reports "CI" as passed for such a PR. Public repos run free of charge; in a private repo the rule
+# is not enforced, the job is skipped and costs nothing.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths: ['docs/**', '**.md', 'store/**', 'art/**']
+
+permissions:
+  pull-requests: read
+  statuses: write
+
+jobs:
+  docs-only:
+    if: ${{ !github.event.pull_request.draft && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          [ "$(wc -l <<<"$files")" -lt 3000 ] || { echo "Too many files to tell"; exit 1; } # the list ends there
+          if grep -qvE '^(docs|store|art)/|\.md$' <<<"$files"; then echo "Code changed too: ci.yml runs"; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=CI -f description="Only docs, store or art changed, nothing to check" --silent

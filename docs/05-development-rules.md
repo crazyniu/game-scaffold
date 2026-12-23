@@ -42,19 +42,31 @@ Principle: tests guard against wrong rules and unsolvable levels, not for number
 
 The whole unit suite runs locally within 30 seconds; beyond that, delete slow ones and merge duplicates.
 
-## 4. CI (GitHub Actions): one pipeline, under three minutes
+## 4. CI (GitHub Actions): one job, under one minute, few runs
 
-Triggered only by **PRs to `main`**, one job, sequential:
+All repos share one account's free minutes a month, and **every run costs at least one full minute** (owner 2026-12-23: 「尽量减少CI的用时，因为每个月有免费的CI」). December 2026: 1,461 runs, about 1,700 minutes, used up on the 23rd. So the number of runs counts first, then the runs just over a minute.
 
-1. `./run.sh check`: `.meta` and image compression checks, save prefix matching `codeName`, grep checks for Cocos build pitfalls, type check (core and tools; the UI layer needs Cocos type declarations in `client/.cc-types/`, absent on CI, so local only), `core/` unit tests
-2. `./run.sh level-verify`: every level passes by its reference solution
+**How to work**
 
-**Not in CI**:
+1. Open the PR as a **draft** (`gh pr create --draft`) and push to it as often as needed: a draft runs nothing.
+2. Finished: `./run.sh check` and `./run.sh level-verify` on our own machine. What CI skips (below) is checked only here.
+3. `gh pr ready` once, at the end: that is the one CI run. A push after it costs another run; for more than a small fix set it back first (`gh pr ready --undo`).
+4. Merge after green CI, also in a private repo, where GitHub does not enforce it. One PR per finished piece of work; docs, notes and store pictures go into the next one.
 
-- Not on every push; no scheduled runs.
-- No multi-platform export matrix, no devices or emulators, no UI automation.
-- No coverage gates. Level verification fails only on "unsolvable"; difficulty off target is reported, not blocking.
-- No new jobs. A new check must prove it catches a problem that really happened, and the total stays under three minutes.
+**What runs** (`.github/workflows/ci.yml`, only PRs to `main`, one job because every further job costs its own minute):
+
+- `./run.sh check`: `.meta` and image compression checks, save prefix matching `codeName`, grep checks for Cocos build pitfalls, fixed layout and fonts, type checks, `core/` unit tests (beside the other checks)
+- at the same time `./run.sh level-verify`: every level passes by its reference solution. Left out when every changed file is one that no level, rule or level tool reads (pages, `ui/`, pictures, sound, translations, native projects); an unknown file means it runs
+- art and store pictures are not checked out, except the achievement and leaderboard icons. A new check that reads others adds its folder to the list in `ci.yml`
+- a test that needs many seconds because it goes through every level looks at a sample when `process.env.CI` is set, and at every level on our own machines
+
+**What does not run**: drafts; PRs that change only `docs/`, `*.md`, `store/`, `art/`. For the second kind `main`'s rule would wait for the check "CI" for ever while the repo is public, so `ci-docs.yml` reports "CI" as passed there (free of charge); in a private repo the rule is not enforced and nothing runs: merge it after the local checks. A PR with more than 3,000 changed files may get no run although code changed (GitHub's limit): split it.
+
+No runs on every push, no scheduled runs, no export matrix, no devices or emulators, no UI automation, no coverage gates. Level verification fails only on "unsolvable"; difficulty off target is reported, not blocking. A new check must prove it catches a problem that really happened, and the run stays under one minute.
+
+**Public or private**: a new game may start public (CI is free there) and is made private with its first store submission (checklist item L5). A reskin starts private: its first commit is a live game's code. No secrets, mail addresses, private remarks or income numbers in any repo.
+
+**Free minutes used up** (a private repo's run fails at once with a billing message): `~/.claude/tools/repo-ci.sh empty` once a month, then `repo-ci.sh open <repo> <branch>`, run the CI, merge, `repo-ci.sh close <repo> <branch>`. Private CI always first; never change the visibility by hand, another session may hold the repo open.
 
 Release exports (all-platform builds) are a separate manually triggered workflow, not CI.
 
@@ -67,7 +79,7 @@ Repos: one per game (a new repo cloned from the scaffold, `docs/00` step 0).
 - **Issues**: one per independently acceptable task, using the repo templates (feature / bug / art request). Art request issues index the Codex briefs.
 - **Labels**: scope `core` `game` `ui` `platform` `level` `art` `docs`; type `bug` `feat` `chore`; platform `wechat` `android` `ios`; `blocked` when waiting for the owner or paperwork.
 - **Project board**: Todo -> Doing -> Awaiting acceptance -> Done. "Awaiting acceptance" = waiting for the owner to look at UI or art.
-- **Branches and PRs**: `main` is protected and always runnable; features in `feat/<short>`, fixes in `fix/<short>`; one PR per issue (`Closes #n`), squash-merged after CI passes.
+- **Branches and PRs**: `main` is protected and always runnable; features in `feat/<short>`, fixes in `fix/<short>`; one PR per issue (`Closes #n`), a draft until it is finished (§4), squash-merged after CI passes.
 - **Commit messages**: `type(scope): summary`, type one of `feat / fix / refactor / docs / test / chore / art / level`, summary in English. Example: `feat(core): resolve frozen tiles`.
 - **Releases**: tag `vMAJOR.MINOR.PATCH` per submission; release notes list each platform's build number.
 - Docs and code for a rule change go in the same PR.

@@ -59,7 +59,9 @@ Development (Linux or CI, Node 22+):
   setup-tick <issue> <codes...> [--na "<reason>"]
                         Tick checklist items when done (e.g. A1 C3); --na = not done, with the reason
   setup-left <issue>    List the checklist items still open (CLAUDE.md hard rule 16)
-  check                 Type check + unit tests + .meta and image compression checks (same as CI)
+  check                 Type check + unit tests + .meta and image compression checks. CI runs once, when the PR is marked
+                        ready, and skips what the change can't touch: run check and level-verify here before that
+                        (docs/05 §4)
   test                  Unit tests only
   level-verify [from] [to]
                         Every level generates and its reference solution wins (sample gameplay; for a new gameplay
@@ -399,6 +401,11 @@ case "$cmd" in
     ;;
   check)
     need_node_modules
+    # The unit tests run beside all other checks: on the two cores of a CI machine that halves the time (docs/05 §4)
+    tests_log="$(mktemp "${TMPDIR:-/tmp}/check-tests.XXXXXX")"
+    (cd client && exec node_modules/.bin/tsx --test --test-reporter=spec tests/*.test.ts) >"$tests_log" 2>&1 &
+    tests=$!
+    trap 'kill "$tests" 2>/dev/null || true; rm -f "$tests_log"' EXIT
     node tools/cocos/meta.mjs --check
     (cd client && node tools/art/compress.mjs --check)
     # Cocos 3.8 构建用的 Babel 不认「as 后面跟联合类型」，打包脚本会失败，Linux 上的 tsc 查不出来
@@ -429,7 +436,11 @@ case "$cmd" in
     (cd client && npx tsc -p tsconfig.core.json && npx tsc -p tsconfig.tools.json)
     # Cocos 类型和其他依赖一起安装（@cocos/creator-types，锁定 3.8.8）；缺了就报错，不静默跳过（从 Animal Out 回推）
     (cd client && npx tsc -p tsconfig.client.json)
-    (cd client && npx tsx --test tests/*.test.ts)
+    tests_ok=1
+    wait "$tests" || tests_ok=0
+    cat "$tests_log"
+    [ "$tests_ok" = 1 ] || die "Unit tests failed (above)"
+    [ -n "${CI:-}" ] || echo "✓ check passed. Before the PR is marked ready also run ./run.sh level-verify: CI leaves it out when no level, rule or level tool changed, and runs nothing for docs, *.md, store/, art/ (docs/05 §4)"
     ;;
   test)
     need_node_modules

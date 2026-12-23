@@ -114,7 +114,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; `./run.sh release-audit` passes on both files
 - [ ] **L3** The owner played the test build installed straight on their phone (`./package.sh` iOS 2 -> 5 or the test APK; no TestFlight) and accepted it
 - [ ] **L4** `docs/06` §6 pre-submission list done (config and consoles only, no device tests); `docs/12` §3-6 read
-- [ ] **L5** Submitted to both stores
+- [ ] **L5** Submitted to both stores; the same day the repo made private: added to `REPOS` in `~/.claude/tools/repo-ci.sh`, then `repo-ci.sh close <repo> <branch>` (`docs/05` §4)
 
 ## After launch (not counted by `setup-left`, never blocks submission)
 

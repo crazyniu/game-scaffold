@@ -1,9 +1,14 @@
 name: CI
 
-# Runs only on PRs to main. Rules: docs/05-development-rules.md §4; do not add jobs here.
+# One job, under one minute: every run costs at least one full minute of the month's free ones (docs/05 §4). No jobs added here.
+# - A draft PR runs nothing. The run comes when it is marked ready, and again on every push after that: push while it is a draft.
+# - Nothing runs when only docs, *.md, store/ or art/ changed (ci-docs.yml answers for such a PR while the repo is public).
+# What is skipped here is run locally before the PR is marked ready: ./run.sh check and ./run.sh level-verify.
 on:
   pull_request:
     branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths-ignore: ['docs/**', '**.md', 'store/**', 'art/**']
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -11,10 +16,25 @@ concurrency:
 
 jobs:
   check:
+    # The rule on main waits for "CI". A skipped job counts as passed, so on a draft it must not carry that name.
+    name: ${{ github.event.pull_request.draft && 'CI (draft, not run)' || 'CI' }}
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Without the pictures and models of art/ and store/ (400 of 460 MB in Car Jam): no check reads them
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # the merge commit and main before it, for the list of changed files
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/**/*.png
+            !/art/**/*.jpg
+            !/art/**/*.webp
+            !/art/**/*.glb
+            !/store/**/*.png
+            !/store/**/*.jpg
 
       - uses: actions/setup-node@v4
         with:
@@ -25,9 +45,18 @@ jobs:
       - name: Install dependencies
         run: npm ci --prefix client --no-audit --no-fund
 
-      # Type check, .meta and image compression checks, core unit tests
-      - name: Checks and unit tests
-        run: ./run.sh check
-
-      - name: Level verify
-        run: ./run.sh level-verify
+      # Side by side. Level verify is left out only when every changed file is one that no level, rule or level tool reads.
+      - name: Checks, unit tests, level verify
+        run: |
+          skip='^(docs|store|art)/|\.md$|^client/assets/(boot|scenes|scripts/(ui|pages|game|platform|studio|devtools)|resources/(ui|audio|font|i18n))/|^client/native/'
+          verify=
+          changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          if grep -qvE "$skip" <<<"$changed"; then
+            ./run.sh level-verify > verify.log 2>&1 & verify=$!
+          else
+            echo "Level verify skipped: no levels, rules or level tools changed"
+          fi
+          code=0
+          ./run.sh check || code=1
+          if [ -n "$verify" ]; then wait "$verify" || code=1; cat verify.log; fi
+          exit $code

@@ -15,7 +15,7 @@ submission in one working day; a new game takes its gameplay and level time plus
 
 Reskin:
 
-1. New private repo with a file snapshot of the source game (no history). The source repo stays untouched.
+1. New private repo (the snapshot is a live game's code, `docs/05` §4) with a file snapshot of the source game (no history). The source repo stays untouched.
 2. Take the process docs and rules from the scaffold, replacing the source's older copies: `CLAUDE.md` hard rules and
    "Development flow", `docs/00`, `docs/05`, `docs/06`, `docs/12`, this doc, `.github/ISSUE_TEMPLATE/*`,
    `tools/setup/issue.mjs`, `tools/release/audit.mjs`, `tools/release/start.mjs`. A source game forked before 2026-12-14 still has device and

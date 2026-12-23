@@ -190,10 +190,10 @@ const fileOf = (n: number): string => join(DIR, `level_${String(n).padStart(4, '
 const FORGIVES = 0.9;
 const SLIPS = 20;
 
-const forgives = (n: number, g: Game, plan: Plan): boolean => {
+const slipping = (n: number, g: Game, plan: Plan): number => {
   let won = 0;
   for (let k = 0; k < SLIPS; k++) if (playPlanner(g, new Rng(n * 1000 + k), 0.1, plan) === 'won') won++;
-  return won >= FORGIVES * SLIPS;
+  return won / SLIPS;
 };
 
 interface State {
@@ -212,7 +212,7 @@ function look(n: number, l: Layout, ways: number, was: number): State | null {
 }
 
 /** the file of a mended level, or why it does not pass the checks every level passes */
-function finish(n: number, b: BoardLevel, s: State, was: number): BoardLevel | string {
+function finish(n: number, b: BoardLevel, s: State, was: number, slip: number): BoardLevel | string {
   const l = copy(s.l);
   let m = measure({ level: n, ...l }, s.plan.taps);
   if (!m.difficulty) return 'the reference play does not win';
@@ -241,7 +241,7 @@ function finish(n: number, b: BoardLevel, s: State, was: number): BoardLevel | s
   };
   const bad = checkLevel(level, n);
   if (bad.length) return `check: ${bad[0]}`;
-  if (lessonOf(n) && !forgives(n, Game.from(l), s.plan)) return 'the lesson does not forgive a slip';
+  if (lessonOf(n) && slipping(n, Game.from(l), s.plan) < slip) return 'the lesson does not forgive a slip';
   return level;
 }
 
@@ -250,6 +250,7 @@ function mend(n: number, b: BoardLevel, seconds: number): { level: BoardLevel; h
   const start = look(n, b, 4, 0);
   if (!start) return 'no way through at a thinking pace';
   if (!start.off) return '';
+  const slip = lessonOf(n) ? Math.min(FORGIVES, slipping(n, Game.from(b), start.plan)) : 0;
   let best = start;
   let why = '';
   for (let t = 0; t < 2; t++) {
@@ -268,17 +269,18 @@ function mend(n: number, b: BoardLevel, seconds: number): { level: BoardLevel; h
       s = x;
       if (s.off < best.off) best = s;
       if (s.off) continue;
-      const level = finish(n, b, s, start.r.count);
+      const level = finish(n, b, s, start.r.count, slip);
       if (typeof level !== 'string') return { level, how: 'placed anew', r: s.r };
       why = level;
       s = start;
     }
   }
-  // what still causes no key step is left out; the piece a lesson is about stays
+  // what still causes no key step is left out; the piece a level shows first stays
+  const shows = introOf(n) ? lessonOf(n) : undefined;
   const out: Cause[] = [];
   let s = best;
   for (let k = 0; k < 6 && s.off; k++) {
-    const kind = s.r.idle.find((x) => x !== lessonOf(n) && !out.includes(x));
+    const kind = s.r.idle.find((x) => x !== shows && !out.includes(x));
     if (!kind) break;
     out.push(kind);
     const x = look(n, without(s.l, kind), 4, start.r.count);
@@ -286,7 +288,7 @@ function mend(n: number, b: BoardLevel, seconds: number): { level: BoardLevel; h
   }
   const left = faults(n, s.r, start.r.count);
   if (left.length) return `${left.map((f) => f.what).join('; ')}${why ? ` (${why})` : ''}`;
-  const level = finish(n, b, s, start.r.count);
+  const level = finish(n, b, s, start.r.count, slip);
   return typeof level === 'string' ? level : { level, how: `left out ${out.join(', ')}`, r: s.r };
 }
 

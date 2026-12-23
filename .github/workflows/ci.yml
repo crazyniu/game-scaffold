@@ -16,8 +16,9 @@ concurrency:
 
 jobs:
   check:
-    # The rule on main waits for "CI". A skipped job counts as passed, so on a draft it must not carry that name.
-    name: ${{ github.event.pull_request.draft && 'CI (draft, not run)' || 'CI' }}
+    # The rule on main waits for "CI". A skipped job counts as passed, so on a draft it must not carry that name (GitHub then
+    # shows the expression itself).
+    name: ${{ github.event.pull_request.draft && 'draft' || 'CI' }}
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

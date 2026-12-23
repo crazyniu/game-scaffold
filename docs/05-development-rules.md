@@ -57,7 +57,7 @@ All repos share one account's free minutes a month, and **every run costs at lea
 
 - `./run.sh check`: `.meta` and image compression checks, save prefix matching `codeName`, grep checks for Cocos build pitfalls, fixed layout and fonts, type checks, `core/` unit tests (beside the other checks)
 - at the same time `./run.sh level-verify`: every level passes by its reference solution. Left out when every changed file is one that no level, rule or level tool reads (pages, `ui/`, pictures, sound, translations, native projects); an unknown file means it runs
-- art and store pictures are not checked out: no check reads them. A new check that does must take them off the list in `ci.yml`
+- art and store pictures are not checked out, except the achievement and leaderboard icons. A new check that reads others adds its folder to the list in `ci.yml`
 - a test that needs many seconds because it goes through every level looks at a sample when `process.env.CI` is set, and at every level on our own machines
 
 **What does not run**: drafts; PRs that change only `docs/`, `*.md`, `store/`, `art/`. For the second kind `main`'s rule would wait for the check "CI" for ever while the repo is public, so `ci-docs.yml` reports "CI" as passed there (free of charge); in a private repo the rule is not enforced and nothing runs: merge it after the local checks. A PR with more than 3,000 changed files may get no run although code changed (GitHub's limit): split it.

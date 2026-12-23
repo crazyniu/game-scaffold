@@ -16,6 +16,8 @@ export const ROOT = join(__dirname, '..', '..', '..', 'boards', 'tapout');
 export const C = JSON.parse(readFileSync(join(ROOT, 'curriculum.json'), 'utf8')) as Curriculum;
 
 export interface Curriculum {
+  /** key steps by kind of level; levels up to `from` are left alone, up to `easyTo` a level is easy */
+  keySteps: { from: number; easyTo: number; easy: [number, number]; medium: [number, number]; hard: [number, number] };
   intro: Record<Mechanic, number>;
   hard: number[];
   bumpLesson: number;

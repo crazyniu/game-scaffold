@@ -10,9 +10,8 @@ import { measure } from '../assets/scripts/core/tapout/metrics';
 import { checkLevel } from '../assets/scripts/core/tapout/check';
 import { aimedTaps, idle, onRim } from '../assets/scripts/core/tapout/matters';
 import { flip } from '../assets/scripts/core/tapout/layout';
-import { HEARTS, planFrom, playThoughtless } from '../assets/scripts/core/tapout/players';
-import { Rng } from '../assets/scripts/core/rng/rng';
-import { kindOf } from '../tools/tapout/first100';
+import { planFrom } from '../assets/scripts/core/tapout/players';
+import { counts, keySteps } from '../assets/scripts/core/tapout/steps';
 import { ROOT } from './helpers';
 
 /** a unit of `size` facing `f` with its top-left cell at x, y */
@@ -271,17 +270,12 @@ describe('tap-out levels (boards/tapout/levels)', () => {
     }
   });
 
-  it('levels 1-50: a player who thinks gets through, one who does not is stopped on the hard ones (curriculum "first100", ./run.sh board-craft 1-100 --check)', () => {
-    // 51-100 are being made anew; until then only 1-50 keep the lines
+  it('levels 1-50: a player who thinks gets through, and a hard one has its key steps (curriculum "keySteps", ./run.sh board-steps 1 50 --check)', () => {
     for (const b of levels.slice(0, 50)) {
-      const kind = kindOf(b.level);
       const g = Game.from(b);
-      assert.ok(planFrom(g), `level ${b.level}: no way through at a thinking pace`);
-      if (kind !== 'hard') continue;
-      // a rough look (the tool plays a hundred games): the line is 2 of 10, chance may double it here
-      let won = 0;
-      for (let k = 0; k < 12; k++) if (playThoughtless(g, k % 2 ? 'near' : 'glance', new Rng(b.level * 50 + k), HEARTS) === 'won') won++;
-      assert.ok(won <= 6, `level ${b.level} (${kind}): won without thinking ${won} of 12 times`);
+      const plan = planFrom(g);
+      assert.ok(plan, `level ${b.level}: no way through at a thinking pace`);
+      if (b.tier === 'hard') assert.ok(keySteps(g, plan).filter(counts).length >= 2, `level ${b.level}: hard without key steps`);
     }
   });
 

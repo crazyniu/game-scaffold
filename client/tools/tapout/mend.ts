@@ -1,24 +1,29 @@
-// Obstacles that ask nothing of the player get another place or count on the same board (owner 2026-12-23: 「障碍物一定是要有门槛的」,
-// boards/tapout/README.md "The twin test"): a cage opens later and holds a piece wanted early, a small animal, mud or a patrol
-// goes where somebody needs the way, a bomb loses its spare bumps. What finds no place is left out. The rest of the
-// board stays as it is, and so does how hard the level is (`fits`, given by the caller).
+// ./run.sh board-mend <levels, e.g. 11-50,62> [--seconds 90] [--dry]: a tap-out level whose key steps have a named fault (steps.ts `faults`) is
+// mended on its own board: the piece that causes no key step gets another place or count, everything else stays. Two tries;
+// after that the useless piece is left out. The number and the tier stay (~/.claude/rules/levels.md, boards/tapout/README.md
+// "Key steps").
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Rng } from '../../assets/scripts/core/rng/rng';
-import { addDucks, addMud, makePatrol } from '../../assets/scripts/core/tapout/adders';
-import { BoardUnit } from '../../assets/scripts/core/tapout/board';
-import { Layout } from '../../assets/scripts/core/tapout/layout';
-import { blockingAtStart } from '../../assets/scripts/core/tapout/matters';
-import { losingOpenings, Moment, moments } from '../../assets/scripts/core/tapout/moments';
-import { Plan, planFrom } from '../../assets/scripts/core/tapout/players';
+import { addDucks, addMud, makePatrol, MECHANICS, present } from '../../assets/scripts/core/tapout/adders';
+import { BoardLevel, BoardUnit, FORMAT } from '../../assets/scripts/core/tapout/board';
+import { Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
+import { blockingAtStart, idle as lazyOf } from '../../assets/scripts/core/tapout/matters';
+import { checkLevel } from '../../assets/scripts/core/tapout/check';
+import { measure } from '../../assets/scripts/core/tapout/metrics';
+import { Plan, planFrom, playPlanner } from '../../assets/scripts/core/tapout/players';
+import { Cause } from '../../assets/scripts/core/tapout/steps';
 import { candidates } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
-import { C, copy } from './make';
+import { C, copy, ROOT } from './make';
 import { BACK, deepIn, lures, trace } from './parts';
-import { asks, opening, TwinKind, TWINS } from './twin';
+import { faults, introOf, lessonOf, stepsOf, StepsRead, tell } from './steps';
+import { write } from './write';
 
 /** kinds that get another place; a train is part of the layout itself */
-const PLACED: readonly TwinKind[] = ['cage', 'mud', 'patrol', 'turner', 'block', 'bomb', 'timer'];
+const PLACED: readonly Cause[] = ['cage', 'mud', 'patrol', 'turner', 'block', 'sleeper', 'bomb', 'timer'];
 
-const has = (l: Layout, kind: TwinKind): boolean => {
+const has = (l: Layout, kind: Cause): boolean => {
   if (kind === 'block') return l.obstacles.length > 0;
   if (kind === 'cage' || kind === 'mud') return l.overlays.some((o) => o.type === (kind === 'cage' ? 'cage' : 'hazard'));
   if (kind === 'bomb') return l.units.some((u) => u.bumps !== undefined);
@@ -27,15 +32,19 @@ const has = (l: Layout, kind: TwinKind): boolean => {
 };
 
 function plain(u: BoardUnit): BoardUnit {
-  const { bumps: _b, seconds: _s, path: _p, ...rest } = u;
-  void _b;
-  void _s;
-  void _p;
+  const rest = { ...u };
+  delete rest.bumps;
+  delete rest.seconds;
+  delete rest.path;
+  delete rest.train;
   return { ...rest, role: u.role === 'sleeper' ? 'sleeper' : 'plain' };
 }
 
+/** a sleeper awake: what it carries stays with it */
+const woken = (u: BoardUnit): BoardUnit => ({ ...u, role: u.seconds !== undefined ? 'timer' : u.bumps !== undefined ? 'bomb' : 'plain' });
+
 /** the board without the kind */
-export function without(l: Layout, kind: TwinKind): Layout {
+export function without(l: Layout, kind: Cause): Layout {
   const o = copy(l);
   if (kind === 'block') o.obstacles = [];
   else if (kind === 'cage') o.overlays = o.overlays.filter((x) => x.type !== 'cage');
@@ -45,6 +54,8 @@ export function without(l: Layout, kind: TwinKind): Layout {
   } else if (kind === 'patrol') o.units = o.units.filter((u) => u.role !== 'patrol');
   // a turner leaves the other way in the end: as a plain piece it faces there from the start
   else if (kind === 'turner') o.units = o.units.map((u) => (u.role === 'turner' ? { ...plain(u), facing: BACK[u.facing] as BoardUnit['facing'] } : u));
+  else if (kind === 'train') o.units = o.units.map((u) => (u.train !== undefined ? plain(u) : u));
+  else if (kind === 'sleeper') o.units = o.units.map((u) => (u.role === 'sleeper' ? woken(u) : u));
   else if (kind === 'bomb') o.units = o.units.map((u) => (u.bumps !== undefined ? plain(u) : u));
   else if (kind === 'timer') o.units = o.units.map((u) => (u.seconds !== undefined ? plain(u) : u));
   return o;
@@ -78,12 +89,12 @@ function retime(l: Layout): Layout | null {
 const SPARE = 20;
 
 /** the same kind once more on the board, somewhere else or with another count; null when this try finds no place */
-export function again(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
+export function again(l: Layout, kind: Cause, rng: Rng): Layout | null {
   const o = place(l, kind, rng);
   return o && kind !== 'timer' && kind !== 'bomb' ? retime(o) : o;
 }
 
-function place(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
+function place(l: Layout, kind: Cause, rng: Rng): Layout | null {
   if (kind === 'cage') {
     const cages = l.overlays.filter((o) => o.type === 'cage');
     const o = without(l, kind);
@@ -129,6 +140,14 @@ function place(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
     o.units[i] = { ...o.units[i], role: 'turner', facing };
     return o;
   }
+  if (kind === 'sleeper') {
+    const o = without(l, kind);
+    const pool = candidates(o).filter((i) => deepIn(o, i, 2));
+    if (!pool.length) return null;
+    const i = rng.pick(pool);
+    o.units[i] = { ...o.units[i], role: 'sleeper' };
+    return o;
+  }
   if (kind === 'block') {
     const o = copy(l);
     const k = o.obstacles.length;
@@ -164,82 +183,127 @@ function place(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
   return o;
 }
 
-/** key moments; what looks like a guess to the short search is looked at once more with the long one, which proves a loss */
-export function look(g: Game, plan: Plan): Moment[] {
-  const quick = moments(g, plan);
-  return quick.every((m) => m.seen) ? quick : moments(g, plan, true);
-}
 
-/** first taps that lose, proved by the long search when the short one says so */
-export function openings(g: Game): { exits: number; bumps: number; of: number } {
-  const quick = losingOpenings(g);
-  return quick.exits || quick.bumps ? losingOpenings(g, true) : quick;
-}
+const DIR = join(ROOT, 'levels');
+const fileOf = (n: number): string => join(DIR, `level_${String(n).padStart(4, '0')}.json`);
+/** a lesson forgives a slip: a player who slips one tap in ten still gets through this share of SLIPS games */
+const FORGIVES = 0.9;
+const SLIPS = 20;
 
-/** kinds on the board that ask nothing of the player */
-export function silent(l: Layout, n: number, games: number): TwinKind[] {
-  return TWINS.filter((k) => has(l, k) && !asks(l, n, k, games));
-}
+const forgives = (n: number, g: Game, plan: Plan): boolean => {
+  let won = 0;
+  for (let k = 0; k < SLIPS; k++) if (playPlanner(g, new Rng(n * 1000 + k), 0.1, plan) === 'won') won++;
+  return won >= FORGIVES * SLIPS;
+};
 
-/** a cage gets a place where at most this share of the games has it open before anybody was stopped by it */
-const AWAITED = 0.5;
-
-export interface Mended {
+interface State {
   l: Layout;
   plan: Plan;
-  /** kinds that got another place or count, and kinds that were left out */
-  moved: TwinKind[];
-  left: TwinKind[];
+  r: StepsRead;
+  off: number;
 }
 
-/**
- * Every kind on the board asks something of the player, or is gone; null when that does not go with `fits` (the caller's
- * word on how hard the level is) before `out()` says the time is over. `lesson`: the kind this level or the one before it shows
- * first; it has to stay, and other kinds that do nothing go rather than make the lesson harder.
- */
-export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, plan: Plan) => boolean, out: () => boolean, lesson: TwinKind | '' = '', tries = 120): Mended | null {
-  let l = copy(from);
-  const moved = new Set<TwinKind>();
-  const left = new Set<TwinKind>();
-  const rng = new Rng(seed);
-  const no = (s: string): null => {
-    if (process.env.VERBOSE) console.log(`    mend ${n}: ${s}`);
-    return null;
-  };
-  // moving one may take the point away from another: a few rounds
-  for (let round = 0; round < 4; round++) {
-    const bad = silent(l, n, 30);
-    if (!bad.length) {
-      const plan = planFrom(Game.from(l));
-      if (plan && lesson && !fits(l, plan)) return no('no lesson');
-      return plan ? { l, plan, moved: Array.from(moved).filter((k) => !left.has(k)), left: Array.from(left) } : null;
-    }
-    // in a lesson the others go first, then the new piece finds its place on what is left
-    if (lesson) bad.sort((a, b) => Number(a === lesson) - Number(b === lesson));
-    for (const kind of bad) {
-      if (!has(l, kind) || asks(l, n, kind, 15)) continue;
-      if (!PLACED.includes(kind)) return no(`the ${kind} asks nothing`);
-      let done = false;
-      for (let k = 0; k < tries && !done && !out() && (!lesson || kind === lesson); k++) {
-        const next = again(l, kind, rng);
-        if (!next) continue;
-        const g = Game.from(next);
-        const plan = planFrom(g);
-        if (!plan || !asks(next, n, kind, 15) || (kind === 'cage' && opening(g, kind, n, 10).free > AWAITED) || !fits(next, plan) || look(g, plan).some((m) => !m.seen)) continue;
-        l = next;
-        moved.add(kind);
-        done = true;
-      }
-      if (done) continue;
-      if (kind === lesson) return no(`no place for the ${kind} of the lesson`);
-      const next = without(l, kind);
-      const plan = planFrom(Game.from(next));
-      if (!plan) return no(`no way through without the ${kind}`);
-      if (!lesson && !fits(next, plan)) return no(`another level without the ${kind}`);
-      l = next;
-      left.add(kind);
-    }
-    if (out()) return no('time');
+function look(n: number, l: Layout, ways: number, was: number): State | null {
+  const g = Game.from(l);
+  const plan = planFrom(g);
+  if (!plan) return null;
+  const r = stepsOf(g, n, plan, ways);
+  return { l, plan, r, off: faults(n, r, was).reduce((s, f) => s + f.weight, 0) };
+}
+
+/** the file of a mended level, or why it does not pass the checks every level passes */
+function finish(n: number, b: BoardLevel, s: State, was: number): BoardLevel | string {
+  const l = copy(s.l);
+  let m = measure({ level: n, ...l }, s.plan.taps);
+  if (!m.difficulty) return 'the reference play does not win';
+  // small animals nobody ever runs into go
+  const lazy = new Set(lazyOf(l, m.solution).map((x) => /^block (\d+) never/.exec(x)).filter((x) => x !== null).map((x) => Number((x as RegExpExecArray)[1])));
+  if (lazy.size) {
+    l.obstacles = l.obstacles.filter((_, k) => !lazy.has(k));
+    pruneBlocks(l);
+    m = measure({ level: n, ...l }, m.solution);
+    if (!m.difficulty || look(n, l, 4, was)?.off !== 0) return 'needs an idle small animal';
   }
-  return no('one takes the point away from the other');
+  const level: BoardLevel = {
+    format: FORMAT,
+    level: n,
+    cols: l.cols,
+    rows: l.rows,
+    tier: b.tier,
+    ...(b.teaches ? { teaches: b.teaches } : {}),
+    has: MECHANICS.filter((k) => present(l)[k] > 0),
+    difficulty: m.difficulty,
+    solution: m.solution,
+    ...(b.source ? { source: b.source } : {}),
+    units: l.units,
+    obstacles: l.obstacles,
+    overlays: l.overlays,
+  };
+  const bad = checkLevel(level, n);
+  if (bad.length) return `check: ${bad[0]}`;
+  if (lessonOf(n) && !forgives(n, Game.from(l), s.plan)) return 'the lesson does not forgive a slip';
+  return level;
+}
+
+/** two tries of `seconds` each, then what is useless goes */
+function mend(n: number, b: BoardLevel, seconds: number): { level: BoardLevel; how: string; r: StepsRead } | string {
+  const start = look(n, b, 4, 0);
+  if (!start) return 'no way through at a thinking pace';
+  if (!start.off) return '';
+  let best = start;
+  let why = '';
+  for (let t = 0; t < 2; t++) {
+    const rng = new Rng(n * 31 + t);
+    const end = Date.now() + seconds * 1000;
+    let s = start;
+    while (Date.now() < end) {
+      const on = PLACED.filter((k) => has(s.l, k));
+      const idle = on.filter((k) => s.r.idle.includes(k));
+      if (!on.length) break;
+      const next = again(s.l, rng.pick(idle.length && rng.randf() < 0.8 ? idle : on), rng);
+      let x = next && look(n, next, 2, start.r.count);
+      if (!x || x.off > s.off) continue;
+      if (x.off === 0 || x.off < best.off) x = look(n, x.l, 4, start.r.count) as State;
+      if (x.off > s.off) continue;
+      s = x;
+      if (s.off < best.off) best = s;
+      if (s.off) continue;
+      const level = finish(n, b, s, start.r.count);
+      if (typeof level !== 'string') return { level, how: 'placed anew', r: s.r };
+      why = level;
+      s = start;
+    }
+  }
+  // what still causes no key step is left out; the piece a lesson is about stays
+  const out: Cause[] = [];
+  let s = best;
+  for (let k = 0; k < 6 && s.off; k++) {
+    const kind = s.r.idle.find((x) => x !== lessonOf(n) && !out.includes(x));
+    if (!kind) break;
+    out.push(kind);
+    const x = look(n, without(s.l, kind), 4, start.r.count);
+    if (x) s = x;
+  }
+  const left = faults(n, s.r, start.r.count);
+  if (left.length) return `${left.map((f) => f.what).join('; ')}${why ? ` (${why})` : ''}`;
+  const level = finish(n, b, s, start.r.count);
+  return typeof level === 'string' ? level : { level, how: `left out ${out.join(', ')}`, r: s.r };
+}
+
+const args = process.argv.slice(2);
+const seconds = Number(args.includes('--seconds') ? args[args.indexOf('--seconds') + 1] : 90);
+for (const part of (args[0] ?? '11-50').split(',')) {
+  const [from, to] = part.split('-').map(Number);
+  for (let n = from; n <= (to || from); n++) {
+    const b = JSON.parse(readFileSync(fileOf(n), 'utf8')) as BoardLevel;
+    const t0 = Date.now();
+    const m = mend(n, b, seconds);
+    const secs = Math.round((Date.now() - t0) / 1000);
+    if (typeof m === 'string') {
+      console.log(`${m ? '✗' : '='} ${n} ${b.tier}${introOf(n) ? ` (${introOf(n)})` : ''}: ${m || 'no fault'}, ${secs} s`);
+      continue;
+    }
+    if (!args.includes('--dry')) writeFileSync(fileOf(n), write(m.level));
+    console.log(`✓ ${n} ${b.tier}: ${m.how}, ${m.r.count} key steps: ${m.r.ways[0].map(tell).join('  ')}, has ${(m.level.has ?? []).join(',')}, ${secs} s`);
+  }
 }

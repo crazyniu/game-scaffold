@@ -21,6 +21,14 @@
   "of": [21, 50],
   "flips": ["x", "y", "xy"]
  },
+ "keySteps": {
+  "about": "Key steps a level has (~/.claude/rules/levels.md section 2, README \"Key steps\"): the median over the planned way and three other good ways. Levels 1 to `from` only teach tapping and are left alone; up to `easyTo` and on the levels that show a piece (and the one after) `easy`; the ones in the list `hard` `hard`; the others `medium`.",
+  "from": 10,
+  "easyTo": 24,
+  "easy": [0, 3],
+  "medium": [2, 4],
+  "hard": [4, 7]
+ },
  "first100": {
   "about": "Levels 1-100 (owner 2026-12-23: the first 100 are made properly; do not change difficulty at will; every piece shows by 50; no easy levels after 50. tools/tapout/craft.ts, README \"Levels 1-100\"). Every level keeps its number and its tier: teach = 1-9 and the levels that show a piece first, hard = the ones in the list `hard`, normal = the others up to 50, late = the others after 50. `stay`: a level is made anew only when it breaks one of these lines, holds a guess or is a copy; openings = first bumps that lose for sure, at most (there are always pieces free to leave, so nobody has to bump at the start). `kinds`: what a new one must be: units = pieces; moments = key moments, all with their reason on the screen; choices = how many of them at least are about whom to bump or which countdown goes first, not only about the clock; anyWay = key moments met at least on every other sensible way through that was tried; openings = first bumps that already lose, at most; thoughtless = the best thoughtless way of tapping wins at most this share; slip = a player who slips one tap in ten wins at least this share; timers, bombs, hold (countdowns held by a sleeper or a cage), slack (spare seconds of a countdown, one of the list), margin (bumps of a bomb = what the reference play needs + margin), extra = other mechanics.",
   "late": 51,

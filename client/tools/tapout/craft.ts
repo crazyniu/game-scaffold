@@ -217,8 +217,11 @@ function weigh(n: number, l: Layout, L: Line, bar: number): State | null {
   const few = Math.max(0, L.choices - choices);
   const over = Math.max(0, real - L.moments[1]);
   const guess = ms.length - real;
-  let off = 3 * Math.max(miss, few) + 3 * over + 3 * guess;
-  const why = [miss || few ? 'too few key moments' : '', over ? 'too many key moments' : '', guess ? 'guesses' : ''].filter(Boolean);
+  const bombs = l.units.filter((u) => u.bumps !== undefined).length;
+  const clocks = l.units.filter((u) => u.seconds !== undefined).length;
+  const lack = Math.max(0, L.bombs[0] - bombs) + Math.max(0, L.timers[0] - clocks);
+  let off = 3 * Math.max(miss, few) + 3 * over + 3 * guess + lack;
+  const why = [lack ? 'too few bombs or countdowns' : '', miss || few ? 'too few key moments' : '', over ? 'too many key moments' : '', guess ? 'guesses' : ''].filter(Boolean);
   if (off > bar) return { l, plan, off, why: why.join(' + ') };
   const open = losingOpenings(g);
   const lose = Math.max(0, open.exits) + Math.max(0, open.bumps - L.openings);
@@ -231,6 +234,18 @@ function weigh(n: number, l: Layout, L: Line, bar: number): State | null {
   if (sl) why.push('a slip costs the level');
   off += 6 * sl;
   return { l, plan, off, why: why.join(' + ') };
+}
+
+/** bumps in the reference play */
+function bumpsIn(s: State): number {
+  const g = Game.from(s.l);
+  let n = 0;
+  for (const t of s.plan.taps) {
+    if (!g.canExit(t)) n++;
+    g.tap(t);
+    g.elapse(C.pressure.pace);
+  }
+  return n;
 }
 
 /** what the plan does to every piece: bumps it makes and takes, the tap it leaves with */
@@ -354,11 +369,16 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
     }
     let s: State | null = null;
     for (let d = 0; d < 4 && !s; d++) {
-      const made = design(copy(laid.layout), { ...plan0, bombs: Math.min(plan0.bombs, L.bombs[0]) }, n * 977 + t * 41 + d);
+      const made = design(copy(laid.layout), { ...plan0, bombs: 0 }, n * 977 + t * 41 + d);
       if (typeof made === 'string') no(`design: ${made.replace(/\d+/g, '#')}`);
       else s = weigh(n, made.layout, L, Infinity);
     }
     if (!s) continue;
+    // a choice of whom to bump needs bumps: a layout that clears nearly without any holds none
+    if (bumpsIn(s) < Math.max(L.choices, L.moments[0] - 1)) {
+      no('layout: clears almost without a bump');
+      continue;
+    }
     for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < PATIENCE && Date.now() < until; step++) {
       const l = change(s, L, dig, rng);
       idleSteps++;
@@ -369,7 +389,7 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
       if (next.off < s.off) idleSteps = 0;
       s = next;
     }
-    if (process.env.VERBOSE) console.log(`  ${n} t${t} off ${s.off.toFixed(1)} ${s.why}`);
+    if (process.env.VERBOSE) console.log(`  ${n} t${t} off ${s.off.toFixed(1)} bumps ${bumpsIn(s)} ${s.why}`);
     if (s.off > 0) {
       no(s.why);
       continue;

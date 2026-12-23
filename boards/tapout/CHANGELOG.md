@@ -7,6 +7,7 @@ The owner: 「所有游戏，前 100 关都正式生成。」, 「难应该难�
 - **A level keeps its number and its tier; only a named fault gets it replaced** (README "Levels 1-100: from key moments"): 9 levels of 1–50 (13, 20, 28, 30, 35, 36, 40, 48, 50) and 42 of 51–100 (all but 55, 58, 62, 65, 71, 80, 86, 93).
 - Main fault: a hard level, or one after 50, that somebody wins who taps without thinking. Every one of them had a countdown and a bomb, but they stood where the careless order did not touch them.
 - New: a ruler (`core/tapout/players.ts`, `moments.ts`, `./run.sh board-measure`), a maker (`tools/tapout/craft.ts`, `./run.sh board-craft`, `--check`) and `./run.sh board-play` (a level by hand from what the screen shows).
+- **Every obstacle asks something** (owner: 「障碍物这一块，一定是要有门槛的，不要让手点一下什么的，就类似情况就没有了」): the twin test (`./run.sh board-twin`, README) plays each level against the same level without one kind. On the old 1–100 no cage of 16 did anything, 1 of 21 turners, 4 of 19 mud patches, 4 of 16 trains, 17 of 46 small animals, 12 of 26 patrols, 37 of 86 bombs. No rule had to change: the pieces stood in the wrong place or were gone too early. `./run.sh board-craft <levels> --obstacles` gives them another place or count on the same board, or leaves them out; the number, the tier and how hard the level is stay.
 - The lessons keep their places (countdown 10, bomb 15). The mirror copies 201–1500 follow the new 21–50.
 
 ## 2026-12-14 (night, last): ropes retired

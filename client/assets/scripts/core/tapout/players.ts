@@ -112,7 +112,7 @@ export function playThoughtless(start: Game, who: Thoughtless, rng: Rng, hearts:
 }
 
 /** all orders of `a`, the given order first */
-function orders(a: number[]): number[][] {
+export function orders(a: number[]): number[][] {
   if (a.length < 2) return [a];
   const out: number[][] = [];
   a.forEach((x, k) => {

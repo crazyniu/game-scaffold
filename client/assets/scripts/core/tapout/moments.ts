@@ -72,24 +72,24 @@ function lost(g: Game, pace = THINK): boolean {
 const LAST = { cap: 15000, secPerTap: 2 };
 /** a longer ring still shows on the board, it only takes longer to see */
 const LONG_RING = 6;
-function lostForSure(g: Game): boolean {
+export function lostForSure(g: Game): boolean {
   return g.status === 'lost' || (lost(g) && !solve(g, LAST).won && planFrom(g, LAST.secPerTap, LAST.cap) === null);
 }
 
 /** taps away whatever can leave, and whatever that frees, at a quick pace, until nothing can leave or the level is over */
-function sweep(start: Game, rng: Rng): Game {
+export function sweep(start: Game, rng: Rng, pace = FAST): Game {
   const g = start.clone();
   for (let k = 0; k < 400 && g.status === 'play'; k++) {
     const e = exits(g);
     if (!e.length) break;
     g.tap(rng.pick(e));
-    g.elapse(FAST);
+    g.elapse(pace);
   }
   return g;
 }
 
 /** the order somebody sweeps in is chance: it is a losing choice when it loses in every one of SWEEPS orders */
-const SWEEPS = 4;
+export const SWEEPS = 4;
 function sweepLoses(g: Game): boolean {
   for (let k = 0; k < SWEEPS; k++) if (!lost(sweep(g, new Rng(k + 1)))) return false;
   return true;

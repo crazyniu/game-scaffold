@@ -1,0 +1,50 @@
+// ./run.sh board-steps [from] [to] [--dir <levels folder>] [--json] [--ways N]: the key steps of a level (core/tapout/steps.ts, docs/02 6.0.2) on the
+// planned way and on other good ways, and which kinds of piece cause none.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Rng } from '../../assets/scripts/core/rng/rng';
+import { BoardLevel } from '../../assets/scripts/core/tapout/board';
+import { otherWay } from '../../assets/scripts/core/tapout/moments';
+import { Plan, planFrom } from '../../assets/scripts/core/tapout/players';
+import { Game } from '../../assets/scripts/core/tapout/rules';
+import { CAUSES, Cause, counts, keySteps, KeyStep, strip } from '../../assets/scripts/core/tapout/steps';
+
+export interface StepsRead {
+  /** key steps per way, the planned one first */
+  ways: KeyStep[][];
+  count: number;
+  /** kinds on the board that cause no key step on any way */
+  idle: Cause[];
+  guesses: number;
+}
+
+export function stepsOf(g: Game, n: number, plan: Plan | null, ways = 4): StepsRead {
+  const all: Plan[] = plan ? [plan] : [];
+  for (let k = 1; plan && k < ways; k++) {
+    const w = otherWay(g, new Rng(n * 100 + k));
+    if (w) all.push(w);
+  }
+  const met = all.map((w) => keySteps(g, w));
+  const sizes = met.map((m) => m.filter(counts).length).sort((a, b) => a - b);
+  const on = CAUSES.filter((k) => strip(g, k));
+  const does = new Set(met.flat().filter(counts).flatMap((s) => s.by));
+  return { ways: met, count: sizes.length ? sizes[Math.floor((sizes.length - 1) / 2)] : 0, idle: on.filter((k) => !does.has(k)), guesses: met.flat().filter((s) => !s.seen).length };
+}
+
+export const tell = (s: KeyStep): string => `${s.kind}@${s.at}${s.seen ? '' : '?'}:${s.harm}+${s.delay}/${s.ahead}[${s.by.join(' ')}]`;
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const flag = (n: string, d: string): string => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
+  const nums = args.filter((a, i) => /^\d+$/.test(a) && !String(args[i - 1] ?? '').startsWith('--')).map(Number);
+  const DIR = flag('--dir', join(__dirname, '../../../boards/tapout/levels'));
+  for (let n = nums[0] ?? 1; n <= (nums[1] ?? nums[0] ?? 100); n++) {
+    const t0 = Date.now();
+    const b = JSON.parse(readFileSync(join(DIR, `level_${String(n).padStart(4, '0')}.json`), 'utf8')) as BoardLevel;
+    const g = Game.from(b);
+    const r = stepsOf(g, n, planFrom(g) ?? { taps: b.solution, order: [] }, Number(flag('--ways', '4')));
+    const secs = ((Date.now() - t0) / 1000).toFixed(1);
+    if (args.includes('--json')) console.log(JSON.stringify({ n, tier: b.tier, ...r, secs }));
+    else console.log(`${String(n).padStart(3)} ${b.tier} ${r.count} key steps (${r.ways.map((w) => w.filter(counts).length).join(',')}), idle ${r.idle.join(',') || '-'}, guesses ${r.guesses}, ${secs} s\n${r.ways.map((w) => `      ${w.map(tell).join('  ')}`).join('\n')}`);
+  }
+}

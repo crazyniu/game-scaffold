@@ -24,7 +24,7 @@ import { candidates, design, DesignPlan } from '../../assets/scripts/core/tapout
 import { Game } from '../../assets/scripts/core/tapout/rules';
 import { F, introOf, kindOf, Line, lineOf, stayOf } from './first100';
 import { C, copy, layOut, ORDER, ROOT } from './make';
-import { look, mend, silent } from './mend';
+import { look, mend, openings, silent } from './mend';
 import { TwinKind } from './twin';
 import { BACK, deepIn, lures, trace } from './parts';
 import { write } from './write';
@@ -455,7 +455,10 @@ function obstacles(n: number, b: BoardLevel): { found: Found; moved: string[]; l
     calm();
     const m = mend(b, n, n * 31 + t, (l, plan) => {
       const g = Game.from(l);
-      const bad = far({ plan, thoughtless: thoughtlessShare(g, n, 30).share, best: '', slip: slipShare(g, n, plan, 10), moments: moments(g, plan).filter((m) => m.seen), open: losingOpenings(g) }, 0.05);
+      const r: Read = { plan, thoughtless: thoughtlessShare(g, n, 30).share, best: '', slip: slipShare(g, n, plan, 10), moments: moments(g, plan).filter((m) => m.seen), open: { exits: 0, bumps: 0, of: 0 } };
+      let bad = far(r, 0.05);
+      // the slow question last
+      if (!bad.length) bad = far({ ...r, open: openings(g) }, 0.05);
       if (bad.length && process.env.VERBOSE) console.log(`      ${n}: ${bad.join('; ')}`);
       return !bad.length;
     }, () => worked() >= until, lesson);
@@ -507,6 +510,7 @@ function finish(n: number, s: Pick<State, 'l' | 'plan'>, want: Set<Mechanic>, fr
   if (bad.length) return `check: ${bad[0].replace(/\d+/g, '#')}`;
   const read = readLevel(n, level);
   if (read.plan) read.moments = look(Game.from(level), read.plan);
+  read.open = openings(Game.from(level));
   const lines = wrong(read);
   if (lines.length) return `second look: ${lines.map((x) => x.replace(/\d+%?/g, '#')).join(' + ')}`;
   const L = lineOf(n);

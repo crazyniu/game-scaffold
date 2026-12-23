@@ -7,7 +7,7 @@ import { addDucks, addMud, makePatrol } from '../../assets/scripts/core/tapout/a
 import { BoardUnit } from '../../assets/scripts/core/tapout/board';
 import { Layout } from '../../assets/scripts/core/tapout/layout';
 import { blockingAtStart } from '../../assets/scripts/core/tapout/matters';
-import { Moment, moments } from '../../assets/scripts/core/tapout/moments';
+import { losingOpenings, Moment, moments } from '../../assets/scripts/core/tapout/moments';
 import { Plan, planFrom } from '../../assets/scripts/core/tapout/players';
 import { candidates } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
@@ -168,6 +168,12 @@ function place(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
 export function look(g: Game, plan: Plan): Moment[] {
   const quick = moments(g, plan);
   return quick.every((m) => m.seen) ? quick : moments(g, plan, true);
+}
+
+/** first taps that lose, proved by the long search when the short one says so */
+export function openings(g: Game): { exits: number; bumps: number; of: number } {
+  const quick = losingOpenings(g);
+  return quick.exits || quick.bumps ? losingOpenings(g, true) : quick;
 }
 
 /** kinds on the board that ask nothing of the player */

@@ -7,7 +7,7 @@ import { addDucks, addMud, makePatrol } from '../../assets/scripts/core/tapout/a
 import { BoardUnit } from '../../assets/scripts/core/tapout/board';
 import { Layout } from '../../assets/scripts/core/tapout/layout';
 import { blockingAtStart } from '../../assets/scripts/core/tapout/matters';
-import { moments } from '../../assets/scripts/core/tapout/moments';
+import { Moment, moments } from '../../assets/scripts/core/tapout/moments';
 import { Plan, planFrom } from '../../assets/scripts/core/tapout/players';
 import { candidates } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
@@ -164,6 +164,12 @@ function place(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
   return o;
 }
 
+/** key moments; what looks like a guess to the short search is looked at once more with the long one, which proves a loss */
+export function look(g: Game, plan: Plan): Moment[] {
+  const quick = moments(g, plan);
+  return quick.every((m) => m.seen) ? quick : moments(g, plan, true);
+}
+
 /** kinds on the board that ask nothing of the player */
 export function silent(l: Layout, n: number, games: number): TwinKind[] {
   return TWINS.filter((k) => has(l, k) && !asks(l, n, k, games));
@@ -213,7 +219,7 @@ export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, pl
         if (!next) continue;
         const g = Game.from(next);
         const plan = planFrom(g);
-        if (!plan || moments(g, plan).some((m) => !m.seen) || !asks(next, n, kind, 15) || (kind === 'cage' && opening(g, kind, n, 10).free > AWAITED) || !fits(next, plan)) continue;
+        if (!plan || !asks(next, n, kind, 15) || (kind === 'cage' && opening(g, kind, n, 10).free > AWAITED) || !fits(next, plan) || look(g, plan).some((m) => !m.seen)) continue;
         l = next;
         moved.add(kind);
         done = true;

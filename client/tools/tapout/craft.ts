@@ -24,7 +24,7 @@ import { candidates, design, DesignPlan } from '../../assets/scripts/core/tapout
 import { Game } from '../../assets/scripts/core/tapout/rules';
 import { F, introOf, kindOf, Line, lineOf, stayOf } from './first100';
 import { C, copy, layOut, ORDER, ROOT } from './make';
-import { mend, silent } from './mend';
+import { look, mend, silent } from './mend';
 import { TwinKind } from './twin';
 import { BACK, deepIn, lures, trace } from './parts';
 import { write } from './write';
@@ -430,6 +430,7 @@ const NEARLY = 0.2;
 function obstacles(n: number, b: BoardLevel): { found: Found; moved: string[]; left: string[] } | string {
   if (!b.source) return 'no source';
   const was = readLevel(n, b);
+  if (was.plan) was.moments = look(Game.from(b), was.plan);
   if (!was.plan) return 'no way through at a thinking pace';
   const hard = kindOf(n) === 'hard';
   const S = stayOf(n);
@@ -454,7 +455,7 @@ function obstacles(n: number, b: BoardLevel): { found: Found; moved: string[]; l
     calm();
     const m = mend(b, n, n * 31 + t, (l, plan) => {
       const g = Game.from(l);
-      const bad = far({ plan, thoughtless: thoughtlessShare(g, n, 30).share, best: '', slip: slipShare(g, n, plan, 10), moments: moments(g, plan), open: losingOpenings(g) }, 0.05);
+      const bad = far({ plan, thoughtless: thoughtlessShare(g, n, 30).share, best: '', slip: slipShare(g, n, plan, 10), moments: moments(g, plan).filter((m) => m.seen), open: losingOpenings(g) }, 0.05);
       if (bad.length && process.env.VERBOSE) console.log(`      ${n}: ${bad.join('; ')}`);
       return !bad.length;
     }, () => worked() >= until, lesson);
@@ -505,6 +506,7 @@ function finish(n: number, s: Pick<State, 'l' | 'plan'>, want: Set<Mechanic>, fr
   const bad = checkLevel(level, n);
   if (bad.length) return `check: ${bad[0].replace(/\d+/g, '#')}`;
   const read = readLevel(n, level);
+  if (read.plan) read.moments = look(Game.from(level), read.plan);
   const lines = wrong(read);
   if (lines.length) return `second look: ${lines.map((x) => x.replace(/\d+%?/g, '#')).join(' + ')}`;
   const L = lineOf(n);

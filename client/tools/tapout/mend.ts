@@ -54,7 +54,8 @@ export function without(l: Layout, kind: Cause): Layout {
   } else if (kind === 'patrol') o.units = o.units.filter((u) => u.role !== 'patrol');
   // a turner leaves the other way in the end: as a plain piece it faces there from the start
   else if (kind === 'turner') o.units = o.units.map((u) => (u.role === 'turner' ? { ...plain(u), facing: BACK[u.facing] as BoardUnit['facing'] } : u));
-  else if (kind === 'train') o.units = o.units.map((u) => (u.train !== undefined ? plain(u) : u));
+  // its pieces are too small to stand alone
+  else if (kind === 'train') o.units = o.units.filter((u) => u.train === undefined);
   else if (kind === 'sleeper') o.units = o.units.map((u) => (u.role === 'sleeper' ? woken(u) : u));
   else if (kind === 'bomb') o.units = o.units.map((u) => (u.bumps !== undefined ? plain(u) : u));
   else if (kind === 'timer') o.units = o.units.map((u) => (u.seconds !== undefined ? plain(u) : u));

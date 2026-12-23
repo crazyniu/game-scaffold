@@ -20,16 +20,18 @@ export interface StepsRead {
   guesses: number;
 }
 
+/** a piece that causes no key step on these ways is looked at on as many more before it is called useless */
 export function stepsOf(g: Game, n: number, plan: Plan | null, ways = 4): StepsRead {
-  const all: Plan[] = plan ? [plan] : [];
-  for (let k = 1; plan && k < ways; k++) {
+  const other = (k: number): KeyStep[][] => {
     const w = otherWay(g, new Rng(n * 100 + k));
-    if (w) all.push(w);
-  }
-  const met = all.map((w) => keySteps(g, w));
+    return w ? [keySteps(g, w)] : [];
+  };
+  const met = plan ? [keySteps(g, plan)] : [];
+  for (let k = 1; plan && k < ways; k++) met.push(...other(k));
   const sizes = met.map((m) => m.filter(counts).length).sort((a, b) => a - b);
   const on = CAUSES.filter((k) => strip(g, k));
   const does = new Set(met.flat().filter(counts).flatMap((s) => s.by));
+  for (let k = ways; plan && k < 2 * ways && on.some((c) => !does.has(c)); k++) for (const s of other(k).flat().filter(counts)) for (const c of s.by) does.add(c);
   return { ways: met, count: sizes.length ? sizes[Math.floor((sizes.length - 1) / 2)] : 0, idle: on.filter((k) => !does.has(k)), guesses: met.flat().filter((s) => !s.seen).length };
 }
 

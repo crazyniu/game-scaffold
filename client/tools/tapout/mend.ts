@@ -188,7 +188,7 @@ function place(l: Layout, kind: Cause, rng: Rng): Layout | null {
 const DIR = join(ROOT, 'levels');
 const fileOf = (n: number): string => join(DIR, `level_${String(n).padStart(4, '0')}.json`);
 /** a lesson forgives a slip: a player who slips one tap in ten still gets through this share of SLIPS games */
-const FORGIVES = 0.9;
+const FORGIVES = 0.85;
 const SLIPS = 20;
 const NOISE = 0.1;
 
@@ -295,8 +295,9 @@ function mend(n: number, b: BoardLevel, seconds: number): { level: BoardLevel; h
 }
 
 /** a good level from further on, flipped, in the place of level n; its own place gets a look of it (copies.ts) */
-function take(n: number, b: BoardLevel, from: BoardLevel, how: string): { level: BoardLevel; how: string; r: StepsRead } | string {
+function take(n: number, b: BoardLevel, from: BoardLevel, how: string, ease: number): { level: BoardLevel; how: string; r: StepsRead } | string {
   const l = flip({ cols: from.cols, rows: from.rows, units: from.units, obstacles: from.obstacles, overlays: from.overlays }, how);
+  for (const u of l.units) if (u.seconds !== undefined) u.seconds += ease;
   const s = look(n, l, 4, 0);
   if (!s) return 'no way through at a thinking pace';
   const why = faults(n, s.r).map((f) => f.what);
@@ -307,7 +308,7 @@ function take(n: number, b: BoardLevel, from: BoardLevel, how: string): { level:
   if (slip < FORGIVES) why.push(`a slip leaves ${Math.round(slip * 100)}%`);
   if (why.length) return why.join('; ');
   const level = finish(n, { ...b, source: from.source }, s, 0, 0);
-  return typeof level === 'string' ? level : { level, how: `level ${from.level} flipped ${how}`, r: s.r };
+  return typeof level === 'string' ? level : { level, how: `level ${from.level} flipped ${how}${ease ? `, countdowns ${ease} s longer` : ''}`, r: s.r };
 }
 
 const args = process.argv.slice(2);
@@ -320,12 +321,16 @@ for (const part of (args[0] ?? '11-50').split(',')) {
     let m: ReturnType<typeof mend> = 'nothing fits';
     if (args.includes('--take')) {
       for (const f of args[args.indexOf('--take') + 1].split(',').map(Number)) {
-        const t = take(n, b, JSON.parse(readFileSync(fileOf(f), 'utf8')) as BoardLevel, 'x');
-        if (typeof t !== 'string') {
-          m = t;
-          break;
+        // a lesson gets time to look
+        for (const ease of lessonOf(n) ? [0, 15, 30, 45] : [0]) {
+          const t = take(n, b, JSON.parse(readFileSync(fileOf(f), 'utf8')) as BoardLevel, 'x', ease);
+          if (typeof t !== 'string') {
+            m = t;
+            break;
+          }
+          console.log(`    ${n}: not level ${f}+${ease}: ${t}`);
         }
-        console.log(`    ${n}: not level ${f}: ${t}`);
+        if (typeof m !== 'string') break;
       }
     } else m = mend(n, b, seconds);
     const secs = Math.round((Date.now() - t0) / 1000);

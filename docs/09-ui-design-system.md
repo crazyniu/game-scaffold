@@ -109,6 +109,25 @@ Animation (`ui/fx.ts`): `popIn`, `fadeIn`, `breathe`, `wiggle`, `bob`, `shake`, 
 - **Sub-page header** `pageHead(parent, title, { coins?, back?, plate?, title? })`: Back key top left (`backKey`, 104; `back: false` omits it), centred title (`plate: false` = no title plate, white outlined 56 pt text; all new pages do this), coin pill top right (`coins: true`; the one place where it is not top left, because Back is there). **Scrollable pages keep the title fixed and scroll only the content**: `pageScroller(parent, w, fixedNode, top)` creates the scroll area (from `top` to the bottom screen edge, content clipped at that line as it scrolls up; dragging on the title strip scrolls too); pages that redraw their title use `title: false` and `headTitle()` in their own layer. **Lists draw all the way to the bottom screen edge**, cards sliding out from under it, no empty strip at the bottom; scrolled to the end, the last item stops above the safe area (`bottomPad()`).
 - **Toast** `ui.toast(text)`, **full-screen input block** `ui.busy(true/false, spinner)`, **popup** `openPopup({ w, h, title, noClose, tapOutside, onClose, onX })`: cream board, the title written in its head, Close beside it (§9; sizes `popup` in `ui_layout.json`). **Features are full pages, not popups**: popups only for rewards (`rewardPopup`), not enough coins (`needCoins`), sign-in, settings and confirmations.
 
+### 5.1 Change of screen: between levels, between pages
+
+No hard cuts (owner 2026-12-23). Model with code, times and tests: Hungry Birds, `docs/ux/level-clouds.md`, `core/levelClouds.ts`, `game/levelClouds.ts`, `Flow.changeLevel`, `Shell.open`. A game swaps only the pictures: what closes over the screen and which figure of its own flies, drives or swims through.
+
+**Between levels** ("Next", a level from the home or the level list, Retry): the whole screen changes, about 1.5 s; Retry takes 0.7 of it. Not at a cold start straight into a level, not for the robot, not on the way home.
+
+1. Close, 0.35-0.45 s: several layers of the game's material come in from both sides at different speeds until nothing of the old page is seen. Not one big picture pushed across, no blur, no fog. Near and far differ by size and shadow, not by colour.
+2. Closed, 0.55-0.7 s: the hero crosses with real movement (beating wings, turning wheels), small figures of the level behind it, and "Level N" comes up, in one line in every language, "Level 1000" too.
+3. Open, 0.4-0.5 s: the entrance of the level is part of it, it is not waited for a second time.
+
+- The next level is built while everything is covered. Not ready (slow phone, online level): it stays closed and the figures move on; no spinner, nothing half built is seen.
+- An interstitial that is due comes when everything is closed **and** the lead time since the tap has passed; after it the number and the new level, the result page is not seen again. None due or none loaded: no waiting.
+- No tap counts and Back does nothing meanwhile; several taps on "Next" are one level and one ad.
+- Everything is a picture (iOS drops drawn shapes when they are hidden). A long frame moves the picture no further than a short one. One sound each for closing, number and hero.
+
+**Between pages**: the next page fades in over the old one in 0.2 s, from 1.02 to its size, the same everywhere. Hiding the old page first shows an empty screen for a frame or two, most visible from a level to the result page.
+
+**Check**: record the web build and put a frame every 100 ms on one sheet: Next, home to level, Retry, an ad due, a slow level; tap "Next" several times; each change twice in a row; a notch phone, 375x667 and a tablet; 4x CPU throttling.
+
 ## 6. Home: the fixed layout (`pages/home.ts`)
 
 <img src="ux/img/home-fixed-layout.jpg" width="280" alt="Ship Jam's home, approved 2026-12-22, the model">
@@ -185,7 +204,7 @@ Ship Jam's home as the owner approved it (2026-12-22), 393 x 852 pt with a notch
 - **The whole scene is visible** (road, exits, arrows, kerbs) for every board size on the narrowest phone: a framing that is right on 9:16 can cut both sides on 9:19.5 (`docs/12` §8). Look at level 1 and one level per board size.
 - **Booster keys, the fixed form** (`boosterKey`, Ship Jam's; sizes `boosters` in `ui_layout.json`): a disc of 146 in a rim, the tool 122 on it poking out a little over the top, its name (30) under it, the count on a badge of 54 at the disc's top right; used up = a plus instead of the count; chosen = a lit rim, 1.07 the size.
 - **Booster keys, states**: locked = grey + lock + "Level N"; with stock show the count, free shows "Free", out of stock a plus in the badge (tap opens the buy popup: coins / watch an ad for one). When the tray is nearly full, boosters that can help glow and bounce, and the most fitting one gets a small hand. The first time a newly unlocked booster can be used, the screen dims leaving only that key tappable (forced tutorial).
-- **Hints**: after a few idle seconds (shorter in the first two levels) a ring lights on the thing to tap; tutorial levels add a finger.
+- **Hints**: after a few idle seconds (shorter in the first two levels) a ring lights on the thing to tap; tutorial levels add a finger. **Every pointing hand is palm down**: the player sees the back of the hand, never curled fingers, a palm or paw pads (owner 2026-12-23, all games; `docs/03` §4.11).
 - **Full-screen combo** (scaffold; reused when gameplay changes, the gameplay only calls `hitCombo` on a "hit"): the strip under the coins counts (above); from `startAt` on, every hit: tier-coloured soft glow and shockwave, the whole board hitches, the four-edge frame flashes; ongoing: the frame breathes, background rays rotate, glints rise, brighter and faster with higher tiers; tier up: praise word (Chinese uses art images `j_praise_1..4`, other languages text) slams in big + full-screen flash + rays + two shockwaves + screen shake + confetti from both bottom corners, red tier and above add fireworks, then it pauses, shrinks and flies into the strip; chain broken: the strip slides back under the coins (silently).
 - **Win celebration**: half-beat pause -> white flash, rays, screen shake, confetti from both corners, three fireworks, about 0.9 s (`win.celebrate` in `game_ui.json`) before the result. **This is the only big moment of a win**; the result page has only small motions: a chain of big moments means no emphasis.
 - **Hard-level banner**: hard and super-hard levels open with a banner sliding in from the left, "Hard level! Win 60 coins", which pauses, then shrinks into the tag beside the level's counter; tapping the board dismisses it at once.

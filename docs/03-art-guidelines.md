@@ -111,6 +111,15 @@ The owner compared two homes side by side and sent Car Jam's car park and Ship J
 - **Zones, as fractions of the 9:16 picture**: x 0-0.22 and 0.78-1, over y 0.2-0.65 (behind the shortcut columns): only sky, water or plain ground. Objects of the place: x 0.25-0.75, y 0.2-0.45. Below y 0.45 plain ground or water: hero, chapter bar and Play stand there. Below the 9:16 part the ground just goes on (long phones).
 - **Measure it**: `npx tsx tools/ui/home_picture.ts <picture>` (in `client/`; `./run.sh check` runs it on the shipped `bg/home`) does two things. Blurred or fogged pictures in `ui/bg` **stop the check** (share of smeared edges: sharp pictures have 1-4 %, the same ones blurred by 4 px have 68 % and more; one blurred object in a sharp picture passes, look for it). And it counts hard edges behind the hero and warns above 12 %. The approved pictures have 3 and 8 %, the two sent back 19 and 21 % (`docs/ux/img/home_bg_ok_*.jpg`, `home_bg_bad_*.jpg`). It is a warning from four pictures: the eye decides. The strips behind the columns are not measured, because there the numbers of approved and rejected pictures overlap; look at them.
 
+## 4.11 Pointing hands and paws: palm down (owner 2026-12-23, all games)
+
+The hand that shows where to tap (tutorial finger, hint paw, glove, a hand on a store picture) lies as the player's own hand does when tapping a phone: **the palm faces the screen, the player sees the back of the hand** (owner: 「小手都应该是手心朝下」). Several games had it reversed.
+
+- **Right**: a smooth back (knuckles, a finger nail, the three seams of a glove); the other fingers are folded away underneath and only their knuckles show at the upper edge; on a right hand the thumb is on the left.
+- **Reversed, redraw it**: curled fingers lying in front of the palm, a visible palm, paw pads.
+- **Brief**: "seen from the BACK of the hand, palm facing away from the viewer; the other fingers fold away behind and are hidden; NO curled fingers in front, NO palm, NO paw pads; matte, NO gloss, NO white highlight". Luna often draws the palm side although the brief says "from the back": run it three times and look at each at large size before cutting.
+- The scaffold's glove (`resources/ui/skin/j_finger.png`) lies the right way round. A new game or reskin draws its own hand in its own material and checks it against this list.
+
 ## 5.0 Building a screen to an approved concept image (Yarn Sort, owner 2026-12-14)
 
 When the owner has approved a concept image for a screen (`docs/ux/img/concept-*.jpg`), **that image is the spec**. Yarn Sort's first level-screen pass was rejected (「和设计图差距很大……按钮的风格非常丑……都是发光的毛线……需要做图的时候就用 Codex 来生图」) because it reinterpreted the concept instead of copying it. Rules:

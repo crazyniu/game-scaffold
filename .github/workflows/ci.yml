@@ -56,11 +56,11 @@ jobs:
           verify=
           changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
           if grep -qvE "$skip" <<<"$changed"; then
-            ./run.sh level-verify > verify.log 2>&1 & verify=$!
+            taskset -c 0,1 ./run.sh level-verify > verify.log 2>&1 & verify=$!
           else
             echo "Level verify skipped: no levels, rules or level tools changed"
           fi
           code=0
-          ./run.sh check || code=1
+          taskset -c 0,1 ./run.sh check || code=1
           if [ -n "$verify" ]; then wait "$verify" || code=1; cat verify.log; fi
           exit $code

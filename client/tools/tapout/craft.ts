@@ -371,8 +371,10 @@ const STEPS = 240;
 const PATIENCE = 18;
 const PATIENCE_NEAR = 70;
 const NEAR = 4;
+/** times the level as it is gets repaired, each time with other small changes, before a new board is tried */
+const MENDS = 8;
 
-function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { found: Found | null; why: Map<string, number>; tries: number } {
+function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { found: Found | null; why: Map<string, number>; tries: number; mended: boolean } {
   const L = lineOf(n);
   const why = new Map<string, number>();
   const no = (s: string): void => {
@@ -382,39 +384,55 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
   const hard = kindOf(n) === 'hard';
   const dig = kindOf(n) === 'teach' ? 3 : 4;
   let tries = 0;
+  // the level as it is comes first: most faults go away with a few small changes, and the board stays the one it was
+  const before = existsSync(fileOf(n)) ? read(n) : null;
+  const mend = before && !before.copyOf && before.source ? MENDS : 0;
   for (let t = 0; Date.now() < until; t++) {
     // the time others need the machine does not count
     until += calm();
     const rng = new Rng(n * 100003 + t * 31 + 7);
-    const want = wanted(n, seen, L, new Rng(n * 7717 + 100 + t));
-    const source = ORDER[(n * 131 + t * 17) % ORDER.length];
-    if (used.has(source)) continue;
-    const units = rng.rangeI(L.units[0], L.units[1]);
-    const how = rng.pick(['', 'x', 'y', 'xy']);
-    const noBump = n < C.bumpLesson;
-    const plan0 = designOf(n, L, want, rng);
-    const laid = layOut({ source, how, units, want, easy: noBump, hard, tries: [6, 0] }, rng, () => plan0);
-    if (typeof laid === 'string') {
-      no(`layout: ${laid.replace(/source \d+: /, '').replace(/~\d+/, '')}`);
-      continue;
-    }
+    let want = wanted(n, seen, L, new Rng(n * 7717 + 100 + t));
+    let from: { source: number; how: string; win: number[] };
     let s: State | null = null;
-    for (let d = 0; d < 4 && !s; d++) {
-      const made = design(copy(laid.layout), { ...plan0, bombs: 0 }, n * 977 + t * 41 + d);
-      if (typeof made === 'string') no(`design: ${made.replace(/\d+/g, '#')}`);
-      else s = weigh(n, made.layout, L, Infinity);
-    }
-    if (!s) continue;
-    // a choice of whom to bump needs bumps: a layout that clears nearly without any holds none
-    if (bumpsIn(s) < Math.max(L.choices, L.moments[0] - 1)) {
-      no('layout: clears almost without a bump');
-      continue;
-    }
-    // bombs and countdowns only take ways away: a layout with several first taps that already lose hardly gets rid of them
-    const first = losingOpenings(Game.from(s.l));
-    if (first.exits > 1 || first.bumps > L.openings + 1) {
-      no('layout: first taps already lose');
-      continue;
+    if (before?.source && t < mend) {
+      want = new Set((before.has ?? []) as Mechanic[]);
+      from = { source: before.source.level, how: before.source.flip ?? '', win: before.source.cut ?? [] };
+      const { cols, rows, units, obstacles, overlays } = before;
+      s = weigh(n, copy({ cols, rows, units, obstacles, overlays }), L, Infinity);
+      if (!s) {
+        t = mend - 1;
+        continue;
+      }
+    } else {
+      const source = ORDER[(n * 131 + t * 17) % ORDER.length];
+      if (used.has(source)) continue;
+      const units = rng.rangeI(L.units[0], L.units[1]);
+      const how = rng.pick(['', 'x', 'y', 'xy']);
+      const noBump = n < C.bumpLesson;
+      const plan0 = designOf(n, L, want, rng);
+      const laid = layOut({ source, how, units, want, easy: noBump, hard, tries: [6, 0] }, rng, () => plan0);
+      if (typeof laid === 'string') {
+        no(`layout: ${laid.replace(/source \d+: /, '').replace(/~\d+/, '')}`);
+        continue;
+      }
+      from = { source, how, win: laid.win };
+      for (let d = 0; d < 4 && !s; d++) {
+        const made = design(copy(laid.layout), { ...plan0, bombs: 0 }, n * 977 + t * 41 + d);
+        if (typeof made === 'string') no(`design: ${made.replace(/\d+/g, '#')}`);
+        else s = weigh(n, made.layout, L, Infinity);
+      }
+      if (!s) continue;
+      // a choice of whom to bump needs bumps: a layout that clears nearly without any holds none
+      if (bumpsIn(s) < Math.max(L.choices, L.moments[0] - 1)) {
+        no('layout: clears almost without a bump');
+        continue;
+      }
+      // bombs and countdowns only take ways away: a layout with several first taps that already lose hardly gets rid of them
+      const first = losingOpenings(Game.from(s.l));
+      if (first.exits > 1 || first.bumps > L.openings + 1) {
+        no('layout: first taps already lose');
+        continue;
+      }
     }
     for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < (s.off <= NEAR ? PATIENCE_NEAR : PATIENCE) && Date.now() < until; step++) {
       const l = change(s, L, dig, rng);
@@ -433,15 +451,15 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
       no(s.why);
       continue;
     }
-    const done = finish(n, s, want, { source, how, win: laid.win });
+    const done = finish(n, s, want, from);
     if (typeof done === 'string') {
       no(done);
       if (process.env.VERBOSE) console.log(`    ${done}`);
       continue;
     }
-    return { found: done, why, tries };
+    return { found: done, why, tries, mended: t < mend };
   }
-  return { found: null, why, tries };
+  return { found: null, why, tries, mended: false };
 }
 
 /** the level file of a candidate on its lines, or why it does not pass the checks every level passes */
@@ -502,14 +520,14 @@ if (args.includes('--check')) {
   const seen = new Map<Mechanic, number>();
   const load = (): void => {
     used.clear();
-    for (let n = 1; n <= 200; n++) if (existsSync(fileOf(n)) && !list.includes(n)) used.add(read(n).source?.level ?? 0);
+    for (let n = 1; n <= 200; n++) if (existsSync(fileOf(n))) used.add(read(n).source?.level ?? 0);
   };
   load();
   for (const n of list) {
     seen.clear();
     for (let k = 1; k < n; k++) if (existsSync(fileOf(k))) for (const m of read(k).has ?? []) seen.set(m as Mechanic, k);
     const t0 = Date.now();
-    const { found, why, tries } = craft(n, used, seen);
+    const { found, why, tries, mended } = craft(n, used, seen);
     const secs = Math.round((Date.now() - t0) / 1000);
     if (!found) {
       const top = Array.from(why).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${v}x ${k}`).join(' | ');
@@ -518,6 +536,6 @@ if (args.includes('--check')) {
     }
     writeFileSync(fileOf(n), write(found.level));
     used.add(found.level.source?.level ?? 0);
-    console.log(`✓ ${line(n, found.level, found.read)}, has ${(found.level.has ?? []).join(',')}, ${tries} designs, ${secs} s`);
+    console.log(`✓ ${line(n, found.level, found.read)}, ${mended ? 'repaired' : 'new board'}, has ${(found.level.has ?? []).join(',')}, ${tries} designs, ${secs} s`);
   }
 }

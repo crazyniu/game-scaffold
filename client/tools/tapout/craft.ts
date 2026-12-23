@@ -167,17 +167,18 @@ function share(running: boolean): number {
   return own;
 }
 
-/** other work on the machine goes first: waits while the load without this process is LOAD_MAX or more (0 = never); returns the milliseconds waited */
-function calm(): number {
+/** other work on the machine goes first: waits while the load without this process is LOAD_MAX or more (0 = never) */
+function calm(): void {
   const max = Number(process.env.LOAD_MAX ?? 0);
-  const from = Date.now();
   let mine = share(true);
   while (max > 0 && loadavg()[0] - mine >= max) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
     mine = share(false);
   }
-  return Date.now() - from;
 }
+
+/** milliseconds this process has worked: a search stops after its share of these, however long it was held up */
+const worked = (): number => process.cpuUsage().user / 1000;
 
 /** a layout with its countdowns and bombs, and how far it is from the lines of its kind (0 = on them) */
 interface State {
@@ -380,16 +381,15 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
   const no = (s: string): void => {
     why.set(s, (why.get(s) ?? 0) + 1);
   };
-  let until = Date.now() + SECONDS * 1000;
+  const until = worked() + SECONDS * 1000;
   const hard = kindOf(n) === 'hard';
   const dig = kindOf(n) === 'teach' ? 3 : 4;
   let tries = 0;
   // the level as it is comes first: most faults go away with a few small changes, and the board stays the one it was
   const before = existsSync(fileOf(n)) ? read(n) : null;
   const mend = before && !before.copyOf && before.source ? MENDS : 0;
-  for (let t = 0; Date.now() < until; t++) {
-    // the time others need the machine does not count
-    until += calm();
+  for (let t = 0; worked() < until; t++) {
+    calm();
     const rng = new Rng(n * 100003 + t * 31 + 7);
     let want = wanted(n, seen, L, new Rng(n * 7717 + 100 + t));
     let from: { source: number; how: string; win: number[] };
@@ -434,7 +434,7 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
         continue;
       }
     }
-    for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < (s.off <= NEAR ? PATIENCE_NEAR : PATIENCE) && Date.now() < until; step++) {
+    for (let step = 0, idleSteps = 0; s.off > 0 && step < STEPS && idleSteps < (s.off <= NEAR ? PATIENCE_NEAR : PATIENCE) && worked() < until; step++) {
       const l = change(s, L, dig, rng);
       idleSteps++;
       if (!l) continue;

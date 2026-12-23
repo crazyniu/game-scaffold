@@ -174,10 +174,10 @@ The owner: 「所有游戏，前 100 关都正式生成。」 and then: 「难�
 |---|---|---|---|---|
 | teach | 0-2 | - | - | 90 % |
 | normal | 0-3 | - | 60 % | 75 % |
-| hard | 4-5 (20: 3-5) | 2 | 20 % | 50 % |
+| hard | 3-5 | 2 | 20 % | 50 % |
 | late | 2-3 | 1 | 20 % | 60 % |
 
-No opening that loses, no guess. The rates only check; the key moments decide.
+No opening that loses (at most one first bump on a hard one), no guess. The rates only check; the key moments decide.
 
 **How one is made** (`tools/tapout/craft.ts`, `./run.sh board-craft <levels>`). First the level's own board is repaired with small changes, one at a time, kept when they come nearer to the lines: a bomb on a piece that a tempting wrong bump would touch while the plan still needs a bump of its own; a countdown deep inside, its seconds from the plan at 3 s a tap plus 10-30 s; a plain piece turned round. Where eight goes at that do not do it, a new layout as in steps 1-3 above (a source no other level up to 200 uses), then the same small changes. Then every check below.
 

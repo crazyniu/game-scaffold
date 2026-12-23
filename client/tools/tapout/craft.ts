@@ -442,9 +442,9 @@ function obstacles(n: number, b: BoardLevel): { found: Found; moved: string[]; l
   const far = (r: Read, slack = 0): string[] => {
     const out: string[] = [];
     if (!lesson && r.thoughtless > (hard ? S.thoughtless : was.thoughtless + NEARLY) + slack) out.push(`easier: won without thinking ${Math.round(r.thoughtless * 100)}%`);
-    if (!hard && r.thoughtless < was.thoughtless - NEARLY - slack) out.push(`harder: won without thinking ${Math.round(r.thoughtless * 100)}%`);
+    if (!hard && r.thoughtless < was.thoughtless - (lesson ? 0.3 : NEARLY) - slack) out.push(`harder: won without thinking ${Math.round(r.thoughtless * 100)}%`);
     if (r.slip < (lesson ? LESSON_SLIP : was.slip - NEARLY) - slack) out.push(`harder: a slip leaves ${Math.round(r.slip * 100)}%`);
-    if (r.open.exits || r.open.bumps > (lesson ? 0 : S.openings)) out.push('an opening that loses');
+    if (r.open.exits || r.open.bumps > S.openings) out.push('an opening that loses');
     if (r.moments.length > real(r.moments)) out.push('a guess');
     if (hard && real(r.moments) < Math.min(real(was.moments), lineOf(n).moments[0])) out.push('fewer key moments');
     return out;

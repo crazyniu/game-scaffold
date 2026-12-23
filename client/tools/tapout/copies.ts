@@ -2,7 +2,7 @@
 // a base flipped left-right, up-down or both. Flipping changes no rule, so the way through, the key steps and the tier
 // carry over: the way is replayed with the real rules, nothing is searched. A base that stands after level 50 keeps its place.
 // `--to <folder> --flip x --seed 2`: the same set for another game: every level after `plain` flipped once more, the
-// levels after 50 in another order (players come from one game to the next).
+// levels after 50 in another order, the ones before too as far as the pieces are known (players come from one game to the next).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Rng } from '../../assets/scripts/core/rng/rng';
@@ -33,13 +33,14 @@ export interface CopyOf {
 const both = (a: string, b: string): string => ['x', 'y'].filter((c) => a.includes(c) !== b.includes(c)).join('');
 
 /** which base every level after `from` shows, and how it is flipped; bases in their own place are left out */
-export function copyPlan(c: Copies, hard: readonly number[], seed = 1): Map<number, CopyOf> {
+export function copyPlan(c: Copies, hard: readonly number[], seed = 1, places: ReadonlyMap<number, number> = new Map()): Map<number, CopyOf> {
+  const now = (n: number): number => places.get(n) ?? n;
   const rng = new Rng(seed);
   const out = new Map<number, CopyOf>();
   const homes = new Set([...c.bases.normal, ...c.bases.hard]);
   /** places a base stands at already */
-  const at = new Map<number, number[]>(Array.from(homes, (b) => [b, [b]]));
-  for (const [n, b] of Object.entries(c.shown ?? {})) at.get(b)?.push(Number(n));
+  const at = new Map<number, number[]>(Array.from(homes, (b) => [b, [now(b)]]));
+  for (const [n, b] of Object.entries(c.shown ?? {})) at.get(b)?.push(now(Number(n)));
   const looks = new Map<number, string[]>();
   for (let n = c.from; n <= c.to; n++) {
     if (homes.has(n)) continue;
@@ -64,6 +65,35 @@ export function copyPlan(c: Copies, hard: readonly number[], seed = 1): Map<numb
   return out;
 }
 
+/**
+ * Another order of the levels up to `from` for another game: level -> its place there. The levels that show a piece and the
+ * ones right after stay (the tutorials go by number), hard ones only change with hard ones, no piece comes before the level
+ * that shows it, and the easy ones (up to `easyTo`) stay among themselves.
+ */
+export function places(levels: readonly BoardLevel[], c: { intro: Record<string, number>; bumpLesson: number; hard: number[]; easyTo: number }, seed: number): Map<number, number> {
+  const rng = new Rng(seed);
+  const intro = [...Object.values(c.intro), c.bumpLesson];
+  const fixed = (n: number): boolean => n <= 10 || intro.includes(n) || intro.includes(n - 1);
+  const group = (n: number): string => (c.hard.includes(n) ? 'hard' : n <= c.easyTo ? 'easy' : 'medium');
+  const from = (b: BoardLevel): number => Math.max(1, ...(b.has ?? []).map((m) => c.intro[m] ?? 1));
+  const out = new Map<number, number>();
+  for (const g of ['hard', 'easy', 'medium']) {
+    const free = levels.filter((b) => !fixed(b.level) && group(b.level) === g);
+    // of many shuffles that keep the pieces in order, the one that moves the most
+    let best: number[] = free.map((b) => b.level);
+    let moved = -1;
+    for (let t = 0; t < 4000; t++) {
+      const to = free.map((b) => b.level);
+      rng.shuffle(to);
+      if (!free.every((b, k) => to[k] >= from(b))) continue;
+      const m = free.filter((b, k) => Math.abs(to[k] - b.level) >= 3).length * 100 + free.filter((b, k) => to[k] !== b.level).length;
+      if (m > moved) [moved, best] = [m, to];
+    }
+    free.forEach((b, k) => out.set(b.level, best[k]));
+  }
+  return out;
+}
+
 export function look(o: BoardLevel, n: number, how: string): BoardLevel {
   const l = flip({ cols: o.cols, rows: o.rows, units: o.units, obstacles: o.obstacles, overlays: o.overlays }, how);
   const { units: _u, obstacles: _o, overlays: _v, copyOf: _c, ...rest } = o;
@@ -81,7 +111,7 @@ export function copyLevel(o: BoardLevel, n: number, p: CopyOf, hard: readonly nu
 if (require.main === module) {
   const args = process.argv.slice(2);
   const opt = (name: string, d: string): string => (args.includes(name) ? args[args.indexOf(name) + 1] : d);
-  const cur = JSON.parse(readFileSync(join(ROOT, 'curriculum.json'), 'utf8')) as { copies: Copies; hard: number[] };
+  const cur = JSON.parse(readFileSync(join(ROOT, 'curriculum.json'), 'utf8')) as { copies: Copies; hard: number[]; intro: Record<string, number>; bumpLesson: number; keySteps: { easyTo: number } };
   const C = cur.copies;
   const own = join(ROOT, 'levels');
   const to = opt('--to', own);
@@ -89,13 +119,18 @@ if (require.main === module) {
   /** the first levels carry the tutorial: they look the same in every game */
   const plain = Number(opt('--plain', '10'));
   const name = (n: number): string => `level_${String(n).padStart(4, '0')}.json`;
-  const plan = copyPlan(C, cur.hard, Number(opt('--seed', '1')));
+  const seed = Number(opt('--seed', '1'));
+  const read = (n: number): BoardLevel => JSON.parse(readFileSync(join(own, name(n)), 'utf8')) as BoardLevel;
+  // the shared set keeps its order; every other seed is another game's
+  const moved = seed === 1 ? new Map<number, number>() : places(Array.from({ length: C.from - 1 }, (_, k) => read(k + 1)), { ...cur, easyTo: cur.keySteps.easyTo }, seed);
+  const at = new Map(Array.from(moved, ([a, b]) => [b, a]));
+  const plan = copyPlan(C, cur.hard, seed, moved);
   let bad = 0;
   for (let n = 1; n <= C.to; n++) {
     const p = plan.get(n);
     const how = both(p?.flip ?? '', n > plain ? extra : '');
     if (!p && !how && to === own) continue;
-    const o = JSON.parse(readFileSync(join(own, name(p?.level ?? n)), 'utf8')) as BoardLevel;
+    const o = read(p?.level ?? at.get(n) ?? n);
     const b = p ? { ...copyLevel(o, n, { level: p.level, flip: how }, cur.hard), copyOf: p } : look(o, n, how);
     const why = checkLevel(b, n);
     if (why.length) {
@@ -105,6 +140,7 @@ if (require.main === module) {
     }
     if (!args.includes('--dry')) writeFileSync(join(to, name(n)), write(b));
   }
+  if (moved.size) console.log(`up to ${C.from - 1}, level -> place here: ${Array.from(moved, ([a, b]) => `${a}->${b}`).join(' ')}`);
   console.log(`${plan.size} levels from ${C.from} to ${C.to} are looks of ${C.bases.normal.length + C.bases.hard.length} bases${extra ? `, all after ${plain} flipped ${extra}` : ''}, ${bad} failed`);
   if (bad) process.exitCode = 1;
 }

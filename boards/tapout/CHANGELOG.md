@@ -6,8 +6,8 @@ The owner: 「难度是难在了用户走错一步，他以后都不好走。难
 
 - **New ruler**: the key steps of a level (`core/tapout/steps.ts`, `./run.sh board-steps`, README "Key steps"). A level is changed only for a named fault: no key step where its tier has some, a guess, a piece that causes none.
 - **What was wrong**: cages, trains, mud and turners almost never caused a key step, half of the bombs had bumps to spare. No rule had to change: the pieces stood in the wrong place, opened too early or were counted too kindly.
-- **1-50**: @@CHANGED@@
-- **After 50**: @@LOOKS@@ (`./run.sh board-copies`).
+- **1-50**: 38 levels changed (13-50). 13-15, 17, 19-25, 27, 30, 31, 33, 34, 36-38, 40-42, 45 and 50 were mended on their own boards (a piece that caused no key step got another place or count, else it was left out); 16, 18, 26, 28, 29, 32, 35, 39, 43, 44 and 46-49 show a good level from further on, mirrored. Every level from 11 on passes `board-steps --check`: no idle piece, no guess, lessons and easy ones 0-3 key steps, medium 2-5, hard 4-5. Every piece still shows by level 38; the cage (38) and the train (35) work in few places, so few levels have them.
+- **After 50**: 60 bases (44 medium, 16 hard); 47 of them stand between 51 and 200 in their own place, the other 1403 levels up to 1500 are looks of them (`./run.sh board-copies`).
 - A level may do without a bomb now, never without a countdown or a bomb.
 
 ## 2026-12-14 (night, last): ropes retired

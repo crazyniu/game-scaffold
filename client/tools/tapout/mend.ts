@@ -1,6 +1,6 @@
 // ./run.sh board-mend <levels, e.g. 11-50,62> [--seconds 90] [--dry]: a tap-out level whose key steps have a named fault (steps.ts `faults`) is
 // mended on its own board: the piece that causes no key step gets another place or count, everything else stays. Two tries;
-// after that the useless piece is left out. `--take 153,163`: the first of these levels that fits, flipped, stands there instead (`--less`: also without one or two of its kinds). The number and the tier stay (~/.claude/rules/levels.md, boards/tapout/README.md
+// after that the useless piece is left out. `--take 153,163`: the first of these levels that fits, flipped, stands there instead (`--less`: also without one or two of its kinds, `--out sleeper,timer`: without these). The number and the tier stay (~/.claude/rules/levels.md, boards/tapout/README.md
 // "Key steps").
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -307,7 +307,7 @@ function take(n: number, b: BoardLevel, from: BoardLevel, how: string, ease: num
   if (early.length) why.push(`shows ${early.join(', ')} too early`);
   if (b.teaches && b.teaches !== 'bump' && !now.includes(b.teaches as Mechanic)) why.push(`does not show ${b.teaches}`);
   const slip = lessonOf(n) ? slipping(n, Game.from(l), s.plan) : 1;
-  if (slip < FORGIVES) why.push(`a slip leaves ${Math.round(slip * 100)}%`);
+  if (slip < FORGIVES - NOISE) why.push(`a slip leaves ${Math.round(slip * 100)}%`);
   if (why.length) return why.join('; ');
   const level = finish(n, { ...b, source: from.source }, s, 0, 0);
   return typeof level === 'string' ? level : { level, how: `level ${from.level}${how ? ` flipped ${how}` : ''}${out.length ? ` without ${out.join(', ')}` : ''}${ease ? `, countdowns ${ease} s longer` : ''}`, r: s.r };
@@ -326,7 +326,7 @@ for (const part of (args[0] ?? '11-50').split(',')) {
         const o = JSON.parse(readFileSync(fileOf(f), 'utf8')) as BoardLevel;
         const on = PLACED.concat('train').filter((k) => has(o, k) && k !== lessonOf(n));
         // --less: also without one or two of its kinds
-        const less: Cause[][] = [[]];
+        const less: Cause[][] = args.includes('--out') ? [args[args.indexOf('--out') + 1].split(',') as Cause[]] : [[]];
         if (args.includes('--less')) for (const k of on) less.push([k], ...on.slice(on.indexOf(k) + 1).map((q) => [k, q]));
         less.sort((p, q) => p.length - q.length);
         for (const out of less) {

@@ -20,6 +20,8 @@ export interface Copies {
   gap: number;
   /** the good levels the others are looks of, by tier; one after `from` keeps its place */
   bases: { normal: number[]; hard: number[] };
+  /** levels before `from` that show a base from further on (board-mend --take): level -> base */
+  shown?: Record<string, number>;
 }
 
 export interface CopyOf {
@@ -37,6 +39,7 @@ export function copyPlan(c: Copies, hard: readonly number[], seed = 1): Map<numb
   const homes = new Set([...c.bases.normal, ...c.bases.hard]);
   /** places a base stands at already */
   const at = new Map<number, number[]>(Array.from(homes, (b) => [b, [b]]));
+  for (const [n, b] of Object.entries(c.shown ?? {})) at.get(b)?.push(Number(n));
   const looks = new Map<number, string[]>();
   for (let n = c.from; n <= c.to; n++) {
     if (homes.has(n)) continue;
@@ -67,6 +70,13 @@ export function look(o: BoardLevel, n: number, how: string): BoardLevel {
   return { ...rest, level: n, units: l.units, obstacles: l.obstacles, overlays: l.overlays };
 }
 
+/** level n as a look of a base: the tier is the one of its place, and it teaches nothing any more */
+export function copyLevel(o: BoardLevel, n: number, p: CopyOf, hard: readonly number[]): BoardLevel {
+  const { teaches: _t, ...b } = look(o, n, p.flip);
+  void _t;
+  return { ...b, tier: hard.includes(n) ? 'hard' : 'normal', copyOf: { level: p.level, flip: p.flip } };
+}
+
 if (require.main === module) {
   const args = process.argv.slice(2);
   const opt = (name: string, d: string): string => (args.includes(name) ? args[args.indexOf(name) + 1] : d);
@@ -85,9 +95,7 @@ if (require.main === module) {
     const how = both(p?.flip ?? '', n > plain ? extra : '');
     if (!p && !how && to === own) continue;
     const o = JSON.parse(readFileSync(join(own, name(p?.level ?? n)), 'utf8')) as BoardLevel;
-    // in the shared set a copy says whose look it is
-    const b = look(o, n, how);
-    if (p) b.copyOf = { level: p.level, flip: p.flip };
+    const b = p ? { ...copyLevel(o, n, { level: p.level, flip: how }, cur.hard), copyOf: p } : look(o, n, how);
     const why = checkLevel(b, n);
     if (why.length) {
       bad++;

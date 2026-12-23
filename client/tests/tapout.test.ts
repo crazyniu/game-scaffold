@@ -11,7 +11,7 @@ import { checkLevel } from '../assets/scripts/core/tapout/check';
 import { aimedTaps, idle, onRim } from '../assets/scripts/core/tapout/matters';
 import { planFrom } from '../assets/scripts/core/tapout/players';
 import { counts, keySteps } from '../assets/scripts/core/tapout/steps';
-import { Copies, copyPlan, look } from '../tools/tapout/copies';
+import { Copies, copyLevel, copyPlan } from '../tools/tapout/copies';
 import { ROOT } from './helpers';
 
 /** a unit of `size` facing `f` with its top-left cell at x, y */
@@ -220,8 +220,7 @@ describe('tap-out levels (boards/tapout/levels)', () => {
   it('every mechanic shows up again within a few levels of its first one, and hard levels are marked', () => {
     const intro = JSON.parse(readFileSync(join(ROOT, 'boards/tapout/curriculum.json'), 'utf8')) as { intro: Record<string, number>; hard: number[] };
     for (const b of levels) {
-      // a copy keeps the tier of the level it copies (copies test below)
-      if (!b.copyOf) assert.equal(b.tier, intro.hard.includes(b.level) ? 'hard' : 'normal', `level ${b.level} tier`);
+      assert.equal(b.tier, intro.hard.includes(b.level) ? 'hard' : 'normal', `level ${b.level} tier`);
       for (const [m, at] of Object.entries(intro.intro)) {
         if (b.level === at) assert.ok((b.has ?? []).includes(m), `level ${b.level} should show ${m}`);
         if (b.level < at) assert.ok(!(b.has ?? []).includes(m), `level ${b.level} shows ${m} before level ${at}`);
@@ -248,6 +247,7 @@ describe('tap-out levels (boards/tapout/levels)', () => {
     const c = cur.copies;
     const plan = copyPlan(c, cur.hard);
     const at = new Map<number, number[]>([...c.bases.normal, ...c.bases.hard].map((b) => [b, [b]]));
+    for (const [n, b] of Object.entries(c.shown ?? {})) at.get(b)?.push(Number(n));
     for (const b of levels) {
       const p = plan.get(b.level);
       assert.deepEqual(b.copyOf, p, `level ${b.level} copyOf`);
@@ -256,7 +256,7 @@ describe('tap-out levels (boards/tapout/levels)', () => {
         continue;
       }
       const o = levels[p.level - 1];
-      assert.deepEqual({ ...look(o, b.level, p.flip), copyOf: p }, b, `level ${b.level} is level ${p.level} flipped ${p.flip}`);
+      assert.deepEqual(copyLevel(o, b.level, p, cur.hard), b, `level ${b.level} is level ${p.level} flipped ${p.flip}`);
       (at.get(p.level) as number[]).push(b.level);
     }
     for (const [b, places] of at) {

@@ -15,12 +15,16 @@
  },
  "hard": [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480, 490, 500, 510, 520, 530, 540, 550, 560, 570, 580, 590, 600, 610, 620, 630, 640, 650, 660, 670, 680, 690, 700, 710, 720, 730, 740, 750, 760, 770, 780, 790, 800, 810, 820, 830, 840, 850, 860, 870, 880, 890, 900, 910, 920, 930, 940, 950, 960, 970, 980, 990, 1000, 1010, 1020, 1030, 1040, 1050, 1060, 1070, 1080, 1090, 1100, 1110, 1120, 1130, 1140, 1150, 1160, 1170, 1180, 1190, 1200, 1210, 1220, 1230, 1240, 1250, 1260, 1270, 1280, 1290, 1300, 1310, 1320, 1330, 1340, 1350, 1360, 1370, 1380, 1390, 1400, 1410, 1420, 1430, 1440, 1450, 1460, 1470, 1480, 1490, 1500],
  "copies": {
-  "about": "Levels after the made ones are mirror copies (owner 2026-12-14: \"after 50 don't generate again; copy by the mirror convention, update later if we want\"; players don't reach level 50 yet). Level n (from..to) is level of[0] + (n - from) mod span, flipped flips[(n - from) div span mod 3]; span = of[1] - of[0] + 1 is a multiple of 10, so every tenth level copies a hard one. tools/tapout/copies.ts writes them.",
-  "from": 51,
-  "to": 1500,
-  "of": [21, 50],
-  "flips": ["x", "y", "xy"]
- },
+    "about": "Levels after the made ones are looks of the good ones (~/.claude/rules/levels.md section 1): a base mirrored left-right, up-down or both, in another place of the order; nothing is searched. bases: levels whose key steps are right (board-steps: normal 2 or more, hard 4 or more, no useless piece, no guess); one after `from` keeps its place. shown: levels before `from` that show a base from further on (board-mend --take). The same board again after `gap` levels at the earliest, twice at most within the first 100. tools/tapout/copies.ts writes them (./run.sh board-copies).",
+    "from": 51,
+    "to": 1500,
+    "gap": 30,
+    "bases": {
+      "normal": [27, 31, 33, 34, 38, 41, 42, 53, 55, 56, 57, 58, 59, 61, 63, 64, 66, 67, 71, 77, 78, 83, 84, 87, 91, 94, 95, 97, 98, 102, 116, 118, 123, 134, 139, 152, 153, 155, 157, 158, 162, 179, 188, 197],
+      "hard": [20, 30, 37, 40, 45, 50, 62, 70, 79, 86, 92, 100, 112, 133, 138, 175]
+    },
+    "shown": { "26": 112, "28": 153, "29": 118, "32": 92, "35": 158, "39": 155, "43": 162, "44": 175, "46": 188, "47": 133, "48": 179, "49": 197 }
+  },
  "keySteps": {
   "about": "Key steps a level has (~/.claude/rules/levels.md section 2, README \"Key steps\"): the median over the planned way and three other good ways. Levels 1 to `from` only teach tapping and are left alone; up to `easyTo` and on the levels that show a piece (and the one after) `easy`; the ones in the list `hard` `hard`; the others `medium`.",
   "from": 10,
@@ -28,25 +32,6 @@
   "easy": [0, 3],
   "medium": [2, 5],
   "hard": [4, 7]
- },
- "first100": {
-  "about": "Levels 1-100 (owner 2026-12-23: the first 100 are made properly; do not change difficulty at will; every piece shows by 50; no easy levels after 50. tools/tapout/craft.ts, README \"Levels 1-100\"). Every level keeps its number and its tier: teach = 1-9 and the levels that show a piece first, hard = the ones in the list `hard`, normal = the others up to 50, late = the others after 50. `stay`: a level is made anew only when it breaks one of these lines, holds a guess or is a copy; openings = first bumps that lose for sure, at most (there are always pieces free to leave, so nobody has to bump at the start). `kinds`: what a new one must be: units = pieces; moments = key moments, all with their reason on the screen; choices = how many of them at least are about whom to bump or which countdown goes first, not only about the clock; anyWay = key moments met at least on every other sensible way through that was tried; openings = first bumps that already lose, at most; thoughtless = the best thoughtless way of tapping wins at most this share; slip = a player who slips one tap in ten wins at least this share; timers, bombs, hold (countdowns held by a sleeper or a cage), slack (spare seconds of a countdown, one of the list), margin (bumps of a bomb = what the reference play needs + margin), extra = other mechanics.",
-  "late": 51,
-  "stay": {
-   "teach": {"thoughtless": 1, "slip": 0.7, "openings": 2},
-   "normal": {"thoughtless": 1, "slip": 0, "openings": 2},
-   "hard": {"thoughtless": 0.2, "slip": 0, "openings": 2},
-   "late": {"thoughtless": 0.2, "slip": 0, "openings": 2}
-  },
-  "kinds": {
-   "teach": {"choices": 0, "openings": 0, "units": [40, 56], "moments": [0, 2], "thoughtless": 1, "slip": 0.9, "timers": [1, 1], "bombs": [1, 1], "hold": [0, 0], "slack": [30], "margin": [2, 3], "extra": [1, 2]},
-   "normal": {"choices": 0, "openings": 0, "units": [50, 68], "moments": [0, 3], "thoughtless": 0.6, "slip": 0.75, "timers": [1, 3], "bombs": [1, 3], "hold": [0, 1], "slack": [15, 20], "margin": [1, 2], "extra": [1, 3]},
-   "hard": {"choices": 2, "anyWay": 2, "openings": 1, "units": [54, 68], "moments": [3, 5], "thoughtless": 0.2, "slip": 0.5, "timers": [2, 4], "bombs": [2, 4], "hold": [0, 2], "slack": [10, 12], "margin": [1, 1], "extra": [2, 3]},
-   "late": {"choices": 1, "openings": 0, "units": [50, 66], "moments": [2, 3], "thoughtless": 0.2, "slip": 0.6, "timers": [2, 3], "bombs": [2, 3], "hold": [0, 1], "slack": [12, 15], "margin": [1, 2], "extra": [2, 3]}
-  },
-  "levels": {
-   "13": {"thoughtless": 1, "units": [46, 54]}
-  }
  },
  "bumpLesson": 12,
  "fixed": {

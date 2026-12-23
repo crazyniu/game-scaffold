@@ -46,7 +46,8 @@ export function copyPlan(c: Copies, hard: readonly number[], seed = 1): Map<numb
     const pool = hard.includes(n) ? c.bases.hard : c.bases.normal;
     const far = (b: number): number => Math.min(...(at.get(b) as number[]).map((x) => Math.abs(x - n)));
     // used least, then the one not seen for longest among a few drawn at random: every round has another order
-    const free = pool.filter((b) => far(b) >= c.gap);
+    // within the first 100 a board stands twice at most
+    const free = pool.filter((b) => far(b) >= c.gap && (n > 100 || (at.get(b) as number[]).filter((x) => x <= 100).length < 2));
     const least = Math.min(...free.map((b) => (at.get(b) as number[]).length));
     const next = free.filter((b) => (at.get(b) as number[]).length === least);
     if (!next.length) throw new Error(`level ${n}: no base ${c.gap} levels away`);

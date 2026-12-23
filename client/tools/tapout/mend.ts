@@ -1,13 +1,13 @@
 // ./run.sh board-mend <levels, e.g. 11-50,62> [--seconds 90] [--dry]: a tap-out level whose key steps have a named fault (steps.ts `faults`) is
 // mended on its own board: the piece that causes no key step gets another place or count, everything else stays. Two tries;
-// after that the useless piece is left out. The number and the tier stay (~/.claude/rules/levels.md, boards/tapout/README.md
+// after that the useless piece is left out. `--take 153,163`: the first of these levels that fits, flipped, stands there instead. The number and the tier stay (~/.claude/rules/levels.md, boards/tapout/README.md
 // "Key steps").
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Rng } from '../../assets/scripts/core/rng/rng';
-import { addDucks, addMud, makePatrol, MECHANICS, present } from '../../assets/scripts/core/tapout/adders';
+import { addDucks, addMud, makePatrol, Mechanic, MECHANICS, present } from '../../assets/scripts/core/tapout/adders';
 import { BoardLevel, BoardUnit, FORMAT } from '../../assets/scripts/core/tapout/board';
-import { Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
+import { flip, Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
 import { blockingAtStart, idle as lazyOf } from '../../assets/scripts/core/tapout/matters';
 import { checkLevel } from '../../assets/scripts/core/tapout/check';
 import { measure } from '../../assets/scripts/core/tapout/metrics';
@@ -190,6 +190,7 @@ const fileOf = (n: number): string => join(DIR, `level_${String(n).padStart(4, '
 /** a lesson forgives a slip: a player who slips one tap in ten still gets through this share of SLIPS games */
 const FORGIVES = 0.9;
 const SLIPS = 20;
+const NOISE = 0.1;
 
 const slipping = (n: number, g: Game, plan: Plan): number => {
   let won = 0;
@@ -251,7 +252,7 @@ function mend(n: number, b: BoardLevel, seconds: number): { level: BoardLevel; h
   const start = look(n, b, 4, 0);
   if (!start) return 'no way through at a thinking pace';
   if (!start.off) return '';
-  const slip = lessonOf(n) ? Math.min(FORGIVES, slipping(n, Game.from(b), start.plan)) : 0;
+  const slip = lessonOf(n) ? Math.min(FORGIVES, slipping(n, Game.from(b), start.plan)) - NOISE : 0;
   let best = start;
   let why = '';
   for (let t = 0; t < 2; t++) {
@@ -293,6 +294,22 @@ function mend(n: number, b: BoardLevel, seconds: number): { level: BoardLevel; h
   return typeof level === 'string' ? level : { level, how: `left out ${out.join(', ')}`, r: s.r };
 }
 
+/** a good level from further on, flipped, in the place of level n; its own place gets a look of it (copies.ts) */
+function take(n: number, b: BoardLevel, from: BoardLevel, how: string): { level: BoardLevel; how: string; r: StepsRead } | string {
+  const l = flip({ cols: from.cols, rows: from.rows, units: from.units, obstacles: from.obstacles, overlays: from.overlays }, how);
+  const s = look(n, l, 4, 0);
+  if (!s) return 'no way through at a thinking pace';
+  const why = faults(n, s.r).map((f) => f.what);
+  const early = (from.has ?? []).filter((m) => C.intro[m as Mechanic] > n);
+  if (early.length) why.push(`shows ${early.join(', ')} too early`);
+  if (b.teaches && b.teaches !== 'bump' && !(from.has ?? []).includes(b.teaches)) why.push(`does not show ${b.teaches}`);
+  const slip = lessonOf(n) ? slipping(n, Game.from(l), s.plan) : 1;
+  if (slip < FORGIVES) why.push(`a slip leaves ${Math.round(slip * 100)}%`);
+  if (why.length) return why.join('; ');
+  const level = finish(n, { ...b, source: from.source }, s, 0, 0);
+  return typeof level === 'string' ? level : { level, how: `level ${from.level} flipped ${how}`, r: s.r };
+}
+
 const args = process.argv.slice(2);
 const seconds = Number(args.includes('--seconds') ? args[args.indexOf('--seconds') + 1] : 90);
 for (const part of (args[0] ?? '11-50').split(',')) {
@@ -300,7 +317,17 @@ for (const part of (args[0] ?? '11-50').split(',')) {
   for (let n = from; n <= (to || from); n++) {
     const b = JSON.parse(readFileSync(fileOf(n), 'utf8')) as BoardLevel;
     const t0 = Date.now();
-    const m = mend(n, b, seconds);
+    let m: ReturnType<typeof mend> = 'nothing fits';
+    if (args.includes('--take')) {
+      for (const f of args[args.indexOf('--take') + 1].split(',').map(Number)) {
+        const t = take(n, b, JSON.parse(readFileSync(fileOf(f), 'utf8')) as BoardLevel, 'x');
+        if (typeof t !== 'string') {
+          m = t;
+          break;
+        }
+        console.log(`    ${n}: not level ${f}: ${t}`);
+      }
+    } else m = mend(n, b, seconds);
     const secs = Math.round((Date.now() - t0) / 1000);
     if (typeof m === 'string') {
       console.log(`${m ? '✗' : '='} ${n} ${b.tier}${introOf(n) ? ` (${introOf(n)})` : ''}: ${m || 'no fault'}, ${secs} s`);

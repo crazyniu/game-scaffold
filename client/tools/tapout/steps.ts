@@ -1,6 +1,6 @@
 // ./run.sh board-steps [from] [to] [--dir <levels folder>] [--json] [--ways N] [--check]: the key steps of a level (core/tapout/steps.ts, docs/02 6.0.2) on the
 // planned way and on other good ways, and which kinds of piece cause none.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Rng } from '../../assets/scripts/core/rng/rng';
 import { BoardLevel } from '../../assets/scripts/core/tapout/board';
@@ -74,6 +74,7 @@ if (require.main === module) {
   let wrong = 0;
   for (let n = nums[0] ?? 1; n <= (nums[1] ?? nums[0] ?? 100); n++) {
     const t0 = Date.now();
+    if (!existsSync(join(DIR, `level_${String(n).padStart(4, '0')}.json`))) continue;
     const b = JSON.parse(readFileSync(join(DIR, `level_${String(n).padStart(4, '0')}.json`), 'utf8')) as BoardLevel;
     const g = Game.from(b);
     const r = stepsOf(g, n, planFrom(g) ?? { taps: b.solution, order: [] }, Number(flag('--ways', '4')));

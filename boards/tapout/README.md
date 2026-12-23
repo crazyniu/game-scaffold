@@ -7,7 +7,7 @@ README.md          this file: format, rules, difficulty, how levels are made, ch
 GAMEPLAY.md        what every piece is for and what the player must see (read before reskinning)
 CHANGELOG.md       what changed and why
 curriculum.json    the plan the levels are built from: size and grade per level, when each mechanic first shows, numbers
-levels/            the levels games read (version 2; 1–200 made, 201–1500 mirror copies of 21–50)
+levels/            the levels games read (version 2; the good levels are in `curriculum.copies.bases`, every other level after 50 is a look of one of them)
 source/            the 1500 hand-made layouts (version 1) the levels are made from; its own README
 tools/board.py     checker / mirror / prune for source/ (version 1)
 ```
@@ -24,13 +24,16 @@ Code, in the scaffold client (pure logic, usable by any game made from the scaff
 | `core/tapout/matters.ts` | "every piece matters": what each piece must block |
 | `core/tapout/check.ts` | the checks every level must pass |
 | `tools/tapout/build.ts` | builds `levels/` from `source/` and `curriculum.json` |
-| `tools/tapout/copies.ts` | writes the mirror copies after the made levels (`curriculum.copies`) |
+| `tools/tapout/copies.ts` | writes the levels after 50 as looks of the good ones (`curriculum.copies`), also as another game's set |
+| `core/tapout/steps.ts`, `tools/tapout/steps.ts` | the key steps of a level and its faults ("Key steps") |
+| `tools/tapout/mend.ts` | mends a level with a fault on its own board |
 | `tests/tapout.test.ts` | the rules, and every level in `levels/` |
 
 ```bash
 ./run.sh board-build 41 50                          # build levels 41–50 (never rebuild a level that is already live)
-(cd client && npx tsx tools/tapout/copies.ts)       # rewrite the mirror copies after 50 from levels 21–50 (built levels stay)
-./run.sh board-build 201 400 --tries 16 --remake     # build anew only the copies graded below late.remakeBelow
+./run.sh board-steps 1 50 --check                   # key steps, and which level has a named fault
+./run.sh board-mend 28,35 --seconds 90              # mend those on their own boards
+./run.sh board-copies                               # rewrite the looks after 50 from the bases
 ./run.sh board-build 1 200 --failing                # build anew only the levels that fail checkLevel or carry a retired mechanic, keeping their other mechanics (only while they are not live)
 (cd client && npx tsx --test tests/tapout.test.ts)  # rules + every level passes the checks (also part of ./run.sh check)
 ```
@@ -141,80 +144,40 @@ Measured by `core/tapout/metrics.ts` from the reference play and written into ev
 4. **The hard part first** (`roles.ts` `design`, numbers in `curriculum.pressure`, rows by level and tier). Turners and plain sleepers are placed (a sleeper only where a unit runs straight into it and it stands in someone's way). Then the countdowns go on units deep inside (`minDig` aimed taps), far apart; some of them are **held** (`hold`): tied to another unit nearby (3–7 cells: a rope across the board is hard to read) that can't leave at once, asleep where a unit can run into them, or caged, by whichever of rope, sleeper and cage the level shows (sleeper and cage after their first show). A countdown is never so deep that its rescue from the start takes more than half the level (`rescueShare` 0.5 of the units): a countdown freed only at the end is a timer for the whole level, not a "this one first". Sleeping bombs (`sleepBombs`) and plain ropes (`ropes`) next. The **reference play** rescues the countdowns one by one, the quickest rescue first (`focus.ts`: free whatever stands first in the countdown's way, then whatever stands in that one's way; untie it by freeing the rope's holder; wake it by running a unit into it; any out for a cage; push forward with a bump when nothing in the way can leave), then the solver clears the rest. From that play: each countdown gets `seconds = tap at which it is out × pace (3 s: a player who knows the order, thinking a little) + slack`, rounded up to 5, no two the same (`slack` 30 s on the timer's first level, 15 normal, 10 hard); `bombs` go on units that bump in it (those on the way to a countdown first, never one that left by following another out: a bomb doesn't follow), deep inside and apart, with `bumps = bumps it makes and takes + margin` (3 on the bomb's first level, 2 normal, 1 hard: not one spare bump); a sleeping bomb gets the same. The reference play must still win with the real seconds and bumps.
 5. **Accept.** Ducks nobody runs into in the reference play are lifted and the level is measured again; then every check below must pass (`checkLevel`); levels 1–5 and every level before the bump lesson need no bump, the bump lesson 1–2; a first-show level before 20 locks at most `introTrapMax` of casual plays, any level at most `trapMax` (0.6, hard 0.9: hard, not hopeless). Of the tries (`--tries`, default 24; levels 1–50 needed 48 to 160) the one closest to the planned grade and size is kept (a hard level short of its grade counts as further off).
 
-### Levels 1-100: from key moments (owner 2026-12-23)
+### Key steps: how hard a level is (owner 2026-12-23)
 
-The owner: 「所有游戏，前 100 关都正式生成。」 and then: 「难度不要乱改。总之，前50关就要出现所有的玩法，50关以后就不要有那种太简单的玩法了。」
+The owner: 「难度应该不是按照机器人的通过率来算吧？难度是难在了用户走错一步，他以后都不好走。难度是难在让用户考虑好往后怎么走。」 No level is accepted, refused or ranked by how often a robot wins. `core/tapout/steps.ts` (`./run.sh board-steps [from] [to] [--check]`, 0.1-1 s a level) walks the planned way and three other good ways and looks at every step with a choice:
 
-**A level keeps its number and its tier.** teach = 1-9 and the levels that show a piece first; hard = every tenth from 20 (`curriculum.hard`, the tag Hard and the double coins); normal = the others up to 50; late = the others after 50. All pieces show by level 38. A level is made anew only for a named fault, by one of the same tier; `./run.sh board-craft 1-100 --check` names them (`curriculum.first100.stay`):
-
-| fault | when |
+| | what it is on this board |
 |---|---|
-| does not do what its tier says | a hard level, or any level after 50, that a thoughtless way of tapping wins in more than 2 of 10 games |
-| a lesson that is too hard | a teach level that a player who slips one tap in ten wins in less than 7 of 10 |
-| lost by guessing | a bump that lets somebody out at once and loses for sure, with no bomb in it and no ring of up to 6 waiting pieces that shows why |
-| an opening that loses | more than 2 first bumps lose for sure, or a piece that leaves first (there are always pieces free to leave, so nobody has to bump at the start) |
-| a repeat | a mirror copy inside the first 100 |
+| tempting | the bump that lets the most out at once (`bump`); the countdown with the lowest number (`order`); whatever is free, first (`sweep`) |
+| harm | `dead`: cannot be won any more, proved by the long search. Or squeezed: `clock` (at most 80 % of the seconds a tap that the right step leaves, and under 4.2 s), `bomb` (it shows 1 from now on and bumps are still to come), `detour` (two bumps more) |
+| delay | the player's own taps until it shows. Less than 2 = a slip, not a thought: does not count |
+| ahead | the ring of pieces that locks, the hits the bomb still has to take, the pieces in the way of the countdown that runs out |
+| on the screen | a ring of at most 6, a bomb's number, a countdown. Anything else is a guess and a fault |
+| by | the kinds that cause it: the same choice in the same position without that kind does no harm |
 
-"For sure" = a long search at 2 s a tap finds no way either. A normal level up to 50 that is won without thinking is no fault.
+A **key step** counts when the harm shows 2 or more taps later and the reason is on the screen; a level has the median of its ways. `curriculum.keySteps`: easy 0-3 (up to level 24, and where a piece is shown first and the level after), medium 2-5, hard 4-7. Leaving the board never hurts by itself, so the steps are about time (what to dig out first) and about bumps (whose bump makes room).
 
-**What can be a choice in this game.** Leaving the board never hurts, so there are two: *now or later* (which countdown is dug out while others and all the free pieces wait) and *whose bump is spent* (a bump that makes room costs a bomb a bump it needs, or locks pieces against each other). Countdowns that do not depend on each other are no trap: the lowest number first is always right.
+**A level is changed only for a named fault** (`faults` in `tools/tapout/steps.ts`): a guess; a hard or medium level without its key steps; **an obstacle that causes no key step** (「障碍物一定是要有门槛的，不要让手点一下什么的，就类似情况就没有了」). Levels 1-10 teach tapping and are left alone.
 
-**The ruler** (`core/tapout/players.ts`, `moments.ts`, `./run.sh board-measure`):
+`./run.sh board-mend <levels>` mends on the level's own board, two tries of a minute or so: the piece that does nothing gets another place or count (a cage over a piece others wait for, opening when a third to a half have left; a turner facing the way it cannot go; a bomb with one bump to spare; a countdown with 5-20 s to spare). What finds no place is left out; a piece stays on the level that shows it first. `--take 153,163` puts a good level from further on, flipped, in the place instead. A lesson still forgives a slip (one tap in ten wrong, 9 games of 10 won).
 
-| | what |
-|---|---|
-| thoughtless | four ways of tapping, a tap a second, with the hearts of the games: any piece; any free piece, else any bump; the same but away from bombs; the one nearest to the lowest countdown. The best of the four counts |
-| planner | works out the order of the countdowns and whose bump makes room before the first tap (the clocks wait for it), 3 s a tap |
-| slip | the planner with one tap in ten going wrong, planning anew after it |
-| key moment | a point on the planner's way where the choice that looks best loses: `sweep` (clear away what is free first), `order` (the lowest countdown first), `bomb` (a bump that lets somebody out but spends a bump the bomb needs), `jam` (a bump that lets somebody out but closes a ring of at most 4 pieces). A bomb that shows 1 and goes off with that very bump tempts nobody and does not count |
+What was found on 2026-12-23: cages almost never did anything (one of 16 levels), trains, mud and turners seldom, half of the bombs had bumps to spare; most levels were carried by their countdowns alone.
 
-**What a new one must be** (`first100.kinds`):
+### After level 50: looks of the good levels (owner 2026-12-23)
 
-| tier | key moments | of them choices of a bump or an order | thoughtless wins at most | a slipping player wins at least |
-|---|---|---|---|---|
-| teach | 0-2 | - | - | 90 % |
-| normal | 0-3 | - | 60 % | 75 % |
-| hard | 3-5 | 2 | 20 % | 50 % |
-| late | 2-3 | 1 | 20 % | 60 % |
+「用一样的棋盘……还可以进行左右镜像和上下镜像……它和你实际再重新算的结果是一样的。」 Nothing is searched after level 50. `curriculum.copies.bases` names the good levels by tier; `./run.sh board-copies` (`tools/tapout/copies.ts`) fills every other place up to 1500 with a base flipped left-right, up-down or both: at least 30 levels from the base and from its other looks, a base at most once more within 1-100, another order every round, a hard one on every tenth level. A base that stands after 50 keeps its place. Flipping changes no rule, so the way through, the key steps and the tier carry over; the way is replayed with the real rules. The board is 12 x 18, so there are no quarter turns.
 
-No opening that loses (at most one first bump on a hard one), no guess. On a hard level at least two key moments also lie on every other sensible way through that is tried (free pieces in another order, another bump that makes room as well): moments that lie on one way only are walked past. The rates only check; the key moments decide.
-
-**How one is made** (`tools/tapout/craft.ts`, `./run.sh board-craft <levels>`). First the level's own board is repaired with small changes, one at a time, kept when they come nearer to the lines: a bomb on a piece that a tempting wrong bump would touch while the plan still needs a bump of its own; a countdown deep inside, its seconds from the plan at 3 s a tap plus 10-30 s; a plain piece turned round. Where eight goes at that do not do it, a new layout as in steps 1-3 above (a source no other level up to 200 uses), then the same small changes. Then every check below.
-
-**Before** (measured 2026-12-23): in 1-50 nine levels had a fault: 20, 30, 40 and 50 (won without thinking in 38-55 % of games), 13 and 48 (guesses), 28 and 35 (lessons a slipping player lost in 35-40 %), 36 (four losing first bumps). In 51-100 it was 42: most were won without thinking, 72 and 76 were mirror copies. The old `trap` measure missed it because its casual player takes 3 s a tap: free pieces cost him the time that a quick thoughtless player has.
-
-### The twin test: every obstacle asks something of the player (owner 2026-12-23)
-
-The owner: 「尤其是障碍物这一块，一定是要有门槛的，不要让手点一下什么的，就类似情况就没有了，这是没有任何意义的。」 An obstacle has a threshold when the player has to do or decide something because of it: free a line first, wait with a piece, keep an order, risk a loss. One that is gone by the time anybody needs the way is decoration. It is measured, not felt (`tools/tapout/twin.ts`, `./run.sh board-twin [from] [to]`): for every kind of piece in a level the same level is played without that kind (its **twin**; the piece in it or under it stays as a plain one).
-
-| measured | the obstacle works when |
-|---|---|
-| `won`: the four thoughtless ways, the same games on both | the level is won at least 8 points less often than its twin, beyond the noise |
-| `moments`: key moments on three ways through | the level has at least one more |
-| `blind`: five ways through the twin, followed on the level by somebody who does not look at the obstacle and only comes back to a piece that would not go | at least two of the five fail |
-| no way through the twin (turner, train) | the level needs the piece |
-
-One of them is enough. Besides, it says how often the obstacle was gone before anybody was stopped by it, and how often it was all that kept the last way out shut.
-
-`./run.sh board-craft <levels> --obstacles` mends a level on its own board (`tools/tapout/mend.ts`): the kind that does nothing gets another place or count, everything else and how hard the level is stay (thoughtless and slip within 20 points, no guess, no opening that loses, a hard level keeps its key moments); what finds no place is left out. Never a countdown more to make up for a weak obstacle.
-
-- **Cage**: over a piece others wait for and the way through wants early; it opens when a third to a half of all have left (`curriculum.cageOpens`), so its opening is awaited. The old count of 3-8 opened it in the first tenth of the level: none of 16 cages did anything.
-- **Turner**: faces the way it cannot go, so that only a bump on purpose turns it to its way out.
-- **Mud, patrol, small animal**: where somebody needs the way before the clearer is out or the line is free by itself.
-- **Bomb**: as many bumps as the way through needs plus one.
-- **A lesson and the level after it** (from 11 on): the new piece asks for one thing done on purpose, and it stays easy: a player who slips one tap in ten wins 9 of 10. Old obstacles that do nothing there go. Levels 1-10 stay as they are.
-
-New levels (`board-craft`) pass the same test before they are written.
+**One set, another face per game**: `./run.sh board-copies --to <game>/client/assets/resources/config/levels --flip x --seed 2` writes the same set for another game: every level after 10 flipped once more, the levels after 50 in another order. Animal Out has the set as it is, Ship Jam `--flip x --seed 2`, Car Jam `--flip y --seed 3`; Waddle Out converts it (its `docs/17`): every piece replays there except the patrol, and sleepers that carry a countdown or a bomb.
 
 **After level 100: harder, by grade** (the plan below was made for 51-200)
 
-**After level 50: harder** (owner 2026-12-14: 「50关以后难度就要高点了」「50关以后不要生成太简单的关卡」). `curriculum.late` from level 51: plan grade 9 (10 on the hard level every tenth, 8 right after it), 64–72 units, more countdowns, holds and bombs (pressure rows from 51), up to 3 other mechanics (5 on a hard level), `trapMax` 0.75 on normal levels; a try below `minGrade` (8) is never taken, and one within about a grade of the plan (`goodEnough`) ends the search early. When no try fits, a fallback round leaves out one mechanic (the one the failed tries blame most, else the first of `dropOrder`; never the countdowns or bombs) and asks for 6 units less, then once more. Levels 101–200 (and 51–100 until 2026-12-23) were built this way on the owner's Mac (owner: 「那你就Mac上面生成51~200」, 10 builders in parallel). `--missing` builds only levels without a file; `--remake` only the mirror copies graded below `remakeBelow`; `--copies` every level of the range that is still a copy (the second pass, with more `--tries`).
+**Built after level 50** (2026-12-14: 「50关以后难度就要高点了」): `curriculum.late` is the plan the levels 51-200 were built with by `build.ts`; the good ones among them are bases now, the others were replaced by looks on 2026-12-23.
 
 **A level without a countdown and without a bomb cannot be lost** (at most a careless bump locks it), so its order hardly matters: a level past 50 always carries one (`docs/02` §6.0.1).
 
-**Levels 201–1500 are mirror copies for now** (owner 2026-12-14: "after 50 don't generate again; copy them by the mirror convention, update later if we want"; players don't reach level 50 yet). `tools/tapout/copies.ts` writes level n as level 21 + (n − 51) mod 30 flipped x, then y, then xy (a level built anew, without `copyOf`, stays) (the flip changes every 30 levels; `curriculum.copies`): flipping changes no rule, so the reference play, `has`, `difficulty` and `tier` carry over, and a copy says what it copies in `copyOf`. The 30 copied levels are a multiple of 10 long, so every tenth level copies a hard one (60 ← 30, 70 ← 40, 80 ← 50, 90 ← 30 …). A copy repeats exactly every 90 levels; making the later levels their own (harder, other layouts) is a later step, the owner's call.
-
-More levels: add rows to `curriculum.levels`, build only the new numbers, and move `curriculum.copies.from` past them. A level that is live is never rebuilt or renumbered: players' progress is stored by number; replacing a copy with a made level is fine while players haven't reached it.
+More levels: only with a new mechanic, or when many players get past level 100 (`~/.claude/rules/levels.md`). A level that is live is never renumbered: players' progress is stored by number.
 
 ## Checks (`core/tapout/check.ts`, run by the tests)
 

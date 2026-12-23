@@ -5,12 +5,12 @@
   "rows": 18,
   "tier": "hard",
   "has": ["duck","timer","bomb","sleeper","turner"],
-  "difficulty": {"grade":10,"score":88.8,"taps":86,"bumps":23,"timers":3,"links":0,"spare":2,"trap":1},
-  "solution": [16,57,66,51,58,56,34,15,16,19,9,6,8,38,37,7,36,1,35,13,11,3,5,31,39,45,46,47,48,50,59,44,61,63,65,55,67,68,41,71,26,27,32,33,12,52,10,10,42,10,14,12,26,28,30,18,64,17,29,0,2,37,6,32,36,10,10,25,70,43,54,53,23,60,72,24,28,22,0,62,17,20,14,25,43,70],
+  "difficulty": {"grade":10,"score":83.6,"taps":82,"bumps":19,"timers":3,"links":0,"spare":1,"trap":1},
+  "solution": [57,66,51,58,56,34,16,37,19,9,6,8,38,37,7,36,1,35,13,11,3,5,31,39,45,46,47,48,50,59,44,61,63,65,55,67,68,41,71,26,27,32,33,12,52,10,10,42,23,72,24,10,14,12,26,28,30,18,64,17,29,25,70,43,54,53,23,60,28,22,0,32,36,37,10,10,62,17,20,14,25,43],
   "source": {"set":"littlejoy-board/1","level":374,"flip":"x","cut":[0,1,11,16]},
   "units": [
     {"size":"small","role":"plain","x":3,"y":6,"w":1,"h":2,"facing":"down"},
-    {"size":"small","role":"timer","x":6,"y":5,"w":1,"h":2,"facing":"up","seconds":70},
+    {"size":"small","role":"timer","x":6,"y":5,"w":1,"h":2,"facing":"up","seconds":75},
     {"size":"small","role":"plain","x":3,"y":4,"w":1,"h":2,"facing":"down"},
     {"size":"small","role":"plain","x":1,"y":4,"w":2,"h":1,"facing":"left"},
     {"size":"small","role":"plain","x":3,"y":3,"w":2,"h":1,"facing":"left"},
@@ -20,12 +20,12 @@
     {"size":"small","role":"plain","x":4,"y":1,"w":2,"h":1,"facing":"left"},
     {"size":"small","role":"plain","x":1,"y":3,"w":2,"h":1,"facing":"left"},
     {"size":"small","role":"turner","x":4,"y":7,"w":1,"h":2,"facing":"up"},
-    {"size":"small","role":"timer","x":4,"y":6,"w":2,"h":1,"facing":"right","seconds":95},
+    {"size":"small","role":"timer","x":4,"y":6,"w":2,"h":1,"facing":"right","seconds":80},
     {"size":"small","role":"plain","x":8,"y":7,"w":2,"h":1,"facing":"left"},
     {"size":"small","role":"plain","x":7,"y":6,"w":1,"h":2,"facing":"up"},
     {"size":"small","role":"plain","x":5,"y":7,"w":2,"h":1,"facing":"left"},
-    {"size":"small","role":"sleeper","x":10,"y":5,"w":1,"h":2,"facing":"down"},
-    {"size":"small","role":"timer","x":8,"y":6,"w":2,"h":1,"facing":"right","seconds":90},
+    {"size":"small","role":"plain","x":10,"y":5,"w":1,"h":2,"facing":"down"},
+    {"size":"small","role":"timer","x":8,"y":6,"w":2,"h":1,"facing":"right","seconds":45},
     {"size":"small","role":"plain","x":2,"y":9,"w":1,"h":2,"facing":"up"},
     {"size":"small","role":"plain","x":2,"y":8,"w":2,"h":1,"facing":"right"},
     {"size":"small","role":"plain","x":0,"y":3,"w":1,"h":2,"facing":"up"},
@@ -47,7 +47,7 @@
     {"size":"small","role":"plain","x":7,"y":3,"w":1,"h":2,"facing":"up"},
     {"size":"small","role":"bomb","x":6,"y":2,"w":2,"h":1,"facing":"left","bumps":2},
     {"size":"small","role":"plain","x":5,"y":4,"w":2,"h":1,"facing":"left"},
-    {"size":"small","role":"plain","x":4,"y":4,"w":1,"h":2,"facing":"up"},
+    {"size":"small","role":"sleeper","x":4,"y":4,"w":1,"h":2,"facing":"up"},
     {"size":"small","role":"plain","x":0,"y":9,"w":2,"h":1,"facing":"left"},
     {"size":"small","role":"plain","x":0,"y":10,"w":1,"h":2,"facing":"down"},
     {"size":"small","role":"plain","x":1,"y":11,"w":2,"h":1,"facing":"left"},
@@ -84,8 +84,8 @@
     {"size":"small","role":"plain","x":3,"y":11,"w":1,"h":2,"facing":"down"}
   ],
   "obstacles": [
-    {"type":"block","x":4,"y":2,"w":1,"h":1,"facing":"up"},
-    {"type":"block","x":4,"y":13,"w":1,"h":1,"facing":"right"}
+    {"type":"block","x":7,"y":5,"w":1,"h":1,"facing":"up"},
+    {"type":"block","x":10,"y":9,"w":1,"h":1,"facing":"down"}
   ],
   "overlays": []
 }

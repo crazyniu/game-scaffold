@@ -177,8 +177,11 @@ export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, pl
     const bad = silent(l, n, 30);
     if (!bad.length) {
       const plan = planFrom(Game.from(l));
+      if (plan && lesson && !fits(l, plan)) return no('no lesson');
       return plan ? { l, plan, moved: Array.from(moved).filter((k) => !left.has(k)), left: Array.from(left) } : null;
     }
+    // in a lesson the others go first, then the new piece finds its place on what is left
+    if (lesson) bad.sort((a, b) => Number(a === lesson) - Number(b === lesson));
     for (const kind of bad) {
       if (!has(l, kind) || asks(l, n, kind, 15)) continue;
       if (!PLACED.includes(kind)) return no(`the ${kind} asks nothing`);
@@ -198,7 +201,7 @@ export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, pl
       const next = without(l, kind);
       const plan = planFrom(Game.from(next));
       if (!plan) return no(`no way through without the ${kind}`);
-      if (!fits(next, plan)) return no(`another level without the ${kind}`);
+      if (!lesson && !fits(next, plan)) return no(`another level without the ${kind}`);
       l = next;
       left.add(kind);
     }

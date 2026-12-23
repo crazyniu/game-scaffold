@@ -454,7 +454,9 @@ function obstacles(n: number, b: BoardLevel): { found: Found; moved: string[]; l
     calm();
     const m = mend(b, n, n * 31 + t, (l, plan) => {
       const g = Game.from(l);
-      return !far({ plan, thoughtless: thoughtlessShare(g, n, 30).share, best: '', slip: slipShare(g, n, plan, 10), moments: moments(g, plan), open: losingOpenings(g) }, 0.05).length;
+      const bad = far({ plan, thoughtless: thoughtlessShare(g, n, 30).share, best: '', slip: slipShare(g, n, plan, 10), moments: moments(g, plan), open: losingOpenings(g) }, 0.05);
+      if (bad.length && process.env.VERBOSE) console.log(`      ${n}: ${bad.join('; ')}`);
+      return !bad.length;
     }, () => worked() >= until, lesson);
     if (!m) {
       why ||= 'no place for an obstacle that asks something and leaves the level as hard as it is';

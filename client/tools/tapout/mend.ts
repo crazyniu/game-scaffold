@@ -65,7 +65,7 @@ function outs(l: Layout, taps: number[]): number[] {
 }
 
 /** the same kind once more on the board, somewhere else or with another count; null when this try finds no place */
-function again(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
+export function again(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
   if (kind === 'cage') {
     const cages = l.overlays.filter((o) => o.type === 'cage');
     const o = without(l, kind);

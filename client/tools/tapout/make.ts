@@ -26,6 +26,8 @@ export interface Curriculum {
   introTrapMax: number;
   trapMax: { normal: number; hard: number };
   cageDurability: number[];
+  /** share of the pieces that leave before a cage opens, in levels 1-100 after its lesson (tools/tapout/mend.ts) */
+  cageOpens: [number, number];
   pressure: {
     timers: Tiered;
     hold: Tiered;

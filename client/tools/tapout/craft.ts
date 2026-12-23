@@ -1,6 +1,7 @@
-// ./run.sh board-craft <levels> [--seconds N] [--check]: makes levels 1-100 from key moments (docs/02 6.0.1, boards/tapout/README.md
+// ./run.sh board-craft <levels> [--seconds N] [--check | --obstacles]: makes levels 1-100 from key moments (docs/02 6.0.1, boards/tapout/README.md
 // "Levels 1-100"). <levels>: 17 or 11-30 or 14,24,34. --check only says which levels have a fault and why (curriculum
-// first100.stay); a level without one is left as it is.
+// first100.stay); a level without one is left as it is. --obstacles keeps the level and only gives obstacles that ask nothing of the
+// player another place or count (mend.ts).
 //
 // Per level: what kind it is (first100.ts: teach, normal, hard, late), the pieces it shows, how many key
 // moments it holds. Then layouts are tried, countdowns and bombs are put on from a reference play, and a candidate is
@@ -15,15 +16,17 @@ import { Mechanic, MECHANICS, present } from '../../assets/scripts/core/tapout/a
 import { BoardLevel, FORMAT } from '../../assets/scripts/core/tapout/board';
 import { checkLevel } from '../../assets/scripts/core/tapout/check';
 import { Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
-import { aimedTaps, idle, onRim } from '../../assets/scripts/core/tapout/matters';
+import { idle } from '../../assets/scripts/core/tapout/matters';
 import { measure } from '../../assets/scripts/core/tapout/metrics';
 import { fewestMoments, losingOpenings, Moment, moments } from '../../assets/scripts/core/tapout/moments';
-import { End, HEARTS, HEARTS_FROM, Plan, planFrom, playPlanner, playThoughtless, stirring, THOUGHTLESS } from '../../assets/scripts/core/tapout/players';
+import { End, HEARTS, HEARTS_FROM, Plan, planFrom, playPlanner, playThoughtless, THOUGHTLESS } from '../../assets/scripts/core/tapout/players';
 import { candidates, design, DesignPlan } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
-import { exits } from '../../assets/scripts/core/tapout/solver';
 import { F, introOf, kindOf, Line, lineOf, stayOf } from './first100';
 import { C, copy, layOut, ORDER, ROOT } from './make';
+import { mend, silent } from './mend';
+import { TwinKind } from './twin';
+import { BACK, deepIn, lures, trace } from './parts';
 import { write } from './write';
 
 const args = process.argv.slice(2);
@@ -234,64 +237,6 @@ function bumpsIn(s: State): number {
   return n;
 }
 
-/** what the plan does to every piece: bumps it makes and takes, the tap it leaves with */
-function trace(l: Layout, taps: number[]): { hits: number[]; out: number[]; chained: Set<number> } {
-  const g = Game.from(l);
-  const hits = l.units.map(() => 0);
-  const out = l.units.map(() => -1);
-  const chained = new Set<number>();
-  taps.forEach((t, k) => {
-    for (const ev of g.tap(t).concat(g.elapse(C.pressure.pace))) {
-      if (ev.type === 'exit' && ev.chain) chained.add(ev.unit);
-      if (ev.type === 'bump') {
-        hits[ev.unit]++;
-        if (ev.hit >= 0) hits[ev.hit]++;
-      }
-    }
-    g.units.forEach((u, i) => {
-      if (u.gone && out[i] < 0) out[i] = k + 1;
-    });
-  });
-  return { hits, out, chained };
-}
-
-/**
- * pieces a tempting wrong bump would touch while the plan still needs a bump of theirs: a bomb there makes that bump a
- * choice of whose bump is spent
- */
-function lures(l: Layout, taps: number[]): number[] {
-  const g = Game.from(l);
-  // bumps the plan still makes and takes, per piece, after each tap
-  const total = trace(l, taps).hits;
-  const done = l.units.map(() => 0);
-  const out = new Set<number>();
-  for (const t of taps) {
-    if (!g.canExit(t)) {
-      const before = new Set(exits(g));
-      for (const i of stirring(g)) {
-        if (i === t) continue;
-        const h = g.reach(i).hit;
-        const both = h >= 0 ? [i, h] : [i];
-        const need = both.filter((j) => total[j] - done[j] > 0);
-        if (!need.length) continue;
-        const c = g.clone();
-        c.tap(i);
-        if (c.status === 'won' || exits(c).some((k) => !before.has(k))) for (const j of need) out.add(j);
-      }
-    }
-    for (const ev of g.tap(t).concat(g.elapse(C.pressure.pace))) {
-      if (ev.type !== 'bump') continue;
-      done[ev.unit]++;
-      if (ev.hit >= 0) done[ev.hit]++;
-    }
-  }
-  return Array.from(out);
-}
-
-const BACK: Record<string, string> = { up: 'down', down: 'up', left: 'right', right: 'left' };
-
-const deepIn = (l: Layout, i: number, dig: number): boolean => aimedTaps(l, i) >= dig && !onRim(l, l.units[i].x, l.units[i].y, l.units[i].w, l.units[i].h);
-
 /** one small change: whose bumps count, which piece has a clock, how long, or a plain piece that faces the other way */
 function change(s: State, L: Line, dig: number, rng: Rng): Layout | null {
   const l = copy(s.l);
@@ -387,20 +332,20 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
   let tries = 0;
   // the level as it is comes first: most faults go away with a few small changes, and the board stays the one it was
   const before = existsSync(fileOf(n)) ? read(n) : null;
-  const mend = before && !before.copyOf && before.source ? MENDS : 0;
+  const own = before && !before.copyOf && before.source ? MENDS : 0;
   for (let t = 0; worked() < until; t++) {
     calm();
     const rng = new Rng(n * 100003 + t * 31 + 7);
     let want = wanted(n, seen, L, new Rng(n * 7717 + 100 + t));
     let from: { source: number; how: string; win: number[] };
     let s: State | null = null;
-    if (before?.source && t < mend) {
+    if (before?.source && t < own) {
       want = new Set((before.has ?? []) as Mechanic[]);
       from = { source: before.source.level, how: before.source.flip ?? '', win: before.source.cut ?? [] };
       const { cols, rows, units, obstacles, overlays } = before;
       s = weigh(n, copy({ cols, rows, units, obstacles, overlays }), L, Infinity);
       if (!s) {
-        t = mend - 1;
+        t = own - 1;
         continue;
       }
     } else {
@@ -457,7 +402,15 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
       if (process.env.VERBOSE) console.log(`    ${done}`);
       continue;
     }
-    return { found: done, why, tries, mended: t < mend };
+    // every obstacle asks something of the player (twin.ts), or finds another place where it does
+    if (!silent(done.level, n, 30).length) return { found: done, why, tries, mended: t < own };
+    const m = mend(done.level, n, n * 31 + t, (l) => weigh(n, copy(l), L, 0.5, 40)?.off === 0, () => worked() >= until);
+    const last = m ? finish(n, m, new Set(Array.from(want).filter((k) => !m.left.map(mechanicOf).includes(k))), from) : 'an obstacle that asks nothing';
+    if (typeof last === 'string') {
+      no(last);
+      continue;
+    }
+    return { found: last, why, tries, mended: t < own };
   }
   return { found: null, why, tries, mended: false };
 }
@@ -465,8 +418,52 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
 /** other ways through a hard level is looked at on */
 const WAYS = 5;
 
+const mechanicOf = (k: TwinKind): Mechanic => (k === 'block' ? 'duck' : k);
+
+/** how far a level that keeps its place may move when its obstacles get another place (owner 2026-12-23: 「难度不要乱改」) */
+const NEARLY = 0.2;
+
+/** the level with its obstacles in places where they ask something of the player, everything else as it is; or why not */
+function obstacles(n: number, b: BoardLevel): { found: Found; moved: string[]; left: string[] } | string {
+  if (!b.source) return 'no source';
+  const was = readLevel(n, b);
+  if (!was.plan) return 'no way through at a thinking pace';
+  const hard = kindOf(n) === 'hard';
+  const S = stayOf(n);
+  const real = (ms: Moment[]): number => ms.filter((m) => m.seen).length;
+  /** the same level for everybody: `slack` for the few games of a first look */
+  const far = (r: Read, slack = 0): string[] => {
+    const out: string[] = [];
+    if (r.thoughtless > (hard ? S.thoughtless : was.thoughtless + NEARLY) + slack) out.push(`easier: won without thinking ${Math.round(r.thoughtless * 100)}%`);
+    if (!hard && r.thoughtless < was.thoughtless - NEARLY - slack) out.push(`harder: won without thinking ${Math.round(r.thoughtless * 100)}%`);
+    if (r.slip < was.slip - NEARLY - slack) out.push(`harder: a slip leaves ${Math.round(r.slip * 100)}%`);
+    if (r.open.exits || r.open.bumps > S.openings) out.push('an opening that loses');
+    if (r.moments.length > real(r.moments)) out.push('a guess');
+    if (hard && real(r.moments) < Math.min(real(was.moments), lineOf(n).moments[0])) out.push('fewer key moments');
+    return out;
+  };
+  const until = worked() + SECONDS * 1000;
+  let why = '';
+  for (let t = 0; t < 12 && worked() < until; t++) {
+    calm();
+    const m = mend(b, n, n * 31 + t, (l, plan) => {
+      const g = Game.from(l);
+      return !far({ plan, thoughtless: thoughtlessShare(g, n, 30).share, best: '', slip: slipShare(g, n, plan, 10), moments: moments(g, plan), open: losingOpenings(g) }, 0.05).length;
+    }, () => worked() >= until);
+    if (!m) {
+      why = 'no place for an obstacle that asks something and leaves the level as hard as it is';
+      continue;
+    }
+    if (!m.moved.length && !m.left.length) return 'as it is';
+    const found = finish(n, m, new Set(), { source: b.source.level, how: b.source.flip ?? '', win: b.source.cut ?? [] }, (r) => far(r));
+    if (typeof found !== 'string') return { found, moved: m.moved, left: m.left };
+    why = found;
+  }
+  return why;
+}
+
 /** the level file of a candidate on its lines, or why it does not pass the checks every level passes */
-function finish(n: number, s: State, want: Set<Mechanic>, from: { source: number; how: string; win: number[] }): Found | string {
+function finish(n: number, s: Pick<State, 'l' | 'plan'>, want: Set<Mechanic>, from: { source: number; how: string; win: number[] }, wrong = (r: Read): string[] => broken(n, r)): Found | string {
   const l = s.l;
   let m = measure({ level: n, ...l }, s.plan.taps);
   if (!m.difficulty) return 'the reference play does not win';
@@ -500,7 +497,7 @@ function finish(n: number, s: State, want: Set<Mechanic>, from: { source: number
   const bad = checkLevel(level, n);
   if (bad.length) return `check: ${bad[0].replace(/\d+/g, '#')}`;
   const read = readLevel(n, level);
-  const lines = broken(n, read);
+  const lines = wrong(read);
   if (lines.length) return `second look: ${lines.map((x) => x.replace(/\d+%?/g, '#')).join(' + ')}`;
   const L = lineOf(n);
   if (L.anyWay && fewestMoments(Game.from(level), WAYS, new Rng(n)) < L.anyWay) return 'another way through misses the key moments';
@@ -510,7 +507,21 @@ function finish(n: number, s: State, want: Set<Mechanic>, from: { source: number
 const line = (n: number, b: BoardLevel, r: Read): string =>
   `${String(n).padStart(3)} ${kindOf(n).padEnd(6)} ${String(b.units.length).padStart(2)} pieces, ${String(r.plan?.taps.length ?? 0).padStart(2)} taps, thoughtless ${Math.round(r.thoughtless * 100)}%, slip ${Math.round(r.slip * 100)}%, moments ${say(r.moments)}`;
 
-if (args.includes('--check')) {
+if (args.includes('--obstacles')) {
+  for (const n of list) {
+    const b = read(n);
+    const t0 = Date.now();
+    const m = obstacles(n, b);
+    const secs = Math.round((Date.now() - t0) / 1000);
+    if (typeof m === 'string') {
+      console.log(`${m === 'as it is' ? '=' : '✗'} ${n} ${kindOf(n)}: ${m}, ${secs} s`);
+      continue;
+    }
+    writeFileSync(fileOf(n), write(m.found.level));
+    const w = readLevel(n, b);
+    console.log(`✓ ${line(n, m.found.level, m.found.read)} (before ${Math.round(w.thoughtless * 100)}%, ${Math.round(w.slip * 100)}%, ${say(w.moments)}), moved ${m.moved.join(',') || '-'}, left out ${m.left.join(',') || '-'}, ${secs} s`);
+  }
+} else if (args.includes('--check')) {
   let bad = 0;
   for (const n of list) {
     const b = read(n);

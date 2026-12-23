@@ -234,6 +234,26 @@ export interface Verdict {
 /** a difference below this is noise, however many games were played */
 const LEAST = 0.08;
 
+/** blind ways that still win at most this share: the obstacle changed what had to be done */
+const FAIL = 0.6;
+/** kinds that also open a way: without them there may be none through, and then they are what the level is about */
+const NEEDED: readonly TwinKind[] = ['turner', 'train'];
+
+/** the same question as `compare` and only the answer, the cheapest look first */
+export function asks(b: Board, n: number, kind: TwinKind, games: number): boolean {
+  const twin = twinOf(b, kind);
+  if (!twin) return true;
+  const level = Game.from(b);
+  const plans = waysThrough(twin.g, 5, n * 100);
+  if (!plans.length) return NEEDED.includes(kind);
+  if (plans.filter((p) => blind(level, twin, p)).length <= plans.length * FAIL) return true;
+  const other = side(twin.g, n, plans, games, 3);
+  const real = side(level, n, waysThrough(level, 3, n * 100), games, 3);
+  if (real.moments - other.moments >= 1) return true;
+  const noise = 2 * Math.sqrt((real.won * (1 - real.won) + other.won * (1 - other.won)) / real.games);
+  return real.won - other.won < -Math.max(noise, LEAST);
+}
+
 export function compare(b: Board, n: number, kind: TwinKind, real: Side, level: Game, games: number, ways: number, looks: number): Verdict | null {
   const twin = twinOf(b, kind);
   if (!twin) return null;
@@ -244,7 +264,7 @@ export function compare(b: Board, n: number, kind: TwinKind, real: Side, level: 
   const more = real.moments - other.moments;
   const through = plans.filter((p) => blind(level, twin, p)).length;
   const harder = won < -Math.max(noise, LEAST);
-  const bites = harder || more >= 1 || (plans.length > 0 && through <= plans.length * 0.6);
+  const bites = harder || more >= 1 || (plans.length ? through <= plans.length * FAIL : NEEDED.includes(kind));
   return { kind, won, noise, moments: more, blind: through, ways: plans.length, open: OPENS.includes(kind) ? opening(level, kind, n, Math.min(20, games)) : null, bites };
 }
 

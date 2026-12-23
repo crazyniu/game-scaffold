@@ -5,11 +5,13 @@ import { Mechanic, MECHANICS } from '../../assets/scripts/core/tapout/adders';
 
 const C = JSON.parse(readFileSync(join(__dirname, '../../../boards/tapout/curriculum.json'), 'utf8')) as {
   intro: Record<Mechanic, number>;
+  hard: number[];
   retired?: Partial<Record<Mechanic, string>>;
   first100: First100;
 };
 
-export type Kind = 'teach' | 'mild' | 'easy' | 'medium' | 'hard';
+/** what a level is, by its number: it never changes (owner 2026-12-23: 「难度不要乱改」) */
+export type Kind = 'teach' | 'normal' | 'hard' | 'late';
 
 /** curriculum.first100.kinds[kind] */
 export interface Line {
@@ -35,8 +37,13 @@ export interface Line {
   extra: [number, number];
 }
 
+/** curriculum.first100.stay[kind]: a level that keeps these is left alone */
+export type Stay = Pick<Line, 'thoughtless' | 'slip' | 'openings'>;
+
 interface First100 {
-  hard: number[];
+  /** the first level of the kind `late` */
+  late: number;
+  stay: Record<Kind, Stay>;
   kinds: Record<Kind, Line>;
   /** what single levels ask for differently */
   levels: Record<string, Partial<Line> & { want?: Mechanic[] }>;
@@ -47,15 +54,13 @@ export const introOf = (n: number): Mechanic | undefined => MECHANICS.find((m) =
 
 export function kindOf(n: number): Kind {
   if (n <= 9 || introOf(n)) return 'teach';
-  if (F.hard.includes(n)) return 'hard';
-  if (introOf(n - 1)) return 'mild';
-  if (F.hard.includes(n - 1)) return 'easy';
-  return 'medium';
+  if (C.hard.includes(n)) return 'hard';
+  return n < F.late ? 'normal' : 'late';
 }
+export const stayOf = (n: number): Stay => F.stay[kindOf(n)];
 export function lineOf(n: number): Line {
   const L: Line = { ...F.kinds[kindOf(n)], ...(F.levels[String(n)] ?? {}) };
   if (C.intro.timer > n) L.timers = [0, 0];
   if (C.intro.bomb > n) L.bombs = [0, 0];
   return L;
 }
-

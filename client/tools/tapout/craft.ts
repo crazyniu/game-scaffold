@@ -1,7 +1,8 @@
 // ./run.sh board-craft <levels> [--seconds N] [--check]: makes levels 1-100 from key moments (docs/02 6.0.1, boards/tapout/README.md
-// "Levels 1-100"). <levels>: 17 or 11-30 or 14,24,34. --check only says which levels break the lines of their kind.
+// "Levels 1-100"). <levels>: 17 or 11-30 or 14,24,34. --check only says which levels have a fault and why (curriculum
+// first100.stay); a level without one is left as it is.
 //
-// Per level: what kind it is (curriculum.first100: teach, mild, easy, medium, hard), the pieces it shows, how many key
+// Per level: what kind it is (first100.ts: teach, normal, hard, late), the pieces it shows, how many key
 // moments it holds. Then layouts are tried, countdowns and bombs are put on from a reference play, and a candidate is
 // kept only when its key moments are as many as planned, none of them is a guess, no thoughtless way of tapping gets
 // through more often than the kind allows, and a player who slips now and then still wins. The player's win rates only
@@ -21,7 +22,7 @@ import { End, HEARTS, HEARTS_FROM, Plan, planFrom, playPlanner, playThoughtless,
 import { candidates, design, DesignPlan } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
 import { exits } from '../../assets/scripts/core/tapout/solver';
-import { F, introOf, kindOf, Line, lineOf } from './first100';
+import { F, introOf, kindOf, Line, lineOf, stayOf } from './first100';
 import { C, copy, layOut, ORDER, ROOT } from './make';
 import { write } from './write';
 
@@ -66,14 +67,29 @@ function slipShare(g: Game, n: number, plan: Plan, games: number): number {
   return won / games;
 }
 
-function readLevel(n: number, b: BoardLevel): Read {
+/** `sure`: losses proved by the long search, for a level that exists */
+function readLevel(n: number, b: BoardLevel, sure = false): Read {
   const g = Game.from(b);
-  const plan = planFrom(g);
+  const plan = planFrom(g) ?? (sure ? { taps: b.solution, order: [] } : null);
   const t = thoughtlessShare(g, n, 100);
-  return { plan, thoughtless: t.share, best: t.who, slip: plan ? slipShare(g, n, plan, 20) : 0, moments: plan ? moments(g, plan) : [], open: losingOpenings(g) };
+  return { plan, thoughtless: t.share, best: t.who, slip: plan ? slipShare(g, n, plan, 20) : 0, moments: plan ? moments(g, plan, sure) : [], open: losingOpenings(g, sure) };
 }
 
-/** the lines of its kind that a level breaks */
+/** what is wrong with a level that exists: only this gets it replaced (owner 2026-12-23: 「难度不要乱改」) */
+function faults(n: number, b: BoardLevel, r: Read): string[] {
+  const S = stayOf(n);
+  const out: string[] = [];
+  if (b.copyOf) out.push(`a copy of ${b.copyOf.level}`);
+  if (r.thoughtless > S.thoughtless) out.push(`${kindOf(n)}, but won without thinking ${Math.round(r.thoughtless * 100)}% (${r.best})`);
+  if (r.slip < S.slip) out.push(`${kindOf(n)}, but a slip costs it: ${Math.round(r.slip * 100)}% win`);
+  if (r.open.exits) out.push(`${r.open.exits} pieces that lose when they leave first`);
+  if (r.open.bumps > S.openings) out.push(`${r.open.bumps} first bumps that lose`);
+  const guess = r.moments.filter((m) => !m.seen).length;
+  if (guess) out.push(`${guess} guess${guess > 1 ? 'es' : ''}`);
+  return out;
+}
+
+/** the lines of its kind that a new level breaks */
 function broken(n: number, r: Read): string[] {
   const L = lineOf(n);
   const out: string[] = [];
@@ -130,7 +146,7 @@ function designOf(n: number, L: Line, want: Set<Mechanic>, rng: Rng): DesignPlan
     pace: C.pressure.pace,
     slack: rng.pick(L.slack),
     margin: rng.rangeI(L.margin[0], L.margin[1]),
-    minDig: kindOf(n) === 'teach' || kindOf(n) === 'mild' ? 3 : 4,
+    minDig: kindOf(n) === 'teach' ? 3 : 4,
     rescueShare: C.pressure.rescueShare,
     cageDurability: C.cageDurability,
   };
@@ -364,7 +380,7 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
   };
   let until = Date.now() + SECONDS * 1000;
   const hard = kindOf(n) === 'hard';
-  const dig = ['teach', 'mild'].includes(kindOf(n)) ? 3 : 4;
+  const dig = kindOf(n) === 'teach' ? 3 : 4;
   let tries = 0;
   for (let t = 0; Date.now() < until; t++) {
     // the time others need the machine does not count
@@ -475,12 +491,12 @@ if (args.includes('--check')) {
   let bad = 0;
   for (const n of list) {
     const b = read(n);
-    const r = readLevel(n, b);
-    const lines = broken(n, r);
+    const r = readLevel(n, b, true);
+    const lines = faults(n, b, r);
     if (lines.length) bad++;
     console.log(`${lines.length ? '✗' : '✓'} ${line(n, b, r)}${lines.length ? `  <- ${lines.join('; ')}` : ''}`);
   }
-  console.log(`${list.length - bad} of ${list.length} levels keep the lines of their kind`);
+  console.log(`${list.length - bad} of ${list.length} levels stay as they are`);
 } else {
   const used = new Set<number>();
   const seen = new Map<Mechanic, number>();

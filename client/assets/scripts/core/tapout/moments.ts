@@ -15,7 +15,7 @@ import { laneCells } from './layout';
 import { FAST, harmless, lowest, Plan, planFrom, stirring, THINK } from './players';
 import { Game } from './rules';
 import { rescue } from './focus';
-import { exits } from './solver';
+import { exits, solve } from './solver';
 import { Rng } from '../rng/rng';
 
 export type MomentKind = 'order' | 'sweep' | 'bomb' | 'jam' | 'time';
@@ -68,6 +68,14 @@ function lost(g: Game, pace = THINK): boolean {
   return g.status === 'lost' || (g.status === 'play' && planFrom(g, pace, SURE) === null);
 }
 
+/** cap and pace of the search that has the last word on a level that exists: nothing found even by a quick player who looks far */
+const LAST = { cap: 15000, secPerTap: 2 };
+/** a longer ring still shows on the board, it only takes longer to see */
+const LONG_RING = 6;
+function lostForSure(g: Game): boolean {
+  return g.status === 'lost' || (lost(g) && !solve(g, LAST).won && planFrom(g, LAST.secPerTap, LAST.cap) === null);
+}
+
 /** taps away whatever can leave, and whatever that frees, at a quick pace, until nothing can leave or the level is over */
 function sweep(start: Game, rng: Rng): Game {
   const g = start.clone();
@@ -87,7 +95,9 @@ function sweepLoses(g: Game): boolean {
   return true;
 }
 
-export function moments(start: Game, plan: Plan): Moment[] {
+/** `sure`: every loss is proved by the long search, for judging a level that exists (slow) */
+export function moments(start: Game, plan: Plan, sure = false): Moment[] {
+  const loses = sure ? lostForSure : lost;
   const out: Moment[] = [];
   const g = start.clone();
   const told = new Set<string>();
@@ -125,11 +135,11 @@ export function moments(start: Game, plan: Plan): Moment[] {
         if (t.status === 'play' && !exits(t).some((k) => !before.has(k))) continue;
         open++;
         const key = `${i}@${g.units[i].x},${g.units[i].y},${g.units[i].dir}`;
-        if (told.has(key) || !lost(t)) continue;
+        if (told.has(key) || !loses(t)) continue;
         told.add(key);
         wrong.push(i);
         const spends = !harmless(g, i);
-        const ring = t.status === 'play' && !t.units[i].gone && ringAt(t, i);
+        const ring = t.status === 'play' && !t.units[i].gone && ringAt(t, i, sure ? LONG_RING : RING);
         if (spends) kind = 'bomb';
         else if (ring && kind !== 'bomb') kind = 'jam';
         if (!spends && !ring) seen = false;
@@ -143,14 +153,14 @@ export function moments(start: Game, plan: Plan): Moment[] {
 }
 
 /** taps at the start that already lose, of all that change something: exits first, then bumps */
-export function losingOpenings(start: Game): { exits: number; bumps: number; of: number } {
+export function losingOpenings(start: Game, sure = false): { exits: number; bumps: number; of: number } {
   const e = exits(start);
   const b = stirring(start);
   const bad = (i: number): boolean => {
     const t = start.clone();
     t.tap(i);
     t.elapse(THINK);
-    return lost(t);
+    return sure ? lostForSure(t) : lost(t);
   };
   return { exits: e.filter(bad).length, bumps: b.filter(bad).length, of: e.length + b.length };
 }

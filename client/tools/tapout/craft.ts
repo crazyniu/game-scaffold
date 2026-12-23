@@ -17,7 +17,7 @@ import { checkLevel } from '../../assets/scripts/core/tapout/check';
 import { Layout, pruneBlocks } from '../../assets/scripts/core/tapout/layout';
 import { aimedTaps, idle, onRim } from '../../assets/scripts/core/tapout/matters';
 import { measure } from '../../assets/scripts/core/tapout/metrics';
-import { losingOpenings, Moment, moments } from '../../assets/scripts/core/tapout/moments';
+import { fewestMoments, losingOpenings, Moment, moments } from '../../assets/scripts/core/tapout/moments';
 import { End, HEARTS, HEARTS_FROM, Plan, planFrom, playPlanner, playThoughtless, stirring, THOUGHTLESS } from '../../assets/scripts/core/tapout/players';
 import { candidates, design, DesignPlan } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
@@ -462,6 +462,9 @@ function craft(n: number, used: Set<number>, seen: Map<Mechanic, number>): { fou
   return { found: null, why, tries, mended: false };
 }
 
+/** other ways through a hard level is looked at on */
+const WAYS = 5;
+
 /** the level file of a candidate on its lines, or why it does not pass the checks every level passes */
 function finish(n: number, s: State, want: Set<Mechanic>, from: { source: number; how: string; win: number[] }): Found | string {
   const l = s.l;
@@ -499,6 +502,8 @@ function finish(n: number, s: State, want: Set<Mechanic>, from: { source: number
   const read = readLevel(n, level);
   const lines = broken(n, read);
   if (lines.length) return `second look: ${lines.map((x) => x.replace(/\d+%?/g, '#')).join(' + ')}`;
+  const L = lineOf(n);
+  if (L.anyWay && fewestMoments(Game.from(level), WAYS, new Rng(n)) < L.anyWay) return 'another way through misses the key moments';
   return { level, read };
 }
 

@@ -20,6 +20,8 @@ export interface Line {
   /** key moments, and how many of them at least are a choice of whom to bump or which countdown goes first, not only the clock */
   moments: [number, number];
   choices: number;
+  /** key moments met at least on other sensible ways through, not only on the reference play (0 = not asked) */
+  anyWay?: number;
   /** bumps at the very start that already lose, at most (a piece that leaves never may) */
   openings: number;
   /** the best thoughtless way of tapping wins at most this share */

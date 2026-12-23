@@ -152,6 +152,55 @@ export function moments(start: Game, plan: Plan, sure = false): Moment[] {
   return out;
 }
 
+/**
+ * Another sensible way through: free pieces leave in any order, and where a bump has to make room, any bump that lets
+ * somebody out and does not lose may be the one. Null when it comes to nothing (a countdown runs out on the way).
+ */
+export function otherWay(start: Game, rng: Rng): Plan | null {
+  const g = start.clone();
+  const taps: number[] = [];
+  const order: number[] = [];
+  let plan = planFrom(g)?.taps ?? null;
+  for (let k = 0; k < start.units.length * 4 && g.status === 'play'; k++) {
+    if (!plan?.length) plan = planFrom(g)?.taps ?? null;
+    if (!plan) return null;
+    let tap = plan[0];
+    const free = exits(g);
+    const before = new Set(free);
+    // a free piece out of turn now and then; a bump out of turn whenever one is as good
+    const pool = g.canExit(tap) ? (rng.randf() < 0.3 ? free : []) : stirring(g).filter((i) => {
+      const t = g.clone();
+      t.tap(i);
+      return t.status === 'won' || (t.status === 'play' && exits(t).some((x) => !before.has(x)));
+    });
+    const other = pool.length ? rng.pick(pool) : tap;
+    if (other !== tap) {
+      const t = g.clone();
+      t.tap(other);
+      t.elapse(THINK);
+      if (!lost(t)) tap = other;
+    }
+    plan = tap === plan[0] ? plan.slice(1) : null;
+    taps.push(tap);
+    g.tap(tap);
+    g.elapse(THINK);
+    g.units.forEach((u, i) => {
+      if (u.timed && u.gone && !order.includes(i)) order.push(i);
+    });
+  }
+  return g.status === 'won' ? { taps, order } : null;
+}
+
+/** the fewest key moments met on `count` other sensible ways through: a level is hard only when they lie on every way */
+export function fewestMoments(start: Game, count: number, rng: Rng): number {
+  let few = Infinity;
+  for (let k = 0; k < count; k++) {
+    const way = otherWay(start, rng);
+    if (way) few = Math.min(few, moments(start, way).filter((m) => m.seen).length);
+  }
+  return few === Infinity ? 0 : few;
+}
+
 /** taps at the start that already lose, of all that change something: exits first, then bumps */
 export function losingOpenings(start: Game, sure = false): { exits: number; bumps: number; of: number } {
   const e = exits(start);

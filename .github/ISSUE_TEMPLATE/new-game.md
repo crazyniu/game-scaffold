@@ -55,6 +55,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **C11** Studio splash registered as Cocos custom splash (`studio/README.md`)
 - [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`; fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 - [ ] **C13** Result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)
+- [ ] **C14** Full-screen change between levels in the game's own theme, about 1.5 s, and one short fade for every other change of page: rules in `docs/09` §5.1, frame sheet looked at
 
 ## D. Copy
 

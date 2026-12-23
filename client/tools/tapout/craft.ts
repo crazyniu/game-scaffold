@@ -532,7 +532,7 @@ if (args.includes('--obstacles')) {
   for (const n of list) {
     const b = read(n);
     const r = readLevel(n, b, true);
-    const lines = faults(n, b, r);
+    const lines = [...faults(n, b, r), ...(n > 10 ? silent(b, n, 60).map((k) => `the ${mechanicOf(k)} asks nothing`) : [])];
     if (lines.length) bad++;
     console.log(`${lines.length ? '✗' : '✓'} ${line(n, b, r)}${lines.length ? `  <- ${lines.join('; ')}` : ''}`);
   }

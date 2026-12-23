@@ -183,6 +183,29 @@ No opening that loses (at most one first bump on a hard one), no guess. On a har
 
 **Before** (measured 2026-12-23): in 1-50 nine levels had a fault: 20, 30, 40 and 50 (won without thinking in 38-55 % of games), 13 and 48 (guesses), 28 and 35 (lessons a slipping player lost in 35-40 %), 36 (four losing first bumps). In 51-100 it was 42: most were won without thinking, 72 and 76 were mirror copies. The old `trap` measure missed it because its casual player takes 3 s a tap: free pieces cost him the time that a quick thoughtless player has.
 
+### The twin test: every obstacle asks something of the player (owner 2026-12-23)
+
+The owner: 「尤其是障碍物这一块，一定是要有门槛的，不要让手点一下什么的，就类似情况就没有了，这是没有任何意义的。」 An obstacle has a threshold when the player has to do or decide something because of it: free a line first, wait with a piece, keep an order, risk a loss. One that is gone by the time anybody needs the way is decoration. It is measured, not felt (`tools/tapout/twin.ts`, `./run.sh board-twin [from] [to]`): for every kind of piece in a level the same level is played without that kind (its **twin**; the piece in it or under it stays as a plain one).
+
+| measured | the obstacle works when |
+|---|---|
+| `won`: the four thoughtless ways, the same games on both | the level is won at least 8 points less often than its twin, beyond the noise |
+| `moments`: key moments on three ways through | the level has at least one more |
+| `blind`: five ways through the twin, followed on the level by somebody who does not look at the obstacle and only comes back to a piece that would not go | at least two of the five fail |
+| no way through the twin (turner, train) | the level needs the piece |
+
+One of them is enough. Besides, it says how often the obstacle was gone before anybody was stopped by it, and how often it was all that kept the last way out shut.
+
+`./run.sh board-craft <levels> --obstacles` mends a level on its own board (`tools/tapout/mend.ts`): the kind that does nothing gets another place or count, everything else and how hard the level is stay (thoughtless and slip within 20 points, no guess, no opening that loses, a hard level keeps its key moments); what finds no place is left out. Never a countdown more to make up for a weak obstacle.
+
+- **Cage**: over a piece others wait for and the way through wants early; it opens when a third to a half of all have left (`curriculum.cageOpens`), so its opening is awaited. The old count of 3-8 opened it in the first tenth of the level: none of 16 cages did anything.
+- **Turner**: faces the way it cannot go, so that only a bump on purpose turns it to its way out.
+- **Mud, patrol, small animal**: where somebody needs the way before the clearer is out or the line is free by itself.
+- **Bomb**: as many bumps as the way through needs plus one.
+- **A lesson and the level after it** (from 11 on): the new piece asks for one thing done on purpose, and it stays easy: a player who slips one tap in ten wins 9 of 10. Old obstacles that do nothing there go. Levels 1-10 stay as they are.
+
+New levels (`board-craft`) pass the same test before they are written.
+
 **After level 100: harder, by grade** (the plan below was made for 51-200)
 
 **After level 50: harder** (owner 2026-12-14: 「50关以后难度就要高点了」「50关以后不要生成太简单的关卡」). `curriculum.late` from level 51: plan grade 9 (10 on the hard level every tenth, 8 right after it), 64–72 units, more countdowns, holds and bombs (pressure rows from 51), up to 3 other mechanics (5 on a hard level), `trapMax` 0.75 on normal levels; a try below `minGrade` (8) is never taken, and one within about a grade of the plan (`goodEnough`) ends the search early. When no try fits, a fallback round leaves out one mechanic (the one the failed tries blame most, else the first of `dropOrder`; never the countdowns or bombs) and asks for 6 units less, then once more. Levels 101–200 (and 51–100 until 2026-12-23) were built this way on the owner's Mac (owner: 「那你就Mac上面生成51~200」, 10 builders in parallel). `--missing` builds only levels without a file; `--remake` only the mirror copies graded below `remakeBelow`; `--copies` every level of the range that is still a copy (the second pass, with more `--tries`).

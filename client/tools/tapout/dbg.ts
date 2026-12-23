@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { again } from './mend';
+import { again, silent, without } from './mend';
 import { Rng } from '../../assets/scripts/core/rng/rng';
 import { Game } from '../../assets/scripts/core/tapout/rules';
 import { planFrom } from '../../assets/scripts/core/tapout/players';
 import { compare, side, waysThrough, TwinKind } from './twin';
 const [n, kind, tries] = [Number(process.argv[2]), process.argv[3] as TwinKind, Number(process.argv[4] ?? 40)];
-const b = JSON.parse(readFileSync(`../boards/tapout/levels/level_${String(n).padStart(4, '0')}.json`, 'utf8'));
+let b = JSON.parse(readFileSync(`../boards/tapout/levels/level_${String(n).padStart(4, '0')}.json`, 'utf8'));
+for (const k of silent(b, n, 30)) if (k !== kind) { console.log('drop', k); b = without(b, k); }
 const rng = new Rng(5);
 let none = 0, noplan = 0;
 for (let k = 0; k < tries; k++) {

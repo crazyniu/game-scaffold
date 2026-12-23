@@ -83,7 +83,11 @@ export function again(l: Layout, kind: TwinKind, rng: Rng): Layout | null {
       if (i < 0) return null;
       const u = o.units[i];
       const durability = rng.rangeI(Math.ceil(o.units.length * C.cageOpens[0]), Math.floor(o.units.length * C.cageOpens[1]));
-      o.overlays.push(stay ? { ...c, durability } : { type: 'cage', x: u.x, y: u.y, w: u.w, h: u.h, durability });
+      // over two side by side it shuts more ways
+      const pair = candidates(o).filter((j) => o.units[j].w === u.w && (u.w === 1 ? o.units[j].y === u.y && Math.abs(o.units[j].x - u.x) === 1 : o.units[j].x === u.x && Math.abs(o.units[j].y - u.y) === 1));
+      const v = !stay && pair.length && rng.randf() < 0.5 ? o.units[rng.pick(pair)] : u;
+      const box = { x: Math.min(u.x, v.x), y: Math.min(u.y, v.y), w: v === u ? u.w : 2, h: v === u ? u.h : 2 };
+      o.overlays.push(stay ? { ...c, durability } : { type: 'cage', ...box, durability });
     }
     return o;
   }

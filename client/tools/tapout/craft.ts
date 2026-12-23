@@ -141,11 +141,25 @@ interface Found {
   read: Read;
 }
 
-/** other work on the machine goes first: waits while its load is above LOAD_MAX (0 = never); returns the milliseconds waited */
+/** what this process itself adds to the one-minute load average */
+let own = 0;
+let asked = Date.now();
+function share(running: boolean): number {
+  const keep = Math.exp(-(Date.now() - asked) / 60000);
+  asked = Date.now();
+  own = running ? 1 - (1 - own) * keep : own * keep;
+  return own;
+}
+
+/** other work on the machine goes first: waits while the load without this process is LOAD_MAX or more (0 = never); returns the milliseconds waited */
 function calm(): number {
   const max = Number(process.env.LOAD_MAX ?? 0);
   const from = Date.now();
-  while (max > 0 && loadavg()[0] > max) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
+  let mine = share(true);
+  while (max > 0 && loadavg()[0] - mine >= max) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
+    mine = share(false);
+  }
   return Date.now() - from;
 }
 

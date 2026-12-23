@@ -88,7 +88,8 @@ How to work
     tests; just replace the parameters (docs/06 §6). Builds for me go straight onto my phone (iPhone:
     ./package.sh 2 -> 5), never TestFlight. Files between machines: the LAN transfer server (docs/05 §9).
 12. Git: never switch branches in a shared main checkout; do new work in its own worktree. Never `git stash` in a
-    shared repo. Commit and push by path, not `git add -A`. Finished features go to main once check + CI pass.
+    shared repo. Commit and push by path, not `git add -A`. PRs are drafts until
+    finished, marked ready once (one CI run, docs/05 §4). Finished features go to main once check + CI pass.
 13. Reply in Chinese. End every report with what is still not done and how many checklist items are open.
 ```
 

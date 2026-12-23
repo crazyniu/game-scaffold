@@ -37,7 +37,7 @@ for (const [name, [description, color]] of Object.entries(LABELS)) {
 
 function ci(pr) {
   const runs = (pr.statusCheckRollup ?? []).map((c) => c.conclusion || c.state || c.status);
-  if (!runs.length) return 'no CI run';
+  if (runs.every((r) => r === 'SKIPPED')) return 'no CI run'; // none, or only the skipped one of a draft
   if (runs.some((r) => ['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].includes(r))) return 'CI failed';
   return runs.every((r) => ['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(r)) ? 'CI passed' : 'CI running';
 }
@@ -60,6 +60,11 @@ show('To decide (merge or close the PR, do the issue, or label it next-release /
 show('In this version (next-release)', now);
 show('Left for later (read again: still true?)', later);
 for (const c of checklists) console.log(`\nChecklist issue #${c.number}: ./run.sh setup-left ${c.number}`);
+
+if (JSON.parse(gh('repo', 'view', '--json', 'visibility')).visibility === 'PUBLIC') {
+  console.log('\n! This repo is public. A live or submitted game is private: with its first store submission close it with');
+  console.log('  ~/.claude/tools/repo-ci.sh close <repo> <branch> (a new game is first added to REPOS there; docs/05 §4)');
+}
 
 let page = 0;
 if (submit) {

@@ -101,6 +101,9 @@ tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build lev
 ./run.sh level-verify          # every level passes by its reference solution
 ./run.sh level-copies [folder] --gap=30   # which levels are copies of which (docs/02 6.0.1)
 ./run.sh level-sight shelf 21-50   # shelf / tile: can the player see the right choice, or is it a guess (docs/02 6.0.1)
+./run.sh board-steps 1 50 --check   # tap-out board: key steps (what a wrong step does later) and which levels have a named fault (boards/tapout/README.md)
+./run.sh board-mend 28,35      # tap-out board: mend those levels on their own boards; board-copies: levels after 50 = looks of the good ones, also as another game's set
+./run.sh board-play new 30 <file>   # tap-out board: play a level by hand from what the screen shows (blind play)
 ./run.sh level-publish         # online levels: level checks, then upload changed packs + manifest to R2 (--dry-run, --status, --live V; docs/15)
 python3 tools/store/aso.py     # ASO: demand, peers, suggest, check, rank (docs/17)
 ./run.sh level-pick [from] [to] # pick candidates: a dozen per level in the per-level range and per template of the 5 difficulty tiers, measured by the robot, closest to target wins (docs/02 5.8, 5.9; --probe only measures the current state)

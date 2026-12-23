@@ -4,8 +4,8 @@
   "cols": 12,
   "rows": 18,
   "tier": "normal",
-  "has": ["duck","timer","bomb","cage"],
-  "difficulty": {"grade":9,"score":57.2,"taps":65,"bumps":15,"timers":3,"links":1,"spare":3,"trap":0.46},
+  "has": ["duck","timer","bomb"],
+  "difficulty": {"grade":7,"score":40,"taps":65,"bumps":15,"timers":3,"links":0,"spare":3,"trap":0.13},
   "solution": [53,52,36,20,19,35,3,34,33,3,5,28,25,4,0,17,56,14,27,29,56,12,14,15,24,39,11,16,17,11,40,10,9,21,23,46,19,34,16,18,37,8,40,21,38,2,44,42,41,43,50,54,49,45,58,47,9,10,23,26,27,11,31,32,48],
   "source": {"set":"littlejoy-board/1","level":358,"cut":[2,4,11,17]},
   "units": [
@@ -21,7 +21,7 @@
     {"size":"small","role":"plain","x":3,"y":9,"w":1,"h":2,"facing":"down"},
     {"size":"small","role":"plain","x":4,"y":9,"w":1,"h":2,"facing":"down"},
     {"size":"small","role":"plain","x":5,"y":9,"w":1,"h":2,"facing":"up"},
-    {"size":"small","role":"timer","x":6,"y":9,"w":1,"h":2,"facing":"up","seconds":85},
+    {"size":"small","role":"timer","x":6,"y":9,"w":1,"h":2,"facing":"up","seconds":90},
     {"size":"small","role":"plain","x":7,"y":10,"w":1,"h":2,"facing":"up"},
     {"size":"small","role":"plain","x":7,"y":6,"w":1,"h":2,"facing":"up"},
     {"size":"small","role":"plain","x":7,"y":8,"w":1,"h":2,"facing":"up"},
@@ -49,7 +49,7 @@
     {"size":"small","role":"plain","x":2,"y":3,"w":1,"h":2,"facing":"up"},
     {"size":"small","role":"plain","x":1,"y":2,"w":1,"h":2,"facing":"up"},
     {"size":"small","role":"plain","x":1,"y":11,"w":2,"h":1,"facing":"right"},
-    {"size":"small","role":"timer","x":2,"y":12,"w":1,"h":2,"facing":"up","seconds":145},
+    {"size":"small","role":"timer","x":2,"y":12,"w":1,"h":2,"facing":"up","seconds":155},
     {"size":"small","role":"plain","x":3,"y":13,"w":1,"h":2,"facing":"down"},
     {"size":"small","role":"plain","x":5,"y":15,"w":2,"h":1,"facing":"right"},
     {"size":"small","role":"plain","x":4,"y":13,"w":1,"h":2,"facing":"down"},
@@ -73,7 +73,5 @@
     {"type":"block","x":6,"y":11,"w":1,"h":1,"facing":"right"},
     {"type":"block","x":3,"y":4,"w":1,"h":1,"facing":"down"}
   ],
-  "overlays": [
-    {"type":"cage","x":6,"y":9,"w":1,"h":2,"durability":7}
-  ]
+  "overlays": []
 }

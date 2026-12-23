@@ -4,9 +4,9 @@
   "cols": 12,
   "rows": 18,
   "tier": "normal",
-  "has": ["duck","large","timer"],
-  "difficulty": {"grade":5,"score":27,"taps":47,"bumps":6,"timers":1,"links":0,"spare":0,"trap":0.29},
-  "solution": [24,20,15,13,18,12,21,23,22,49,31,4,5,0,11,17,32,41,43,44,45,36,48,38,37,27,50,29,1,7,14,34,30,33,39,40,8,30,2,3,9,47,10,46,2,16,3],
+  "has": ["large","timer"],
+  "difficulty": {"grade":5,"score":28.4,"taps":48,"bumps":8,"timers":1,"links":0,"spare":0,"trap":0.25},
+  "solution": [24,20,15,13,38,18,12,21,23,22,49,31,4,5,0,11,17,32,37,27,41,43,44,45,36,48,1,14,38,50,29,7,34,30,33,39,40,8,30,2,3,9,47,10,46,2,16,3],
   "source": {"set":"littlejoy-board/1","level":387,"flip":"x","cut":[2,2,11,15]},
   "units": [
     {"size":"small","role":"plain","x":3,"y":11,"w":2,"h":1,"facing":"left"},
@@ -61,9 +61,6 @@
     {"size":"large","role":"plain","x":5,"y":4,"w":2,"h":3,"facing":"up"},
     {"size":"large","role":"plain","x":3,"y":5,"w":2,"h":3,"facing":"up"}
   ],
-  "obstacles": [
-    {"type":"block","x":4,"y":4,"w":1,"h":1,"facing":"up"},
-    {"type":"block","x":8,"y":9,"w":1,"h":1,"facing":"down"}
-  ],
+  "obstacles": [],
   "overlays": []
 }

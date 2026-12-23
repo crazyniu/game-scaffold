@@ -13,7 +13,7 @@ import { candidates } from '../../assets/scripts/core/tapout/roles';
 import { Game } from '../../assets/scripts/core/tapout/rules';
 import { C, copy } from './make';
 import { BACK, deepIn, lures, trace } from './parts';
-import { asks, TwinKind, TWINS } from './twin';
+import { asks, opening, TwinKind, TWINS } from './twin';
 
 /** kinds that get another place; a train is part of the layout itself */
 const PLACED: readonly TwinKind[] = ['cage', 'mud', 'patrol', 'turner', 'block', 'bomb', 'timer'];
@@ -147,6 +147,9 @@ export function silent(l: Layout, n: number, games: number): TwinKind[] {
   return TWINS.filter((k) => has(l, k) && !asks(l, n, k, games));
 }
 
+/** a cage gets a place where at most this share of the games has it open before anybody was stopped by it */
+const AWAITED = 0.5;
+
 export interface Mended {
   l: Layout;
   plan: Plan;
@@ -185,7 +188,7 @@ export function mend(from: Layout, n: number, seed: number, fits: (l: Layout, pl
         if (!next) continue;
         const g = Game.from(next);
         const plan = planFrom(g);
-        if (!plan || moments(g, plan).some((m) => !m.seen) || !asks(next, n, kind, 15) || !fits(next, plan)) continue;
+        if (!plan || moments(g, plan).some((m) => !m.seen) || !asks(next, n, kind, 15) || (kind === 'cage' && opening(g, kind, n, 10).free > AWAITED) || !fits(next, plan)) continue;
         l = next;
         moved.add(kind);
         done = true;

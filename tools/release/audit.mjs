@@ -6,7 +6,8 @@
 // Checks, each printed as ✓ / ✗ / !:
 //   1. level files in the package = game.json onlineLevels.bundled (10), listed by name
 //   2. packaged config/platform: release true, testCheats false, real AdMob units (not Google's sample
-//      ca-app-pub-3940256099942544), and config/game_ui playtest false
+//      ca-app-pub-3940256099942544), and config/game_ui playtest false; with interstitials or banners the packaged
+//      economy sells Remove Ads (a product with noAds: true; game.json optOut.iap gives the reason for none)
 //   3. no Google sample ad id anywhere in the game data or the manifest / Info.plist (the release config has
 //      no ads.test block; game.json's ads.test never ships). Hits inside SDK code (dex, .so, frameworks)
 //      are listed as warnings
@@ -148,6 +149,14 @@ for (const c of platformCfg) {
       else if (unit !== expect) bad(`ads.${platform}.${k} ${unit}, game.json has ${expect}`);
     }
     if (c.ads?.test) bad('config/platform carries an ads.test block');
+    const shops = findWithKey('iap').filter((e) => Array.isArray(e.iap?.products));
+    const removeAds = shops.flatMap((e) => e.iap.products).filter((p) => p.noAds === true).map((p) => p.id);
+    const forced = ['interstitial', 'banner'].filter((k) => c.ads?.[platform]?.[k]);
+    if (forced.length && !removeAds.length) {
+      const why = String(game.optOut?.iap ?? '').trim();
+      const line = `${forced.join(' and ')} ads, but no product with noAds in ${shops.length ? 'iap.products' : 'the package (no economy config found)'}: nobody can buy Remove Ads`;
+      why ? warn(`${line} (optOut.iap: ${why})`) : bad(line);
+    } else if (forced.length) ok(`Remove Ads is sold: ${removeAds.join(', ')}`);
     if (failed === before) ok(`AdMob units ${platform}: ${['rewarded', 'interstitial', 'banner'].map((k) => c.ads?.[platform]?.[k]).join(', ')}`);
   } else warn('config/platform adsEnabled is false: this package shows no ads');
 }

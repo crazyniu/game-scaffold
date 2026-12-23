@@ -25,6 +25,6 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-          [ "$(wc -l <<<"$files")" -lt 3000 ] || { echo "Too many files to tell"; exit 1; } # the list ends there
+          [ "$(wc -l <<<"$files")" -lt 3000 ] || { echo "Too many files to tell: not docs-only, ci.yml runs"; exit 0; } # the list ends there
           if grep -qvE '^(docs|store|art)/|\.md$' <<<"$files"; then echo "Code changed too: ci.yml runs"; exit 0; fi
           gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=CI -f description="Only docs, store or art changed, nothing to check" --silent

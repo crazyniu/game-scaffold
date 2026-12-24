@@ -5,9 +5,10 @@
 //
 // Checks, each printed as ✓ / ✗ / !:
 //   1. level files in the package = game.json onlineLevels.bundled (10), listed by name
-//   2. packaged config/platform: release true, testCheats false, real AdMob units (not Google's sample
-//      ca-app-pub-3940256099942544), and config/game_ui playtest false; with interstitials or banners the packaged
-//      economy sells Remove Ads (a product with noAds: true; game.json optOut.iap gives the reason for none)
+//   2. packaged config/platform: storeRelease true; testMode, testCheats and testOpen off; real AdMob units (not Google's
+//      sample ca-app-pub-3940256099942544), and config/game_ui playtest false; with interstitials or banners the packaged
+//      economy sells Remove Ads (a product with noAds: true; game.json optOut.iap gives the reason for none).
+//      The engine splash (src/settings*.json) is the studio's picture, not the engine's own logo (studio/README.md)
 //   3. no Google sample ad id anywhere in the game data or the manifest / Info.plist (the release config has
 //      no ads.test block; game.json's ads.test never ships). Hits inside SDK code (dex, .so, frameworks)
 //      are listed as warnings
@@ -20,19 +21,23 @@
 //      game.json ios.admobAppId, NSUserTrackingUsageDescription present. Run tools/native/archive.mjs on
 //      the .xcarchive as well: it checks signing, privacy manifests and every InfoPlist.strings
 //
+// "game.json" here is game.json with the build machine's game.local.json merged over it (tools/native/game.cjs).
+//
 // Tools: unzip everywhere. AAB: java + bundletool (BUNDLETOOL=<jar>, else ~/tools/bundletool.jar or the Gradle
 // cache) and llvm-readelf from the NDK (ANDROID_NDK_HOME, else <sdk>/ndk/<newest>). APK: aapt2 from
 // build-tools. iOS: plutil (Mac). A check whose tool is missing fails; it never passes silently.
 // Exit code 1 when anything failed.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, lstatSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir, homedir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { comparable, forbidden } from './forbidden.mjs';
+import { splashCheck, switchProblems } from './package_config.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const game = JSON.parse(readFileSync(join(ROOT, 'game.json'), 'utf8'));
+const game = createRequire(import.meta.url)('../native/game.cjs');
 const GOOGLE_TEST = 'ca-app-pub-3940256099942544';
 
 const input = process.argv[2];
@@ -137,8 +142,8 @@ const platformCfg = findWithKey('adsEnabled');
 const uiCfg = findWithKey('playtest');
 if (!platformCfg.length) bad('config/platform not found in the package');
 for (const c of platformCfg) {
-  c.release === true ? ok('config/platform release = true (no test mode, autoplay or ad tests)') : bad(`config/platform release = ${c.release}`);
-  c.testCheats === true ? bad('config/platform testCheats = true (test-only coin cheats)') : ok('config/platform testCheats off');
+  const on = switchProblems(c);
+  on.length ? on.forEach(bad) : ok('config/platform is a store release: test mode, cheats, level lab and the switch that opens every level are off');
   c.version === game.version ? ok(`config/platform version ${c.version}`) : bad(`config/platform version ${c.version}, game.json ${game.version}`);
   if (c.adsEnabled) {
     const before = failed;
@@ -159,6 +164,13 @@ for (const c of platformCfg) {
     } else if (forced.length) ok(`Remove Ads is sold: ${removeAds.join(', ')}`);
     if (failed === before) ok(`AdMob units ${platform}: ${['rewarded', 'interstitial', 'banner'].map((k) => c.ads?.[platform]?.[k]).join(', ')}`);
   } else warn('config/platform adsEnabled is false: this package shows no ads');
+}
+const settings = all.filter((p) => /(^|\/)src\/settings(\.[0-9a-f]+)?\.json$/.test(rel(p)));
+const ourLogo = readFileSync(join(ROOT, 'client/settings/splash-logo.png'));
+if (!settings.length) bad('src/settings*.json not found in the package: engine splash not checked');
+for (const p of settings) {
+  const { level, text } = splashCheck(JSON.parse(readFileSync(p, 'utf8')), platform, ourLogo);
+  ({ ok, warn, bad })[level](text);
 }
 if (!uiCfg.length) bad('config/game_ui (playtest) not found in the package');
 else if (uiCfg.some((c) => c.playtest !== false)) bad('config/game_ui playtest is on');
@@ -278,7 +290,9 @@ function checkIos() {
   const info = JSON.parse(r.stdout);
   info.CFBundleIdentifier === game.ios.bundleId ? ok(`bundle id ${info.CFBundleIdentifier}`) : bad(`bundle id ${info.CFBundleIdentifier}, game.json ${game.ios.bundleId}`);
   info.CFBundleShortVersionString === game.version ? ok(`CFBundleShortVersionString ${game.version}`) : bad(`CFBundleShortVersionString ${info.CFBundleShortVersionString}, game.json ${game.version}`);
-  String(info.CFBundleVersion) === String(game.build) ? ok(`CFBundleVersion ${info.CFBundleVersion}`) : bad(`CFBundleVersion ${info.CFBundleVersion}, game.json build ${game.build}`);
+  // Each system counts its builds for itself (docs/06 §4)
+  const build = String(game.ios.build ?? game.build);
+  String(info.CFBundleVersion) === build ? ok(`CFBundleVersion ${build}`) : bad(`CFBundleVersion ${info.CFBundleVersion}, game.json ios.build ${build}`);
   const gad = String(info.GADApplicationIdentifier ?? '');
   if (!gad) bad('no GADApplicationIdentifier');
   else if (gad.startsWith(GOOGLE_TEST)) bad(`GADApplicationIdentifier is Google's sample app ${gad}`);

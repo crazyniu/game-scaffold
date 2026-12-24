@@ -51,7 +51,7 @@
   "discord": "https://littlejoy.dev/discord",
   "levelLab": true,
   "testCheats": false,
-  "release": false,
+  "storeRelease": false,
   "ads": {
     "ios": {
       "rewarded": "ca-app-pub-3940256099942544/1712485313",

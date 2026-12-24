@@ -4,12 +4,14 @@
 // 只改下面列出的那几处，别的不动；重复跑结果一样。
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { androidLabel, androidString, between, parseStrings, plistValue, stringsLine, xml } from './text.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const CLIENT = join(ROOT, 'client');
-const game = JSON.parse(readFileSync(join(ROOT, 'game.json'), 'utf8'));
+// With the build machine's game.local.json over it
+const game = createRequire(import.meta.url)('./game.cjs');
 const changed = [];
 
 function write(path, text) {
@@ -255,13 +257,13 @@ write(
     privacyPolicy: game.privacyPolicy ?? '',
     // Settings "Join our Discord"
     discord: game.discord ?? '',
-    // 难度调试页（测试模式里的入口）开不开；上架包不管它，一律没有（下面的 release）
+    // 难度调试页（测试模式里的入口）开不开；上架包不管它，一律没有（下面的 storeRelease）
     levelLab: game.levelLab !== false,
     // 测试包（package.sh 打的 APK、给手机装的 iOS 包，不是上架的 AAB / IPA）的难度调试页带作弊键（金币、生命、进度），
     // 真机上造测试场景用（docs/10 第 9 节）。只有原生平台认它，微信包写了也不出
     testCheats: process.env.GAME_CHEATS === '1' && !release,
     // 上架包（IPA、AAB）：没有测试模式、难度调试页、机器人代打、广告测试（Boot.ts）
-    release,
+    storeRelease: release,
     ads: { ios: units('ios'), android: units('android'), wechat: game.ads.wechat },
     // 哪几端开了云存档：没开的不用每次写存档都把整份传给原生
     cloudSave: cloud,

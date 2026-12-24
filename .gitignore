@@ -23,6 +23,8 @@ __pycache__/
 *.pem
 google-services.json
 GoogleService-Info.plist
+# Real store, ad and console ids of a public repo: merged over game.json by tools/native/game.cjs (docs/10 §3)
+game.local.json
 
 # 本机工具留下的翻译中间文件，不进仓库
 i18n/*.translation

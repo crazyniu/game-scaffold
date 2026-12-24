@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 项目统一入口。不带参数 = 构建网页版并打开试玩。
+# The one entry point of the project. Without arguments: build the web version and serve it.
 set -euo pipefail
 cd "$(dirname "$0")"
 # 原样留一份参数：拉到新代码后用新的 run.sh 重跑一遍
@@ -9,10 +9,9 @@ source tools/cocos/creator.sh
 # 记下有没有手动指定端口：没指定时，8080 被占就自动往后换一个（web_serve 里的 pick_web_port）
 WEB_PORT_SET="${WEB_PORT:+1}"
 WEB_PORT="${WEB_PORT:-8080}"
-# 试玩 Chrome 的调试端口（./run.sh cdp 连它）；同时试玩两款游戏时各用各的端口，如 WEB_PORT=8081 CDP_PORT=9334
+# Debug port of the browser without a window behind ./run.sh cdp and record; found by itself unless given
 CDP_PORT_SET="${CDP_PORT:+1}"
 export CDP_PORT="${CDP_PORT:-9333}"
-# 试玩 Chrome 的独立配置目录按游戏代号区分，两款游戏的存档（localStorage）互不干扰
 GAME_CODE="$(sed -nE 's/^ *"codeName": *"([^"]+)".*/\1/p' game.json | head -1)"
 
 usage() {
@@ -20,16 +19,17 @@ usage() {
 Usage: ./run.sh [command]
 Packaging: ./package.sh (then type a number)
 
-Web build (on a Mac with Cocos Creator 3.8.8). Not for testing: test on the Android phone (CLAUDE.md hard rule 15).
-  (none)                Build the web version and open it in Chrome. Playtest mode: coins and boosters maxed, all levels open
+Web build (on a Mac with Cocos Creator 3.8.8): the place to test (CLAUDE.md hard rule 15). No command opens a window: the address is
+printed, open it in Orca's browser (docs/05 §9).
+  (none)                Build the web version, serve it, print the address. Playtest mode: coins and boosters maxed, all levels open
   level <N>             Same, straight into level N
   auto [from] [to]      Same, robot play: next level after a win, replay after a loss, up to the last level
                         (for watching combos, results, chests); starts at [from] or the current level, stops at [to]
   page <name>           Same, open a page at start (levels, shop, wheel, daily, tasks...)
   real                  Play on the real save progress, no boosts
                         These combine: ./run.sh real level 65 auto
-  serve [same args]     Open the last build without rebuilding
-  lan [same args]       Serve on the LAN (0.0.0.0) and print http://<LAN IP>:<port>/ instead of opening Chrome.
+  serve [same args]     Serve the last build without rebuilding
+  lan [same args]       Serve on the LAN (0.0.0.0) and print http://<LAN IP>:<port>/ for other devices.
                         lan serve = no rebuild. Serves a copy of the build (client/build/web-lan-<port>), so later
                         builds don't affect it; stop and restart to update
   native-apply          Rewrite platform build configs and native projects from game.json (packaging runs it)
@@ -38,13 +38,18 @@ Web build (on a Mac with Cocos Creator 3.8.8). Not for testing: test on the Andr
   editor                Open client/ in Cocos Creator
   clean                 Clear Cocos caches (client/library, temp, build, local) when asset import breaks
   record <level> [seconds] [lang] [slow] [ads] [serve]
-                        Record promo footage: builds, opens a separate Chrome (temp profile, fresh save), robot-plays
+                        Record promo footage: builds, starts a browser without a window (temp profile, fresh save), robot-plays
                         from level N a bit faster than normal, records picture and game audio for [seconds] (default 60)
                         into recordings/ as 1080x1920 mp4 (not committed), then closes itself. lang like es, ja, zh_TW
                         (default en); slow = normal tap speed; ads = show banner and interstitials (off by default);
                         serve = no rebuild. Example: ./run.sh record 12 60 es
-  cdp logs [sec] | eval '<expr>' | shot <img> | tap <x,y as 0~1> | reload | burst <dir> <count> <interval ms> '<JS>'
-                        Debug the playtest Chrome: console, evaluate, screenshot, burst shots
+  cdp shot <img> | tap <x,y as 0~1> | eval '<expr>' | logs [sec] | reload | burst <dir> <count> <interval ms> '<JS>' | watch
+                        Look at and drive the game that ./run.sh or ./run.sh serve is serving, in a browser without a window
+                        (it never takes the mouse); it starts by itself. cdp size 375x667 = another screen, cdp open '<url or
+                        ?level=5&play=1>' = another page, cdp close = end it (it also ends with the server)
+  phone-install [--open|--first|--backup]
+                        Put the signed test app (./package.sh 2 -> 5, which only builds) on the owner's iPhone: takes the lock
+                        /tmp/owner-iphone.lock, copies the save before and after and compares it (tools/native/phone_install.mjs)
 
 Development (Linux or CI, Node 22+):
   setup-issue [--reskin]  New game: create the checklist issue (every scaffold placeholder + release must-do) in this repo;
@@ -56,6 +61,9 @@ Development (Linux or CI, Node 22+):
                         version: they show the game as it is (docs/06 §6). Commit store/confirmed.json
   release-audit <aab|apk|ipa|xcarchive>  Audit a built store package before upload (docs/06 §6): level files,
                         release config, AdMob ids, forbidden old ids, version, BILLING, 16 KB pages, Info.plist
+  upload-note android|ios [<version> <build>]
+                        After a package went to a store: one line in store/uploads.txt, which the next ./package.sh compares
+                        with (docs/06 §4). The iOS upload (./package.sh 2 -> 6) does it itself
   setup-tick <issue> <codes...> [--na "<reason>"]
                         Tick checklist items when done (e.g. A1 C3); --na = not done, with the reason
   setup-left <issue>    List the checklist items still open (CLAUDE.md hard rule 16)
@@ -109,7 +117,7 @@ Web build, serve, record and editor first pull the current branch (git pull --ff
 under client/ are reverted first). If the pull fails it warns and continues with the current code.
 
 Environment: WEB_PORT (local server port, default 8080, moves on when busy; a busy explicit port is an error),
-CDP_PORT (playtest Chrome debug port, default 9333, moves on when another game holds it; ./run.sh cdp follows it),
+CDP_PORT (debug port of the browser behind ./run.sh cdp, default: a free one from 9333), CHROME (path of the browser),
 COCOS_CREATOR (path to the Cocos Creator executable), NO_PULL=1 (don't pull)
 EOF
 }
@@ -196,26 +204,61 @@ pick_web_port() {
   die "端口 ${WEB_PORT}–$((WEB_PORT + 20)) 都被占用了，用 WEB_PORT=<端口> 指定一个空的"
 }
 
-# 试玩 Chrome 的调试端口：指定了 CDP_PORT 就用它；没指定时，这个游戏的试玩 Chrome 还开着就沿用它的端口
-# （同一个配置目录的 Chrome 只会交给原来那个进程，新给的端口不生效），否则从 9333 往后找空的（别的游戏的试玩 Chrome 可能占着 9333）。
-# 用的端口记在「配置目录.port」，./run.sh cdp 没指定端口时读它
-chrome_profile() {
-  echo "${TMPDIR:-/tmp}/${GAME_CODE:-game}-chrome"
+# The browser behind ./run.sh cdp: Chrome WITHOUT a window (--headless=new), so it never takes the owner's mouse or stands in front of his
+# work (owner 2026-12-24). One per checkout, with a profile of its own that keeps the save between runs. Files beside the profile:
+# .url = what ./run.sh serves now, .port and .pid = the browser that is running
+web_profile() {
+  echo "${TMPDIR:-/tmp}/${GAME_CODE:-game}-web-$(pwd -P | cksum | cut -d' ' -f1)"
 }
-pick_cdp_port() {
-  [ -z "$CDP_PORT_SET" ] || return 0
-  local prof p
-  prof="$(chrome_profile)"
-  if [ -f "${prof}.port" ]; then
-    p="$(cat "${prof}.port")"
-    if [ -n "$p" ] && ps -Aww -o command 2>/dev/null | grep -F -- "--user-data-dir=${prof}" | grep -qF -- "--remote-debugging-port=${p}"; then
-      CDP_PORT="$p"
-      return 0
-    fi
+find_chrome() {
+  local c
+  for c in "${CHROME:-}" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "$(command -v google-chrome 2>/dev/null || true)" "$(command -v chromium 2>/dev/null || true)"; do
+    if [ -n "$c" ] && [ -x "$c" ]; then echo "$c"; return 0; fi
+  done
+  die "No Chrome found (it runs without a window): set CHROME=<path>"
+}
+# $1 = debug port, $2 = profile folder, $3 = first page
+headless_chrome() {
+  local chrome
+  chrome="$(find_chrome)" || exit 1
+  # srgb: screenshots carry the game's own colours (on a Mac with a P3 screen they came out converted and could not be compared with art).
+  # The last three: the page keeps its full speed although nobody sees it
+  exec "$chrome" --headless=new --user-data-dir="$2" --remote-debugging-port="$1" --no-first-run --no-default-browser-check \
+    --app="$3" --window-size=390,844 --force-color-profile=srgb --autoplay-policy=no-user-gesture-required \
+    --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling
+}
+# Is the browser of profile $1 running? The number in the file may belong to another process by now
+web_alive() {
+  local pid
+  pid="$(cat "$1.pid" 2>/dev/null || true)"
+  [ -n "$pid" ] && ps -p "$pid" -o command= 2>/dev/null | grep -qF -- "--user-data-dir=$1"
+}
+cdp_close() {
+  local prof pid
+  prof="$(web_profile)"
+  if web_alive "$prof"; then
+    pid="$(cat "${prof}.pid")"
+    kill "$pid" 2>/dev/null || true
+    for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
   fi
-  p=9333
+  rm -f "${prof}.pid" "${prof}.port"
+}
+# Makes sure the browser of this checkout is there and sets CDP_PORT; with a port of the caller's own it connects to that
+cdp_browser() {
+  [ -z "$CDP_PORT_SET" ] || return 0
+  local prof url p=9333
+  prof="$(web_profile)"
+  if web_alive "$prof"; then
+    CDP_PORT="$(cat "${prof}.port")"
+    return 0
+  fi
+  url="$(cat "${prof}.url" 2>/dev/null || true)"
+  [ -n "$url" ] || die "Nothing is being served from this checkout: ./run.sh serve [level 5] (or ./run.sh to build first), then ./run.sh cdp ..."
   while port_busy "$p" && [ "$p" -lt 9353 ]; do p=$((p + 1)); done
   CDP_PORT="$p"
+  headless_chrome "$p" "$prof" "$url" >/dev/null 2>&1 &
+  echo $! > "${prof}.pid"
+  echo "$p" > "${prof}.port"
 }
 
 web_serve() {
@@ -237,26 +280,22 @@ web_serve() {
     # 不用 python 的 http.server：它排队只有 5 个，别的设备一次要几十个文件会被重置连接、缺图
     exec node tools/web/serve.mjs "$dir" "$WEB_PORT" 0.0.0.0
   fi
-  echo "→ ${url}（Ctrl+C 停止）"
-  # macOS：用独立的临时 Chrome 配置开一个手机大小的应用窗口，不打扰平时用的浏览器，截图也只截到游戏。
-  # 后三个参数：窗口被别的窗口挡住时也照常跑（不然远程截图、连拍时画面是停的）
-  local chrome=/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome
-  if [ -x "$chrome" ]; then
-    pick_cdp_port
-    echo "$CDP_PORT" > "$(chrome_profile).port"
-    echo "→ 调试端口 ${CDP_PORT}（./run.sh cdp 自动连它）"
-    # --force-color-profile=srgb: screenshots carry the game's own sRGB colours (on a Mac with a P3 screen they came out
-    # converted, saturated greens and blues lifted ~50 and looking washed out, so they could not be compared with art)
-    (sleep 1; "$chrome" --user-data-dir="$(chrome_profile)" --no-first-run --remote-debugging-port="${CDP_PORT}" \
-      --no-default-browser-check --app="$url" --window-size=450,832 --force-color-profile=srgb \
-      --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling >/dev/null 2>&1) &
-  elif command -v open >/dev/null; then
-    (sleep 1; open "$url") &
-  fi
-  exec python3 -m http.server "$WEB_PORT" --bind 127.0.0.1 --directory "$dir"
+  # No window is opened: a Chrome window takes the owner's mouse (owner 2026-12-24: only the browser inside Orca)
+  web_pid=""
+  cdp_close
+  echo "$url" > "$(web_profile).url"
+  trap 'cdp_close; rm -f "$(web_profile).url"; [ -z "$web_pid" ] || kill "$web_pid" 2>/dev/null || true' EXIT
+  trap 'exit 0' INT TERM HUP
+  node tools/web/serve.mjs "$dir" "$WEB_PORT" 127.0.0.1 &
+  web_pid=$!
+  printf '%s\n' "→ ${url}  (Ctrl+C stops it)" \
+    "  Play it in the browser inside Orca:  orca tab create --worktree \"path:$(pwd -P)\" --url \"${url}\" --json" \
+    "                                       orca viewport --page <id> --width 390 --height 844 --mobile" \
+    "  Pictures, taps, console:             ./run.sh cdp shot|tap|eval|logs (second terminal; a browser without a window)"
+  wait "$web_pid"
 }
 
-# ./run.sh record：单独起一个服务和一个 Chrome（临时配置目录 = 新存档、不受平时试玩的设置影响），机器人代打录一段，
+# ./run.sh record：单独起一个服务和一个不开窗口的 Chrome（临时配置目录 = 新存档、不受平时试玩的设置影响），机器人代打录一段，
 # 录完关掉自己起的这两个进程、删掉临时配置（docs/10 第 9 节）。录屏脚本在 tools/record/rec.mjs
 REC_PIDS=()
 REC_PROF=""
@@ -283,8 +322,7 @@ record() {
     esac
   done
   [ -n "$lv" ] || die "用法: ./run.sh record <关卡> [秒数] [语言] [slow] [ads] [serve]"
-  local chrome=/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome
-  [ -x "$chrome" ] || die "录屏要用 Mac 上的 Google Chrome"
+  find_chrome >/dev/null
   [ "$build" = 1 ] && cocos_build web-mobile
   local dir="$CLIENT/build/web-mobile" cdp=9360 out url
   need_file "$dir/index.html" "去掉 serve 重新构建一次"
@@ -298,10 +336,7 @@ record() {
   trap rec_cleanup EXIT
   node tools/web/serve.mjs "$dir" "$WEB_PORT" 127.0.0.1 >/dev/null 2>&1 &
   REC_PIDS+=($!)
-  # 声音不用点一下才响（--autoplay-policy）；窗口被挡住也照常跑（后三个参数）
-  "$chrome" --user-data-dir="$REC_PROF" --no-first-run --no-default-browser-check --remote-debugging-port="$cdp" \
-    --autoplay-policy=no-user-gesture-required --app=about:blank --window-size=450,832 --force-color-profile=srgb \
-    --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling >/dev/null 2>&1 &
+  headless_chrome "$cdp" "$REC_PROF" about:blank >/dev/null 2>&1 &
   REC_PIDS+=($!)
   CDP_PORT="$cdp" URL="$url" SECS="$secs" OUT="$out" node tools/record/rec.mjs
   # MediaRecorder 写的 mp4 没有时长索引，有的播放器、剪辑软件拖不动：有 ffmpeg 就原样转封装一遍（不重新压缩）
@@ -334,6 +369,11 @@ pull_latest() {
     echo "  先还原 client/ 下编辑器写的改动："
     git status --porcelain --untracked-files=no -- client | head -5 | sed 's/^/    /' || true
     discard_changes client
+  fi
+  # An upload noted on this machine: once the line is on the branch the local copy goes, or it would block the pull
+  if [ -f store/uploads.txt ] && [ -n "$(git status --porcelain --untracked-files=no -- store/uploads.txt)" ] && command -v node >/dev/null; then
+    git fetch -q 2>/dev/null || true
+    node tools/release/uploads.mjs settle || true
   fi
   if ! git pull --ff-only -q; then
     echo "⚠ 拉取失败（没网、或本地有改动 / 自己的提交），用当前代码继续" >&2
@@ -384,6 +424,8 @@ case "$cmd" in
   release-start) node tools/release/start.mjs "$@" ;;
   store-confirm) node tools/release/store_current.mjs --confirm "$@" ;;
   release-audit) node tools/release/audit.mjs "$@" ;;
+  upload-note)  node tools/release/uploads.mjs add "$@" ;;
+  phone-install) node tools/native/phone_install.mjs "$@" ;;
   setup-tick)   node tools/setup/issue.mjs tick "$@" ;;
   setup-left)   node tools/setup/issue.mjs left "$@" ;;
   native-icons) python3 tools/native/icons.py "$@" ;;
@@ -397,8 +439,8 @@ case "$cmd" in
     echo "✓ 已清掉 client/library、temp、build、local"
     ;;
   cdp)
-    # 没指定 CDP_PORT：连这个游戏的试玩 Chrome 记下的端口（pick_cdp_port）
-    [ -n "$CDP_PORT_SET" ] || CDP_PORT="$(cat "$(chrome_profile).port" 2>/dev/null || echo 9333)"
+    if [ "${1:-}" = close ]; then cdp_close; exit 0; fi
+    cdp_browser
     export CDP_PORT
     node tools/cocos/cdp.mjs "$@"
     ;;

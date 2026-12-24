@@ -457,7 +457,7 @@ export class PlatformNative extends PlatformBase {
    * 应用数据留着，共用一套键的话正式包会读到作弊键改过的金币、进度，再推到正式云档。旧的测试存档不搬过去
    */
   private storeKey(key: string): string {
-    return this.cfg?.release === true ? PREFIX + key : PREFIX + 'test.' + key;
+    return this.cfg?.storeRelease === true ? PREFIX + key : PREFIX + 'test.' + key;
   }
 
   override loadData(key: string): string {
@@ -475,7 +475,7 @@ export class PlatformNative extends PlatformBase {
    * 调试页的作弊键、跳关改的进度不能推到正式云档，也不拉正式云档下来。云存档在 TestFlight / Play 内测上验
    */
   private get hasCloud(): boolean {
-    return this.cfg?.release === true && this.cfg?.cloudSave?.[this.id] === true;
+    return this.cfg?.storeRelease === true && this.cfg?.cloudSave?.[this.id] === true;
   }
 
   override cloudWatch(onData: (text: string, switched?: boolean, accounts?: { from: string; to: string }) => void): void {
@@ -505,11 +505,11 @@ export class PlatformNative extends PlatformBase {
    * 而且后台的编号配了。别的包用示例数据（rankDemo）
    */
   private get rankLive(): boolean {
-    return this.cfg?.release === true && Object.keys(this.games.leaderboards).length > 0;
+    return this.cfg?.storeRelease === true && Object.keys(this.games.leaderboards).length > 0;
   }
 
   override rankDemo(): boolean {
-    return this.cfg?.release !== true;
+    return this.cfg?.storeRelease !== true;
   }
 
   override async getRankList(board: string, top: number): Promise<RankList> {

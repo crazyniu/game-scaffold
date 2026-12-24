@@ -141,9 +141,9 @@ export class Boot extends Component {
           void loadPlatformConfig().then((c) => {
             view.setVersion(c.version);
             // 测试模式（设置标题 10 秒内连点 10 下，devtools/testMode.ts）：难度调试页、机器人代打、广告测试都藏在里面。
-            // 上架包（./package.sh 打 IPA、AAB，platform.json 的 release）整个没有：不留隐藏功能，也不让代打在真广告位上刷展示；
+            // 上架包（./package.sh 打 IPA、AAB，platform.json 的 storeRelease）整个没有：不留隐藏功能，也不让代打在真广告位上刷展示；
             // 以前开过测试模式的手机装上架包也不认那个标记。game.json 的 levelLab 写 false 连别的包也没有难度调试页
-            const store = c.release === true;
+            const store = c.storeRelease === true;
             TestMode.init(App.platform, !store);
             if (!store && c.levelLab !== false) lab.init(App.platform, applyTier);
           }).catch(() => undefined);

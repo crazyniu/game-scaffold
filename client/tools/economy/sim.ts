@@ -7,18 +7,13 @@
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import type { CardDef, EconomyConfig, LevelsConfig, HomeConfig } from '../../assets/scripts/core/config';
+import type { EconomyConfig, LevelsConfig, HomeConfig } from '../../assets/scripts/core/config';
 import { kindOf } from '../../assets/scripts/core/demo/level';
-import * as Features from '../../assets/scripts/core/meta/features';
-import * as DailyChallenge from '../../assets/scripts/core/meta/dailyChallenge';
-import * as LevelChest from '../../assets/scripts/core/meta/levelChest';
 import * as Meta from '../../assets/scripts/core/meta/meta';
 import * as PlayerData from '../../assets/scripts/core/meta/playerData';
 import * as Settle from '../../assets/scripts/core/meta/settle';
 import * as Home from '../../assets/scripts/core/meta/home';
 import * as Skills from '../../assets/scripts/core/meta/skills';
-import * as Tasks from '../../assets/scripts/core/meta/tasks';
-import * as Wheel from '../../assets/scripts/core/meta/wheel';
 import { Rng } from '../../assets/scripts/core/rng/rng';
 
 const CONFIG = join(dirname(fileURLToPath(import.meta.url)), '../../assets/resources/config');
@@ -27,7 +22,6 @@ const flag = (k: string): boolean => process.argv.includes(`--${k}`);
 const ecoPath = arg('eco', join(CONFIG, 'economy.json'));
 const eco = JSON.parse(readFileSync(resolve(ecoPath), 'utf8')) as EconomyConfig;
 const levels = JSON.parse(readFileSync(join(CONFIG, 'levels.json'), 'utf8')) as LevelsConfig;
-const cards = (JSON.parse(readFileSync(join(CONFIG, 'cards.json'), 'utf8')) as { cards: CardDef[] }).cards;
 const home = JSON.parse(readFileSync(join(CONFIG, 'home.json'), 'utf8')) as HomeConfig;
 const DAYS = Number(arg('days', '30'));
 const PER_DAY = Number(arg('levels', '10'));
@@ -66,7 +60,6 @@ function run(seed: number): Tally {
   };
   for (let d = 0; d < DAYS; d++) {
     const day = 1000 + d;
-    const now = day * 86400;
     // Daily gift (config/home.json dailyGift): needs a rewarded ad, so only players who watch ads get it. Counted once a day; players who restart the app claim again (every-launch mode), each claim one more ad
     if (ADS && Home.dailyGiftAsk(save, home, day)) earn('dailyGift', () => Home.claimDailyGift(save, home, day) && t.ads++);
     if (ADS) for (let i = 0; i < eco.freeCoin.daily; i++) earn('adCoins', () => Meta.takeFreeCoin(save, eco, day) && t.ads++);
@@ -93,7 +86,6 @@ function run(seed: number): Tally {
         }
         lose *= 0.5;
       }
-      Tasks.add(save, eco, day, 'play');
       if (rng.randf() < lose) {
         Meta.failLevel(save, eco, level);
         continue;
@@ -102,20 +94,12 @@ function run(seed: number): Tally {
       t.levels++;
       let res: ReturnType<typeof Settle.win> | null = null;
       earn('levels', () => {
-        res = Settle.win(save, eco, { level, challenge: kind !== 'normal', boss: kind === 'boss', day, now });
+        res = Settle.win(save, eco, { level, challenge: kind !== 'normal', boss: kind === 'boss', day });
       });
       const won1 = res as ReturnType<typeof Settle.win> | null;
       // the result screen's x2 is an ad: players who watch ads take it
       if (ADS && won1 && won1.coins > 0) earn('levelsX2', () => Settle.doubleCoins(save, eco, won1) > 0 && t.ads++);
-      if (won1?.chest_ok) earn('chest', () => LevelChest.open(save, eco, cards, level, kind !== 'normal', rng));
-      Tasks.add(save, eco, day, 'clear', 10);
     }
-    if (DailyChallenge.canStartFree(save, day) && DailyChallenge.enter(save, eco, day, 'free') && rng.randf() < WIN)
-      earn('daily', () => DailyChallenge.win(save, eco, cards, day, now, rng, 4, day));
-    let guard = 0;
-    while (!Features.isOff(eco, 'wheel') && Wheel.spinsLeft(save, eco, day) > 0 && guard++ < 20) earn('wheel', () => Wheel.spin(save, eco, cards, rng, day, now, 'spin'));
-    for (const scope of ['day', 'week'] as const)
-      for (let i = 0; i < Tasks.tiers(eco, scope).length; i++) if (Tasks.canClaim(save, eco, scope, i, day)) earn('tasks', () => Tasks.claim(save, eco, cards, scope, i, day, now, rng));
   }
   return t;
 }

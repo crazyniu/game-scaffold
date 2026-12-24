@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """有音高的音效：用真实乐器采样（FluidR3_GM 音色库，MIT 许可）按谱子渲染出来，不用现成的音效素材。
-连击升档 / 断连、完成一组、星星、金币、开箱、功能开放、过关、失败都在这里；
-点中、落位、消除、连击命中、界面点击是合成音，见 prepare.py；
-水花、破泡、翻卡这类「拟音」仍然由 kenney.py 从 Kenney 的 CC0 包里挑。
+连击升档、金币、开箱、功能开放、过关、失败都在这里；
+消除、连击命中、界面点击是合成音，见 prepare.py；
+洗牌、告警这类「拟音」仍然由 kenney.py 从 Kenney 的 CC0 包里挑。
 全部在 C 大调 / C 五声音阶上，和背景音乐同调，叠在一起不打架。
 
 用法：python3 client/tools/audio/instruments.py <FluidR3_GM.sf2 的路径>
@@ -164,13 +164,6 @@ def main() -> None:
     # 断连不出声（原来两个往下的低音像「叮咚」，不好听）
 
     # ---- 局内
-    # 满缸：马林巴上行琶音 + 钟琴收尾
-    notes = [(i * 0.05, MARIMBA, k, 92 + i * 6, 0.3) for i, k in enumerate([C5, C5 + 4, C5 + 7, C6])]
-    notes += [(0.15, GLOCK, C7, 82, 0.4), (0.15, VIBES, C6, 70, 0.5), (0.2, GLOCK, C7 + 7, 60, 0.4)]
-    save("bowl_done", reverb(r.render(notes, 1.0), 0.14, 0.45), 0.72, 0.8, 0.2)
-    # 星星：钟琴 + 钢片琴的一个亮音
-    notes = [(0, GLOCK, C7, 100, 0.3), (0, CELESTA, C6, 80, 0.3), (0.03, GLOCK, C7 + 7, 60, 0.3)]
-    save("star", reverb(r.render(notes, 0.8), 0.14, 0.4), 0.55, 0.5, 0.15)
     # 金币：两个很快的高音「叮铃」；金币雨是一串
     coin = [(0, GLOCK, C6 + 11, 92, 0.2), (0.05, GLOCK, C7 + 4, 104, 0.3), (0.05, CELESTA, C6 + 4, 70, 0.3)]
     save("coin", reverb(r.render(coin, 0.6), 0.1, 0.3), 0.5, 0.36, 0.12)
@@ -187,12 +180,6 @@ def main() -> None:
     notes += [(land + 0.1 + i * 0.05, GLOCK, k, 84, 0.3) for i, k in enumerate([C7, C7 + 4, C7 + 7, C7 + 12])]
     notes += [(land, DRUMS, 55, 84, 0.8), (land, TIMPANI, 48, 96, 0.5)]
     save("chest", reverb(r.render(notes, 1.8), 0.16, 0.6), 0.82, 1.5, 0.25)
-    # 开箱蓄力：9 拍，越来越密、越来越高（拍点和 pages/wheel.ts 的 BEATS 对齐），每拍垫一下定音鼓
-    beats = [0, 0.19, 0.35, 0.49, 0.61, 0.71, 0.8, 0.88, 0.95]
-    notes = []
-    for k, (t, key) in enumerate(zip(beats, penta(C5, 9))):
-        notes += [(t, MARIMBA, key, 84 + k * 4, 0.15), (t, PIZZ, key - 12, 80 + k * 4, 0.15), (t, TIMPANI, 43 if k % 2 else 48, 60 + k * 6, 0.2)]
-    save("wheel_charge", reverb(r.render(notes, 1.4), 0.1, 0.3), 0.78, 1.2, 0.1)
     # 解锁 / 功能开放：颤音琴三个音往上 + 钟琴
     notes = [(i * 0.075, VIBES, k, 98, 0.6) for i, k in enumerate([C5 + 7, C6, C6 + 4])]
     notes += [(0.15, GLOCK, C7 + 7, 78, 0.4), (0.23, GLOCK, C7 + 12, 84, 0.4)]

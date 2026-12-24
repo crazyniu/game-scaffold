@@ -74,7 +74,6 @@ def store() -> None:
     out.mkdir(parents=True, exist_ok=True)
     square(1024).save(out / 'app_store_1024.png')
     square(512).save(out / 'google_play_512.png')
-    square(144).save(out / 'wechat_144.png')
     print('store icons')
 
 

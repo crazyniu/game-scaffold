@@ -16,7 +16,7 @@ How to use (CLAUDE.md hard rule 16, docs/16):
   playing the build on the iPhone (L3) and the yes to submit (L5). Known console boxes are ticked without asking (docs/16 §4).
 -->
 
-A reskin keeps the source game's gameplay, levels, level order, economy, ad pacing, IAP products and prices, odds pages
+A reskin keeps the source game's gameplay, levels, level order, economy, ad pacing, IAP products and prices
 and analytics events unchanged: none of them is listed here and none is re-confirmed. It changes identity, art, copy,
 console accounts and the store listing. Fast path in `docs/16`: one agent does the whole reskin in four PRs, consoles on
 day one beside the art, the owner signs off three concept images only.
@@ -26,7 +26,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 
 ## A. Identity and start (day 1, first PR)
 
-- [ ] **A1** Code name: `game.json` `codeName`; `PREFIX` in `platform/platform{Debug,Wechat,Native}.ts`; `name` in `client/package.json` and `client/build-config/*.json`
+- [ ] **A1** Code name: `game.json` `codeName`; `PREFIX` in `platform/platform{Debug,Native}.ts`; `name` in `client/package.json` and `client/build-config/*.json`
 - [ ] **A2** Demand checked before the name and theme were fixed (`tools/store/aso.py demand`, `docs/17` §2); game name in 18 languages (`game.json` `name`, string `BOOT_NAME`)
 - [ ] **A3** Package ids `game.json` `ios.bundleId`, `android.packageName`; IAP prefix `ios.iapPrefix`; version 1.0.0, build 1
 - [ ] **A6** `CLAUDE.md` top section and `README.md` rewritten; the one-page reskin brief written (`docs/16` §1)
@@ -42,7 +42,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **C3** Loading background and logo `client/assets/boot/bg.jpg`, `logo.png`
 - [ ] **C4** Home and chapter backgrounds (`resources/ui/bg/`)
 - [ ] **C5** Home page-key and side-key icons, coin, chest and booster icons (`resources/ui/clay/ic_*`, `resources/ui/icon/*`)
-- [ ] **C7** Board pieces and collection cards drawn from the level-screen concept
+- [ ] **C7** Board pieces drawn from the level-screen concept
 - [ ] **C9** Home hero and Play key (`resources/ui/home/`), result-page hero and title art (`resources/ui/win/*`); hero and home background by `docs/03` §4.10 (strong hero alone, small simple sharp place)
 - [ ] **C11** Never the Cocos logo: `uuid` in `client/package.json` is still the scaffold's, `client/settings/v2/packages/information.json` lies in the checkout that builds (day one; copied by hand if the repo ignores it); proof in the first package: `./run.sh release-audit <file>` says splash `custom` (`studio/README.md` step 1)
 - [ ] **C12** `./run.sh art-compress` and `./run.sh meta`; one web-build screenshot of each page compared with the concepts (self-review, `docs/16` §3); fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included

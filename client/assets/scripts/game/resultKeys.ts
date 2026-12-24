@@ -1,15 +1,34 @@
 // The keys of the result page, one row in every game (docs/09 section 8, owner 2026-12-22): Next on the left and "watch an ad, get xN" on
 // the right, the same size; without the offer Next alone in the middle. No Home key here: home is one tap away in the next level's
-// Settings. Where they stand: core/meta/uiLayout.ts resultKeys. Every layout of game/resultStyles.ts draws them with this function
-// (checked by client/tools/ui/rules.ts).
+// Settings. Where they stand: core/meta/uiLayout.ts resultKeys. A result page draws them with this function and no other
+// way (checked by client/tools/ui/rules.ts).
 import { Node } from 'cc';
+import type { ResultKeys } from '../core/meta/uiLayout';
 import { App } from '../services/app';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { at, box, Btn, button, img } from '../ui/kit';
-import type { ResultCtx } from './resultStyles';
+import type { WinData } from './flow';
 
-/** `paid(extra)`: the ad was watched and the coins are in the save; the layout counts its number up and lets the coins fly */
+/** What the drawing needs; the page (game/result.ts) owns the rules: the coins, the ad, the banner, leaving, where the keys stand */
+export interface ResultCtx {
+  d: WinData;
+  /** Coins in the save before the ad (the purse shows them) */
+  coins: number;
+  /** Redrawn after a window change: no entry animations, sounds or confetti */
+  again: boolean;
+  /** Kept by the page: the drawing may be thrown away and made again while the ad plays */
+  adState?: 'watching' | 'claimed';
+  /** N of "get xN" (economy.json winAdTimes) */
+  times: number;
+  /** Where Next and the ad key stand, in one row above the banner when one shows (screen coordinates) */
+  keys: ResultKeys;
+  next(): void;
+  /** Plays the ad and pays the extra coins (got x (times - 1)); false when it was not watched */
+  watch(): Promise<boolean>;
+}
+
+/** `paid(extra)`: the ad was watched and the coins are in the save; the page counts its number up and lets the coins fly */
 export function drawResultKeys(o: Node, c: ResultCtx, paid: (extra: number) => void): void {
   const { next, ad } = c.keys;
   const font = App.config.layout.result.font;

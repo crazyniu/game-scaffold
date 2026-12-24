@@ -6,33 +6,25 @@
 // Which shortcuts there are: config/home.json `side` (left) and `pages` (right), at most three each. Not open yet: grey with a padlock
 // and "Level N", a tap says how many levels are left; a red dot where something waits.
 import { Label, Node, Tween, tween, UITransform } from 'cc';
-import * as Achievements from '../core/meta/achievements';
-import * as Album from '../core/meta/album';
-import * as DailyChallenge from '../core/meta/dailyChallenge';
-import * as Features from '../core/meta/features';
-import * as Tasks from '../core/meta/tasks';
 import { homeLayout, HomeLayout } from '../core/meta/uiLayout';
-import * as Wheel from '../core/meta/wheel';
 import * as Flow from '../game/flow';
 import * as Honors from '../game/honors';
 import { kindTag, levelKind } from '../game/levelKind';
 import { App } from '../services/app';
-import { today } from '../services/clock';
 import { chapterDone, chapterName, chapterOf } from '../ui/chapters';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { coinPill, settingsKey } from '../ui/keys';
-import { at, Bar, box, button, Capsule, fit, fmtCoins, img, INK, lazyImg, onTap, progressBar, sizeOf, slice, text } from '../ui/kit';
+import { at, Bar, box, Capsule, fit, fmtCoins, img, INK, lazyImg, onTap, progressBar, sizeOf, slice, text } from '../ui/kit';
 import { IconKey, iconKey } from '../ui/parts';
-import { openPopup } from '../ui/popup';
 import { settingsPopup, storeOpen } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
-import { arriveHome, gateOpen, openSide, sideState, SideId } from './side';
+import { arriveHome, openSide, sideState, SideId } from './side';
 
-/** The left column: gifts and the market (pages/side.ts); daily challenge, wheel, tasks, achievements, leaderboard */
+/** The left column: the market and the free gifts (pages/side.ts). A new page of the game's own joins here, in pages/side.ts and in home.json `open` */
 interface SideDef {
-  id: string;
+  id: SideId;
   icon: string;
   /** Key of the name in the strings */
   name: string;
@@ -40,35 +32,17 @@ interface SideDef {
 const SIDE_DEFS: Record<string, SideDef> = {
   gift: { id: 'gift', icon: 'clay/ic_gift', name: 'FREE_GIFT_TITLE' },
   market: { id: 'market', icon: 'clay/ic_market', name: 'MARKET_TITLE' },
-  daily: { id: 'daily', icon: 'icon/entry_daily', name: 'UI_TAB_DAILY' },
-  wheel: { id: 'wheel', icon: 'icon/entry_wheel', name: 'H_FEAT_WHEEL' },
-  tasks: { id: 'tasks', icon: 'icon/tab_tasks', name: 'UI_TAB_TASKS' },
-  achievements: { id: 'achievements', icon: 'icon/task_win', name: 'ACH_TITLE' },
-  rank: { id: 'rank', icon: 'clay/ic_rank', name: 'RANK_TITLE' },
 };
-const OWN_SIDE = ['gift', 'market'];
-/**
- * Shortcuts that stay hidden (not grey with a padlock) until their level in home.json `open` (owner 2026-12-12: leaderboard and
- * achievements join late in the game; the code is there from the start, the shortcuts only appear once open)
- */
-const HIDDEN_UNTIL_OPEN = ['rank', 'achievements'];
 
 /** The right column: pages home opens (home.json `pages`). The level select has no shortcut: the chapter bar opens it */
-type PageId = 'store' | 'collect' | 'rank';
+type PageId = 'store';
 const PAGE_DEFS: Record<PageId, { icon: string; name: string }> = {
   store: { icon: 'clay/ic_store', name: 'STORE_TITLE' },
-  collect: { icon: 'icon/tab_collect', name: 'UI_TAB_COLLECTION' },
-  rank: { icon: 'clay/ic_rank', name: 'RANK_TITLE' },
 };
 
-/** The pages this build has shortcuts for: store only with purchases, leaderboard only with boards, collection once open */
+/** The pages this build has shortcuts for: the store only with purchases */
 function homePages(): PageId[] {
-  return (App.config.home.pages as PageId[]).filter((id) => {
-    if (!(id in PAGE_DEFS)) return false;
-    if (id === 'store') return storeOpen();
-    if (id === 'rank') return App.config.home.rank.source === 'demo' || App.platform.hasCapability('leaderboard');
-    return App.featureOpen('album');
-  });
+  return (App.config.home.pages as PageId[]).filter((id) => id in PAGE_DEFS && (id !== 'store' || storeOpen()));
 }
 
 interface SideKey {
@@ -93,7 +67,7 @@ export class HomePage extends Page {
     this.root = root;
     for (const id of App.config.home.side) {
       const def = SIDE_DEFS[id];
-      if (def && (OWN_SIDE.includes(id) || HIDDEN_UNTIL_OPEN.includes(id) || !App.featureOff(id))) this.keys.push({ def, key: null as unknown as IconKey });
+      if (def) this.keys.push({ def, key: null as unknown as IconKey });
     }
     const l = this.layout();
     const bgH = Math.max(Screen.H, Screen.W * 1.5) + 40;
@@ -104,20 +78,15 @@ export class HomePage extends Page {
     watchCoins(this.coins);
     settingsKey(root, () => settingsPopup('home'));
 
-    for (const k of this.keys) k.key = iconKey(root, k.def.icon, tr(k.def.name), () => this.tapSide(k.def), k.def.id);
+    for (const k of this.keys) k.key = iconKey(root, k.def.icon, tr(k.def.name), () => void openSide(k.def.id), k.def.id);
     this.buildPageKeys();
     this.buildBar(root, l);
     this.buildPlay(root, l);
   }
 
-  /** Where everything stands, from the shortcuts that show now */
+  /** Where everything stands, from the shortcuts there are */
   private layout(): HomeLayout {
-    const left = this.keys.filter((k) => this.shown(k.def.id)).length;
-    return homeLayout(App.config.layout, Screen, { left, right: homePages().length });
-  }
-
-  private shown(id: string): boolean {
-    return !HIDDEN_UNTIL_OPEN.includes(id) || this.state(id).open;
+    return homeLayout(App.config.layout, Screen, { left: this.keys.length, right: homePages().length });
   }
 
   /** The one hero of the game, alone in front. Its picture has the proportions of `hero.k`, the figure stands on its lower edge */
@@ -130,7 +99,7 @@ export class HomePage extends Page {
     onTap(pic, () => fx.squash(this.hero, 0.95), { press: 0 });
   }
 
-  /** Shop, collection, leaderboard in the right column */
+  /** The store in the right column */
   private buildPageKeys(): void {
     for (const k of this.pageKeys) k.key.node.destroy();
     this.pageKeys = homePages().map((id) => ({ id, key: iconKey(this.root, PAGE_DEFS[id].icon, tr(PAGE_DEFS[id].name), () => ui.go(id), `page_${id}`) }));
@@ -179,7 +148,7 @@ export class HomePage extends Page {
     this.refresh();
     // 新玩家打开直接进关是 Boot 的 direct()（game_ui.json 的 directStart）；这里不再跳，不然从第 1 关点「主页」又被弹回关里
     this.idle(true);
-    enterStagger([...this.keys.filter((k) => k.key.node.active).map((k) => k.key.node), ...this.pageKeys.map((k) => k.key.node), this.playShell], 0.05);
+    enterStagger([...this.keys.map((k) => k.key.node), ...this.pageKeys.map((k) => k.key.node), this.playShell], 0.05);
     fx.delay(this.node, 0.5, () => {
       if (!this.node.active) return;
       Tween.stopAllByTarget(this.playShell);
@@ -188,10 +157,8 @@ export class HomePage extends Page {
     });
     // 上次没交上的分数、成就补交一遍（一次启动只做一回）
     Honors.sync();
-    // Newly opened shortcuts play their unlock animation first; otherwise pop the daily gift if unclaimed (pages/side.ts)
-    const fresh = Flow.takeUnlocks().map((f) => this.keys.find((k) => k.def.id === f)).filter((k): k is SideKey => !!k);
-    if (fresh.length) fx.delay(this.node, App.config.ui.unlockGuide.delay, () => this.unlockGuide(fresh));
-    else this.arrive();
+    // The daily gift, if it has not popped in this launch yet (pages/side.ts)
+    void arriveHome(() => this.refresh());
   }
 
   override hide(): void {
@@ -225,8 +192,7 @@ export class HomePage extends Page {
     }
     this.drawChapter();
     for (const k of this.keys) {
-      const st = this.state(k.def.id);
-      k.key.node.active = this.shown(k.def.id);
+      const st = sideState(k.def.id);
       k.key.setOpen(st.open, tr('H_ENTRY_LOCKED', st.at));
       k.key.dot.active = st.dot;
     }
@@ -245,73 +211,11 @@ export class HomePage extends Page {
     progress.set(done / all);
   }
 
-  /** 入口开没开、红点亮不亮、第几关开 */
-  private state(id: string): { open: boolean; dot: boolean; at: number } {
-    if (OWN_SIDE.includes(id)) return sideState(id as SideId);
-    const s = App.save.data;
-    const eco = App.config.eco;
-    const day = today();
-    // Achievements page (scaffold #26) and leaderboard: open at their home.json `open` level; achievements dot while a reward waits
-    if (id === 'achievements' || id === 'rank') {
-      const open = gateOpen(id);
-      const dot = open && id === 'achievements' && Achievements.claimable(s, App.config.home.achievements) > 0;
-      return { open, dot, at: App.config.home.open[id] };
-    }
-    const open = App.featureOpen(id);
-    let dot = false;
-    if (open && id === 'wheel') dot = Wheel.spinsLeft(s, eco, day) > 0;
-    else if (open && id === 'daily') dot = DailyChallenge.canStartFree(s, day);
-    else if (open && id === 'tasks') dot = Tasks.claimable(s, eco, day) > 0 || Album.claimable(s, eco) > 0;
-    return { open, dot, at: Features.unlockLevel(eco, id) };
-  }
-
-  private tapSide(def: SideDef): void {
-    if (OWN_SIDE.includes(def.id)) {
-      void openSide(def.id as SideId);
-      return;
-    }
-    const st = this.state(def.id);
-    if (st.open) ui.go(def.id);
-    else {
-      const left = Math.max(1, st.at - App.save.data.level);
-      ui.toast(left === 1 ? tr('H_LOCK_LEFT_1') : tr('H_LOCK_LEFT', left));
-    }
-  }
-
-  /** Home arrival: the daily gift (pages/side.ts) */
-  private arrive(): void {
-    void arriveHome(() => this.refresh());
-  }
-
   /** Both columns on the same rows (homeLayout); names stay on the screen */
   private layoutKeys(): void {
     const l = this.layout();
     const edge: [number, number] = [Screen.left + 6, Screen.right - 6];
-    this.keys.filter((k) => k.key.node.active).forEach((k, i) => k.key.place(l.left[i].x, l.left[i].y, edge));
+    this.keys.forEach((k, i) => k.key.place(l.left[i].x, l.left[i].y, edge));
     this.pageKeys.forEach((k, i) => k.key.place(l.right[i].x, l.right[i].y, edge));
-  }
-
-  /** 入口到了关刚开放：播一次解锁动画并引导点进去 */
-  private unlockGuide(list: SideKey[]): void {
-    const [k, ...rest] = list;
-    const p = openPopup({ w: 600, h: 560, title: tr('H_UNLOCK_TITLE'), onClose: () => (rest.length ? this.unlockGuide(rest) : this.arrive()) });
-    at(img(p.body, k.def.icon, 200, 200, 'icon'), 0, 90);
-    fx.rays(p.body, 320).setSiblingIndex(1);
-    fx.sparkle(p.body, 0, 90, App.config.ui.unlockGuide.sparks, 200);
-    const l = text(p.body, tr('H_UNLOCK_LINE', tr(k.def.name)), 40);
-    fit(l, 520, 40, 26);
-    at(l.node, 0, -60);
-    const go = button(p.body, {
-      color: 'green',
-      w: 360,
-      h: 100,
-      label: tr('H_GO_LOOK'),
-      onTap: () => {
-        p.close();
-        this.tapSide(k.def);
-      },
-    });
-    at(go.node, 0, -180);
-    fx.breathe(k.key.node, 0.08, 0.8);
   }
 }

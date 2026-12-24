@@ -29,7 +29,7 @@ Goal: no "built it, then found it ugly or awkward". Screens the scaffold already
 3. Same-level elements share size, spacing, alignment (multiples of 8, shared center lines)?
 4. Text >= 24, good contrast, not eaten by the background? No italic or rotated CJK?
 5. Every tap target >= 88x88?
-6. Top and bottom clear of safe areas? Nothing under the WeChat capsule? Fits 16:9 short and 4:3 wide screens (`docs/09` §1)?
+6. Top and bottom clear of safe areas? Fits 16:9 short and 4:3 wide screens (`docs/09` §1)?
 7. All states done? Locked items say what is missing ("N more levels"), not just a lock icon?
 8. Restrained motion: at most 2 idle animations, none competing with the primary button?
 9. Same style as the other screens, only `kit` / `keys` / `parts` widgets?
@@ -65,4 +65,4 @@ New screens go in `docs/ux/` and are listed here:
 | Screen | File | Status |
 |---|---|---|
 | (example) board | `docs/ux/board.md` | to confirm |
-| Home, daily gift / free gift / market, shop, leaderboard, profile (scaffold) | `docs/09` §5-7 | Final (moved from Animal Out 2026-12-10, accepted there page by page on a device); new games change only backgrounds, icons, copy |
+| Home, daily gift / free gift / market, shop (scaffold) | `docs/09` §5-7 | Final (moved from Animal Out 2026-12-10, accepted there page by page on a device); new games change only backgrounds, icons, copy |

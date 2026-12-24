@@ -13,4 +13,4 @@ labels: feat
 - [ ] 
 
 ## Platforms
-<!-- all / ios / android / wechat -->
+<!-- all / ios / android -->

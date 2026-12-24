@@ -17,7 +17,7 @@ Game
 - Reference games (genre only, for understanding): <names, or "none">
 - Theme and art direction: <e.g. bright cartoon farm, matte clay 3D>
 - New repo: <GitHub URL, or "create a private repo under crazyniu">
-- Differences from the scaffold: <"none", or e.g. no WeChat build / no wheel>
+- Differences from the scaffold: <"none", or e.g. no free gifts page>
 
 Read first, in this order: CLAUDE.md, docs/16 (fast path: one agent, four PRs, consoles on day one, three concept
 images as my only art sign-off, no device or payment tests), docs/00 (new-game checklist), docs/12 (pitfalls AND sections 10-11:
@@ -28,7 +28,7 @@ or promo video read docs/14 (recording, social videos, Zernio publishing, store 
 How to work
 1. Clone, set the new remote, run `cd client && npm ci && cd .. && ./run.sh check` to confirm the scaffold is green.
    Then FIRST create the checklist issue: `./run.sh setup-issue` (every placeholder to replace: identity, AdMob app ids
-   and ad units, logo/icons/art, store images, ASO, analytics, cloud save, leaderboards, IAP, privacy). Tick each item
+   and ad units, logo/icons/art, store images, ASO, analytics, cloud save, IAP, privacy). Tick each item
    the moment it is done (`./run.sh setup-tick <issue> <codes>`), report the open count every time
    (`./run.sh setup-left <issue>`), and build for release only when nothing but section L is open, submit only when nothing but L5 is.
    Write issues, docs and prompts in English (they are for AI; fewer tokens).
@@ -43,7 +43,7 @@ How to work
    element. No curved/arched titles. Scroll lists run to the bottom screen edge. Lock states say what is missing
    ("N more levels"). Run the docs/08 review checklist on every new screen.
 4. Every game ships with: ads, IAP (incl. paid remove-ads and restore purchases), analytics, cloud save,
-   leaderboards + achievements, 18 languages, privacy policy (docs/00 "What every game ships with"). Missing one = packaging
+   18 languages, privacy policy (docs/00 "What every game ships with"). Missing one = packaging
    stops; dropping one needs my OK and a reason in game.json `optOut`. All coin/item spending goes through
    core/meta/wallet.ts.
 5. Ads (docs/01 §7, docs/10 §5, docs/06 §4, docs/12 §5): AdMob on iOS/Android. Only release AAB/IPA use the real ad units from
@@ -80,14 +80,14 @@ How to work
 11. Testing: run `./run.sh check` after every step. Test on the web build FIRST (`./run.sh`, `./run.sh level N`,
     `./run.sh page <id>`, `./run.sh cdp shot|eval|logs`; CLAUDE.md hard rule 15, docs/05 §9). Use the Android
     phone (test APK via ./package.sh, adb) ONLY for what the web build can't show: ads, IAP and restore, cloud
-    save, platform login / leaderboards / achievements, native bridges, safe area / device layout, real-device
+    save, platform login and boards, native bridges, safe area / device layout, real-device
     startup and release builds, builds handed to me. If the phone is needed and not connected, stop and tell me.
     The phone is shared: only install/uninstall/clear our own test package. Do not robot-play levels on the
     phone; code checks cover levels. Report what was checked where; anything unchecked is "not verified".
     The base is proven: for a new game, no test probes, no screenshot tests of the base screens and no payment
     tests; just replace the parameters (docs/06 §6). Builds for me go straight onto my phone (iPhone:
     ./package.sh 2 -> 5, then ./run.sh phone-install), never TestFlight. No Chrome window on the Mac: ./run.sh prints
-    the address for Orca's browser, ./run.sh cdp needs no window. Files between machines: the LAN transfer server (docs/05 §9).
+    the address for Orca's browser, ./run.sh cdp needs no window. Files between machines: the owner's file server (the owner's private rules).
 12. Git: never switch branches in a shared main checkout; do new work in its own worktree. Never `git stash` in a
     shared repo. Commit and push by path, not `git add -A`. PRs are drafts until
     finished, marked ready once (one CI run, docs/05 §4). Finished features go to main once check + CI pass.
@@ -140,7 +140,7 @@ before merging. Reply in Chinese.
 | UI | Scaffold layouts; changes get a mockup first, **owner finalises** | New backgrounds, icons, theme colour |
 | Art | AI writes briefs, Codex (Luna) draws, **owner accepts** | All placeholders replaced |
 | Copy in 18 languages | AI directly | `i18n/strings.csv` |
-| Ads, IAP, leaderboards and achievements | AI wires them and writes console checklists; **owner creates accounts and clicks publish** | `game.json`, `store/game-services.md` |
+| Ads, IAP, platform boards if wanted | AI wires them and writes console checklists; **owner creates accounts and clicks publish** | `game.json`, `store/game-services.md` |
 | Store images, store copy | AI draws (Luna low) and picks keywords from peers, **owner finalises** | `store/`, `store/listing.md` |
 | Playtest | AI checks on the web build, then installs the test build on the owner's phone, **owner tests** (no other device runs) | Web-build screenshots; test build on the phone |
 | Release | **Owner handles paperwork**, AI builds | `./package.sh` produces IPA / AAB |

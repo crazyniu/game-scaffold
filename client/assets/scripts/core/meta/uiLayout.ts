@@ -4,7 +4,7 @@
 
 export interface UiLayoutConfig {
   top: { drop: number; side: number };
-  keys: { settings: number; back: number; close: number; closeTap: number; capsule: number; tap: number };
+  keys: { settings: number; back: number; close: number; closeTap: number; tap: number };
   coins: { h: number; maxW: number };
   level: { comboW: number; comboH: number; under: number; plusW: number; plusH: number; plusGap: number; goalsH: number; goalsGap: number; board: number };
   columns: { icon: number; step: number; side: number; dropMost: number; dropLeast: number; low: number; name: number; clear: number };
@@ -45,9 +45,6 @@ export interface ScreenBox {
   right: number;
   safeBottom: number;
   lift: number;
-  /** WeChat's capsule button at the top right, null elsewhere; headY = the middle of its row */
-  cap: object | null;
-  headY: number;
 }
 
 /** Middle and size */
@@ -58,10 +55,7 @@ export interface Rect {
   h: number;
 }
 
-/**
- * The top row, the same on home and in a level: Settings alone at the right end, the coin pill (or a level's counter) from `left` on.
- * WeChat's own capsule takes the top right corner: there Settings is the leftmost key of the capsule's row
- */
+/** The top row, the same on home and in a level: Settings alone at the right end, the coin pill (or a level's counter) from `left` on */
 export interface TopRow {
   y: number;
   settings: Rect;
@@ -73,11 +67,6 @@ export interface TopRow {
 export function topRow(c: UiLayoutConfig, s: ScreenBox): TopRow {
   const left = s.left + c.top.side;
   const right = s.right - c.top.side;
-  if (s.cap) {
-    const k = c.keys.capsule;
-    const from = s.left + 24;
-    return { y: s.headY, settings: { x: from + k / 2, y: s.headY, w: k, h: k }, left: from + k + 10, right };
-  }
   const y = s.top - c.top.drop + s.lift;
   const k = c.keys.settings;
   return { y, settings: { x: right - k / 2, y, w: k, h: k }, left, right: right - k - 12 };
@@ -99,9 +88,9 @@ export interface LevelTop {
   plus: Rect;
   /** The combo strip when it is out, directly under the pill */
   combo: Rect;
-  /** Where the level's number (or the clock) goes: on the pill's height; WeChat's capsule leaves no room there, so one line lower */
+  /** Where the level's number (or the clock) goes: on the pill's height */
   name: Room;
-  /** Goals, counters and the tag of a hard level: the line under the pill, right of the strip; WeChat: the line under the strip */
+  /** Goals, counters and the tag of a hard level: the line under the pill, right of the strip */
   goals: Room;
   /** The board's upper edge at most */
   board: number;
@@ -115,14 +104,13 @@ export function levelTop(c: UiLayoutConfig, s: ScreenBox, coinsW: number): Level
   const combo: Rect = { x: top.left + l.comboW / 2, y: top.y - half + l.under - l.comboH / 2, w: l.comboW, h: l.comboH };
   const h = l.goalsH;
   const y = top.y - half - l.goalsGap - h / 2;
-  const beside: Room = { y, h, from: top.left + l.comboW + 12, to: s.cap ? s.right - c.top.side : top.right };
-  const goals: Room = s.cap ? { y: combo.y - (l.comboH + h) / 2 - l.goalsGap, h, from: s.left + c.top.side, to: s.right - c.top.side } : beside;
+  const goals: Room = { y, h, from: top.left + l.comboW + 12, to: top.right };
   return {
     top,
     coins: { x: top.left + coinsW / 2, y: top.y, w: coinsW, h: c.coins.h },
     plus: { x: right + l.plusGap + l.plusW / 2, y: top.y, w: l.plusW, h: l.plusH },
     combo,
-    name: s.cap ? beside : { y: top.y, h: c.coins.h, from: right + l.plusGap + l.plusW + 8, to: top.right },
+    name: { y: top.y, h: c.coins.h, from: right + l.plusGap + l.plusW + 8, to: top.right },
     goals,
     board: Math.min(combo.y - l.comboH / 2, goals.y - h / 2) - l.board,
   };

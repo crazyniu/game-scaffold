@@ -63,25 +63,12 @@
  "tutorial": {
   "delay": 0.4
  },
- "unlockGuide": {
-  "delay": 0.5,
-  "lockSeconds": 0.8,
-  "sparks": 18
- },
  "win": {
-    "style": "sky",
-  "celebrate": 0.9,
-  "cardIn": 0.26,
-  "ribbonAt": 0.14,
-  "starAt": 0.42,
-  "starGap": 0.16,
-  "chestAt": 0.92,
-  "chestShake": 0.26,
-  "coinsAt": 1.15,
-  "coinsRoll": 0.35,
-  "buttonsAt": 1.75
+  "celebrate": 0.9
  },
  "badgeCap": 99,
  "_heroes": "Pictures cheering on the result page: the main one (home's hero), then its two friends",
- "heroes": ["home/hero", "card/c09", "card/c08"]
+ "heroes": ["home/hero", "piece/p09", "piece/p08"],
+ "_pieces": "Sample gameplay: the pictures of its kinds of pieces",
+ "pieces": ["piece/p01", "piece/p02", "piece/p03", "piece/p04", "piece/p05", "piece/p06", "piece/p07", "piece/p08", "piece/p09", "piece/p10", "piece/p11", "piece/p12", "piece/p13", "piece/p14", "piece/p15", "piece/p16"]
 }

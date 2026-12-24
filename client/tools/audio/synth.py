@@ -78,20 +78,12 @@ def sfx() -> None:
     rng = np.random.default_rng(7)
     save("tap", sweep(520, 880, 0.07), 0.5)
     save("click", sweep(700, 900, 0.04), 0.4)
-    save("bowl", mix(0.22, (0, sweep(380, 1250, 0.09, 4), 1), (0.05, mallet(hz("E6"), 0.16), 0.5)), 0.6)
-    save("buffer", mix(0.14, (0, sweep(300, 180, 0.12, 5), 1)), 0.5)
     # 破泡：短促上扬的「啵」，像水滴声，尾巴带一点清脆的泛音；不用噪声，听起来不刺耳
     pop = mix(0.2, (0, sweep(480, 1500, 0.075, 4.5), 1.0), (0.0, sweep(960, 3000, 0.05, 7), 0.22), (0.055, mallet(hz("G6"), 0.12, 0.15), 0.3))
     save("pop", pop, 0.55)
-    # 入缸的水花：很轻的一声「噗通」
-    splash_noise = np.convolve(rng.standard_normal(int(SR * 0.16)), np.ones(14) / 14, mode="same") * np.exp(-t(0.16) * 22)
-    save("splash", mix(0.2, (0, splash_noise, 0.8), (0, sweep(300, 900, 0.09, 4), 0.9)), 0.4)
     # 过关开场的「唰」
     wn = np.convolve(rng.standard_normal(int(SR * 0.4)), np.ones(9) / 9, mode="same")
     save("whoosh", wn * np.sin(np.pi * t(0.4) / 0.4) ** 2, 0.35)
-    # 星星依次亮起的铃音
-    save("star", mix(0.5, (0, mallet(hz("C7"), 0.45, 0.5), 1), (0.02, mallet(hz("G7"), 0.4, 0.4), 0.5)), 0.5)
-    save("bowl_done", mix(0.6, (0, mallet(hz("C6"), 0.3), 1), (0.09, mallet(hz("E6"), 0.3), 1), (0.18, mallet(hz("G6"), 0.4), 1)), 0.6)
     save("coin", mix(0.4, (0, mallet(hz("B5"), 0.15, 0.6), 1), (0.07, mallet(hz("E6"), 0.3, 0.6), 1)), 0.5)
     save("unlock", mix(0.4, (0, sweep(400, 1400, 0.25, 3), 0.7), (0.2, mallet(hz("A5"), 0.2), 1)), 0.5)
     save("error", mix(0.16, (0, sweep(190, 140, 0.15, 3) * np.sign(np.sin(2 * np.pi * 45 * t(0.15))), 1)), 0.35)
@@ -105,19 +97,12 @@ def sfx() -> None:
     tier += [(0.21, bell(hz(n), 0.7), 0.7) for n in ["C6", "E6", "G6", "C7"]]
     tier += [(0.21, crash, 0.22), (0.21, sweep(200, 60, 0.2, 3), 1.0)]
     save("tier", mix(1.0, *tier), 0.75)
-    # 得图鉴：一串上行的闪亮音 + 高音颤动
-    card = [(i * 0.055, bell(hz(n), 0.5), 0.8) for i, n in enumerate(["C6", "E6", "G6", "B6", "C7", "E7", "G7"])]
-    card += [(0.4 + i * 0.05, bell(hz(n), 0.25), 0.3) for i, n in enumerate(["G7", "E7", "G7", "C8", "G7", "C8"])]
-    save("card", mix(1.2, *card), 0.6)
     # 烟花：升空哨音 + 炸开的噪声 + 低频「嘭」
     boom = np.convolve(rng.standard_normal(int(SR * 0.6)), np.ones(5) / 5, mode="same") * np.exp(-t(0.6) * 6)
     save("firework", mix(0.9, (0, sweep(500, 1900, 0.22, 1.0), 0.35), (0.22, boom, 1.0), (0.22, sweep(160, 45, 0.3, 3), 1.2)), 0.6)
     # 金币雨：一串密集的金币声
     rain = [(i * 0.045, bell(hz(n), 0.18), 0.8) for i, n in enumerate(["B5", "E6", "B5", "E6", "G#6", "E6", "B6", "E6", "G#6", "B6", "E7", "B6"])]
     save("coins", mix(0.9, *rain), 0.55)
-    # 道具：甩出的「唰—噗」（net）、上行的一串泡泡音（blow）、洗牌的旋转声
-    save("net", mix(0.5, (0, wn[: int(SR * 0.25)] * np.sin(np.pi * t(0.25) / 0.25) ** 2, 0.6), (0.2, sweep(700, 250, 0.2, 4), 0.9), (0.24, bell(hz("E6"), 0.2), 0.4)), 0.55)
-    save("blow", mix(0.7, *[(i * 0.07, sweep(400 + i * 110, 1100 + i * 220, 0.08, 4.5), 0.9) for i in range(7)]), 0.5)
     # 过关：军鼓滚奏 → 铜管号角「哒哒哒—当」→ 大三和弦长音 + 镲 + 高音闪烁
     roll = np.concatenate([np.convolve(rng.standard_normal(int(SR * 0.04)), np.ones(4) / 4, mode="same") * np.exp(-t(0.04) * 60) * (0.4 + 0.6 * i / 7) for i in range(8)])
     win = [(0, roll, 0.5), (0.3, sweep(200, 50, 0.25, 3), 1.3)]
@@ -130,16 +115,12 @@ def sfx() -> None:
     save("win", mix(2.6, *win), 0.8)
     lose = [(i * 0.2, mallet(hz(n), 0.6, 0.1), 1) for i, n in enumerate(["G4", "D#4", "C4"])]
     save("lose", mix(1.2, *lose), 0.6)
-    # 局内细节：点中的「啵」、打勾、完成前的蓄力、暂存槽告警（低频两声）、落地
-    save("bo", mix(0.1, (0, sweep(300, 780, 0.06, 5), 1.0), (0, sweep(600, 1560, 0.04, 8), 0.2)), 0.5)
+    # 局内细节：打勾、告警（低频两声）
     save("tick", mix(0.3, (0, bell(hz("E6"), 0.12), 0.8), (0.07, bell(hz("B6"), 0.22), 1.0)), 0.5)
-    rise = sweep(240, 1400, 0.34, 1.2) * np.minimum(1, t(0.34) * 6)
-    save("swell", mix(0.36, (0, rise, 1.0), (0, sweep(480, 2800, 0.34, 1.2) * np.minimum(1, t(0.34) * 6), 0.25)), 0.4)
     pulse = np.sin(2 * np.pi * 150 * t(0.13)) * np.sin(np.pi * t(0.13) / 0.13) ** 2
     pulse += 0.4 * np.sin(2 * np.pi * 300 * t(0.13)) * np.sin(np.pi * t(0.13) / 0.13) ** 2
     save("warn", mix(0.36, (0, pulse, 1.0), (0.18, pulse, 0.9)), 0.55)
-    save("land", mix(0.2, (0, sweep(190, 80, 0.14, 5), 1.0), (0.02, sweep(520, 900, 0.06, 6), 0.25)), 0.5)
-    # 撤销：点中的「啵」是往上扬的，撤销反过来——两声往下滑的短音，像被吸回去
+    # 撤销：两声往下滑的短音，像被吸回去
     save("undo", mix(0.2, (0, sweep(900, 430, 0.09, 5), 1.0), (0.085, sweep(680, 320, 0.085, 5), 0.7)), 0.45)
     # 提示：两个往上的轻铃音加一粒高音闪光，「叮—叮」，比倒计时告警（tick）柔、音高也不同
     save("hint", mix(0.55, (0, bell(hz("G6"), 0.22), 0.8), (0.11, bell(hz("C7"), 0.4), 1.0), (0.2, bell(hz("G7"), 0.2), 0.22)), 0.45)

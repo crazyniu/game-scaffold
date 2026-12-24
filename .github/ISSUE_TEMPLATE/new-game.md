@@ -10,7 +10,7 @@ How to use (CLAUDE.md hard rule 16):
 - Right after creating the new repo, run `./run.sh setup-issue` and note the issue number.
 - Tick an item as soon as it is done (committed / merged / verified), never in batches:
   `./run.sh setup-tick <issue> <codes...>` (e.g. A1 A2). `./run.sh setup-left <issue>` lists what is left.
-- Items that are really not done (an optOut the owner approved, no WeChat build):
+- Items that are really not done (an optOut the owner approved, no platform boards):
   `./run.sh setup-tick <issue> <code> --na "<reason>"` ticks it, strikes it through and records the reason.
 - Every progress report says how many items are still open. A release build starts when only section L is
   open, a submission when only L5 is (`setup-left` does not count "After launch"); close the issue when the After launch items are done too.
@@ -22,12 +22,12 @@ How to use (CLAUDE.md hard rule 16):
 
 Each item says where to change it and which doc to follow. Everything above "After launch" must be ticked before submitting to the stores.
 The base is proven (owner 2026-12-14): no test probes, screenshot tests or payment tests of the scaffold's features, only parameters replaced (`docs/06` §6); ads are AdMob alone at launch, no mediation.
-Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purchase tests, cloud-save and analytics checks on a device, mediation; the paid apps agreement, banking and tax (account-level, already active); the privacy policy (the studio's one page, already in `game.json`); avatars, achievement and leaderboard icons and a store video (made only when the owner asks for them).
+Not on this list (owner 2026-12-17/18, dropped after two launches): sandbox purchase tests, cloud-save and analytics checks on a device, mediation; the paid apps agreement, banking and tax (account-level, already active); the privacy policy (the studio's one page, already in `game.json`); a store video (made only when the owner asks for it).
 No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, store-installed leaderboard, cloud-save or purchase runs are never per-game work; base features are device-checked only in the scaffold PR that changes them (`docs/06` §6). The phone is used for the owner's test build (L3) only.
 
 ## A. Identity (step 1, docs/00)
 
-- [ ] **A1** Code name: `game.json` `codeName`; `PREFIX` in `platform/platform{Debug,Wechat,Native}.ts`; `name` in `client/package.json` and `client/build-config/*.json`
+- [ ] **A1** Code name: `game.json` `codeName`; `PREFIX` in `platform/platform{Debug,Native}.ts`; `name` in `client/package.json` and `client/build-config/*.json`
 - [ ] **A2** Demand checked before the name and theme were fixed (`tools/store/aso.py demand`, `docs/17` §2); game name in 18 languages: `game.json` `name` (local naming, not literal); string `BOOT_NAME`
 - [ ] **A3** Package ids: `game.json` `ios.bundleId`, `android.packageName` (no `com.example`)
 - [ ] **A4** App Store IAP id prefix: `game.json` `ios.iapPrefix` (`<codename>.`)
@@ -51,8 +51,8 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **C3** Loading screen background and logo: `client/assets/boot/bg.jpg`, `logo.png`
 - [ ] **C4** Backgrounds: `resources/ui/bg/home.jpg`, `chapter_<n>.jpg` (the levels' backgrounds and the level select's chapter cards; `game_ui.json` `chapterPictures`)
 - [ ] **C5** Home shortcut icons: `resources/ui/clay/ic_*.png` (scaffold ships neutral placeholders)
-- [ ] **C7** Collection cards / board pieces: `resources/card/c01..c30.png` + `config/cards.json` + strings `CARD_*`
-- [ ] **C8** Coin, chest, card back, skill, level-kind icons: `resources/ui/icon/*` (redraw what does not fit the theme)
+- [ ] **C7** Board pieces: `resources/ui/piece/p01..p16.png`, listed in `pieces` in `config/game_ui.json`
+- [ ] **C8** Coin, chest, gift, heart, skill, level-kind icons: `resources/ui/icon/*` (redraw what does not fit the theme)
 - [ ] **C9** Home hero and Play key: `resources/ui/home/hero.png`, `play.png`; result-screen characters (`game_ui.json` `heroes`); hero and home background by `docs/03` §4.10 (strong hero alone, small simple sharp place)
 - [ ] **C11** Never the Cocos logo: `uuid` in `client/package.json` is still the scaffold's, `client/settings/v2/packages/information.json` lies in the checkout that builds (day one; copied by hand if the repo ignores it); proof in the first package: `./run.sh release-audit <file>` says splash `custom` (`studio/README.md` step 1)
 - [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`; fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
@@ -61,7 +61,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 
 ## D. Copy
 
-- [ ] **D1** `i18n/strings.csv` in 18 languages (name, rules, tools, cards, tasks) written the local casual-game way; `node client/tools/i18n.mjs`, `./run.sh font-subset`
+- [ ] **D1** `i18n/strings.csv` in 18 languages (name, rules, tools) written the local casual-game way; `node client/tools/i18n.mjs`, `./run.sh font-subset`
 - [ ] **D2** No scaffold or Animal Out wording left (animals, cows, farm... unless the new game has them)
 
 ## E. Ads (required, docs/01 §7, docs/10 §5)
@@ -77,10 +77,10 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **F1** Firebase project created, both config files in `firebase/` (`docs/10` §5.1)
 - [ ] **F2** GA4 dimensions and metrics registered (`docs/05` §7 table); gameplay-specific events added
 
-## G. Save, cloud save, leaderboards, achievements (required)
+## G. Save and cloud save (required), platform boards (optional)
 
 - [ ] **G1** Android: Play Games Services seven steps, `game.json` `android.playGamesProjectId` filled (`docs/06` §4)
-- [ ] **G2** Leaderboards and achievements created in both consoles per `store/game-services.md`; ids in `game.json` `ios.gameCenter`, `android.playGames`; `./run.sh native-apply`
+- [ ] **G2** Optional: only for a game that wants platform boards, never counted as open (leave the ids in `game.json` empty). Leaderboards and achievements created in both consoles per `store/game-services.md`; ids in `game.json` `ios.gameCenter`, `android.playGames`; icons by `tools/store/achievements.py`; `./run.sh native-apply`
 
 ## H. IAP (required, incl. paid remove-ads and restore purchases)
 
@@ -91,7 +91,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 ## I. Privacy and compliance
 
 - [ ] **I2** Store data-collection / tracking / ads declarations in both consoles match `game.json` (read the config and the consoles; no device test)
-- [ ] **I3** Every random paid content has an odds ("Probability") page
+- [ ] **I3** Anything random that costs coins or money shows its odds (the scaffold has nothing of the kind)
 - [ ] **I4** `game.json` `optOut` only holds items the owner agreed to drop, each with a reason; otherwise all empty
 - [ ] **I5** Not available in mainland China: both stores exclude mainland China (Google Play production: all countries except China)
 
@@ -108,11 +108,11 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **K2** Name (genre words first, `docs/17` §3), subtitle, short and full description, App Store keywords in 18 languages; `python3 tools/store/check_listing.py` and `python3 tools/store/aso.py check` pass; texts read back from both stores after the upload
 - [ ] **K3** Review notes and release notes written; App Store es-MX and Google Play es-419 / zh-HK filled; `./run.sh store-confirm --video=none|current` after looking at video, pictures, texts and notes against this build
 - [ ] **K4** Category, tags (5 on Google Play), developer website and contact filled
-- [ ] **K5** Discord: the game's tag added to the studio server's #bug-reports and #suggestions forums; the Settings "Discord" button (base, hidden on WeChat) points to `https://littlejoy.dev/discord`
+- [ ] **K5** Discord: the game's tag added to the studio server's #bug-reports and #suggestions forums; the Settings "Discord" button (base) points to `https://littlejoy.dev/discord`
 
 ## L. Build and submit (step 8, docs/06 §6)
 
-- [ ] **L1** `game.json` has no TODO, empty value or Google sample id left (`ios.team`, AdMob, ad units, privacy policy...; `wechat.*` may stay empty without a WeChat build)
+- [ ] **L1** `game.json` has no TODO, empty value or Google sample id left (`ios.team`, AdMob, ad units, privacy policy...); the board ids may stay empty
 - [ ] **L2** `./package.sh` builds IPA and AAB without a stop: missing items, version against `store/uploads.txt`, signing key, and the release audit it runs on both files (splash `custom`, no test switch, real ad units, no foreign id)
 - [ ] **L3** The owner played the test build installed straight on their phone (`./package.sh` iOS 2 -> 5, then `./run.sh phone-install`, or the test APK; no TestFlight) and accepted it
 - [ ] **L4** `docs/06` §6 pre-submission list done (config and consoles only, no device tests); `docs/12` §3-6 read

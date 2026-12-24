@@ -1,14 +1,14 @@
-// 配置、图、文案对得上：每加一个技能、任务、功能、卡、章节，对应的图和文案都要有（漏了这里会报出来）。
+// 配置、图、文案对得上：每加一个技能、章节，对应的图和文案都要有（漏了这里会报出来）。
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { CLIENT, ROOT, cards, eco as loadEco, readJson, ui } from './helpers';
+import { CLIENT, ROOT, eco as loadEco, levels, readJson, ui } from './helpers';
 
 const ECO = loadEco();
 const UI = join(CLIENT, 'assets/resources/ui');
 const strings = readJson<Record<string, Record<string, string>>>(join(CLIENT, 'assets/resources/i18n/strings.json'));
-const game = readJson<{ codeName: string; name: Record<string, string>; languages: { app: string[]; wechat: string[] }; ios: { trackingText: Record<string, string> } }>(join(ROOT, 'game.json'));
+const game = readJson<{ codeName: string; name: Record<string, string>; languages: { app: string[] }; ios: { trackingText: Record<string, string> } }>(join(ROOT, 'game.json'));
 
 function hasKey(key: string): boolean {
   return Object.values(strings).some((lang) => key in lang);
@@ -23,11 +23,12 @@ describe('配置和资源对得上', () => {
     }
   });
 
-  it('每张卡有图和名字', () => {
-    for (const c of cards()) {
-      assert.ok(existsSync(join(CLIENT, 'assets/resources/card', `${c.id}.png`)), `card/${c.id}.png`);
-      assert.ok(hasKey(`CARD_${c.id.toUpperCase()}`), `文案 CARD_${c.id.toUpperCase()}`);
-    }
+  it('the pieces of the sample gameplay: every picture exists, enough for the level with the most kinds', () => {
+    const { pieces } = ui();
+    for (const p of pieces) assert.ok(existsSync(join(UI, `${p}.png`)), p);
+    const lv = levels();
+    const most = Math.max(...lv.segments.map((s) => Math.max(...s.kinds))) + Math.max(lv.hard.kindsPlus, lv.boss.kindsPlus);
+    assert.ok(pieces.length >= Math.max(most, ...Object.values(lv.tiers ?? {}).map((t) => t.kinds)), `${pieces.length} pictures`);
   });
 
   it('chapters: every picture exists, the name key exists, ids unique, starts rising (docs/09 §7)', () => {
@@ -58,20 +59,15 @@ describe('配置和资源对得上', () => {
   it('the checked-in runtime locale list matches the game manifest', () => {
     const platform = readJson<{ languages: typeof game.languages }>(join(CLIENT, 'assets/resources/config/platform.json'));
     assert.deepEqual(platform.languages.app, game.languages.app);
-    assert.deepEqual(platform.languages.wechat, game.languages.wechat);
-  });
-
-  it('每个每日任务有文案', () => {
-    for (const t of ECO.tasks?.pool ?? []) assert.ok(hasKey(`TASK_NAME_${t.id.toUpperCase()}`), `文案 TASK_NAME_${t.id.toUpperCase()}`);
   });
 
   it('the pictures of the result page exist', () => {
-    for (const h of ui().heroes) assert.ok(existsSync(join(CLIENT, 'assets/resources', h.startsWith('card/') ? '' : 'ui', `${h}.png`)), h);
+    for (const h of ui().heroes) assert.ok(existsSync(join(UI, `${h}.png`)), h);
   });
 
   it('game.json 的语言在文案表里都有一列', () => {
     const csvHead = readFileSync(join(ROOT, 'i18n/strings.csv'), 'utf8').split('\n')[0].split(',');
-    for (const l of new Set([...game.languages.app, ...game.languages.wechat])) assert.ok(csvHead.includes(l), `strings.csv 缺 ${l} 列`);
+    for (const l of game.languages.app) assert.ok(csvHead.includes(l), `strings.csv 缺 ${l} 列`);
   });
 
   // 漏了的话界面上直接显示键名（「金币不足」弹窗的看广告键显示成过 H_WATCH_AD）。拼出来的键（tr(`X_${id}`)）不在这里查

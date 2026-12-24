@@ -1,7 +1,7 @@
 荆南麦圆体 KN Maiyuan Regular（猫啃网 / 荆南字坊，https://github.com/maoken-fonts/KNMaiyuan）
 
 本仓库里的文件（client/assets/boot/game.ttf）只保留游戏文案用到的字（fonttools subset，./run.sh font-subset），
-字体内部名字改成 GameFont（原名带空格，微信的 wx.loadFont 认不出），字形按比例放大、整体上移（汉字高 0.93 个字号、中心对准节点中心）。
+字体内部名字改成 GameFont（原名带空格，拼进 canvas 的 font 串里可能认不出），字形按比例放大、整体上移（汉字高 0.93 个字号、中心对准节点中心）。
 OFL 允许修改后改名发布，本字体没有保留字体名。新增文案后需要重新裁剪。
 
 Copyright 2020-2022 The Maiyuan Project Authors (https://github.com/NightFurySL2001/KNMaiyuan)

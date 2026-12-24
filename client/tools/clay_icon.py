@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""单张彩色大图标进包（主页入口键、页签栏的图标，ui/clay/ic_*）：Codex 出的透明底图，
+"""单张彩色大图标进包（主页入口键的图标，ui/clay/ic_*）：Codex 出的透明底图，
 透明处 alpha < 24 的碎点、光晕清掉，主体 alpha ≥ 252 改成 255，裁掉四周空白，最长边缩到 SIZE，存到 client/assets/resources/ui/clay/<名字>.png。
 用法：python3 client/tools/clay_icon.py <图> <名字> [最长边，默认 220]        （要 Pillow、numpy）
 完了跑 ./run.sh art-compress 和 ./run.sh meta。

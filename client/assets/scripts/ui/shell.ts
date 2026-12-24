@@ -6,7 +6,7 @@ import { App } from '../services/app';
 import { bannerBusy } from './banner';
 import { fadeIn, popIn } from './fx';
 import { backKey, backSize, coinPill } from './keys';
-import { COLOR, Capsule, at, fmtCoins, blockInput, box, opacity, pageTitle, size, sizeOf, slice, text, tint, textWidth } from './kit';
+import { COLOR, Capsule, at, fmtCoins, blockInput, box, opacity, pageTitle, size, sizeOf, slice, text, tint } from './kit';
 import { outlined } from './parts';
 import { closeAllPopups, initPopups, popupCount, relayoutPopups } from './popup';
 import { Screen } from './screen';
@@ -14,8 +14,6 @@ import { Scroller } from './scroll';
 
 /** 根页面：回到这里返回历史就清空 */
 const HOME = 'home';
-/** 按关开放的页面对应的功能开放项；没开放时点进去是锁页（docs/01） */
-const PAGE_FEATURE: Record<string, string> = { collect: 'album', tasks: 'tasks' };
 /** 页面最底下留的空（再加上机型的安全区，Screen.bottom 已经算进去了） */
 export const PAGE_BOTTOM = 24;
 
@@ -28,17 +26,10 @@ const BARE_TITLE = 56;
 /** 页头下面的内容从这里开始（离屏幕顶） */
 export const HEAD_BOTTOM = 136;
 
-/** WeChat: a side page's coin pill stands under the capsule's row; its middle */
-function coinsRowY(): number {
-  return Screen.headY - Screen.headH / 2 - 10 - App.config.layout.coins.h / 2;
-}
-
 /**
  * 子页面的页头（各页同一个位置、同一个大小）：左上角返回键，标题牌居中；要花金币的页面右边再放一条金币数。
- * 微信小游戏（有胶囊按钮）：返回键和标题挪到胶囊那一行、和胶囊一样高（标题居中，太长就缩小，不压胶囊），
- * 金币条放到下一行的右上角（上面太空；金币别和标题挤一行）。
  * 金币条是局内那种半透明深蓝底、白字（不要白底）。
- * 页面内容从 headBottom(有没有金币条) 往下排。返回金币条（没要就是 null），页面刷新时自己改数字。
+ * 页面内容从 headBottom() 往下排。返回金币条（没要就是 null），页面刷新时自己改数字。
  * plate: false = 标题不垫标题牌，只有白字描边（背景是场景图的页面，和局内顶上的「第 N 关」一个写法）
  */
 /** 页头建过的金币条（金币往哪飞：coinsFly 没给终点时找最后建的、还显示着的那一个） */
@@ -80,7 +71,7 @@ export function pageHead(
   if (o.title !== false) headTitle(parent, title, o);
   if (!o.coins) return null;
   const c = coinPill(parent, fmtCoins(App.save.data.coins));
-  at(c.node, Screen.right - 24 - sizeOf(c.node).w / 2, Screen.cap ? coinsRowY() : Screen.headY);
+  at(c.node, Screen.right - 24 - sizeOf(c.node).w / 2, Screen.headY);
   watchCoins(c);
   return c;
 }
@@ -92,18 +83,6 @@ export function pageHead(
 export function headTitle(parent: Node, title: string, o: { coins?: boolean; plate?: boolean } = {}): Node {
   const y = Screen.headY;
   const key = backSize();
-  if (Screen.cap) {
-    // 标题牌和平常一样大（缩到胶囊高太小了），居中；最宽只能到胶囊左边那个圆按钮前面（两边对称），字太长就缩小
-    // 宽度按字来、两边留得窄一点，不撑到最小 220（标题牌再小一点，别贴着胶囊左边的圆按钮）。
-    // 字号各页统一、不缩（标题文字大小统一）：放得下就居中；长标题（每日挑战）往左挪到圆按钮前面，
-    // 返回键和圆按钮之间也放不下（很长的英文）才缩字
-    const lo = Screen.left + 24 + key + 12;
-    const hi = Screen.headRight - 8;
-    const t = o.plate === false ? bareTitle(parent, title, Math.floor(hi - lo)) : pageTitle(parent, title, HEAD_TITLE, Math.floor(hi - lo), 150, 0.8);
-    const tw = o.plate === false ? textWidth(t.getComponent(Label) as Label) : (t.getComponent(UITransform) as UITransform).width;
-    at(t, Math.max(lo + tw / 2, Math.min(0, hi - tw / 2)), y);
-    return t;
-  }
   if (o.plate === false) {
     // 标题居中，两边让开返回键和金币条（按宽的那边对称着让）
     const side = 24 + Math.max(key, o.coins ? COINS_ROOM : 0) + 16;
@@ -121,7 +100,7 @@ export function headTitle(parent: Node, title: string, o: { coins?: boolean; pla
  * 原来按屏幕坐标排的东西直接往里放。
  * 不给 top：滚动区和屏幕一样大（整页一起滑；现在没有页面这样用）。
  * 给 top（屏幕坐标）：滚动区从 top 到屏幕最下沿，上面的标题、页签固定不动，内容滑上去在 top 那条线裁掉
- * （充值、我的藏品、排行榜，用户 2026-12-09 晚：「保持标题固定，让内容往上滑」「所有页面都是一样的」）；在固定的那一截上拖照样能滑（parent 整页接拖动，
+ * （充值这类页面，用户 2026-12-09 晚：「保持标题固定，让内容往上滑」「所有页面都是一样的」）；在固定的那一截上拖照样能滑（parent 整页接拖动，
  * 用户 2026-12-09：「屏幕小的话只有中间一截能滑」），parent 要和屏幕一样大。
  * 金币条这类不跟着滑的挪到最上面一层（keepOnTop），不然被滚动区盖住、点不着
  */
@@ -148,12 +127,9 @@ function bareTitle(parent: Node, s: string, maxW: number): Node {
   return l.node;
 }
 
-/**
- * 子页面的内容从哪往下排（y）：页头下面。微信小游戏里有金币条的页面（金币条在胶囊那一行下面）再往下让出金币那一行
- */
-export function headBottom(coins = false): number {
-  const base = Screen.headTop - HEAD_BOTTOM;
-  return Screen.cap && coins ? Math.min(base, coinsRowY() - App.config.layout.coins.h / 2 - 8) : base;
+/** 子页面的内容从哪往下排（y）：页头下面 */
+export function headBottom(): number {
+  return Screen.headTop - HEAD_BOTTOM;
 }
 
 export abstract class Page {
@@ -236,32 +212,12 @@ export class Shell {
     return this.current?.name ?? '';
   }
 
-  /** 现在开着的页面：启动时 Boot 看它有没有 whenReady()，有就让加载页盖着等它准备好 */
-  get currentPage(): Page | null {
-    return this.current?.page ?? null;
-  }
-
-  /** 这一页建好了、现在没开着：丢掉，下次进时重建（入口有没有是建页面时定的，比如商店价钱后来才查到） */
-  stale(name: string): void {
-    if (this.current?.name === name) return;
-    const p = this.built.get(name);
-    if (!p) return;
-    p.node.destroy();
-    this.built.delete(name);
-  }
-
   /** 切页面。主页是根，别的页面进历史，返回键回到上一页；回到主页历史清空 */
   go(name: string, arg?: unknown): void {
     this.open(name, arg, true);
   }
 
   private open(name: string, arg: unknown, push: boolean): void {
-    // 没开放的功能：换成锁页（docs/01：入口是灰的带锁，但可以点进去看锁页）
-    const f = PAGE_FEATURE[name];
-    if (f && !App.featureOpen(f)) {
-      name = 'lock';
-      arg = { feature: f };
-    }
     const next = this.page(name);
     const prev = this.current;
     if (prev && prev.name === name) {
@@ -312,7 +268,7 @@ export class Shell {
     }
   }
 
-  /** 换语言：页面全部按新文案重建，回到当前页（局内、结算、锁页回主页） */
+  /** 换语言：页面全部按新文案重建，回到当前页（局内、结算回主页） */
   rebuild(): void {
     const name = this.current?.name ?? HOME;
     closeAllPopups();
@@ -320,7 +276,7 @@ export class Shell {
     this.built.clear();
     this.current = null;
     this.history = [];
-    this.go(name === 'game' || name === 'result' || name === 'lock' ? HOME : name);
+    this.go(name === 'game' || name === 'result' ? HOME : name);
   }
 
   /** The window changed: can the screen be laid out again now (core/relayout.ts); if not, Boot asks again in a second */

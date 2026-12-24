@@ -4,10 +4,8 @@
 字符来源：i18n/strings.csv、client/assets/resources/config/*.json（不含 levels，关卡里没有文字），
 client/assets/scripts 里字符串字面量中的汉字（core/ 除外；少数界面字如语言名「中文」写在代码里），
 再加 ASCII 可打印字符、常用中英文标点。只扫字面量、不扫注释：注释里的汉字会让字体大一倍。
-不再带 GB2312 一级汉字（原来为玩家昵称留的 3755 个字，字体 1.5 MB）：字体要打进微信安装包（boot 包，主包限 4 MB），
-裁完约 0.3 MB；昵称里字体没有的字由系统字体逐字补上。
-字体放在本地 boot 包（client/assets/boot/game.ttf）而不是 resources：微信版的 resources 在网上，
-引擎适配层对下载来的 TTF 调 wx.loadFont 失败时会静默退回 Arial，界面就全成了系统字体。
+Only the characters in use (about 0.3 MB instead of 1.5 MB with the 3755 most common ones); anything else is filled in by the
+system font. The font lies in the boot bundle (client/assets/boot/game.ttf), not in resources: the loading page needs it first.
 
 用法: ./run.sh font-subset [--src 原字体.ttf] [--out 输出.ttf] [--lang th（只重裁这一种语言的专用字体）]
 字体是荆南麦圆体（从五款里选的：资源圆体太像系统字体、没有游戏感，荆南波波黑看着像加粗的普通字）。不带 --src 时用 art/raw/fonts/KNMaiyuan-Regular.ttf（不进仓库；
@@ -44,8 +42,8 @@ COMPOSITES = {
     "Ş": ("S", "\u0327", "below"),
     "İ": ("I", "\u0307", "above"),
 }
-# 另带一套字体的语言（docs/10 第 8 节）：游戏字体（荆南麦圆体）没有这些文字。只给 App 用，裁到 resources/font/game_<语言>.ttf，
-# 选这种语言时 ui/res.ts 的 LANG_FONT 换上；微信不带这些语言，不占微信的主包。原字体都是 OFL，不进仓库，放 art/raw/fonts/：
+# 另带一套字体的语言（docs/10 第 8 节）：游戏字体（荆南麦圆体）没有这些文字。裁到 resources/font/game_<语言>.ttf，
+# 选这种语言时 ui/res.ts 的 LANG_FONT 换上。原字体都是 OFL，不进仓库，放 art/raw/fonts/：
 # - ko：资源圆体韩文版 Resource Han Rounded KR Bold（https://github.com/CyanoHao/Resource-Han-Rounded/releases）
 # - bn：Noto Sans Bengali（https://github.com/google/fonts/tree/main/ofl/notosansbengali，可变字体，取粗 700）
 # - hi：Baloo 2（https://github.com/google/fonts/tree/main/ofl/baloo2，天城文；取粗 700）
@@ -165,8 +163,8 @@ def add_composites(path: Path) -> None:
         f.save(str(path))
 
 
-# 字体内部的名字换成不带空格的：原名（「Resource Han Rounded CN」「KN Maiyuan」）带空格，微信的 wx.loadFont 读出的 family
-# 拼进 canvas 的 font 串里认不出来，界面退回系统字体（Cocos 论坛 topic/145453 同样的问题，去掉空格解决）
+# 字体内部的名字换成不带空格的：原名（「Resource Han Rounded CN」「KN Maiyuan」）带空格，拼进 canvas 的 font 串里
+# 可能认不出来，界面退回系统字体（Cocos 论坛 topic/145453，去掉空格解决）
 FAMILY = "GameFont"
 
 

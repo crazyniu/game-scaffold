@@ -53,7 +53,7 @@ export function gotItems(got: Home.Got): PrizeItem[] {
 
 /**
  * 入口开没开（home.json 的 open）：测试包（能作弊的包）一律开着，不用先打到那一关
- * （Animal Out 用户 2026-12-10：测试账号所有功能都能看到，排行榜也不用等关卡）
+ * （用户 2026-12-10：测试账号所有功能都能看到）
  */
 export function gateOpen(id: Home.GateId): boolean {
   return App.platform.testCheats() || Home.isOpen(App.config.home, App.save.data, id);
@@ -61,16 +61,16 @@ export function gateOpen(id: Home.GateId): boolean {
 
 /** 入口开没开、红点亮不亮 */
 export function sideState(id: SideId): { open: boolean; dot: boolean; at: number } {
-  const c = { home: App.config.home };
+  const c = App.config.home;
   const s = App.save.data;
   const open = gateOpen(id);
   const day = today();
   let dot = false;
   if (open) {
-    if (id === 'gift') dot = Home.giftOpened(s, day) < c.home.gift.length;
+    if (id === 'gift') dot = Home.giftOpened(s, day) < c.gift.length;
     else dot = !Home.marketSeen(s, day);
   }
-  return { open, dot, at: c.home.open[id] };
+  return { open, dot, at: c.open[id] };
 }
 
 /** Tapped a left-column key: open ones go to their page; closed ones say how many levels to go */

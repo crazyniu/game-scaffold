@@ -41,20 +41,6 @@ export function breathe(n: Node, amp = 0.05, period = 1.2): void {
     .start();
 }
 
-/** 轻晃：有红点的入口，隔一会晃一下 */
-export function wiggle(n: Node, deg = 8, every = 2.4): void {
-  tween(n)
-    .repeatForever(
-      tween(n)
-        .delay(every)
-        .to(0.08, { angle: deg })
-        .to(0.12, { angle: -deg })
-        .to(0.1, { angle: deg / 2 })
-        .to(0.1, { angle: 0 }),
-    )
-    .start();
-}
-
 /** 上下浮动（漂着的东西） */
 export function bob(n: Node, amp = 6, period = 2.4, phase = 0): void {
   const y = n.position.y;
@@ -269,33 +255,6 @@ export function sparkle(layer: Node, x: number, y: number, count = 10, r = 110, 
   }
 }
 
-/**
- * 水花：从 (x, y) 往上喷一把小东西（小光点、水珠），各自带初速度、受重力落回去、边飞边淡出。
- * 东西落位时溅起来的那一下
- */
-export function fountain(layer: Node, x: number, y: number, count: number, path: string, speed = 240, gravity = 900, sizeMin = 10, sizeMax = 20, life = 0.45): void {
-  for (let i = 0; i < count; i++) {
-    const s0 = sizeMin + Math.random() * (sizeMax - sizeMin);
-    const b = fxImg(layer, path, s0, s0, 'drop');
-    b.setPosition(x, y, 0);
-    // 朝上的扇面：27°–153°
-    const a = Math.PI * (0.15 + Math.random() * 0.7);
-    const v = speed * (0.6 + Math.random() * 0.6);
-    const vx = Math.cos(a) * v;
-    const vy = Math.sin(a) * v;
-    const p = { t: 0 };
-    tween(p)
-      .to(life, { t: life }, {
-        onUpdate: () => {
-          if (b.isValid) b.setPosition(x + vx * p.t, y + vy * p.t - 0.5 * gravity * p.t * p.t, 0);
-        },
-      })
-      .call(() => recycleFx(b))
-      .start();
-    tween(opacity(b)).to(life, { opacity: 0 }, { easing: 'quadIn' }).start();
-  }
-}
-
 /** 扁的水波圈：从小放大成一个横着的椭圆、淡出（落点的涟漪） */
 export function ripple(layer: Node, x: number, y: number, s = 90, to: [number, number] = [1.3, 0.5], dur = 0.25, delaySec = 0, peak = 180): void {
   const r = fxImg(layer, 'kit/fx_ring', s, s, 'ripple');
@@ -358,18 +317,9 @@ export function rays(parent: Node, s: number): Node {
   return n;
 }
 
-/** 飘字（夸奖词、金币 +N）：往上飘并淡出 */
-export function floatUp(layer: Node, node: Node, x: number, y: number, dy = 90, dur = 0.9): void {
-  layer.addChild(node);
-  node.setPosition(x, y, 0);
-  popIn(node, 0, 0.18);
-  tween(node).delay(0.1).by(dur, { position: V(0, dy, 0) }, { easing: 'quadOut' }).call(() => node.destroy()).start();
-  tween(opacity(node)).delay(dur * 0.55).to(dur * 0.45, { opacity: 0 }).start();
-}
-
 export function delay(owner: Node, sec: number, fn: () => void): void {
   // 回调出错只报一次：tween 的 call 抛错时后面的 removeSelf 不执行，这一步下一帧还会再调，
-  // 变成每帧报错、整帧中断（画面卡住，出错前的音效和震动每帧来一次；微信真机上出现过）
+  // 变成每帧报错、整帧中断（画面卡住，出错前的音效和震动每帧来一次）
   const once = (): void => {
     try {
       fn();

@@ -10,7 +10,7 @@ The scaffold ships a playable **sample gameplay** (match-3 tile pick) whose job 
 | `client/assets/scripts/core/demo/rules.ts` | Pure logic | Board `GameState`, tap `tap()`, timer `tick()`, boosters, hint `hint()`, revive `revive()`, returning event lists | **Replace** |
 | `client/assets/scripts/game/board.ts` | UI | Board: draws a level, tap callbacks, dims covered pieces, hint ring | **Replace** |
 | `client/assets/scripts/game/gameView.ts` | UI | Level shell. Only the spots marked "gameplay" change: `start()` reads the level, board and tray in `layout()`, `doTap()`, `play()` animates by event, robot play in `update()` | A few spots |
-| `client/assets/scripts/game/flow.ts` | UI | Level flow. Only spots marked "gameplay" change: booster effects in `hasEffect` / `useSkill`, fail reasons `LOSE_KEY` / `REVIVE_KEY`, task counters in `endRun` | A few spots |
+| `client/assets/scripts/game/flow.ts` | UI | Level flow. Only spots marked "gameplay" change: booster effects in `hasEffect` / `useSkill`, fail reasons `LOSE_KEY` / `REVIVE_KEY` | A few spots |
 | `client/assets/scripts/game/labHooks.ts` | UI | What the difficulty lab's three global tiers change | Change |
 | `client/assets/resources/config/levels.json` | Config | Level parameters | **Replace** |
 | `client/tests/demo.test.ts` | Test | Gameplay rules and level solvability | **Replace** |
@@ -57,8 +57,7 @@ Events include at least `win` and `lose` (with reason); others per gameplay (sam
 3. Change `config/levels.json` (parameters), the `LevelsConfig` type in `core/config.ts`, `loadLevel()` in `services/config.ts`.
 4. Write `game/board.ts` (board), change the spots marked "gameplay" in `gameView.ts` and `flow.ts`. If boosters change: `skills.order`, `toolPrice`, `toolStart`, `features.skill_<id>` in `economy.json`, booster icon `icon/skill_<id>.png`, copy `H_SKILL_<ID>`, sounds (`MAP` in `services/audio.ts`).
 5. Fail reason copy `UI_LOSE_*`, revive effects `REVIVE_*`, level intro `TIP_*` (hooked via `tips` in `game_ui.json`), loading-page tips `BOOT_TIP_*`.
-6. Gameplay-related daily task counters (sample `clear`): `endRun` in `flow.ts`, `tasks.pool` in `economy.json`, copy `TASK_NAME_*`, icons.
-7. `./run.sh check` and `./run.sh level-verify` pass; then build a test APK on the Mac and play it on the Android phone (`docs/05` §9).
+6. `./run.sh check` and `./run.sh level-verify` pass; then build a test APK on the Mac and play it on the Android phone (`docs/05` §9).
 
 ## 4. Levels
 

@@ -7,8 +7,8 @@ import { spendCoins } from './wallet';
 import type { SaveData } from './save';
 
 export type SideId = 'gift' | 'market';
-/** Things that open at a level: the left-column keys, the daily gift popup and the leaderboard */
-export type GateId = SideId | 'dailyGift' | 'rank' | 'achievements';
+/** Things that open at a level: the left-column keys and the daily gift popup */
+export type GateId = SideId | 'dailyGift';
 
 /** 一份奖励：金币、道具（道具 id → 个数） */
 export interface Reward {

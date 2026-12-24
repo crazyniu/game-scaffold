@@ -12,5 +12,5 @@ The repo is public, so no keys, account IDs or LAN addresses here: the Zernio co
 | `promo_build.py` | Editor: renders a 9:16 video from an edit-list JSON (format documented at the top) |
 | `r2_upload_worker.js` | Temporary Worker template for uploading videos to R2 (new token each time, delete after upload) |
 | `zernio/zn.py` | Zernio scheduled publishing: push / status / failed / now / replace / relink |
-| `batch/` | Scripts for one batch (the 2026-12 five-game batch): `plan2.py`, `plan3.py` plan cuts and clips, `mkpools3.py` + `pools3.json` clip pools, `caps2.py` + `caps2.json` caption images, `gen_copy3.py` copy and schedule. For a new batch copy to `b<N>/` on the drive and edit |
-| `examples/` | Example scripts for recording, batch rendering, redos, uploads |
+
+The scripts of single batches (plans, clip pools, captions, copy, schedules) live only on the drive, one folder `b<N>/` per batch: a new batch copies the newest one (`docs/14` §6). The scaffold's old copy of them is in the tag `before-cleanup-2026-12-24`.

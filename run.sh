@@ -25,7 +25,7 @@ printed, open it in Orca's browser (docs/05 §9).
   level <N>             Same, straight into level N
   auto [from] [to]      Same, robot play: next level after a win, replay after a loss, up to the last level
                         (for watching combos, results, chests); starts at [from] or the current level, stops at [to]
-  page <name>           Same, open a page at start (levels, shop, wheel, daily, tasks...)
+  page <name>           Same, open a page at start (store, market, gift, levels, chapter, adtest, lab)
   real                  Play on the real save progress, no boosts
                         These combine: ./run.sh real level 65 auto
   serve [same args]     Serve the last build without rebuilding
@@ -473,7 +473,7 @@ case "$cmd" in
     fi
     # 存档键前缀要和 game.json 的 codeName 一致（同一台设备、同一个网址上两款游戏的存档不串）
     code="$(node -p "require('./game.json').codeName")"
-    if grep -rLE "const PREFIX = '${code}\\.'" client/assets/scripts/platform/platform{Debug,Wechat,Native}.ts | grep .; then
+    if grep -rLE "const PREFIX = '${code}\\.'" client/assets/scripts/platform/platform{Debug,Native}.ts | grep .; then
       die "上面几个文件的存档前缀 PREFIX 不是 '${code}.'（game.json 的 codeName），改成一致"
     fi
     # Fixed layout, small keys, grey, ribbons, shapes iOS loses (docs/09 section 6, docs/12 section 8); backgrounds never blurred; a busy home picture only warns

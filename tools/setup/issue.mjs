@@ -5,7 +5,8 @@
 //   ./run.sh setup-tick <issue> <codes...>          tick these items (e.g. A1 A2 C3)
 //   ./run.sh setup-tick <issue> <codes...> --na "<reason>"   item really not done: tick, strike through, record the reason
 //   ./run.sh setup-left <issue>                     list the items still open (items under "## After launch" are not counted:
-//                                                   they can only be done once the listing is public and never block submission)
+//                                                   they can only be done once the listing is public and never block submission;
+//                                                   nor are items that start with "Optional:")
 // Needs gh (GitHub CLI) installed and logged in; run it in the new game's repo, not the scaffold. Node built-ins only.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -43,12 +44,12 @@ export function tick(body, codes, na) {
   return { body: lines.join('\n'), missing: [...want].filter((c) => !found.has(c)) };
 }
 
-/** Open items (whole lines) before submission; the "## After launch" section does not count */
+/** Open items (whole lines) before submission; the "## After launch" section and items that start with "Optional:" do not count */
 export function left(body) {
   let after = false;
   return body.split('\n').filter((l) => {
     if (/^## /.test(l)) after = /^## After launch/i.test(l);
-    return !after && /^- \[ \] \*\*[A-Z]\d+\*\*/.test(l);
+    return !after && /^- \[ \] \*\*[A-Z]\d+\*\*(?! Optional:)/.test(l);
   });
 }
 

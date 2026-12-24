@@ -1,47 +1,14 @@
 import type { StatsSave } from './rank';
 // 存档结构，见 core/meta/save.ts。存档就是一个可直接转 JSON 的对象。
 
-export interface LivesSave {
-  count: number;
-  stamp: number;
-  lastNow: number;
-  unlimitedUntil: number;
-}
-
 export interface DailySave {
   day: number;
-  firstWin: boolean;
   freeCoin: number;
-  wheelFree: number;
-  wheelAd: number;
-  /** 看广告得命的次数 */
-  lifeAd: number;
   replay: number;
   toolFree: Record<string, boolean>;
 }
 
-export interface WeekSave {
-  id: number;
-  /** 本周首次通过的关卡数（好友周榜的分数） */
-  cleared: number;
-  /** 本周任务积分 */
-  points: number;
-  /** 本周已领的任务宝箱档（下标） */
-  taskClaimed: number[];
-}
-
-/** 每日任务，见 docs/01 */
-export interface TasksSave {
-  day: number;
-  /** 今天的任务 id */
-  ids: string[];
-  /** 每项的进度 */
-  prog: Record<string, number>;
-  /** 今天已领的每日宝箱档（下标） */
-  claimed: number[];
-}
-
-/** 主页入口和社交那几样的存档（docs/01 第 3.1、4.14 节；core/meta/home.ts、rank.ts、achievements.ts、avatar.ts） */
+/** Free gift, market, and what the platform boards and achievements count (docs/01 §3.1, §4.14; core/meta/home.ts, rank.ts, achievements.ts) */
 export interface HomeSave {
   /** 免费礼包：day 哪一天的，opened 那天开了几个（按顺序开） */
   gift: { day: number; opened: number };
@@ -51,10 +18,6 @@ export interface HomeSave {
   stats: StatsSave;
   /** 达成过的成就（core/meta/achievements.ts） */
   achieved: string[];
-  /** Achievements whose in-game reward was claimed (scaffold #26) */
-  achClaimed: string[];
-  /** 挑的头像（core/meta/avatar.ts）；空 = 没挑过，用第一个 */
-  avatar: string;
 }
 
 export interface SaveData {
@@ -62,28 +25,16 @@ export interface SaveData {
   level: number;
   coins: number;
   bestCombo: number;
-  lives: LivesSave;
-  chest: { dry: number; lastLevel: number; adTaken: boolean };
-  wheel: { extra: number; dry: number; total: number };
   skillsGranted: Record<string, boolean>;
   tools: Record<string, number>;
-  cards: Record<string, number>;
-  album: { claimed: number[]; final: boolean; frame: boolean };
-  /** adDay：看完了重试广告、还没进成关的那一天（进关时核销；读关卡失败、重启后不用重看） */
-  challenge: { wonDay: number; streak: number; tryDay: number; tries: number; adDay: number; level: number };
   /** Daily gift (core/meta/home.ts, config/home.json dailyGift): days claimed, last day claimed, claims on that day. Old key from the 7-day sign-in */
   signin: { count: number; lastDay: number; claims: number };
   home: HomeSave;
-  week: WeekSave;
-  tasks: TasksSave;
   daily: DailySave;
   ads: { interstitialAt: number; interstitialLevel: number; rewardedAt: number };
   seenTips: Record<string, boolean>;
   fails: { level: number; count: number };
   settings: { sound: boolean; music: boolean; vibrate: boolean; lang?: string };
-  /** 头像换成的收藏卡 id；没有 = 用平台头像（docs/01） */
-  avatar?: string;
-  /** 每关拿过最好几颗星（docs/01），键是关卡号 */
   /** 买过去广告（core/meta/iap.ts）：不弹插屏、不出横幅 */
   noAds: boolean;
   /** 充值发过货的单号（最近 60 笔，带明细；更早的只在 iapAll 里留指纹） */
@@ -100,24 +51,4 @@ export interface SaveData {
   opens: number;
   /** 最后一次写存档的时间（毫秒，墙钟）：本机和云端两份关卡一样时挑后存的那份（docs/04 第 6 节）；0 = 还没写过 */
   savedAt: number;
-}
-
-/** 一件奖品（开奖弹窗用） */
-export interface Prize {
-  kind: 'coin' | 'skill' | 'inf_life' | 'frame' | 'card';
-  amount?: number;
-  skill?: string;
-  combo?: boolean;
-  card_id?: string;
-  rarity?: string;
-  is_new?: boolean;
-  dupe_coins?: number;
-}
-
-/** 入账一张卡的结果 */
-export interface CardResult {
-  id: string;
-  rarity: string;
-  is_new: boolean;
-  coins: number;
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 代码画的界面小件：特效用的光、环、星、彩纸，纯色块、分隔线。SVG 写的，按 3 倍渲染成透明 PNG。
+// 代码画的界面小件：特效用的光、环、星、彩纸，纯色块。SVG 写的，按 3 倍渲染成透明 PNG。
 // 平面的界面部件（按钮、面板、图标键、白色图标）在 tools/art/flat_skin.py；插画是 Codex 出的位图（docs/03 第 5 节）。
 // 输出 assets/resources/ui/kit/<名字>.png，九宫格边距写进 tools/art/slices.json（meta.mjs 读它）。
 // 用法：node tools/art/kit.mjs [名字...]   不给名字 = 全部重画；--sheet 另出一张总览图
@@ -30,12 +30,6 @@ function svg(w, h, body) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w * RES}" height="${h * RES}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 }
 
-function lin(stops, x1 = 0, y1 = 0, x2 = 0, y2 = 1) {
-  const g = id('g');
-  const s = stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('');
-  return [g, `<linearGradient id="${g}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${s}</linearGradient>`];
-}
-
 function rad(stops, cx = 0.5, cy = 0.5, r = 0.5, fx = cx, fy = cy) {
   const g = id('r');
   const s = stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('');
@@ -44,14 +38,8 @@ function rad(stops, cx = 0.5, cy = 0.5, r = 0.5, fx = cx, fy = cy) {
 
 const rr = (x, y, w, h, r, attrs) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ry="${r}" ${attrs}/>`;
 
-// ---------------------------------------------------------------- 分隔线
-// 细分隔线（家园信息条、区域之间）
-part('tab_divider', 4, 80, rr(0, 0, 4, 80, 2, 'fill="#0B2A73" fill-opacity="0.3"'));
-
-// ---------------------------------------------------------------- 局内：满缸的光、提示光圈
+// ---------------------------------------------------------------- 局内：提示光圈
 {
-  const [gl, dl] = rad([[0, '#BFF4FF', 0.9], [1, '#3FB7FF', 0]]);
-  part('bowl_glow', 180, 180, `<defs>${dl}</defs><circle cx="90" cy="100" r="88" fill="url(#${gl})"/>`);
   const [gh, dh] = rad([[0.6, '#FFF27A', 0], [0.82, '#FFE14A', 0.9], [1, '#FFB300', 0]]);
   part('hint_ring', 200, 200, `<defs>${dh}</defs><circle cx="100" cy="100" r="98" fill="url(#${gh})"/>`);
 }
@@ -69,18 +57,8 @@ part('tab_divider', 4, 80, rr(0, 0, 4, 80, 2, 'fill="#0B2A73" fill-opacity="0.3"
   }).join('');
   const [gr, dr] = rad([[0, '#FFF8C2', 0.9], [1, '#FFE066', 0]]);
   part('fx_rays', 200, 200, `<defs>${dr}</defs><g fill="url(#${gr})">${rays}</g>`);
-  // 光柱（主页的动态光照）：上窄下宽的一束白光，上亮下淡、两边虚化；代码里染色、摆动、明暗变化
-  const [gb, db] = lin([[0, '#fff', 0.95], [0.5, '#fff', 0.45], [1, '#fff', 0]]);
-  part(
-    'fx_beam',
-    96,
-    256,
-    `<defs>${db}<filter id="beamBlur" x="-30%" y="-5%" width="160%" height="110%"><feGaussianBlur stdDeviation="5 2"/></filter></defs><path d="M36 4 L60 4 L88 252 L8 252 Z" fill="url(#${gb})" filter="url(#beamBlur)"/>`,
-  );
   part('confetti', 16, 24, rr(0, 0, 16, 24, 3, 'fill="#fff"'));
   part('white', 8, 8, rr(0, 0, 8, 8, 0, 'fill="#fff"'), [3, 3, 3, 3]);
-  part('round_white', 64, 64, rr(0, 0, 64, 64, 22, 'fill="#fff"'), [24, 24, 24, 24]);
-  part('circle_white', 64, 64, '<circle cx="32" cy="32" r="31" fill="#fff"/>');
 }
 
 // ---------------------------------------------------------------- 输出

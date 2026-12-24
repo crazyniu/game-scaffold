@@ -40,10 +40,6 @@
       "th",
       "hi",
       "ar"
-    ],
-    "wechat": [
-      "zh_CN",
-      "en"
     ]
   },
   "adsEnabled": true,
@@ -62,11 +58,6 @@
       "rewarded": "ca-app-pub-3940256099942544/5224354917",
       "interstitial": "ca-app-pub-3940256099942544/1033173712",
       "banner": "ca-app-pub-3940256099942544/6300978111"
-    },
-    "wechat": {
-      "rewarded": "",
-      "interstitial": "",
-      "banner": ""
     }
   },
   "cloudSave": {

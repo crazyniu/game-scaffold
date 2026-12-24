@@ -1,7 +1,6 @@
 // 全局服务的入口：平台、配置、存档。启动时 Boot 调 App.start()，之后界面层从这里取。
-import type { Capability, PlatformBase } from '../platform/platformBase';
+import type { PlatformBase } from '../platform/platformBase';
 import { createPlatform } from '../platform/index';
-import * as Features from '../core/meta/features';
 import * as TestMode from '../devtools/testMode';
 import { Config, loadBundledJson } from './config';
 import { loadPlatformConfig } from '../platform/platformConfig';
@@ -31,16 +30,6 @@ export class App {
     return App.flags.boost ? Math.max(App.save.data.level, App.config.levelCount) : App.save.data.level;
   }
 
-  /** 功能开没开：按存档进度；试玩模式下「选关」（地图、选关页）一直开着，好挑关 */
-  static featureOpen(f: string): boolean {
-    return (App.flags.boost && f === 'levelSelect') || Features.isUnlocked(App.config.eco, f, App.save.data.level);
-  }
-
-  /** 这一版有没有这个功能（economy.json 的 features 里写 0 = 不做，界面上不留入口） */
-  static featureOff(f: string): boolean {
-    return Features.isOff(App.config.eco, f);
-  }
-
   /** 报最高关：打开游戏、过了主线关、换上云端存档时调。试玩模式、机器人代打、测试模式（测试包里用的是临时存档）不报 */
   static reportMaxLevel(): void {
     if (App.flags.boost || App.flags.autoplay || App.save.inSandbox || TestMode.isOn()) return;
@@ -65,9 +54,6 @@ export class App {
     App.levels = new LevelStore(App.platform, (await loadPlatformConfig()).onlineLevels, (name) => loadBundledJson(`config/levels/${name}`));
     // 试玩包（game_ui.json 的 playtest，给主人真机测关卡用）：和网页试玩一样金币、技能加满、所有关都能点；上架包不许开（tools/native/apply.mjs 会拦）
     if (App.config.ui.playtest) App.flags = { ...App.flags, boost: true };
-    // 每日任务：平台没有对应能力的不进池子（如分享；cap 为 ads 的「看广告」在这一版没有广告时不进，docs/01）
-    const tasks = App.config.eco.tasks;
-    if (tasks) tasks.pool = tasks.pool.filter((t) => t.cap === undefined || App.platform.hasCapability(t.cap as Capability));
     App.save = new Save(App.platform);
     App.save.load(App.config.eco, App.flags);
     // 云存档（docs/04 第 6 节）：试玩模式不接，加满的金币、技能不能推到云端。放在最后：前面哪步失败了整个重来，不会接两遍

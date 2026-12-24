@@ -1,6 +1,7 @@
-// 平台能力接口，见 docs/04 第 5 节。wx / tt / FBInstant / 原生调用只许出现在 platform/ 里，
+// 平台能力接口，见 docs/04 第 5 节。原生调用只许出现在 platform/ 里，
 // 业务代码只认这个接口，功能差异一律用 hasCapability 判断，不按平台 id 分支（CLAUDE.md 硬性约束 4）。
 import { DEBUG } from 'cc/env';
+import type { RankList } from '../core/meta/rank';
 
 /**
  * 激励视频的结果：done 看完了（只有它发奖）、skipped 中途关掉。另外三种都是没播成，界面上一样处理，分开只为了看数据（docs/05 第 7 节）：
@@ -14,49 +15,6 @@ export type AdResult = 'done' | 'skipped' | 'not_ready' | 'show_failed' | 'busy'
  */
 export type InterstitialResult = 'shown' | 'none' | 'failed' | 'timeout';
 
-export interface Profile {
-  nickname: string;
-  /** 头像图片地址；空串 = 用默认头像 */
-  avatar: string;
-}
-
-/**
- * 平台游戏账号（Play 游戏 / Game Center）上的自己（个人资料页，docs/01 第 4.14 节）：
- * ok 登着（name 平台上的名字，title 头衔、level 等级只有 Play 游戏有，没有是空串、0）、signed_out 没登录、error 读不到（这一版没有）。
- * service 是哪个平台的游戏账号：'play' | 'gamecenter'；demo = 测试包（不连平台，写死的示例）
- */
-export interface GamePlayer {
-  status: 'ok' | 'signed_out' | 'error';
-  service: 'play' | 'gamecenter' | '';
-  name: string;
-  title: string;
-  level: number;
-  demo: boolean;
-}
-
-/** 榜上的一行（排行榜，docs/01 第 4.14 节） */
-export interface RankEntry {
-  /** 名次，1 起 */
-  rank: number;
-  name: string;
-  score: number;
-  /** 是不是自己 */
-  me: boolean;
-  /** 头像号（core/meta/avatar.ts）：分数带着的、他挑的头像；没带的没有 */
-  avatar?: number;
-}
-
-/**
- * 读榜的结果：ok 读到了（rows 可以是空的：还没人上榜）、signed_out 没登录平台的游戏账号、error 读不到（断网、平台报错、这一版没有榜）。
- * me 是自己在榜上的那一行（没上榜、没登录是 null），不管在不在 rows 的前几名里
- */
-export interface RankList {
-  status: 'ok' | 'signed_out' | 'error';
-  rows: RankEntry[];
-  me: RankEntry | null;
-}
-
-/** 平台能力名 */
 /** 付款结果 */
 export type PurchaseResult = 'ok' | 'cancel' | 'fail' | 'pending';
 
@@ -69,15 +27,14 @@ export interface IapItem {
 }
 
 /** ads：这一版有广告（game.json 的 ads.enabled、配了广告位、包里有广告 SDK）；没有时看广告的入口整个隐藏；有的话入口一直出，暂时拉不到广告（adsAvailable 为假）时点了先等一会儿（docs/01 第 7 节） */
-/** health_notice：加载页显示健康游戏忠告（中国大陆上线的版本，即微信版） */
-/** leaderboard：有排行榜和成就（Android 的 Play 游戏服务、iOS 的 Game Center，后台的编号配了才有）；没有时主页不摆入口 */
-/** privacy_policy：设置里有「隐私政策」，点了打开 game.json 的 privacyPolicy 网页（只有 App；微信小游戏打不开网页，不放这个入口） */
-/** community: Settings has "Join our Discord", which opens game.json `discord` (apps only: WeChat mini games cannot open a web page) */
-export type Capability = 'ads' | 'health_notice' | 'iap' | 'iap_restore' | 'sidebar' | 'add_to_desktop' | 'leaderboard' | 'share' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy' | 'community';
+/** leaderboard: the platform's own boards and achievements get the player's scores (Play Games, Game Center; only with their ids in game.json). The game shows no page for them; services/rank.ts reads them */
+/** privacy_policy：设置里有「隐私政策」，点了打开 game.json 的 privacyPolicy 网页 */
+/** community: Settings has "Join our Discord", which opens game.json `discord` */
+export type Capability = 'ads' | 'iap' | 'iap_restore' | 'leaderboard' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy' | 'community';
 
 export type VibrateKind = 'light' | 'medium' | 'heavy';
 
-/** 屏幕上的一块区域，单位是平台的窗口坐标（微信是逻辑像素），附窗口宽高，界面层自己换算成设计单位 */
+/** 屏幕上的一块区域，单位是平台的窗口坐标，附窗口宽高，界面层自己换算成设计单位 */
 export interface WindowRect {
   top: number;
   bottom: number;
@@ -91,8 +48,7 @@ export abstract class PlatformBase {
   abstract readonly id: string;
 
   /**
-   * 开发版：编辑器预览和调试构建（cc/env 的 DEBUG），也就是 ./run.sh 打的包。./package.sh 打的包都是正式构建，不算开发版——
-   * 微信上传后的开发版、体验版也不算（打包的都要隐藏，体验版、审核时不能露出来）。
+   * 开发版：编辑器预览和调试构建（cc/env 的 DEBUG），也就是 ./run.sh 打的包。./package.sh 打的包都是正式构建，不算开发版。
    * 开发版才有的东西（难度调试页的作弊键等，devtools/）按它显示；测试模式本身看的是 platform.json 的 release（上架包没有，Boot）
    */
   isDevBuild(): boolean {
@@ -100,8 +56,8 @@ export abstract class PlatformBase {
   }
 
   /**
-   * 难度调试页的作弊键（金币、生命、进度）出不出：开发版都出；原生平台的测试包（package.sh 打的 APK、装手机的 iOS 包）也出，
-   * 只用真机测时靠它造测试场景。上架的 AAB / IPA、微信包都不出
+   * 难度调试页的作弊键（金币、进度）出不出：开发版都出；原生平台的测试包（package.sh 打的 APK、装手机的 iOS 包）也出，
+   * 只用真机测时靠它造测试场景。上架的 AAB / IPA 都不出
    */
   testCheats(): boolean {
     return DEBUG;
@@ -150,41 +106,21 @@ export abstract class PlatformBase {
     return false;
   }
 
-  /** 头像昵称；拒绝授权时返回 null（界面用默认头像和随机昵称） */
-  async getProfile(): Promise<Profile | null> {
-    return null;
-  }
-
-  /**
-   * 读排行榜的前 top 名（docs/01 第 4.14 节）。board 是游戏里的榜名（level 通关榜、week 本周放走的动物），
-   * 平台后台的编号由平台实现自己查（platform.json 的 games）
-   */
+  /** Read a platform board (services/rank.ts is the way in). Asks nobody to sign in */
   async getRankList(_board: string, _top: number): Promise<RankList> {
-    return { status: 'error', rows: [], me: null };
+    return { status: 'none', rows: [], me: null, stale: false };
   }
 
-  /** 榜上的数据是不是写死的示例（测试包、调试平台：不连平台的真榜），榜单页标一句「测试数据」 */
-  rankDemo(): boolean {
-    return false;
-  }
-
-  /** 请平台登录游戏账号（榜单页没登录时的「登录」键）。返回登上了没有 */
+  /** Opens the platform's own sign-in. Only for a key the player taps; true = signed in now */
   async rankSignIn(): Promise<boolean> {
     return false;
   }
 
-  /** 平台游戏账号上的自己（个人资料页）。没有游戏账号的平台回 error */
-  async gamePlayer(): Promise<GamePlayer> {
-    return { status: 'error', service: '', name: '', title: '', level: 0, demo: false };
-  }
-
-  /** 报一个成就的进度（percent 0–100，100 = 达成）。id 是游戏里的编号；重复报没关系 */
-  reportAchievement(_id: string, _percent = 100): void {}
-
-  /** 打开平台自带的成就界面。返回打开了没有（没登录、这一版没有是 false） */
-  async showAchievements(): Promise<boolean> {
-    return false;
-  }
+  /**
+   * 报一个成就的进度（percent 0–100，100 = 达成）。id 是游戏里的编号；重复报没关系。
+   * banner: reached just now, so the system may show its banner (Game Center; Play Games decides by itself)
+   */
+  reportAchievement(_id: string, _percent = 100, _banner = false): void {}
 
   /** 本地存档读写 */
   loadData(_key: string): string {
@@ -212,17 +148,11 @@ export abstract class PlatformBase {
    */
   cloudSave(_text: string, _progress: number, _replace?: string): void {}
 
-  /** 调起普通分享（不发奖励：微信禁止诱导分享，docs/01）。true 表示平台报告分享完成 */
-  async share(_payload: Record<string, unknown>): Promise<boolean> {
-    return false;
-  }
-
   /**
    * 交一个榜的分数（只增不减，平台留最高的）。没登录、这一版没有榜就丢掉。
-   * until：这个分数交到哪一刻为止（毫秒，UTC；0 = 一直有效）。周榜的分数只属于那一周，原生记着没交上的过了这一刻就扔。
-   * avatar：头像号（core/meta/avatar.ts，0 = 不带），跟着分数交上去，别人读榜时看得到（Game Center 的 context、Play 游戏服务的 scoreTag）
+   * until：这个分数交到哪一刻为止（毫秒，UTC；0 = 一直有效）。周榜的分数只属于那一周，原生记着没交上的过了这一刻就扔
    */
-  submitScore(_board: string, _value: number, _until = 0, _avatar = 0): void {}
+  submitScore(_board: string, _value: number, _until = 0): void {}
 
   vibrate(_kind: VibrateKind): void {}
 
@@ -284,13 +214,6 @@ export abstract class PlatformBase {
   }
 
   /**
-   * 右上角平台自带的按钮（微信小游戏的「胶囊」：··· 和关闭），游戏的顶栏要让开它。没有返回 null
-   */
-  menuButton(): WindowRect | null {
-    return null;
-  }
-
-  /**
    * 安全区（刘海、灵动岛、状态栏、底部手势条之外的区域）。返回 null = 用引擎的 sys.getSafeAreaRect()。
    * 调试平台用它模拟刘海屏
    */
@@ -308,7 +231,7 @@ export abstract class PlatformBase {
 
   /**
    * GET a text file (online levels, docs/15): the body, or null on any failure (offline, non-2xx, timeout).
-   * Web and native both have XMLHttpRequest; WeChat overrides with wx.request
+   * Web and native both have XMLHttpRequest
    */
   httpGet(url: string, timeoutMs = 10000): Promise<string | null> {
     return new Promise((resolve) => {
@@ -326,7 +249,7 @@ export abstract class PlatformBase {
     });
   }
 
-  /** 启动参数：网页是地址栏的 ?level=65&autoplay=1，小游戏是启动 query */
+  /** 启动参数：网页是地址栏的 ?level=65&autoplay=1 */
   launchQuery(): Record<string, string> {
     return {};
   }

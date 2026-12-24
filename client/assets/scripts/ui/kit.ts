@@ -20,7 +20,7 @@ import {
   tween,
 } from 'cc';
 import { DEBUG } from 'cc/env';
-import { frame, frameAsync, hasFrame, peek, uiFont, usePreviewFrame } from './res';
+import { frame, frameAsync, hasFrame, peek, uiFont } from './res';
 
 export const RES = 3;
 
@@ -104,9 +104,7 @@ const PART_INK: Record<string, Ink> = {
   'skin/f_key_green': ON_GREEN,
   'skin/f_key_red': ON_RED,
   'skin/f_node_green': ON_GREEN,
-  'skin/f_node_blue': ON_BLUE,
   'skin/f_node_purple': flatInk('#6B3CC4'),
-  'skin/f_node_gray': ON_GRAY,
   'skin/f_badge': ON_RED,
   'skin/f_node_orange': flatInk('#C2410C'),
   'skin/f_node_pale': ON_LIGHT,
@@ -129,10 +127,7 @@ export function inkOf(n: Node | null): Ink {
   return ON_DARK;
 }
 
-export const DARK_INK = ON_DARK;
 export const LIGHT_INK = ON_LIGHT;
-/** 染了色的白色部件（稀有度名牌）上：白字、不描边 */
-export const WHITE_INK: Ink = { text: COLOR.white, accent: COLOR.yellow, glyph: null, outline: null };
 
 /** 界面上的数字：取整，不加千分位逗号（100449 就显示 100449） */
 export function fmt(n: number): string {
@@ -225,7 +220,7 @@ function showFrame(n: Node, path: string, w?: number, h?: number): void {
     void frameAsync(path).then((sf) => {
       if (!n.isValid || wanted.get(n) !== seq) return;
       if (sf) return setFrame(n, sf, w, h);
-      // 包里有这张图但这次没读下来（微信弱网、没预读的图）：节点还在、还要显示这张图就过一会儿再试，
+      // 包里有这张图但这次没读下来（没预读的图）：节点还在、还要显示这张图就过一会儿再试，
       // 间隔逐次加倍、最多再试 5 次；节点销毁或换了别的图（seq 变了）就停
       if (hasFrame(path) && wait <= IMG_RETRY_MAX) setTimeout(() => load(wait * 2), wait * 1000);
     });
@@ -236,7 +231,7 @@ function showFrame(n: Node, path: string, w?: number, h?: number): void {
 const IMG_RETRY_FIRST = 3;
 const IMG_RETRY_MAX = 48;
 
-// ---- 特效小图的对象池（微信性能报告的建议：减少临时对象和垃圾回收）。
+// ---- 特效小图的对象池（减少临时对象和垃圾回收）。
 // 火花、水波、彩纸、冒泡这类一闪而过、源源不断的小图，播完不销毁，收回来下次接着用。
 // 只给不带染色规则的图用（不在 PART_INK 里、不是 skin/f_g_ 图标）；取出时位置、缩放、角度、颜色、透明度都复位成新建时的样子。
 const fxPool: Node[] = [];
@@ -279,22 +274,18 @@ export function lazyImg(parent: Node, path: string, w: number, h?: number): Node
   const n = box(path, parent, w, h ?? w);
   const sp = n.addComponent(Sprite);
   sp.sizeMode = Sprite.SizeMode.CUSTOM;
-  const scoped = path.startsWith('skins/') || path.startsWith('themes/');
   const load = (wait: number): void => {
     if (!isValid(n, true)) return;
-    const show = (f: SpriteFrame | null, retain?: () => () => void): void => {
+    void frameAsync(path).then((f) => {
       if (!isValid(n, true)) return;
       if (f) {
-        if (retain) n.once(Node.EventType.NODE_DESTROYED, retain());
         sp.spriteFrame = f;
         if (h === undefined) size(n, w, (f.originalSize.height * w) / f.originalSize.width);
         return;
       }
-      // 包里有图但读失败（如微信断网）：还在用的占位节点继续重试。
+      // 包里有图但读失败：还在用的占位节点继续重试
       if (hasFrame(path)) setTimeout(() => load(Math.min(wait * 2, 60)), wait * 1000);
-    };
-    if (scoped) usePreviewFrame(path, show);
-    else void frameAsync(path).then((f) => show(f));
+    });
   };
   load(3);
   return n;
@@ -311,17 +302,10 @@ const ALIAS: Record<string, [string, 'plate' | 'nine']> = {
   // 容器里的格子：浅蓝
   'kit/row': ['skin/f_inset', 'nine'],
   // 凸起的蓝色块：列表行、商品卡、技能键
-  'kit/panel_blue': ['skin/f_block', 'nine'],
   'kit/row_blue': ['skin/f_block', 'nine'],
   'kit/cell_gold': ['skin/f_block_gold', 'nine'],
-  'kit/title_plate': ['skin/f_plate_blue', 'plate'],
   'kit/btn_green': ['skin/j_btn_green', 'plate'],
-  'kit/btn_blue': ['skin/j_btn_blue', 'plate'],
-  'kit/btn_yellow': ['skin/j_btn_amber', 'plate'],
-  'kit/btn_red': ['skin/j_btn_red', 'plate'],
-  'kit/btn_gray': ['skin/j_btn_gray', 'plate'],
   'kit/tag_red': ['skin/j_btn_red', 'plate'],
-  'kit/tag_amber': ['skin/j_btn_amber', 'plate'],
   'kit/slot': ['skin/f_slot', 'nine'],
   'kit/slot_warn': ['skin/f_slot_warn', 'nine'],
   'kit/bar_track': ['skin/f_bar_track', 'plate'],
@@ -330,17 +314,12 @@ const ALIAS: Record<string, [string, 'plate' | 'nine']> = {
   'kit/bar_green': ['skin/f_bar_green', 'plate'],
   'kit/bar_blue': ['skin/f_bar_blue', 'plate'],
   'kit/bar_purple': ['skin/f_bar_purple', 'plate'],
-  'kit/seg_bg': ['skin/f_bar_track_light', 'plate'],
-  'kit/seg_on': ['skin/j_btn_blue', 'plate'],
 };
 /** img() 用的名字 → 平面部件的图 */
 const IMG_ALIAS: Record<string, string> = {
   'kit/round_green': 'skin/f_key_green',
-  'kit/round_red': 'skin/f_key_red',
-  'kit/round_blue': 'skin/f_key_blue',
   'kit/dot_red': 'skin/f_dot',
   'kit/orb': 'skin/j_orb',
-  'kit/orb_small': 'skin/j_orb',
   // 放在按钮、图标键上的图标：平面的白色图标
   'kit/ic_back': 'skin/f_g_back',
   'kit/ic_x': 'skin/f_g_x',
@@ -555,12 +534,6 @@ export function fit(l: Label, maxW: number, base = l.fontSize, min = 20): void {
 
 /** 调试构建里每次 fit 缩了字的记录（文字、原字号、缩到几号、需要多宽、能放多宽） */
 export const fitLog: { text: string; base: number; size: number; need: number; room: number }[] = [];
-
-/** 一行里左边标题、右边小字状态，一共 room 宽：右边最多占一半，剩下的给左边，中间至少留 gap */
-export function fitPair(left: Label, right: Label, room: number, leftBase: number, rightBase: number, gap = 14): void {
-  fit(right, room * 0.5, rightBase);
-  fit(left, room - textWidth(right) - gap, leftBase);
-}
 
 /**
  * 页标题牌（各页统一：同一块牌、同一个高度和字号，牌的宽度跟着字走）。
@@ -807,34 +780,6 @@ export function button(parent: Node | null, o: BtnOpts): Btn {
   return b;
 }
 
-/** 次按钮里放两行字：上面主文字（可带图标），下面小字（可带图标）。都放在按钮的 row 里，按下时一起下沉 */
-export function twoLines(b: Btn, main: string, sub: string, subIcon: string | null, mainIcon: string | null = null): void {
-  const row = b.node.getChildByName('row') as Node;
-  const top = box('l1', row);
-  at(top, 0, 15);
-  const parts1: Node[] = [];
-  if (mainIcon) parts1.push(img(top, mainIcon, 40, 40, 'ic'));
-  parts1.push(text(top, main, 34).node);
-  const bot = box('l2', row);
-  at(bot, 0, -22);
-  const parts2: Node[] = [];
-  if (subIcon) parts2.push(img(bot, subIcon, 28, 28, 'ic'));
-  parts2.push(text(bot, sub, 26).node);
-  for (const parts of [parts1, parts2]) {
-    const ws = parts.map((n) => {
-      const l = n.getComponent(Label);
-      if (l) l.updateRenderData(true);
-      return (n.getComponent(UITransform) as UITransform).width;
-    });
-    const total = ws.reduce((x, y) => x + y, 0) + 6 * (ws.length - 1);
-    let x = -total / 2;
-    parts.forEach((n, i) => {
-      at(n, x + ws[i] / 2, 0);
-      x += ws[i] + 6;
-    });
-  }
-}
-
 /** 图标键（设置、加号、返回、关闭）：纯色圆角方块 + 底下一道粗边 + 白色图标；按下缩一点并压暗。fn 为 null 时只是个摆设（外面整块可点） */
 export function keyButton(parent: Node, color: 'blue' | 'green' | 'red', glyph: string, s: number, fn: (() => void) | null, glyphScale = 0.56): Node {
   const n = img(parent, `skin/f_key_${color}`, s, s, 'key');
@@ -846,12 +791,7 @@ export function keyButton(parent: Node, color: 'blue' | 'green' | 'red', glyph: 
   return n;
 }
 
-/** The grey plate over a part of a card that is not open yet (its padlock and level go on it) */
-export function lockPlate(parent: Node, w: number, h: number): Node {
-  return plate(parent, BTN_OFF, w, h, 'lock');
-}
-
-/** 信息条（金币、生命、关卡号）：白色圆角小条，左边图标 + 深蓝数字 */
+/** 信息条（金币、关卡号）：白色圆角小条，左边图标 + 深蓝数字 */
 export interface Capsule {
   node: Node;
   label: Label;

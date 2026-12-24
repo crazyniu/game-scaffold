@@ -13,11 +13,10 @@ import * as Rules from '../core/demo/rules';
 import { GameState, Status } from '../core/demo/rules';
 import type { GameEvent } from '../core/demo/rules';
 import { levelMayRelayout } from '../core/relayout';
-import { Rng } from '../core/rng/rng';
 import { App } from '../services/app';
 import { buzz, sfx } from '../services/audio';
 import * as fx from '../ui/fx';
-import { language, tr } from '../ui/i18n';
+import { tr } from '../ui/i18n';
 import { coinPill, settingsKey } from '../ui/keys';
 import { BoosterKey, boosterKey, ComboChip, outlined, plusChip } from '../ui/parts';
 import { at, blockInput, box, Capsule, capsule, COLOR, fmtCoins, fxImg, img, INK, lazyImg, opacity, recycleFx, setSlice, size, sizeOf, slice, text, textWidth, tint } from '../ui/kit';
@@ -34,12 +33,7 @@ import { kindBanner, kindTag, levelKind } from './levelKind';
 
 export interface GameArg {
   level: number;
-  daily?: boolean;
-  /** 每日挑战：这局算哪一天的（进场时定，过了零点结算也算进场那天） */
-  day?: number;
-  /** 每日挑战的重试怎么付（看过广告 / 金币）；不给 = 当天的免费次 */
-  pay?: 'ad' | 'coins';
-  /** 难度调试页的演示：电脑按参考解替玩家点，不记成绩、不扣命 */
+  /** 难度调试页的演示：电脑按参考解替玩家点，不记成绩 */
   demo?: 'route';
 }
 
@@ -85,25 +79,20 @@ export class GamePage extends Page {
   /** 局内时钟（秒），连击窗口用 */
   clock = 0;
   moved = false;
-  /** 这一局的每日任务进度、level_end 记过了没有（Flow.endRun） */
+  /** 这一局的 level_end 记过了没有（Flow.endRun） */
   tallied = false;
-  /** 重打已经过了的主线关（每日挑战、演示不算） */
+  /** 重打已经过了的主线关（演示不算） */
   replay = false;
   ended = false;
   paused = false;
   /** 本关各技能用了几次 */
   used: Record<string, number> = {};
-  /** 强制教学用掉的那几次（不算进星级的道具数） */
-  freebies = 0;
-  /** 技能以外算「用了道具」的：复活 */
-  extras = 0;
   /** 这一关要强制教的新技能（解锁关第一次能用上时压暗全屏只让点它）；"" = 没有 */
   tutor = '';
   demoStep = 0;
-  /** 玩法：图案号 → 图（收藏卡的前几张，换玩法时换成自己的图） */
+  /** 玩法：图案号 → 图（game_ui.json 的 pieces，换玩法时换成自己的图） */
   private frames: string[] = [];
   private undoSnap: GameState | null = null;
-  private rng = new Rng(Date.now() >>> 0);
 
   // ---- 画面
   private bg!: Node;
@@ -150,11 +139,6 @@ export class GamePage extends Page {
   /** What an open popup does again after a window change (pause: its banner) */
   afterRelayout: (() => void) | null = null;
 
-  /** 星级按它算：这一关用了几样道具（技能 + 复活，强制教学那几次不算） */
-  get items(): number {
-    return Math.max(0, this.usedAll - this.freebies) + this.extras;
-  }
-
   get usedAll(): number {
     return Object.values(this.used).reduce((a, b) => a + b, 0);
   }
@@ -163,19 +147,14 @@ export class GamePage extends Page {
     return this.undoSnap !== null;
   }
 
-  /** 这一关的关卡号，每日挑战是 0（「前几关技能免费」不算每日挑战） */
-  get freeLevelId(): number {
-    return this.arg.daily ? 0 : this.arg.level;
-  }
-
-  /** 这一局消掉了几组（每日任务用） */
+  /** 这一局的主计数：消掉了几组（排行榜、成就用，game/honors.ts） */
   get cleared(): number {
     return this.s ? this.s.cleared : 0;
   }
 
   skillFree(id: string): boolean {
     const eco = App.config.eco;
-    return Skills.levelFree(eco, this.freeLevelId, this.usedAll) || Skills.freeAvailable(App.save.data, id, eco);
+    return Skills.levelFree(eco, this.arg.level, this.usedAll) || Skills.freeAvailable(App.save.data, id, eco);
   }
 
   build(root: Node): void {
@@ -228,12 +207,12 @@ export class GamePage extends Page {
     const { config, save } = App;
     const id = this.arg.level;
     const file = Meta.levelFile(id, config.levelCount);
-    const ease = this.arg.daily || this.arg.demo ? 0 : Meta.easeFor(save.data, config.eco, id);
+    const ease = this.arg.demo ? 0 : Meta.easeFor(save.data, config.eco, id);
     try {
-      // 玩法：读关卡。微信版资源在网上，读不下来就提示、回主页（不扣命）。
+      // 玩法：读关卡。读不下来就提示、回主页。
       // 读到的先放在局部变量里：等的时候又开了一局的话，旧的那次什么都不能写到页面上
       const lv = await config.loadLevel(file, ease, this.arg.demo ? 0 : labTray());
-      const frames = config.cards.slice(0, lv.kinds).map((c) => `card/${c.id}`);
+      const frames = config.ui.pieces.slice(0, lv.kinds);
       await loadFrames([...frames, ...gameFrames()]).catch(() => loadFrames(frames));
       if (gen !== this.loadGen) return;
       // result page pictures load in the background now, so the win doesn't wait for them
@@ -253,21 +232,18 @@ export class GamePage extends Page {
     ui.busy(false);
     // 读的时候已经离开了（返回键、切页）
     if (ui.currentName !== 'game') return;
-    if (!Flow.payDaily(this)) return;
     this.s = GameState.fromLevel(this.lv);
-    if (this.arg.daily || this.arg.demo) this.s.clock = Infinity;
+    if (this.arg.demo) this.s.clock = Infinity;
     this.combo = new Combo();
     this.comboTier = -1;
     this.clock = 0;
     this.settleAt = 0;
     this.moved = false;
     this.tallied = false;
-    this.replay = !this.arg.daily && !this.arg.demo && id < save.data.level;
+    this.replay = !this.arg.demo && id < save.data.level;
     this.ended = false;
     this.paused = false;
     this.used = {};
-    this.freebies = 0;
-    this.extras = 0;
     this.undoSnap = null;
     this.demoStep = 0;
     this.autoT = 0;
@@ -345,7 +321,7 @@ export class GamePage extends Page {
       this.clockCap = capsule(this.stage, 0, h, null, mmss(this.s.clock), 34, 'skin/f_hud', '00:00');
       at(this.clockCap.node, midIn(top.name, sizeOf(this.clockCap.node).w), top.name.y);
     } else {
-      const name = outlined(this.stage, this.arg.daily ? tr('UI_TAB_DAILY') : tr('UI_LEVEL', this.arg.level), TITLE, top.name.to - top.name.from, 'center', 24);
+      const name = outlined(this.stage, tr('UI_LEVEL', this.arg.level), TITLE, top.name.to - top.name.from, 'center', 24);
       at(name.node, midIn(top.name, textWidth(name)), top.name.y);
     }
     this.counters(top.goals);
@@ -432,7 +408,7 @@ export class GamePage extends Page {
   refreshSkills(): void {
     const save = App.save.data;
     const eco = App.config.eco;
-    const lvl = this.arg.daily ? save.level : Math.max(save.level, this.arg.level);
+    const lvl = Math.max(save.level, this.arg.level);
     this.coins.set(fmtCoins(save.coins));
     this.boosters.forEach((v, id) => {
       v.locked = !Skills.isUnlocked(eco, id, lvl);
@@ -475,7 +451,7 @@ export class GamePage extends Page {
   private skillUsable(id: string): boolean {
     const v = this.boosters.get(id);
     if (!v || v.locked) return false;
-    const why = Skills.canUse(App.save.data, App.config.eco, id, this.used[id] ?? 0, this.freeLevelId, this.usedAll);
+    const why = Skills.canUse(App.save.data, App.config.eco, id, this.used[id] ?? 0, this.arg.level, this.usedAll);
     return (why === '' || why === 'empty') && Flow.hasEffect(this, id) === null;
   }
 
@@ -509,7 +485,6 @@ export class GamePage extends Page {
     this.clearHint();
     if (!this.moved) {
       this.moved = true;
-      Flow.onFirstMove(this);
     }
     this.play(ev);
     this.refreshSkills();
@@ -574,7 +549,7 @@ export class GamePage extends Page {
           const show = Flow.settleWin(this);
           fx.delay(this.fly, 0.3, () => {
             this.celebrate();
-            fx.delay(this.fly, Number(App.config.ui.win.celebrate ?? 1), show);
+            fx.delay(this.fly, App.config.ui.win.celebrate, show);
           });
         });
       } else if (e.type === 'lose') {
@@ -618,7 +593,7 @@ export class GamePage extends Page {
 
   private hitCombo(x = 0): void {
     const eco = App.config.eco;
-    const r = this.combo.hit(this.clock, eco.combo, this.rng, this.arg.daily === true && App.featureOpen('album'));
+    const r = this.combo.hit(this.clock, eco.combo);
     if (this.ended && this.s.status !== Status.WON) return;
     if (r.tier >= 0) sfx('hit', r.count - eco.combo.startAt);
     if (r.count >= 2) {
@@ -634,7 +609,6 @@ export class GamePage extends Page {
     this.setFever(r.tier, col);
     this.pulseFrame();
     if (r.tier_up) this.praise(tr(eco.combo.tiers[r.tier].key), r.tier, col);
-    if (r.card) Flow.comboCard(this);
   }
 
   /** Coins of a combo fly from the strip into the coin pill above it; the "+N" beside the pill counts them (paid out when the level is won) */
@@ -733,7 +707,7 @@ export class GamePage extends Page {
     if (loud) sfx('firework');
   }
 
-  /** 连击升档：夸奖词砸下来（中文用艺术字图），整屏闪、放射光、冲击波、屏幕震、彩纸；高档再放烟花 */
+  /** 连击升档：夸奖词砸下来，整屏闪、放射光、冲击波、屏幕震、彩纸；高档再放烟花 */
   private praise(word: string, tier: number, col: Color): void {
     const y = (this.fieldTop + this.fieldBottom) / 2;
     if (this.praiseNode?.isValid) this.praiseNode.destroy();
@@ -748,11 +722,7 @@ export class GamePage extends Page {
     star.setScale(0.2, 0.2, 1);
     tween(star).to(0.2, { scale: new Vec3(1.1, 1.1, 1) }, { easing: 'quadOut' }).to(0.12, { scale: new Vec3(1, 1, 1) }).start();
     tween(star).by(1.4, { angle: -50 }).start();
-    const ww = 290;
-    const node =
-      language() === 'zh_CN'
-        ? img(holder, `skin/j_praise_${tier + 1}`, ww, (ww * (tier === 2 ? 341 : 381)) / 660, 'word')
-        : text(holder, word, 68, { color: PRAISE_FILL[tier] ?? COLOR.white, outline: COLOR.navy, outlineWidth: 6 }).node;
+    const node = text(holder, word, 68, { color: PRAISE_FILL[tier] ?? COLOR.white, outline: COLOR.navy, outlineWidth: 6 }).node;
     at(node, 0, 6);
     node.setScale(2.4, 2.4, 1);
     node.angle = -8;
@@ -914,7 +884,7 @@ export class GamePage extends Page {
     const { y, h } = room;
     // As wide as its longest form, so it stays put all level
     this.progress = capsule(this.stage, 0, h, 'icon/task_win', '', 27, 'skin/f_hud', `${this.total}/${this.total}`);
-    const kind = this.arg.daily ? 'normal' : levelKind(this.arg.level);
+    const kind = levelKind(this.arg.level);
     const w = sizeOf(this.progress.node).w;
     const tag = (this.kindTagNode = kind === 'normal' ? null : kindTag(this.stage, kind, 40, 'kindTag', room.to - room.from - w - 8));
     const all = w + (tag ? 8 + sizeOf(tag).w : 0);
@@ -925,7 +895,7 @@ export class GamePage extends Page {
 
   /** 开局说明看完后：难关、超难关出横幅 */
   showIntro(): void {
-    const kind = this.arg.daily || this.arg.demo ? 'normal' : levelKind(this.arg.level);
+    const kind = this.arg.demo ? 'normal' : levelKind(this.arg.level);
     if (kind === 'normal' || this.ended) return;
     const b = kindBanner(this.stage, kind);
     this.kindBannerNode = b;

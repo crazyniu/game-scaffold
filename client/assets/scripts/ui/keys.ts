@@ -12,7 +12,7 @@ export function hudRow(): TopRow {
   return topRow(App.config.layout, Screen);
 }
 
-/** Settings, alone at the right end of the top row (WeChat: first in the capsule's row) */
+/** Settings, alone at the right end of the top row */
 export function settingsKey(parent: Node, fn: () => void): Node {
   const r = hudRow().settings;
   const n = keyButton(parent, 'blue', 'kit/ic_gear', r.w, fn);
@@ -22,7 +22,7 @@ export function settingsKey(parent: Node, fn: () => void): Node {
 
 /** Size of the Back key; a page's title keeps clear of it */
 export function backSize(): number {
-  return Screen.cap ? App.config.layout.keys.capsule : App.config.layout.keys.back;
+  return App.config.layout.keys.back;
 }
 
 /** Back, top left of every page but home, on the head's line */

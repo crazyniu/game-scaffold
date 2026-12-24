@@ -1,7 +1,6 @@
 {
  "zh_CN": {
   "BOOT_FAIL": "网络不太好，加载失败",
-  "BOOT_HEALTH": "抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。\n适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。",
   "BOOT_NAME": "我的游戏",
   "BOOT_RETRY": "重试",
   "BOOT_TIP_1": "点没被压住的块",
@@ -9,13 +8,10 @@
   "BOOT_TIP_3": "卡住了试试洗牌",
   "BOOT_TIP_4": "走错一步可以撤销",
   "BOOT_TIP_5": "不知道点哪块就用提示",
-  "BOOT_TIP_6": "连击越高金币越多",
-  "BOOT_TIP_7": "每天来签到领奖励",
-  "BOOT_TIP_8": "收集卡片能集齐整本收藏册"
+  "BOOT_TIP_6": "连击越高金币越多"
  },
  "en": {
   "BOOT_FAIL": "Couldn't load. Check your connection",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Retry",
   "BOOT_TIP_1": "Tap tiles that aren’t covered",
@@ -23,13 +19,10 @@
   "BOOT_TIP_3": "Stuck? Try Shuffle",
   "BOOT_TIP_4": "Made a mistake? Undo it",
   "BOOT_TIP_5": "Not sure? Use a Hint",
-  "BOOT_TIP_6": "Bigger combos, more coins",
-  "BOOT_TIP_7": "Sign in daily for rewards",
-  "BOOT_TIP_8": "Collect cards to finish an album"
+  "BOOT_TIP_6": "Bigger combos, more coins"
  },
  "zh_TW": {
   "BOOT_FAIL": "網路不太好，載入失敗",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "我的遊戲",
   "BOOT_RETRY": "重試",
   "BOOT_TIP_1": "點沒被壓住的塊",
@@ -37,13 +30,10 @@
   "BOOT_TIP_3": "卡住了試試洗牌",
   "BOOT_TIP_4": "走錯一步可以復原",
   "BOOT_TIP_5": "不知道點哪塊就用提示",
-  "BOOT_TIP_6": "連擊越高金幣越多",
-  "BOOT_TIP_7": "每天來簽到領獎勵",
-  "BOOT_TIP_8": "收集卡片能集齊整本收藏冊"
+  "BOOT_TIP_6": "連擊越高金幣越多"
  },
  "ja": {
   "BOOT_FAIL": "読み込めませんでした。通信を確認してね",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "マイゲーム",
   "BOOT_RETRY": "もう一度",
   "BOOT_TIP_1": "上に何もないタイルをタップ",
@@ -51,13 +41,10 @@
   "BOOT_TIP_3": "困ったらまぜまぜ",
   "BOOT_TIP_4": "まちがえたら「もどす」",
   "BOOT_TIP_5": "迷ったらヒント",
-  "BOOT_TIP_6": "コンボが長いほどコインが増える",
-  "BOOT_TIP_7": "毎日ログインでボーナス",
-  "BOOT_TIP_8": "カードを集めて図鑑をコンプ"
+  "BOOT_TIP_6": "コンボが長いほどコインが増える"
  },
  "ko": {
   "BOOT_FAIL": "불러오지 못했어요. 연결을 확인해 주세요",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "마이 게임",
   "BOOT_RETRY": "다시 시도",
   "BOOT_TIP_1": "가려지지 않은 타일을 누르세요",
@@ -65,13 +52,10 @@
   "BOOT_TIP_3": "막히면 섞기를 써 보세요",
   "BOOT_TIP_4": "실수했다면 되돌리기",
   "BOOT_TIP_5": "모르겠으면 힌트를 써 보세요",
-  "BOOT_TIP_6": "콤보가 길수록 코인이 늘어나요",
-  "BOOT_TIP_7": "매일 출석하고 보상 받기",
-  "BOOT_TIP_8": "카드를 모아 도감을 완성해요"
+  "BOOT_TIP_6": "콤보가 길수록 코인이 늘어나요"
  },
  "de": {
   "BOOT_FAIL": "Laden fehlgeschlagen. Prüfe deine Verbindung",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Nochmal",
   "BOOT_TIP_1": "Tippe freie Steine an",
@@ -79,13 +63,10 @@
   "BOOT_TIP_3": "Fest? Versuch’s mit Mischen",
   "BOOT_TIP_4": "Fehler? Mach ihn rückgängig",
   "BOOT_TIP_5": "Unsicher? Nimm einen Tipp",
-  "BOOT_TIP_6": "Größere Combos, mehr Münzen",
-  "BOOT_TIP_7": "Hol dir jeden Tag deinen Bonus",
-  "BOOT_TIP_8": "Sammle Karten für volle Alben"
+  "BOOT_TIP_6": "Größere Combos, mehr Münzen"
  },
  "fr": {
   "BOOT_FAIL": "Échec du chargement. Vérifie ta connexion",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Réessayer",
   "BOOT_TIP_1": "Touche les tuiles libres",
@@ -93,13 +74,10 @@
   "BOOT_TIP_3": "Bloqué ? Essaie Mélange",
   "BOOT_TIP_4": "Une erreur ? Annule-la",
   "BOOT_TIP_5": "Hésitant ? Prends un indice",
-  "BOOT_TIP_6": "Plus de combo, plus de pièces",
-  "BOOT_TIP_7": "Reviens chaque jour pour ton cadeau",
-  "BOOT_TIP_8": "Collectionne les cartes pour finir un album"
+  "BOOT_TIP_6": "Plus de combo, plus de pièces"
  },
  "es": {
   "BOOT_FAIL": "No se pudo cargar. Revisa tu conexión",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Reintentar",
   "BOOT_TIP_1": "Toca las fichas libres",
@@ -107,13 +85,10 @@
   "BOOT_TIP_3": "¿Atascado? Prueba a mezclar",
   "BOOT_TIP_4": "¿Un error? Deshazlo",
   "BOOT_TIP_5": "¿Dudas? Usa una pista",
-  "BOOT_TIP_6": "Más combo, más monedas",
-  "BOOT_TIP_7": "Entra cada día por tu regalo",
-  "BOOT_TIP_8": "Colecciona cartas para completar álbumes"
+  "BOOT_TIP_6": "Más combo, más monedas"
  },
  "pt": {
   "BOOT_FAIL": "Falha ao carregar. Verifique sua conexão",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Tentar de novo",
   "BOOT_TIP_1": "Toque nas peças livres",
@@ -121,13 +96,10 @@
   "BOOT_TIP_3": "Travou? Use Mexer",
   "BOOT_TIP_4": "Errou? Desfaça",
   "BOOT_TIP_5": "Na dúvida? Use uma dica",
-  "BOOT_TIP_6": "Mais combo, mais moedas",
-  "BOOT_TIP_7": "Volte todo dia para ganhar presentes",
-  "BOOT_TIP_8": "Junte cartas para completar álbuns"
+  "BOOT_TIP_6": "Mais combo, mais moedas"
  },
  "it": {
   "BOOT_FAIL": "Caricamento non riuscito. Controlla la connessione",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Riprova",
   "BOOT_TIP_1": "Tocca le tessere libere",
@@ -135,13 +107,10 @@
   "BOOT_TIP_3": "Bloccato? Prova Mescola",
   "BOOT_TIP_4": "Errore? Annullalo",
   "BOOT_TIP_5": "Dubbi? Usa un aiuto",
-  "BOOT_TIP_6": "Più combo, più monete",
-  "BOOT_TIP_7": "Torna ogni giorno per il regalo",
-  "BOOT_TIP_8": "Raccogli carte per completare gli album"
+  "BOOT_TIP_6": "Più combo, più monete"
  },
  "ru": {
   "BOOT_FAIL": "Не удалось загрузить. Проверь интернет",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Повторить",
   "BOOT_TIP_1": "Нажимай на открытые фишки",
@@ -149,13 +118,10 @@
   "BOOT_TIP_3": "Застрял? Попробуй «Микс»",
   "BOOT_TIP_4": "Ошибся? Отмени ход",
   "BOOT_TIP_5": "Не уверен? Возьми совет",
-  "BOOT_TIP_6": "Больше комбо — больше монет",
-  "BOOT_TIP_7": "Заходи каждый день за подарком",
-  "BOOT_TIP_8": "Собирай карты, чтобы заполнить альбом"
+  "BOOT_TIP_6": "Больше комбо — больше монет"
  },
  "tr": {
   "BOOT_FAIL": "Yüklenemedi. Bağlantını kontrol et",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Tekrar dene",
   "BOOT_TIP_1": "Açık taşlara dokun",
@@ -163,13 +129,10 @@
   "BOOT_TIP_3": "Takıldın mı? Karıştır’ı dene",
   "BOOT_TIP_4": "Hata mı yaptın? Geri al",
   "BOOT_TIP_5": "Emin değil misin? İpucu al",
-  "BOOT_TIP_6": "Kombo büyüdükçe altın artar",
-  "BOOT_TIP_7": "Her gün gel, hediyeni al",
-  "BOOT_TIP_8": "Kart topla, albümü tamamla"
+  "BOOT_TIP_6": "Kombo büyüdükçe altın artar"
  },
  "id": {
   "BOOT_FAIL": "Gagal memuat. Cek koneksimu",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Coba lagi",
   "BOOT_TIP_1": "Ketuk ubin yang tidak tertutup",
@@ -177,13 +140,10 @@
   "BOOT_TIP_3": "Buntu? Coba Acak",
   "BOOT_TIP_4": "Salah langkah? Urungkan saja",
   "BOOT_TIP_5": "Bingung? Pakai Petunjuk",
-  "BOOT_TIP_6": "Kombo makin tinggi, koin makin banyak",
-  "BOOT_TIP_7": "Absen tiap hari untuk hadiah",
-  "BOOT_TIP_8": "Kumpulkan kartu untuk melengkapi album"
+  "BOOT_TIP_6": "Kombo makin tinggi, koin makin banyak"
  },
  "bn": {
   "BOOT_FAIL": "লোড হয়নি। ইন্টারনেট সংযোগ দেখো",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "আবার চেষ্টা",
   "BOOT_TIP_1": "যে টাইল ঢাকা নেই সেটায় ট্যাপ করো",
@@ -191,13 +151,10 @@
   "BOOT_TIP_3": "আটকে গেছ? শাফল করে দেখো",
   "BOOT_TIP_4": "ভুল চাল? আনডু করো",
   "BOOT_TIP_5": "বুঝতে পারছ না? হিন্ট নাও",
-  "BOOT_TIP_6": "বড় কম্বো, বেশি কয়েন",
-  "BOOT_TIP_7": "রোজ চেক-ইন করে পুরস্কার নাও",
-  "BOOT_TIP_8": "কার্ড জমিয়ে অ্যালবাম পূর্ণ করো"
+  "BOOT_TIP_6": "বড় কম্বো, বেশি কয়েন"
  },
  "vi": {
   "BOOT_FAIL": "Tải thất bại. Hãy kiểm tra mạng",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "Thử lại",
   "BOOT_TIP_1": "Chạm vào ô không bị che",
@@ -205,13 +162,10 @@
   "BOOT_TIP_3": "Bí rồi? Thử Xáo trộn",
   "BOOT_TIP_4": "Đi nhầm? Hãy Hoàn tác",
   "BOOT_TIP_5": "Chưa biết chọn? Dùng Gợi ý",
-  "BOOT_TIP_6": "Combo càng cao, xu càng nhiều",
-  "BOOT_TIP_7": "Điểm danh mỗi ngày để nhận quà",
-  "BOOT_TIP_8": "Sưu tầm thẻ để hoàn thành album"
+  "BOOT_TIP_6": "Combo càng cao, xu càng nhiều"
  },
  "th": {
   "BOOT_FAIL": "โหลด​ไม่​สำเร็จ ตรวจ​สอบ​การ​เชื่อม​ต่อ",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "ลอง​ใหม่",
   "BOOT_TIP_1": "แตะ​ไทล์​ที่​ไม่​ถูก​ทับ",
@@ -219,13 +173,10 @@
   "BOOT_TIP_3": "ติด​อยู่? ลอง​สับ​ไทล์",
   "BOOT_TIP_4": "พลาด​ไป? กด​ย้อน​กลับ​ได้",
   "BOOT_TIP_5": "ไม่​แน่ใจ? ใช้​คำ​ใบ้",
-  "BOOT_TIP_6": "คอมโบ​ยิ่ง​สูง เหรียญ​ยิ่ง​เยอะ",
-  "BOOT_TIP_7": "เช็ค​อิน​ทุก​วัน​รับ​รางวัล",
-  "BOOT_TIP_8": "สะสม​การ์ด​ให้​ครบ​อัลบั้ม"
+  "BOOT_TIP_6": "คอมโบ​ยิ่ง​สูง เหรียญ​ยิ่ง​เยอะ"
  },
  "hi": {
   "BOOT_FAIL": "लोड नहीं हुआ। कनेक्शन जांचें",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "दोबारा",
   "BOOT_TIP_1": "जो टाइल ढकी न हो, उस पर टैप करें",
@@ -233,13 +184,10 @@
   "BOOT_TIP_3": "अटक गए? शफ़ल आज़माएँ",
   "BOOT_TIP_4": "गलती हुई? अनडू करें",
   "BOOT_TIP_5": "समझ नहीं आ रहा? हिंट लें",
-  "BOOT_TIP_6": "बड़ा कॉम्बो, ज़्यादा कॉइन",
-  "BOOT_TIP_7": "रोज़ चेक-इन करें, इनाम पाएँ",
-  "BOOT_TIP_8": "कार्ड इकट्ठा कर एल्बम पूरा करें"
+  "BOOT_TIP_6": "बड़ा कॉम्बो, ज़्यादा कॉइन"
  },
  "ar": {
   "BOOT_FAIL": "تعذّر التحميل. تحقق من اتصالك",
-  "BOOT_HEALTH": "",
   "BOOT_NAME": "My Game",
   "BOOT_RETRY": "أعد المحاولة",
   "BOOT_TIP_1": "اضغط على البلاطات غير المغطاة",
@@ -247,8 +195,6 @@
   "BOOT_TIP_3": "علقت؟ جرّب الخلط",
   "BOOT_TIP_4": "أخطأت؟ تراجع عنها",
   "BOOT_TIP_5": "محتار؟ استخدم تلميحًا",
-  "BOOT_TIP_6": "كومبو أكبر، عملات أكثر",
-  "BOOT_TIP_7": "سجّل حضورك يوميًا واربح جوائز",
-  "BOOT_TIP_8": "اجمع البطاقات لإكمال الألبوم"
+  "BOOT_TIP_6": "كومبو أكبر، عملات أكثر"
  }
 }

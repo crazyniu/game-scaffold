@@ -3,11 +3,6 @@ import type { EconomyConfig } from '../config';
 import * as Rank from './rank';
 import { deepCopy, isObject } from '../util';
 import * as Daily from './daily';
-import * as DailyChallenge from './dailyChallenge';
-import * as LevelChest from './levelChest';
-import * as Lives from './lives';
-import * as Tasks from './tasks';
-import * as Wheel from './wheel';
 import type { SaveData } from './save';
 
 /**
@@ -22,25 +17,15 @@ export function create(eco: EconomyConfig): SaveData {
     level: 1,
     coins: 0,
     bestCombo: 0,
-    lives: Lives.fresh(eco),
-    chest: LevelChest.fresh(),
-    wheel: Wheel.fresh(),
     skillsGranted: {},
     tools: { ...eco.toolStart },
-    cards: {},
-    album: { claimed: [], final: false, frame: false },
-    challenge: DailyChallenge.fresh(),
     signin: { count: 0, lastDay: -1, claims: 0 },
     home: {
       gift: { day: -1, opened: 0 },
       market: { day: -1, items: [], sale: -1, bought: [], rerolls: 0 },
       stats: Rank.fresh(),
       achieved: [],
-      achClaimed: [],
-      avatar: '',
     },
-    week: { id: -1, cleared: 0, points: 0, taskClaimed: [] },
-    tasks: Tasks.fresh(),
     daily: Daily.fresh(-1),
     ads: { interstitialAt: -100000.0, interstitialLevel: 0, rewardedAt: -100000.0 },
     seenTips: {},
@@ -58,11 +43,11 @@ export function create(eco: EconomyConfig): SaveData {
 }
 
 /** 键不固定、值是数量的表（别的表只看键在不在，值不管） */
-const COUNT_MAPS = new Set(['tools', 'cards', 'tasks.prog', 'paid', 'paidTools']);
+const COUNT_MAPS = new Set(['tools', 'paid', 'paidTools']);
 /** 装字符串的数组（别的数组都装数字） */
-const TEXT_LISTS = new Set(['tasks.ids', 'iap', 'iapAll', 'home.market.items', 'home.achieved', 'home.achClaimed']);
+const TEXT_LISTS = new Set(['iap', 'iapAll', 'home.market.items', 'home.achieved']);
 /** 可有可无的文字字段：[表的路径, 字段] */
-const OPTIONAL_TEXT: [string, string][] = [['', 'avatar'], ['settings', 'lang']];
+const OPTIONAL_TEXT: [string, string][] = [['settings', 'lang']];
 
 /** 有限的数；写成字符串的数（"60"）也认。认不出返回 null */
 function toNumber(v: unknown): number | null {
@@ -184,21 +169,3 @@ export function markTip(save: SaveData, key: string): void {
   if (save.seenTips === undefined) save.seenTips = {};
   save.seenTips[key] = true;
 }
-
-/** 头像换成收藏里的卡面：只能选已经拥有的卡；传空串恢复平台头像。成功返回 true（docs/01） */
-export function setAvatar(save: SaveData, cardId: string): boolean {
-  if (cardId === '') {
-    delete save.avatar;
-    return true;
-  }
-  if (!(save.cards[cardId] > 0)) return false;
-  save.avatar = cardId;
-  return true;
-}
-
-/** 当前头像用的收藏卡 id；空串 = 平台头像 */
-export function avatarOf(save: SaveData): string {
-  const id = save.avatar ?? '';
-  return id && save.cards[id] > 0 ? id : '';
-}
-

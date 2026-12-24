@@ -9,7 +9,6 @@ Codex 画出来的竖图比商店的比例瘦长：带字的图标题在最上�
 输出 store/images/<商店>/<语言>/<序号>.jpg（JPEG 质量 92），和那种语言的文案放在同一个文件夹：
   app_store_6.3  1206×2622（2026 起 App Store Connect 必填的是这一档：6.1/6.3 英寸带灵动岛）、app_store_6.9  1320×2868、google_play  1080×1920；
   google_play/feature.jpg  1024×500（置顶大图，不带字，所有语言共用，只传默认语言）。
-不出微信的（用户 2026-12-06：不做微信小游戏版本）。
 同时把 store/listing.md 的文案按字段拆成文本文件，每种语言一个文件夹：
   google_play/<语言>/（另有 es_419、zh_HK 两份副本；app_store_* 另有 es_MX）  locale.txt（Play 后台的语言码）、title.txt、short_description.txt、full_description.txt
   app_store_6.9/<语言>/  locale.txt（App Store Connect 的语言）、name.txt、subtitle.txt、keywords.txt、promotional_text.txt、description.txt

@@ -438,7 +438,7 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
   });
 
   it('云端那份有字段类型不对：整份不用', () => {
-    for (const broken of [{ coins: '60' }, { coins: null }, { coins: -5 }, { level: '99' }, { savedAt: 'x' }, { tools: { shuffle: '3' } }, { lives: { count: null, stamp: 0, lastNow: 0, unlimitedUntil: 0 } }]) {
+    for (const broken of [{ coins: '60' }, { coins: null }, { coins: -5 }, { level: '99' }, { savedAt: 'x' }, { tools: { shuffle: '3' } }, { signin: { count: null, lastDay: -1, claims: 0 } }]) {
       const { save } = setup();
       const cloud = new FakeCloud();
       save.attachCloud(cloud);
@@ -452,12 +452,12 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
     const cloud = new FakeCloud();
     save.attachCloud(cloud);
     const d = otherDevice(30, 20, 1) as Record<string, unknown>;
-    delete d.tasks;
-    delete (d.daily as Record<string, unknown>).lifeAd;
+    delete d.home;
+    delete (d.daily as Record<string, unknown>).replay;
     cloud.send(d);
     assert.equal(save.data.level, 30);
-    assert.equal(save.data.daily.lifeAd, 0);
-    assert.deepEqual(save.data.tasks.ids, []);
+    assert.equal(save.data.daily.replay, 0);
+    assert.deepEqual(save.data.home.achieved, []);
   });
 
   it('写成了就推上去', () => {

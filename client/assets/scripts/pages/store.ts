@@ -14,7 +14,7 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { at, box, button, Capsule, fit, fmt, fmtCoins, hex, img, onTap, slice, text } from '../ui/kit';
 import { noAdsIcon } from '../ui/noAds';
-import { buyProduct, canRestorePurchases, coinsFly, onSale, priceOf, restorePurchases, skillIcon } from '../ui/popups';
+import { buyProduct, canRestorePurchases, coinsFly, onSale, priceOf, restorePurchases } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import type { Scroller } from '../ui/scroll';
 import { Page, enterStagger, headBottom, pageHead, pageScroller, ui } from '../ui/shell';
@@ -24,7 +24,7 @@ const NOADS_H = 210;
 const PACK_H = 250;
 const COIN_H = 350;
 /** 滚动区的上沿（屏幕坐标）：标题下面 */
-const LIST_TOP = (): number => headBottom(true) - 8;
+const LIST_TOP = (): number => headBottom() - 8;
 
 export class StorePage extends Page {
   private coins!: Capsule;
@@ -139,7 +139,7 @@ export class StorePage extends Page {
     const inset = boardCell(n, iw, PACK_H - 40, 'inset');
     at(inset, -w / 2 + 20 + iw / 2, 0);
     const skills = Object.entries(p.skills ?? {});
-    const cells: [string, string, number][] = [...(p.coins ? [['icon/coin', fmt(p.coins), 104] as [string, string, number]] : []), ...skills.map(([id, k]): [string, string, number] => [skillIcon(id), `×${k}`, 88])];
+    const cells: [string, string, number][] = [...(p.coins ? [['icon/coin', fmt(p.coins), 104] as [string, string, number]] : []), ...skills.map(([id, k]): [string, string, number] => [`icon/skill_${id}`, `×${k}`, 88])];
     const step = Math.min(128, (iw - 20) / cells.length);
     cells.forEach(([icon, num, s], k) => {
       const x = (k - (cells.length - 1) / 2) * step;

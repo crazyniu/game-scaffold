@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 文案：仓库根的 i18n/strings.csv（keys,zh_CN,en）→ client/assets/resources/i18n/strings.json。
 // 代码里一律用 key 取（tr()），不写死中文（CLAUDE.md 硬性约束 6）。用法：node tools/i18n.mjs [--check]
-// 加载页要的几条（BOOT_ 开头的 key）另写一份进 assets/boot/strings.json：加载页出来时 resources 还没下载（微信版放在网上）
+// 加载页要的几条（BOOT_ 开头的 key）另写一份进 assets/boot/strings.json：加载页出来时 resources 还没读
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

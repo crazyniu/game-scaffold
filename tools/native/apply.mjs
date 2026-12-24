@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 按仓库根目录的 game.json 改写各平台的构建配置和原生工程（docs/10-scaffold.md）。
-// ./package.sh 选择微信或原生平台 打包前自动跑；改了 game.json 也可以单独跑：node tools/native/apply.mjs
+// ./package.sh 打包前自动跑；改了 game.json 也可以单独跑：node tools/native/apply.mjs
 // 只改下面列出的那几处，别的不动；重复跑结果一样。
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -68,12 +68,12 @@ for (const l of appLangs) {
   if (blank(game.name[l])) throw new Error(`game.json 的 name 里缺 ${l}（或者是空的）`);
   if (blank(game.ios.trackingText[l])) throw new Error(`game.json 的 ios.trackingText 里缺 ${l}（或者是空的）`);
 }
-/** 广告总开关（game.json 的 ads.enabled）：关掉时三端都没有广告，原生包里不带广告 SDK */
+/** 广告总开关（game.json 的 ads.enabled）：关掉时哪一端都没有广告，原生包里不带广告 SDK */
 const adsOn = game.ads.enabled === true;
 /**
  * 上架包（package.sh 的 iOS IPA、Android AAB，GAME_RELEASE=1）才用 AdMob 后台的真实广告位；其它包（Xcode 工程、模拟器、APK、
  * run.sh 试玩）用 game.json 的 ads.test 里 Google 官方的测试广告位：测试时点到真广告会被 AdMob 判成无效流量。
- * AdMob 应用 ID 一直用真的（UMP 的同意弹窗按它在后台的设置出）。微信的广告位只有一套（微信官方的流量主）
+ * AdMob 应用 ID 一直用真的（UMP 的同意弹窗按它在后台的设置出）
  */
 const release = process.env.GAME_RELEASE === '1';
 const units = (platform) => (release || !game.ads.test?.[platform] ? game.ads[platform] : game.ads.test[platform]);
@@ -251,7 +251,7 @@ write(
   json({
     name: game.name,
     version: game.version,
-    languages: { app: game.languages.app, wechat: game.languages.wechat },
+    languages: { app: game.languages.app },
     adsEnabled: adsOn,
     // 设置里「隐私政策」打开的网页
     privacyPolicy: game.privacyPolicy ?? '',
@@ -259,12 +259,12 @@ write(
     discord: game.discord ?? '',
     // 难度调试页（测试模式里的入口）开不开；上架包不管它，一律没有（下面的 storeRelease）
     levelLab: game.levelLab !== false,
-    // 测试包（package.sh 打的 APK、给手机装的 iOS 包，不是上架的 AAB / IPA）的难度调试页带作弊键（金币、生命、进度），
-    // 真机上造测试场景用（docs/10 第 9 节）。只有原生平台认它，微信包写了也不出
+    // 测试包（package.sh 打的 APK、给手机装的 iOS 包，不是上架的 AAB / IPA）的难度调试页带作弊键（金币、进度），
+    // 真机上造测试场景用（docs/10 第 9 节）。只有原生平台认它
     testCheats: process.env.GAME_CHEATS === '1' && !release,
     // 上架包（IPA、AAB）：没有测试模式、难度调试页、机器人代打、广告测试（Boot.ts）
     storeRelease: release,
-    ads: { ios: units('ios'), android: units('android'), wechat: game.ads.wechat },
+    ads: { ios: units('ios'), android: units('android') },
     // 哪几端开了云存档：没开的不用每次写存档都把整份传给原生
     cloudSave: cloud,
     // 排行榜、成就在各平台后台的编号（没配的那一端是空的：没有排行榜入口）
@@ -278,7 +278,7 @@ write(
 
 // 2. 各平台的 Cocos 构建配置
 const buildConfig = (platform) => join(CLIENT, 'build-config', `${platform}.json`);
-for (const platform of ['ios', 'android', 'wechatgame']) {
+for (const platform of ['ios', 'android']) {
   const path = buildConfig(platform);
   if (!existsSync(path)) continue;
   edit(path, (s) => {
@@ -287,11 +287,9 @@ for (const platform of ['ios', 'android', 'wechatgame']) {
     if (platform === 'ios') {
       c.name = projectName;
       c.packages.ios = { ...c.packages.ios, packageName: game.ios.bundleId, developerTeam: game.ios.team ?? '', targetVersion: game.ios.minVersion };
-    } else if (platform === 'android') {
+    } else {
       c.name = projectName;
       c.packages.android = { ...c.packages.android, packageName: game.android.packageName, apiLevel: game.android.targetSdk };
-    } else {
-      c.packages.wechatgame = { ...c.packages.wechatgame, appid: game.wechat.appid };
     }
     return json(c);
   });

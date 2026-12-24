@@ -54,21 +54,14 @@
     "scale": 0.85
   },
   "timing": {
-    "_comment": "秒。没有引擎插屏的平台（微信）：fadeIn 笑脸和字标淡入 → hold 停住（其间 blinkAt 秒时眨眼 blinkFor 秒，官网是 4 秒一轮里闭眼 6%）→ fadeOut 整页淡出。afterEngine：接在引擎插屏后面（引擎已经淡入完）：一出来就是满的，停 hold 秒（blinkAt 秒时眨眼）再淡出",
-    "fadeIn": 0.35,
-    "hold": 1.0,
-    "blinkAt": 0.4,
+    "_comment": "秒。接在引擎插屏后面（引擎已经淡入完）：一出来就是满的，停 hold 秒（blinkAt 秒时眨眼 blinkFor 秒，官网是 4 秒一轮里闭眼 6%），fadeOut 整页淡出",
+    "hold": 0.6,
+    "blinkAt": 0.15,
     "blinkFor": 0.24,
-    "fadeOut": 0.4,
-    "afterEngine": {
-      "hold": 0.6,
-      "blinkAt": 0.15,
-      "blinkFor": 0.24,
-      "fadeOut": 0.4
-    }
+    "fadeOut": 0.4
   },
   "engine": {
-    "_comment": "Cocos 引擎插屏（项目设置 → 插屏设置，存在 client/settings/v2/packages/builder.json，图是 client/settings/splash-logo.png；make.py 生成，别在编辑器里手改）。引擎只会把 logo 淡入；totalTime 毫秒，期间 logo 从透明淡到满（cubicOut），到点进游戏，游戏代码接着画同一个画面（眨眼、淡出）。微信小游戏不出引擎插屏。logoCenterY、logoHeight 是引擎写死的：图的中心在屏幕高度 7/12 处（从下往上），图高 = 屏幕高 × 0.185 × displayRatio",
+    "_comment": "Cocos 引擎插屏（项目设置 → 插屏设置，存在 client/settings/v2/packages/builder.json，图是 client/settings/splash-logo.png；make.py 生成，别在编辑器里手改）。引擎只会把 logo 淡入；totalTime 毫秒，期间 logo 从透明淡到满（cubicOut），到点进游戏，游戏代码接着画同一个画面（眨眼、淡出）。logoCenterY、logoHeight 是引擎写死的：图的中心在屏幕高度 7/12 处（从下往上），图高 = 屏幕高 × 0.185 × displayRatio",
     "totalTime": 1000,
     "logoCenterY": 0.5833333333,
     "logoHeight": 0.185

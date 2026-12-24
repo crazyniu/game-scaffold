@@ -10,7 +10,7 @@ Peer games are referenced only for the **genre mood** (bright, rounded, saturate
 - use character or place names from existing games, cartoons or films;
 - feed other games' screenshots to Codex as image-to-image input (style references are only our own images).
 
-This is not only a rule: WeChat, Google Play and the App Store remove apps, even ban accounts, for look-alike art, and copyright / trademark registration fails.
+This is not only a rule: Google Play and the App Store remove apps, even ban accounts, for look-alike art, and copyright / trademark registration fails.
 
 ## 2. What a new game decides first (fill in this section at kickoff)
 
@@ -30,7 +30,7 @@ The scaffold UI is **flat solid colour** (rejected: glossy jelly, full-width dar
 | Kind | Size (px) | Format | Location |
 |---|---|---|---|
 | Design resolution | 750 x 1334 | - | Portrait; images are 3x (display size = pixels / 3) |
-| Collection cards / gameplay tiles | 360 x 360 (shown ~120) | PNG transparent, 256 colours | `client/assets/resources/card/<id>.png`, same facing, 8 px transparent margin |
+| Gameplay pieces | 360 x 360 (shown ~120) | PNG transparent, 256 colours | `resources/ui/piece/<id>.png` (sample: `p01`-`p16`, listed in `pieces` in `game_ui.json`), same facing, 8 px transparent margin |
 | Icons (entries, boosters, coins, chests...) | 288-384 square | PNG transparent, 256 colours | `resources/ui/icon/`; a booster icon set may be drawn in one Codex image (same size, weight, lighting) and sliced, but see §5 "one icon per image" for UI icon sets |
 | Home / chapter backgrounds | 1024 x 1536 | JPG quality 85 | `resources/ui/bg/home.jpg`, `chapter_<id>.jpg` |
 | Hero of home | 1100 x 1000, its foot on the lower edge | PNG transparent, 256 colours | `resources/ui/home/hero.png` |
@@ -40,20 +40,18 @@ The scaffold UI is **flat solid colour** (rejected: glossy jelly, full-width dar
 | App icon | 1024 x 1024 | PNG | `art/approved/logo/logo_1024.png` -> `./run.sh native-icons` makes all platform sizes and the store icons. Optional Android adaptive layers `icon_fg_1024.png` / `icon_bg_1024.png` in the same folder (108 dp = 1024 px, keep the subject inside the centre 66 dp circle); `tools/native/icon_layers.py` builds all three from a mascot cut-out `icon_mascot.png`. The iOS launch screen colour comes from `studio/make.py` |
 | Flat UI parts | Code-drawn | PNG | `resources/ui/skin/f_*`, `j_btn_*`, `python3 tools/art/flat_skin.py` |
 | Effect bits (glow, rings, stars, confetti) | Code-drawn (SVG) | PNG | `resources/ui/kit/`, `node client/tools/art/kit.mjs` |
-| Lettering (praise words) | Codex | PNG | `resources/ui/skin/j_praise_1..4` (Chinese, used only in Chinese; other languages use text) |
 | Store images | `docs/13` §3 | JPG / PNG | `store/images/` (`./store/gen.sh` + `tools/store/export.py`) |
 
 - One texture at most 2048 x 2048; shipped PNGs are all quantised to a 256-colour palette with fixed transparent edges (`./run.sh art-compress`, checked by `./run.sh check`; flat parts in `ui/skin` have many gradients, stay full colour and only get edge fixes, §6).
-- Draw in code whatever UI can be drawn in code (package size): panels, buttons, bars, cells, glows are code-drawn; bitmaps only for characters, cards, icons, backgrounds and a little key art.
-- No text drawn into images (languages change); exceptions: Chinese-only lettering, store images, short baked words (§5).
+- Draw in code whatever UI can be drawn in code (package size): panels, buttons, bars, cells, glows are code-drawn; bitmaps only for characters, pieces, icons, backgrounds and a little key art.
+- No text drawn into images (languages change); exceptions: store images, short baked words (§5).
 - File names lower-case with underscores.
 
-## 4. Characters and collection cards
+## 4. Characters and pieces
 
 - **Tiles on screen together must be told apart at a glance**: dedupe by main-colour difference (Lab delta) and silhouette, not colour names. Acceptance: scaled to 64 px and greyscale, any two that can share a level are still distinguishable.
-- **Higher rarity looks more special**: common plain; uncommon one small accessory; rare adds pearls, a flower crown, a soft glow; epic must beat all others (gems, crown, starry pattern, glow); legendary gold patterns and star bursts. Card frames are coloured by rarity (`docs/09` §2).
 - Names original, two or three syllables / characters, cute and colloquial; one set per language, no clash with existing games or characters, avoid local swear words (`docs/10` §8).
-- The list goes into `config/cards.json` and copy `CARD_<ID>`; drawing starts after the owner reviews it.
+- The list of pieces is written down first; drawing starts after the owner reviews it.
 
 ## 5. Codex image flow
 
@@ -80,7 +78,7 @@ codex exec --skip-git-repo-check --sandbox workspace-write -m gpt-5.6-luna -c 'm
 - **All images use Luna at the lowest tier** (`gpt-5.6-luna`, reasoning low, owner 2026-12-06; **store images too** since 2026-12-14: never Astra or any other model, the Codex account's quota is low; see `store/gen.sh` and `docs/13` §2). Why: the same prompt through Luna and Astra uses the same drawing tool; the model only rewrites the prompt; Luna takes ~1.5 minutes per image at about half the usage. Luna copies the prompt nearly verbatim, adds no design of its own and never looks at the result, so **layout, framing, whitespace and colours must be fixed in the prompt**; run the same prompt two or three times and pick the best; we check the output.
 - The Codex CLI cannot run on the Linux dev machine (sandbox error `bwrap: Failed to make / slave`), so it can't read project files or copy images; the drawing tool still works. Attach references with `--image` and write complete briefs; don't expect it to read project docs.
 - Images are saved in `~/.codex/generated_images/<session id>/*.png`, path on the last output line; copy them to `art/raw/` yourself. Run several processes for several images in parallel.
-- **One icon per image**, drawn at 1024 square then scaled to its use size (a row of icons in one image makes each small and blurry, often at different sizes); an icon set (tab bar, side buttons, shop) shares one style description and one reference image, and is compared side by side before shipping.
+- **One icon per image**, drawn at 1024 square then scaled to its use size (a row of icons in one image makes each small and blurry, often at different sizes); an icon set (home shortcuts, shop) shares one style description and one reference image, and is compared side by side before shipping.
 - Common short words understood at a glance (HOT, BEST, GREAT!) may be drawn into the image, bypassing `tr()`; no other text goes into images (Luna often gets digits and long words wrong).
 - Descriptions are in English and say "no text, no watermark, do not reference any existing game".
 - Transparent background: write "transparent background"; the drawing tool outputs PNG with alpha and soft edges, but the subject's alpha is only 250-254, so set >= 248 to 255 before use. If transparency fails, fall back to a solid background (magenta `#FF00FF`, cut with `tools/art/key_cut.py`, or white) and restore soft edges from the colour mix ratio; **never hard-threshold keying** (jaggies and white fringes). For several elements in one image, state "elements do not touch, no ground shadows", then slice by connected regions.
@@ -88,9 +86,9 @@ codex exec --skip-git-repo-check --sandbox workspace-write -m gpt-5.6-luna -c 'm
 Brief template:
 
 ```markdown
-# card_c01 <name>
-- Use: collection card / gameplay tile, 360x360 transparent, facing left
-- Main colour: <colour>; silhouette class: <round / long / star ...> (distinct from other cards in the chapter)
+# piece_p01 <name>
+- Use: gameplay piece, 360x360 transparent, facing left
+- Main colour: <colour>; silhouette class: <round / long / star ...> (distinct from the other pieces of a level)
 - Shape: <one or two sentences>
 - Style reference: art/style/anchor.png (texture and proportions only)
 - Forbidden: text, watermark, background, ground shadows, realistic textures, any existing game's characters

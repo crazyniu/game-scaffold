@@ -1,10 +1,8 @@
 // 技能（局内道具）：库存、价格、解锁、每天免费次、前几关免费、礼包。有哪几个在 economy.json 的 skills.order（示例：undo、hint、shuffle）；效果在 game/flow.ts 的 useSkill。
 // 存档：save.tools[id] 库存；save.skillsGranted[id] 是否已发过解锁礼；save.daily.toolFree[id] 今天是否已用过免费次。
 import type { EconomyConfig } from '../config';
-import type { Rng } from '../rng/rng';
 import * as Daily from './daily';
 import * as Features from './features';
-import * as Tasks from './tasks';
 import type { SaveData } from './save';
 import * as Wallet from './wallet';
 
@@ -71,7 +69,7 @@ export function freeAvailable(save: SaveData, id: string, eco?: EconomyConfig): 
  * - 第 1 关到 skills.freeAllUntil 关：随便用、都免费（每种每关的次数上限照旧）
  * - 到 skills.freeLevelUntil 关：每关第一次用（不分种类）免费
  * 免费的不扣库存、不记每天的免费次。usedAllThisLevel 是本关各种技能合计已用几次（界面层记，不传 = -1 = 不算这一条）；
- * levelId 为 0（每日挑战）不送
+ * levelId 为 0（不在关里）不送
  */
 export function levelFree(eco: EconomyConfig, levelId: number, usedAllThisLevel: number): boolean {
   if (levelId <= 0 || usedAllThisLevel < 0) return false;
@@ -107,7 +105,7 @@ export function maxPerLevel(eco: EconomyConfig, levelId: number, id = ''): numbe
   return eco.toolMaxFreeById?.[id] ?? eco.toolMaxFree;
 }
 
-/** 这个技能现在用得了吗（不扣库存、不记任务，界面层提醒用道具时先问一下）：'' = 能用，其余同 tryUse 的 reason */
+/** 这个技能现在用得了吗（不扣库存，界面层提醒用道具时先问一下）：'' = 能用，其余同 tryUse 的 reason */
 export function canUse(save: SaveData, eco: EconomyConfig, id: string, usedThisLevel: number, levelId = 0, usedAllThisLevel = -1): UseResult['reason'] {
   if (!isUnlocked(eco, id, save.level)) return 'locked';
   if (usedThisLevel >= maxPerLevel(eco, levelId, id)) return 'limit';
@@ -121,11 +119,9 @@ export function tryUse(save: SaveData, eco: EconomyConfig, id: string, usedThisL
   if (!isUnlocked(eco, id, save.level)) return { ok: false, free: false, reason: 'locked' };
   if (usedThisLevel >= maxPerLevel(eco, levelId, id)) return { ok: false, free: false, reason: 'limit' };
   if (levelFree(eco, levelId, usedAllThisLevel)) {
-    Tasks.add(save, eco, day, 'skill');
     return { ok: true, free: true, reason: '' };
   }
   if (!freeAvailable(save, id, eco) && count(save, id) <= 0) return { ok: false, free: false, reason: 'empty' };
-  Tasks.add(save, eco, day, 'skill');
   if (freeAvailable(save, id, eco)) {
     // 不分种类时记成「第几次_哪个」：同一种一天用两次免费的也各占一格
     save.daily.toolFree[eco.skills.freeDaily === undefined ? id : `${Object.keys(save.daily.toolFree).length}_${id}`] = true;
@@ -141,7 +137,6 @@ export function tryUse(save: SaveData, eco: EconomyConfig, id: string, usedThisL
  */
 export function useForTutorial(save: SaveData, eco: EconomyConfig, id: string, day: number, levelId = 0, usedAllThisLevel = -1): void {
   Daily.roll(save, day);
-  Tasks.add(save, eco, day, 'skill');
   // 前几关本来就免费（levelFree）：照旧不扣
   if (levelFree(eco, levelId, usedAllThisLevel)) return;
   if (count(save, id) > 0) Wallet.spendTool(save, id);
@@ -154,13 +149,4 @@ export function buy(save: SaveData, eco: EconomyConfig, id: string): boolean {
   Wallet.spendCoins(save, p);
   save.tools[id] = count(save, id) + 1;
   return true;
-}
-
-/** 随机发一个已解锁的技能（宝箱、抽奖、分享用）；一个都没解锁时返回空串，不发 */
-export function grantRandom(save: SaveData, eco: EconomyConfig, rng: Rng): string {
-  const pool = unlockedIds(eco, save.level);
-  if (pool.length === 0) return '';
-  const id = rng.pick(pool);
-  add(save, id);
-  return id;
 }

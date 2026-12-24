@@ -12,6 +12,8 @@ How to use (CLAUDE.md hard rule 16, docs/16):
 - An item the owner agreed to skip: `./run.sh setup-tick <issue> <code> --na "<reason>"`.
 - Every progress report says how many items are open. A release build starts when only section L is
   open, a submission when only L5 is ("After launch" is not counted).
+- Finished = everything above "After launch" is ticked, by yourself, without being told (docs/16 §6). Only two things are the owner's:
+  playing the build on the iPhone (L3) and the yes to submit (L5). Known console boxes are ticked without asking (docs/16 §4).
 -->
 
 A reskin keeps the source game's gameplay, levels, level order, economy, ad pacing, IAP products and prices, odds pages
@@ -42,7 +44,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **C5** Home page-key and side-key icons, coin, chest and booster icons (`resources/ui/clay/ic_*`, `resources/ui/icon/*`)
 - [ ] **C7** Board pieces and collection cards drawn from the level-screen concept
 - [ ] **C9** Home hero and Play key (`resources/ui/home/`), result-page hero and title art (`resources/ui/win/*`); hero and home background by `docs/03` §4.10 (strong hero alone, small simple sharp place)
-- [ ] **C11** Studio splash registered (`studio/README.md`)
+- [ ] **C11** Never the Cocos logo: `uuid` in `client/package.json` is still the scaffold's, `client/settings/v2/packages/information.json` lies in the checkout that builds (day one; copied by hand if the repo ignores it); proof in the first package: `./run.sh release-audit <file>` says splash `custom` (`studio/README.md` step 1)
 - [ ] **C12** `./run.sh art-compress` and `./run.sh meta`; one web-build screenshot of each page compared with the concepts (self-review, `docs/16` §3); fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 - [ ] **C14** Full-screen change between levels in the game's own theme, about 1.5 s, and one short fade for every other change of page: rules in `docs/09` §5.1, frame sheet looked at
 
@@ -83,9 +85,9 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 ## L. Build and submit
 
 - [ ] **L1** `game.json` has no TODO, empty value or Google sample id left
-- [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; `./run.sh release-audit` passes on both files
-- [ ] **L3** The owner played the test build on their phone and accepted it
-- [ ] **L5** Submitted to both stores; the repo is private and listed in `REPOS` in `~/.claude/tools/repo-ci.sh` (`docs/05` §4)
+- [ ] **L2** `./package.sh` builds IPA and AAB without a stop: missing items, version against `store/uploads.txt`, signing key, and the release audit it runs on both files (splash `custom`, no test switch, real ad units, no foreign id)
+- [ ] **L3** The owner played the test build on their phone (`./package.sh` 2 -> 5, then `./run.sh phone-install`; no TestFlight) and accepted it
+- [ ] **L5** Submitted to both stores, with the first purchases in the same App Store submission (`docs/12` §4); every upload has its line in `store/uploads.txt`; the repo is private and listed in `REPOS` in `~/.claude/tools/repo-ci.sh` (`docs/05` §4)
 
 ## After launch (not counted by `setup-left`, never blocks submission)
 

@@ -67,9 +67,9 @@ Built into the scaffold (`services/launch.ts`, `devtools/autoPlay.ts`). URL para
 ./run.sh record <level> [seconds] [lang] [slow] [ads] [serve]   # e.g. ./run.sh record 12 60 es
 ```
 
-- Starts its own server and a Chrome with a throwaway profile (fresh save), robot plays from that level, records picture and game audio to a 1080x1920 mp4 under `recordings/` (not committed).
+- Starts its own server and a Chrome without a window, muted, with a throwaway profile (fresh save), robot plays from that level, records picture and game audio to a 1080x1920 mp4 under `recordings/` (not committed).
 - Afterwards it closes both processes it started and deletes the throwaway profile.
-- The script is `tools/record/rec.mjs`; it records the canvas itself through the Chrome debug port, so output is 1080x1920 whatever the window size.
+- The script is `tools/record/rec.mjs`; it records the canvas itself through the Chrome debug port, so output is 1080x1920 with sound although no window is there.
 
 ### 2.3 Batch recording, several games: `tools/promo/rec_web.sh`
 
@@ -279,4 +279,4 @@ Owner 2026-12-09: store videos contain no recordings; animation showing the game
 - No `pkill -f` (it kills your own shell too); stop by port or PID.
 - ffmpeg in loops always gets `-nostdin` (or `< /dev/null`), or it eats the next queued terminal command.
 - Save long scripts as files first (LAN share or the drive) and run them; don't paste long commands into the terminal; jobs over a few minutes use `nohup … > log 2>&1 &`.
-- Web consoles such as Google Analytics and Zernio: Chrome on the Mac stays logged in. Use a separate window and close it when done; never touch the owner's own windows; ask the owner before logging in.
+- Web consoles such as Google Analytics and Zernio: Orca's browser on the Mac, in the owner's signed-in tab (`docs/05` §9); no Chrome window. A page that asks for a sign-in goes to the owner.

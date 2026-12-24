@@ -14,6 +14,8 @@ How to use (CLAUDE.md hard rule 16):
   `./run.sh setup-tick <issue> <code> --na "<reason>"` ticks it, strikes it through and records the reason.
 - Every progress report says how many items are still open. A release build starts when only section L is
   open, a submission when only L5 is (`setup-left` does not count "After launch"); close the issue when the After launch items are done too.
+- Finished = everything above "After launch" is ticked, by yourself, without being told (docs/16 §6). Only two things are the owner's:
+  playing the build on the iPhone (L3) and the yes to submit (L5). Known console boxes are ticked without asking (docs/16 §4).
 - Fast path (docs/16): one agent does the whole game, consoles are set up on day one beside the art, the owner signs off
   three concept images instead of every page.
 -->
@@ -52,7 +54,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **C7** Collection cards / board pieces: `resources/card/c01..c30.png` + `config/cards.json` + strings `CARD_*`
 - [ ] **C8** Coin, chest, card back, skill, level-kind icons: `resources/ui/icon/*` (redraw what does not fit the theme)
 - [ ] **C9** Home hero and Play key: `resources/ui/home/hero.png`, `play.png`; result-screen characters (`game_ui.json` `heroes`); hero and home background by `docs/03` §4.10 (strong hero alone, small simple sharp place)
-- [ ] **C11** Studio splash registered as Cocos custom splash (`studio/README.md`)
+- [ ] **C11** Never the Cocos logo: `uuid` in `client/package.json` is still the scaffold's, `client/settings/v2/packages/information.json` lies in the checkout that builds (day one; copied by hand if the repo ignores it); proof in the first package: `./run.sh release-audit <file>` says splash `custom` (`studio/README.md` step 1)
 - [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`; fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 - [ ] **C13** Result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)
 - [ ] **C14** Full-screen change between levels in the game's own theme, about 1.5 s, and one short fade for every other change of page: rules in `docs/09` §5.1, frame sheet looked at
@@ -111,10 +113,10 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 ## L. Build and submit (step 8, docs/06 §6)
 
 - [ ] **L1** `game.json` has no TODO, empty value or Google sample id left (`ios.team`, AdMob, ad units, privacy policy...; `wechat.*` may stay empty without a WeChat build)
-- [ ] **L2** `./package.sh` builds IPA and AAB without a missing-item stop; `./run.sh release-audit` passes on both files
-- [ ] **L3** The owner played the test build installed straight on their phone (`./package.sh` iOS 2 -> 5 or the test APK; no TestFlight) and accepted it
+- [ ] **L2** `./package.sh` builds IPA and AAB without a stop: missing items, version against `store/uploads.txt`, signing key, and the release audit it runs on both files (splash `custom`, no test switch, real ad units, no foreign id)
+- [ ] **L3** The owner played the test build installed straight on their phone (`./package.sh` iOS 2 -> 5, then `./run.sh phone-install`, or the test APK; no TestFlight) and accepted it
 - [ ] **L4** `docs/06` §6 pre-submission list done (config and consoles only, no device tests); `docs/12` §3-6 read
-- [ ] **L5** Submitted to both stores; the same day the repo made private: added to `REPOS` in `~/.claude/tools/repo-ci.sh`, then `repo-ci.sh close <repo> <branch>` (`docs/05` §4)
+- [ ] **L5** Submitted to both stores, with the first purchases in the same App Store submission (`docs/12` §4); every upload has its line in `store/uploads.txt`; the same day the repo made private: added to `REPOS` in `~/.claude/tools/repo-ci.sh`, then `repo-ci.sh close <repo> <branch>` (`docs/05` §4)
 
 ## After launch (not counted by `setup-left`, never blocks submission)
 

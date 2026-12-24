@@ -1,0 +1,5 @@
+# Every package that was uploaded to a store, one line each, oldest first (docs/06 §4). Written by the upload step:
+#   iOS      ./package.sh 2 -> 6 adds the line itself
+#   Android  ./run.sh upload-note android            after the upload (version and build of game.json; others: ... android 1.0.0 3)
+# ./package.sh refuses an IPA or AAB that is not above the last line of its system. Packages that were only built do not belong here.
+# A placeholder on a test track counts too: Google never takes a version code twice.

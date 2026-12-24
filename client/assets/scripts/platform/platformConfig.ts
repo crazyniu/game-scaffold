@@ -30,7 +30,7 @@ export interface PlatformConfig {
   /** 测试包带作弊键（tools/native/apply.mjs 按 GAME_CHEATS 写）：只有原生平台认，见 PlatformBase.testCheats */
   testCheats?: boolean;
   /** 上架包（./package.sh 打 IPA、AAB，GAME_RELEASE=1）：没有测试模式、难度调试页、机器人代打、广告测试。别的包（网页试玩、APK、Xcode 工程）是 false */
-  release?: boolean;
+  storeRelease?: boolean;
   ads: Record<string, AdUnits>;
   /** 哪几个平台开了云存档（game.json 的 ios.cloudSave、android.playGamesProjectId，docs/10 第 5.2 节）；没写 = 没开 */
   cloudSave?: Record<string, boolean>;

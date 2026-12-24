@@ -50,7 +50,7 @@ online_restore
 # Move level files above the bundled count out (a file git checkout put back while one is already stashed is dropped)
 online_stash() {
   local bundled f name num moved=0
-  bundled="$(node -p "const o=require('./game.json').onlineLevels; o && o.enabled ? o.bundled : 0")"
+  bundled="$(node -p "const o=require('./tools/native/game.cjs').onlineLevels; o && o.enabled ? o.bundled : 0")"
   [ "$bundled" -gt 0 ] && [ -d "$LEVELS_DIR" ] || return 0
   mkdir -p "$ONLINE_STASH"
   for f in "$LEVELS_DIR"/level_*.json; do
@@ -130,7 +130,7 @@ wechat_build() {
   cocos_build wechatgame
   node tools/wechat/remote.mjs
   [ -d "$remote" ] || return 0
-  env="$(node -p "require('./game.json').wechat.cloudEnv || ''")"
+  env="$(node -p "require('./tools/native/game.cjs').wechat.cloudEnv || ''")"
   if [ "${NO_UPLOAD:-}" = 1 ]; then
     echo "· NO_UPLOAD=1：这次不上传，资源在 ${remote}"
   elif [ -n "$env" ] && command -v tcb >/dev/null 2>&1; then
@@ -148,25 +148,18 @@ wechat_build() {
 
 # ---------------------------------------------------------------- 原生包（docs/10-scaffold.md）
 
-# 商店包（AAB、IPA）的版本号：每个包的 version 和构建号都要比上一个包大，一个版本名不打两个包（docs/06 第 4 节）。
-# 上一个包按 git 历史里的 game.json 找：上一个不同的构建号，version 取改构建号那次提交的；那次没改 version（打不出包），取后来只改 version 的那次。
-# $1 = android / ios：两端的构建号各加各的
+# Version of a store package (AAB, IPA): version and build must be above the last one UPLOADED for this system (docs/06 §4), read from
+# store/uploads.txt. Packages that were only built do not count. $1 = android / ios
 check_store_version() {
-  local last
-  last="$(node -e '
-    const git = (...args) => require("node:child_process").execFileSync("git", args, { encoding: "utf8" });
-    const read = (json, g = JSON.parse(json)) => ({ version: g.version, build: g[process.argv[1]].build ?? g.build, both: g.build + " " + g.ios.build });
-    const now = read(require("node:fs").readFileSync("game.json", "utf8"));
-    const past = git("log", "--reverse", "--format=%h", "--", "game.json").trim().split("\n").map((c) => read(git("show", c + ":game.json")));
-    let prev = {}, cur = past[0], before = past[0];
-    for (const v of [...past, now]) {
-      if (v.build !== cur.build) [prev, cur] = [cur, v];
-      else if (cur.version === prev.version && v.both === before.both) cur = v;
-      before = v;
-    }
-    if (now.version === prev.version && now.build > prev.build) console.log(prev.version + " (" + prev.build + ")");
-  ' "$1")"
-  [ -z "$last" ] || die "game.json 的 version 没改：上一个包是 ${last}，这次只加了构建号。每个商店包的 version 和构建号都要比上一个包大（docs/06 第 4 节），改 version、提交后再打"
+  node tools/release/uploads.mjs check "$1" || exit 1
+}
+
+# Every store package is audited as soon as it is built (engine splash, release switches, ad units, ids, versions...): one that fails must
+# not be uploaded. With GAME_ALLOW_INCOMPLETE=1 (a package for own checks) the result is only shown
+store_audit() {
+  node tools/release/audit.mjs "$1" && return 0
+  [ "${GAME_ALLOW_INCOMPLETE:-}" = 1 ] || die "The package failed the release audit (above): do not upload ${1}"
+  echo "! GAME_ALLOW_INCOMPLETE=1: this package is only for own checks, never for a store"
 }
 
 # iOS 的 Google Mobile Ads + UMP：下载到 client/native/engine/ios/sdk/（不进仓库），iOS 工程的 CMakeLists 链它。
@@ -174,7 +167,7 @@ check_store_version() {
 # 上架包（ipa）开着广告却拿不到 SDK 就停下：原来下载失败照样往下打，传上去的包没有广告；测试包按没有广告编译
 ios_sdk() {
   local mode="${1:-}" dir="$CLIENT/native/engine/ios/sdk" tmp fw
-  if [ "$(node -p "require('./game.json').ads.enabled === true")" != true ]; then
+  if [ "$(node -p "require('./tools/native/game.cjs').ads.enabled === true")" != true ]; then
     echo "· game.json 关了广告，这次不带广告 SDK"
     return 0
   fi
@@ -291,7 +284,7 @@ ios_build() {
   )
   proj="$(ios_project)"
   scheme="$(basename "$proj" .xcodeproj)-mobile"
-  team="$(node -e 'console.log(require("./game.json").ios.team || "")')"
+  team="$(node -e 'console.log(require("./tools/native/game.cjs").ios.team || "")')"
   case "$mode" in
     "") echo "✓ Xcode 工程：${proj}（用 Xcode 打开可以直接装到手机上调试）" ;;
     sim)
@@ -314,9 +307,10 @@ ios_build() {
       echo "✓ 真机版（Release、不签名）编译通过"
       ;;
     phone)
-      # 签名后装到和这台 Mac 配对的 iPhone 上（USB 或同一网络都行），装完启动；广告用 Google 的测试广告位
+      # Signed test app for the owner's iPhone, Google's test ad units. Building never installs: ./run.sh phone-install does (it takes the
+      # lock of the phone and compares the save). Before 2026-12-25 this step installed by itself as soon as an iPhone answered
       [ -n "$team" ] || die "game.json 的 ios.team 还没填（Apple 开发者账号的 Team ID）"
-      local log="$CLIENT/build/ios/phone.log" app udid
+      local log="$CLIENT/build/ios/phone.log" app
       xcodebuild -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \
         -derivedDataPath "$CLIENT/build/ios/derived-phone" DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic \
         -allowProvisioningUpdates build > "$log" 2>&1 \
@@ -325,17 +319,8 @@ ios_build() {
       app="$(ls -td "$CLIENT"/build/ios/proj/Release-iphoneos/*.app "$CLIENT"/build/ios/derived-phone/Build/Products/Release-iphoneos/*.app 2>/dev/null | head -1 || true)"
       [ -n "$app" ] || die "编译通过了，但没找到打好的 App（client/build/ios/proj/Release-iphoneos/）"
       codesign -dv "$app" 2>&1 | grep "TeamIdentifier=$team" >/dev/null || die "${app} 没有用 ${team} 签名（全文 client/build/ios/phone.log）"
-      # 配对过、现在连得上的 iPhone（第一部）
-      xcrun devicectl list devices --json-output "$CLIENT/build/ios/devices.json" >/dev/null 2>&1 || true
-      udid="$(node -e '
-        const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).result.devices;
-        const ok = d.filter((x) => x.hardwareProperties?.deviceType === "iPhone" && x.connectionProperties?.pairingState === "paired" && x.connectionProperties?.tunnelState !== "unavailable");
-        console.log(ok[0]?.hardwareProperties?.udid ?? "");
-      ' "$CLIENT/build/ios/devices.json" 2>/dev/null)"
-      [ -n "$udid" ] || die "没找到连着的 iPhone（手机解锁、和这台 Mac 在同一网络或插上线；第一次要在 Xcode → Devices 里配对，手机上打开「开发者模式」）。App 在 ${app}"
-      xcrun devicectl device install app --device "$udid" "$app" >> "$log" 2>&1 || { tail -15 "$log"; die "装到手机失败"; }
-      xcrun devicectl device process launch --device "$udid" "$(node -p 'require("./game.json").ios.bundleId')" >> "$log" 2>&1 \
-        && echo "✓ 已装到手机并打开（测试广告位）" || echo "✓ 已装到手机（没能自动打开：手机锁着的话解锁后点图标）"
+      echo "✓ Signed test app: ${app}"
+      echo "  Nothing was installed. On the phone: ./run.sh phone-install"
       ;;
     ipa)
       [ -n "$team" ] || die "game.json 的 ios.team 还没填（Apple 开发者账号的 Team ID）"
@@ -348,6 +333,7 @@ ios_build() {
         -archivePath "$out/app.xcarchive" DEVELOPMENT_TEAM="$team" -allowProvisioningUpdates archive > "$out/archive.log" 2>&1 \
         || { grep -E "error:|ARCHIVE FAILED" "$out/archive.log" | head -30; die "归档失败（全文 client/build/ios/release/archive.log）"; }
       ios_check_archive "$out/app.xcarchive" "$out"
+      store_audit "$out/app.xcarchive"
       cat > "$out/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -452,7 +438,7 @@ NOW
 ios_upload() {
   local out="$CLIENT/build/ios/release" team
   [ -d "$out/app.xcarchive" ] || die "没有打好的归档（client/build/ios/release/app.xcarchive），先选「4 IPA」"
-  team="$(node -e 'console.log(require("./game.json").ios.team || "")')"
+  team="$(node -e 'console.log(require("./tools/native/game.cjs").ios.team || "")')"
   [ -n "$team" ] || die "game.json 的 ios.team 还没填"
   # 传商店的这一步不认 GAME_ALLOW_INCOMPLETE：试玩包、测试广告位一律不放行
   GAME_ALLOW_INCOMPLETE= ios_check_archive "$out/app.xcarchive" "$out"
@@ -471,13 +457,16 @@ PLIST
   xcodebuild -exportArchive -archivePath "$out/app.xcarchive" -exportPath "$out/upload" \
     -exportOptionsPlist "$out/UploadOptions.plist" -allowProvisioningUpdates > "$out/upload.log" 2>&1 \
     || { grep -iE "error|fail" "$out/upload.log" | sort -u | head -15; die "上传失败（全文 client/build/ios/release/upload.log）"; }
+  node tools/release/uploads.mjs add ios "$(/usr/libexec/PlistBuddy -c 'Print ApplicationProperties:CFBundleShortVersionString' "$out/app.xcarchive/Info.plist")" \
+    "$(/usr/libexec/PlistBuddy -c 'Print ApplicationProperties:CFBundleVersion' "$out/app.xcarchive/Info.plist")" \
+    || echo "! The upload is not noted in store/uploads.txt: ./run.sh upload-note ios <version> <build>"
   echo "✓ 已上传到 App Store Connect，处理完（15–30 分钟）在 App 的「构建版本」里能选到"
 }
 
 # Google Play upload key (docs/10 §4): this game's own signing settings in ~/keys/<codeName>-upload.properties, outside Git,
 # never the shared ~/.gradle/gradle.properties (another game's key sits there; from Perch Sort's package.sh, 2026-12-13).
 # Created here on the first AAB: password typed in, key file outside the repository, to be backed up (Google resets lost keys)
-KEY_PROPS="$HOME/keys/$(node -p "require('./game.json').codeName")-upload.properties"
+KEY_PROPS="${GAME_KEY_PROPS:-$HOME/keys/$(node -p "require('./tools/native/game.cjs').codeName")-upload.properties}"
 # 没有这个文件（第一次打 AAB）或没有这一项时输出空串：set -e + pipefail 下 grep 找不到会让整个脚本无声退出
 key_prop() { { grep -E "^$1=" "$KEY_PROPS" 2>/dev/null || true; } | tail -1 | cut -d= -f2-; }
 find_keytool() {
@@ -500,9 +489,9 @@ android_upload_key() {
   [ -n "$kt" ] || die "没找到 keytool（装 Android Studio 或 JDK）"
   echo "还没有 Google Play 的上传密钥，现在生成一个（只做一次）。"
   echo "密码只有你知道；密钥文件和密码都要备份好，丢了就不能更新游戏，要找 Google 重置。"
-  printf '密钥文件放哪（回车 = %s）：' "$HOME/keys/$(node -p "require('./game.json').codeName")-upload.jks"
+  printf '密钥文件放哪（回车 = %s）：' "$HOME/keys/$(node -p "require('./tools/native/game.cjs').codeName")-upload.jks"
   IFS= read -r store || exit 1
-  store="${store:-$HOME/keys/$(node -p "require('./game.json').codeName")-upload.jks}"
+  store="${store:-$HOME/keys/$(node -p "require('./tools/native/game.cjs').codeName")-upload.jks}"
   [ ! -e "$store" ] || die "${store} 已经存在：要用它就把四个 RELEASE_ 变量写进 ${KEY_PROPS}（docs/10 第 4 节）"
   while :; do
     printf '设一个密码（至少 6 位，输入时不显示）：'; IFS= read -rs pw || exit 1; echo
@@ -512,7 +501,7 @@ android_upload_key() {
   done
   mkdir -p "$(dirname "$store")"
   "$kt" -genkeypair -keystore "$store" -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
-    -storepass "$pw" -keypass "$pw" -dname "CN=$(node -p 'require("./game.json").name.en || "Game"' 2>/dev/null)" >/dev/null 2>&1 \
+    -storepass "$pw" -keypass "$pw" -dname "CN=$(node -p 'require("./tools/native/game.cjs").name.en || "Game"' 2>/dev/null)" >/dev/null 2>&1 \
     || die "生成上传密钥失败"
   mkdir -p "$(dirname "$KEY_PROPS")"
   {
@@ -598,7 +587,7 @@ android_build() {
   node -e '
     const fs = require("node:fs");
     const [proj, agp, gradle] = process.argv.slice(1);
-    const { minSdk } = require("./game.json").android;
+    const { minSdk } = require("./tools/native/game.cjs").android;
     const edit = (file, fn) => fs.writeFileSync(`${proj}/${file}`, fn(fs.readFileSync(`${proj}/${file}`, "utf8")));
     edit("build.gradle", (s) => s.replace(/com\.android\.tools\.build:gradle:[\d.]+/, `com.android.tools.build:gradle:${agp}`));
     edit("gradle/wrapper/gradle-wrapper.properties", (s) => s.replace(/gradle-[\d.]+-bin/, `gradle-${gradle}-bin`));
@@ -610,14 +599,18 @@ android_build() {
   case "$mode" in
     project) echo "Gradle 工程：$proj" ;;
     apk) (cd "$proj" && ./gradlew assembleDebug) && echo "✓ apk：$(find "$proj" -name '*.apk' -path '*debug*' | head -1)" ;;
+    measure)
+      # Compiled like the store's (R8, no debug checks), Google's test ad units, debug key: for frame rate, memory and start-up time (docs/05 §6)
+      (cd "$proj" && ./gradlew assembleRelease) || die "The release APK did not compile"
+      echo "✓ apk: $(find "$proj" -name '*.apk' -path '*release*' | head -1) (release build, test ad units, debug key: never for a store)" ;;
     aab)
-      # Signing: this game's key (KEY_PROPS) passed on the command line, which overrides any RELEASE_ value in ~/.gradle
+      # Signing: this game's key (KEY_PROPS) handed over under names only app/build.gradle knows. RELEASE_ values in ~/.gradle are ignored
       local aab sha kt release
       # 先清掉上次的 AAB：只认这次打出来的那一个，不会拿到旧包
       find "$proj" -path '*/outputs/bundle/release/*.aab' -delete 2>/dev/null || true
-      (cd "$proj" && ./gradlew bundleRelease -PRELEASE_STORE_FILE="$(key_prop RELEASE_STORE_FILE)" \
-        -PRELEASE_STORE_PASSWORD="$(key_prop RELEASE_STORE_PASSWORD)" -PRELEASE_KEY_ALIAS="$(key_prop RELEASE_KEY_ALIAS)" \
-        -PRELEASE_KEY_PASSWORD="$(key_prop RELEASE_KEY_PASSWORD)") || die "AAB 编译失败"
+      (cd "$proj" && ./gradlew bundleRelease -PGAME_KEY_STORE_FILE="$(key_prop RELEASE_STORE_FILE)" \
+        -PGAME_KEY_STORE_PASSWORD="$(key_prop RELEASE_STORE_PASSWORD)" -PGAME_KEY_ALIAS="$(key_prop RELEASE_KEY_ALIAS)" \
+        -PGAME_KEY_PASSWORD="$(key_prop RELEASE_KEY_PASSWORD)") || die "AAB 编译失败"
       aab="$(find "$proj" -path '*/outputs/bundle/release/*.aab')"
       [ -n "$aab" ] || die "没找到打好的 AAB"
       [ "$(printf '%s\n' "$aab" | wc -l | tr -d ' ')" = 1 ] || die "这次打出了不止一个 AAB，不知道传哪个：$(printf '%s' "$aab" | tr '\n' ' ')"
@@ -640,7 +633,9 @@ android_build() {
         (cd "$proj" && ./gradlew uploadCrashlyticsSymbolFileRelease) \
           || echo "! 引擎符号没传给 Crashlytics（不挡上架）；之后在 ${proj} 里补传：./gradlew uploadCrashlyticsSymbolFileRelease"
       fi
+      store_audit "$aab"
       echo "✓ aab：${aab}（已用上传密钥签名、真实广告位；传到 Google Play Console）"
+      echo "  After the upload note it, or the next package cannot be checked: ./run.sh upload-note android"
       # 签名证书指纹：和 Play Console「应用完整性」里的上传密钥证书对一下（~/.gradle 的签名设置是全局的，别的游戏的密钥也可能串进来）
       echo "  签名证书 SHA-256：${sha:-（没读出来）}" ;;
     *) die "未知的 Android 产物" ;;
@@ -659,7 +654,7 @@ while :; do
     1) wechat_build; break ;;
     2)
       while :; do
-        printf '%s\n' 'iOS 产物' '1 Xcode 工程' '2 模拟器 App' '3 未签名真机 App' '4 IPA' '5 装到手机' '6 上传 App Store Connect（上一次的 IPA）' '0 返回'
+        printf '%s\n' 'iOS 产物' '1 Xcode 工程' '2 模拟器 App' '3 未签名真机 App' '4 IPA' '5 签名的测试包（装手机：./run.sh phone-install）' '6 上传 App Store Connect（上一次的 IPA）' '0 返回'
         read_choice
         case "$choice" in
           1) ios_build; exit ;;
@@ -674,14 +669,15 @@ while :; do
       done ;;
     3)
       while :; do
-        printf '%s\n' 'Android 产物' '1 APK' '2 AAB' '3 Gradle 工程' '0 返回'
+        printf '%s\n' 'Android 产物' '1 APK' '2 AAB' '3 Gradle 工程' '4 测速用 APK（按上架方式编译、测试广告、debug 签名）' '0 返回'
         read_choice
         case "$choice" in
           1) android_build apk; exit ;;
           2) android_build aab; exit ;;
           3) android_build project; exit ;;
+          4) android_build measure; exit ;;
           0) break ;;
-          *) echo '请输入 0 至 3。' ;;
+          *) echo '请输入 0 至 4。' ;;
         esac
       done ;;
     4) cocos_build web-mobile; break ;;

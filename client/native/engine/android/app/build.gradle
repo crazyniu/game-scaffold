@@ -89,11 +89,13 @@ android {
     signingConfigs {
 
        release {
-            if (project.hasProperty("RELEASE_STORE_FILE") && !RELEASE_STORE_FILE.isEmpty()) {
-                storeFile file(RELEASE_STORE_FILE)
-                storePassword RELEASE_STORE_PASSWORD
-                keyAlias RELEASE_KEY_ALIAS
-                keyPassword RELEASE_KEY_PASSWORD
+            // Only what package.sh hands over for this game (~/keys/<codeName>-upload.properties). Never a plain RELEASE_STORE_FILE: that is
+            // one set of values in ~/.gradle/gradle.properties for the whole Mac, and it signed a game with another game's key (2026-12-24)
+            if (project.hasProperty("GAME_KEY_STORE_FILE") && !GAME_KEY_STORE_FILE.isEmpty()) {
+                storeFile file(GAME_KEY_STORE_FILE)
+                storePassword GAME_KEY_STORE_PASSWORD
+                keyAlias GAME_KEY_ALIAS
+                keyPassword GAME_KEY_PASSWORD
             }
         }
     }
@@ -107,9 +109,8 @@ android {
             shrinkResources true
             // 用带 optimize 的默认配置：proguard-android.txt 里有 -dontoptimize，R8 只缩不优化，Play 管理中心会提示「请使用 R8 优化」（docs/06 第 4 节）
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            if (project.hasProperty("RELEASE_STORE_FILE")) {
-                signingConfig signingConfigs.release
-            }
+            // Built by hand or for measuring, without our key: the debug key, so it installs over the test build and no store takes it
+            signingConfig project.hasProperty("GAME_KEY_STORE_FILE") ? signingConfigs.release : signingConfigs.debug
                         
             externalNativeBuild {
                 cmake {

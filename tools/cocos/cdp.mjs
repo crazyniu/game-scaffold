@@ -1,21 +1,33 @@
 #!/usr/bin/env node
-// 调试用：连上 ./run.sh（或 ./run.sh serve） 开的 Chrome（--remote-debugging-port=9333），读控制台输出或在页面里求值。
-// 用法：node tools/cocos/cdp.mjs logs [秒]        收集这么多秒的控制台输出和异常（会先刷新页面）
-//       node tools/cocos/cdp.mjs eval '<表达式>'   在页面里求值，打印 JSON
-//       node tools/cocos/cdp.mjs shot <输出.jpg> [x,y,w,h]  按 2 倍屏截图（可只截一块，比例 0~1）
-//       node tools/cocos/cdp.mjs reload             reload bypassing the cache (rebuilt images keep their file names, a plain reload keeps the old ones)
-//       node tools/cocos/cdp.mjs tap <x,y>          tap at x,y given as fractions (0~1) of the page (real input events, like a finger; synthetic DOM events miss Cocos' input)
-//       node tools/cocos/cdp.mjs burst <目录> <张数> <间隔毫秒> '<JS>'  执行 JS 后连拍（看动画）
-//       node tools/cocos/cdp.mjs watch [日志文件]   盯着页面：每 2 秒问一声，超过 4 秒没回应（卡死）就暂停、记下正在执行的调用栈（连记 3 次），再放行；
-//                                                控制台的异常也记下来。一直跑到 Ctrl+C（查偶尔卡死、一直响刺耳声音这类问题用）
-// 只用 Node 自带的 fetch / WebSocket，不装东西。
+// Look at and drive the web build: talks to the browser without a window that ./run.sh cdp starts (run.sh, cdp_browser).
+//   shot <out.jpg> [x,y,w,h]    picture at double resolution, whole page or a part (fractions 0-1)
+//   tap <x,y>                   tap at fractions (0-1) of the page: real input events, like a finger (Cocos misses synthetic DOM events)
+//   eval '<expression>'         evaluate in the page, prints JSON
+//   logs [seconds]              reload, then collect console output and exceptions for so long
+//   size <w>x<h>                size of the page, e.g. 390x844 (notch phone), 375x667, 768x1024; stays until changed
+//   open <url or ?query>        go to another page, e.g. '?level=5&play=1' on the same server
+//   reload                      reload bypassing the cache (rebuilt images keep their file names)
+//   burst <dir> <count> <interval ms> '<JS>'   run the JS, then one picture after the other (animations)
+//   watch [log file]            asks the page every 2 s; no answer for 4 s = stuck: pauses it, notes the call stack 3 times, lets it go on;
+//                               exceptions are noted too. Until Ctrl+C (rare hangs, a sound that never stops)
+// Only Node's own fetch / WebSocket.
 const PORT = Number(process.env.CDP_PORT ?? 9333);
 const [cmd = 'logs', arg = '6'] = process.argv.slice(2);
 
-const pages = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-const page = pages.find((p) => p.type === 'page' && p.url.includes('localhost'));
+// The browser may have been started a moment ago: up to 15 s
+let page;
+let seen = [];
+for (let i = 0; i < 60 && !page; i++) {
+  try {
+    seen = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+    page = seen.find((p) => p.type === 'page' && p.url.includes('localhost'));
+  } catch {
+    /* not up yet */
+  }
+  if (!page) await new Promise((r) => setTimeout(r, 250));
+}
 if (!page) {
-  console.error('找不到游戏页面', pages.map((p) => p.url));
+  console.error(`No page of the game on debug port ${PORT}`, seen.map((p) => p.url));
   process.exit(1);
 }
 const ws = new WebSocket(page.webSocketDebuggerUrl);
@@ -27,6 +39,8 @@ const send = (method, params = {}) =>
     waiting.set(n, resolve);
     ws.send(JSON.stringify({ id: n, method, params }));
   });
+// The browser repeats what the page wrote before we came: only logs and watch show that, the others what comes from now on (and every exception)
+let loud = cmd === 'logs' || cmd === 'watch';
 const fmt = (a) => (a.type === 'string' ? a.value : a.description ?? JSON.stringify(a.value));
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
@@ -34,7 +48,7 @@ ws.onmessage = (m) => {
     waiting.get(d.id)(d.result ?? d.error);
     waiting.delete(d.id);
   } else if (d.method === 'Runtime.consoleAPICalled') {
-    console.log(`[${d.params.type}]`, d.params.args.map(fmt).join(' '));
+    if (loud) console.log(`[${d.params.type}]`, d.params.args.map(fmt).join(' '));
   } else if (d.method === 'Runtime.exceptionThrown') {
     const e = d.params.exceptionDetails;
     console.log('[exception]', e.exception?.description ?? e.text);
@@ -42,6 +56,42 @@ ws.onmessage = (m) => {
 };
 await new Promise((r) => (ws.onopen = r));
 await send('Runtime.enable');
+if (cmd === 'eval') loud = true;
+/** Until the game is past its splash and loading page: a shot of a page that has only just been opened would show those (a page that waits
+ *  there on purpose: SHOT_NOW=1 takes it as it is) */
+const DRAWN = "(() => { const c = typeof cc !== 'undefined' && cc.director?.getScene?.()?.getChildByName('Canvas'); return !!c && !c.getChildByName('studioSplash') && !c.getChildByName('loading'); })()";
+const drawn = async () => {
+  if (process.env.SHOT_NOW) return;
+  const at = Date.now();
+  while (Date.now() - at < 30000) {
+    const r = await send('Runtime.evaluate', { expression: DRAWN, returnByValue: true });
+    if (r.result?.value) return;
+    await new Promise((res) => setTimeout(res, 250));
+  }
+  console.error('! the game is still on its loading page after 30 s');
+};
+if (cmd === 'open') {
+  const url = /^https?:/.test(arg) ? arg : new URL(arg, page.url).href;
+  await send('Page.navigate', { url });
+  await new Promise((r) => setTimeout(r, 500));
+  await drawn();
+  console.log(url);
+  process.exit(0);
+}
+if (cmd === 'size') {
+  const [w, h] = arg.split('x').map(Number);
+  if (!w || !h) throw new Error('size <w>x<h>, e.g. 390x844');
+  const { windowId } = await send('Browser.getWindowForTarget');
+  const inner = async () => (await send('Runtime.evaluate', { expression: '[innerWidth, innerHeight]', returnByValue: true })).result.value;
+  await send('Browser.setWindowBounds', { windowId, bounds: { width: w, height: h } });
+  await new Promise((r) => setTimeout(r, 400));
+  // What the window itself takes comes on top
+  const got = await inner();
+  if (got[0] !== w || got[1] !== h) await send('Browser.setWindowBounds', { windowId, bounds: { width: w + (w - got[0]), height: h + (h - got[1]) } });
+  await new Promise((r) => setTimeout(r, 400));
+  console.log((await inner()).join('x'));
+  process.exit(0);
+}
 if (cmd === 'watch') {
   const { appendFileSync } = await import('node:fs');
   const out = process.argv[3] ?? '/tmp/game_watch.log';
@@ -112,7 +162,7 @@ if (cmd === 'eval') {
   process.exit(0);
 }
 if (cmd === 'shot') {
-  // 按手机的 2 倍屏渲染后截图（和显示器无关），存成 JPEG：node tools/cocos/cdp.mjs shot <输出路径> [x,y,w,h 设计稿比例 0~1]
+  await drawn();
   const { writeFileSync } = await import('node:fs');
   const vp = (await send('Runtime.evaluate', { expression: '[innerWidth, innerHeight]', returnByValue: true })).result.value;
   await send('Emulation.setDeviceMetricsOverride', { width: vp[0], height: vp[1], deviceScaleFactor: 2, mobile: false });

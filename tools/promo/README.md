@@ -6,7 +6,7 @@ The repo is public, so no keys, account IDs or LAN addresses here: the Zernio co
 
 | File | Purpose |
 |---|---|
-| `rec_web.sh` | Records the built web version level by level: local server, throwaway Chrome, robot play (or `AUTOPLAY=0` + `ACTIONS` to tap boosters at set times), 1080x1920 with sound. Calls `../record/rec.mjs` |
+| `rec_web.sh` | Records the built web version level by level: local server, throwaway Chrome without a window, robot play (or `AUTOPLAY=0` + `ACTIONS` to tap boosters at set times), 1080x1920 with sound. Calls `../record/rec.mjs` |
 | `../record/rec.mjs` | Records the canvas and game audio through the Chrome debug port (also used by `./run.sh record`) |
 | `sheet.sh` | Frame contact sheet of a video: pick timestamps, spot errors and ad placeholder bars |
 | `promo_build.py` | Editor: renders a 9:16 video from an edit-list JSON (format documented at the top) |

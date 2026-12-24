@@ -1,6 +1,6 @@
 # Studio splash (Littlejoy Games)
 
-Every game made from the scaffold shows the same studio screen on cold start: dark background, pixel smiley + wordmark "littlejoy games" fade in -> hold (the smiley blinks once) -> the whole screen fades out to the game's loading page. The scaffold has it wired; a new game does nothing (except confirming the Cocos registration in step 1 below).
+Every game made from the scaffold shows the same studio screen on cold start: dark background, pixel smiley + wordmark "littlejoy games" fade in -> hold (the smiley blinks once) -> the whole screen fades out to the game's loading page. The scaffold has it wired; a new game only keeps two files as they are (step 1 below) and looks at the finished package.
 
 Two parts that look like one: **the fade-in is Cocos's engine splash** (Project Settings -> Splash Setting, default COCOS logo replaced; the engine can only fade a logo in), **hold, blink and fade-out are game code** (`splash.ts`) drawing the same screen at exactly the same position and size. On WeChat Cocos shows no splash, so the code fades in itself. **All games are identical: never change this folder or the files listed below per game.**
 
@@ -38,9 +38,12 @@ All parameters live in `studio.json`, the single source. In game everything scal
 
 ## Wiring
 
-The scaffold has it all; a new game only does step 1. For a project not made from the scaffold, follow steps 2-7.
+The scaffold has it all; a new game only does step 1. For a project not made from the scaffold, follow steps 1-7.
 
-1. **Cocos registration** (confirm once per new game): open the project in Cocos Creator -> Project Settings -> Splash Setting -> "Enable custom splash", fill the form (industry Games / genre Casual / commercial project / company Littlejoy Games / channels Google Play, App Store, WeChat mini game). Registration is per Cocos account: the sid in `client/settings/v2/packages/information.json` belongs to the registered account, and `customSplash.complete` must be `true`; a different account must fill it again. Without registration the custom splash doesn't apply at build time and the COCOS logo shows.
+1. **Keep the scaffold's project id and its registration file; fill in no form** (owner 2026-12-24: never the Cocos logo, in no game). Cocos Creator takes our picture only when both are there, else it puts its own logo back **without an error** (one line in `client/temp/logs/project.log`):
+   - `uuid` in `client/package.json` stays `f15a5047-0b1e-4c2b-9a6e-5f0c0c7a3e01`. A new game never makes its own; the id is not shown anywhere and is no store identity.
+   - `client/settings/v2/packages/information.json` with `customSplash.complete: true`. A repo that is public at first may ignore this file: then it is copied **on the first day** from the scaffold into every checkout that builds (Mac checkout, every new worktree), before the first package.
+   - Proof, before every upload: in the unpacked IPA / AAB `src/settings*.json` -> `splashScreen.logo.type` is `custom` and the picture is our `client/settings/splash-logo.png`. `./run.sh release-audit <file>` checks it, `./package.sh` runs that by itself on every store build; `client/tests/packageConfig.test.ts` keeps the id.
 2. Copy the whole `studio/` folder and `client/assets/scripts/studio/` (`splash.ts`; `spec.ts` is regenerated in step 3).
 3. Run `python3 studio/make.py` at the repo root (needs Chrome and Pillow); commit everything generated.
 4. Add `hasEngineSplash()` to the platform layer (`platform/index.ts`): native and web true, WeChat false (Cocos shows no splash on WeChat). It is a standalone function because the platform instance doesn't exist yet at startup.
@@ -53,6 +56,7 @@ The scaffold has it all; a new game only does step 1. For a project not made fro
 
 ## Engine pitfalls
 
+- **The Cocos logo in a store package** (Tile Cove was live with it, Word Tiles nearly, 2026-12-24): own project id, or `information.json` missing on the machine that builds. On Android it stands there for 2 s; on iOS the duration may be 0, so nobody sees it on the phone while the package is wrong all the same. The web build and `builder.json` look right in both cases: only the unpacked package tells.
 - The engine splash logo centre is at 7/12 of the screen height, height = screen height x 0.185 x `displayRatio`; the code continuing the drawing must use the same maths.
 - The first scene starts loading only after the splash finishes.
 - `Graphics` ignores `UIOpacity`; fades must put alpha into the colour.

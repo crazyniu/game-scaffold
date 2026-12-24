@@ -9,8 +9,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { splashCheck, switchProblems } from '../release/package_config.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const GOOGLE_TEST = 'ca-app-pub-3940256099942544';
@@ -30,7 +32,7 @@ const appName = existsSync(apps) ? readdirSync(apps).find((n) => n.endsWith('.ap
 if (!appName) fail(`归档里没找到 App（${apps}/）`);
 const app = join(apps, appName);
 
-const game = JSON.parse(readFileSync(join(ROOT, 'game.json'), 'utf8'));
+const game = createRequire(import.meta.url)('./game.cjs');
 /** 缺了、错了的：这样的包传上去会出事 */
 const problems = [];
 /** 不是上架配置（试玩、测试广告位）：只打出来自己验证时放行 */
@@ -143,7 +145,7 @@ const ui = find('playtest');
 if (platform.length === 0) problems.push('包里找不到 config/platform（打进去的资源不全，或 Cocos 换了格式）');
 if (ui.length === 0) problems.push('包里找不到 config/game_ui 的 playtest（打进去的资源不全，或 Cocos 换了格式）');
 for (const c of platform) {
-  if (c.release !== true) incomplete.push('config/platform 不是上架配置（release 不是 true：带测试模式、难度调试页）');
+  incomplete.push(...switchProblems(c));
   if (ads) {
     for (const k of ['rewarded', 'interstitial', 'banner']) {
       const unit = String(c.ads?.ios?.[k] ?? '');
@@ -152,6 +154,15 @@ for (const c of platform) {
   }
 }
 if (ui.some((c) => c.playtest !== false)) incomplete.push('试玩开关开着（config/game_ui 的 playtest：金币加满、所有关能点开）');
+
+// Engine splash: our picture, not the engine's logo (studio/README.md)
+const settings = all.filter((p) => /\/src\/settings(\.[0-9a-f]+)?\.json$/.test(p));
+if (!settings.length) problems.push('src/settings*.json not found in the package: engine splash not checked');
+for (const p of settings) {
+  const { level, text } = splashCheck(JSON.parse(readFileSync(p, 'utf8')), 'ios', readFileSync(join(ROOT, 'client/settings/splash-logo.png')));
+  if (level === 'bad') problems.push(text);
+  else if (level === 'warn') console.error(`! ${text}`);
+}
 
 // ---------------------------------------------------------------- 结果
 

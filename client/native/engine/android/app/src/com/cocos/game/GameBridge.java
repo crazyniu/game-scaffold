@@ -41,6 +41,8 @@ public final class GameBridge {
         bridge.addScriptEventListener("game.interload", arg -> ui(GameAds::reloadInterstitial));
         bridge.addScriptEventListener("game.banner", arg -> ui(() -> GameAds.banner(parse(arg))));
         bridge.addScriptEventListener("game.privacy", arg -> ui(GameAds::openPrivacyOptions));
+        // The back key on home: to the background, as the system does it with a first page; the game stays as it is
+        bridge.addScriptEventListener("game.leave", arg -> ui(() -> activity.moveTaskToBack(true)));
         bridge.addScriptEventListener("game.web", arg -> ui(() -> web(parse(arg).optString("url", ""))));
         // 充值（GameIap）
         bridge.addScriptEventListener("game.iapload", arg -> ui(() -> GameIap.load(activity, parse(arg).optJSONArray("ids"))));

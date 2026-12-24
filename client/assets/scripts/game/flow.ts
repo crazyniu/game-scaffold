@@ -11,7 +11,7 @@ import * as Rules from '../core/demo/rules';
 import { Rng } from '../core/rng/rng';
 import type { InterstitialResult } from '../platform/platformBase';
 import { App } from '../services/app';
-import { playMusic, sfx } from '../services/audio';
+import { playMusic, resumeMusic, sfx } from '../services/audio';
 import { adNow, today } from '../services/clock';
 import { BANNER_GAP, bannerTop, hideBanner, loadBanner, showBanner } from '../ui/banner';
 import * as fx from '../ui/fx';
@@ -470,7 +470,9 @@ async function playInterstitial(late: () => void): Promise<InterstitialResult> {
     // Never put the ad under a finger that is still tapping "Next": that click is an accident, and Google counts it
     // The player who leaves meanwhile gets no ad, and the next level (with its music) waits until they are back
     if (!(await leadIn(lead, leadHost))) return 'none';
-    return await App.platform.showInterstitial('int_level_end', late);
+    const shown = await App.platform.showInterstitial('int_level_end', late);
+    resumeMusic();
+    return shown;
   } catch (e) {
     // 广告出错按没播处理，照常往下走（不能卡在结算页）
     console.warn('插屏出错', e);

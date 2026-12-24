@@ -6,6 +6,7 @@ import * as Iap from '../core/meta/iap';
 import * as PlayerData from '../core/meta/playerData';
 import { deepCopy, isObject } from '../core/util';
 import type { SaveData } from '../core/meta/save';
+import * as TestMode from '../devtools/testMode';
 
 /**
  * 两份存档只留 keep 那份时，from 里要带过来的东西：别处充的值（core/meta/iap.ts）。游戏有买来的、抽到的藏品也在这里并进来
@@ -511,6 +512,7 @@ export class Save {
   /** 写本机一次，不提示不重试 */
   private tryWriteLocal(target: SaveData): boolean {
     try {
+      if (TestMode.saveBlocked()) throw new Error('test mode: the save pretends it cannot be written');
       this.platform.saveData(this.key, JSON.stringify(target));
       return true;
     } catch (e) {
@@ -522,6 +524,7 @@ export class Save {
   /** 写本机。失败时提示一次、几秒后重试（见 write） */
   private writeLocal(target: SaveData): boolean {
     try {
+      if (TestMode.saveBlocked()) throw new Error('test mode: the save pretends it cannot be written');
       this.platform.saveData(this.key, JSON.stringify(target));
       this.pending = false;
       if (this.retry) {

@@ -51,12 +51,9 @@ export function gotItems(got: Home.Got): PrizeItem[] {
   return out;
 }
 
-/**
- * 入口开没开（home.json 的 open）：测试包（能作弊的包）一律开着，不用先打到那一关
- * （用户 2026-12-10：测试账号所有功能都能看到）
- */
+/** 入口开没开（home.json 的 open）；测试包开了「全部开放」、网页试玩时一律开着（App.openAll） */
 export function gateOpen(id: Home.GateId): boolean {
-  return App.platform.testCheats() || Home.isOpen(App.config.home, App.save.data, id);
+  return App.openAll || Home.isOpen(App.config.home, App.save.data, id);
 }
 
 /** 入口开没开、红点亮不亮 */

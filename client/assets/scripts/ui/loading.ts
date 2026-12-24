@@ -1,28 +1,40 @@
-// 加载页（docs/09）：加载页背景、游戏图标轻轻浮动、游戏名、进度条、一行小提示。读失败时进度条换成提示和「重试」。
+// 加载页（docs/09）：一整张画（游戏名画在里面）、进度条、一行小提示。读失败时进度条换成提示和「重试」。
 // 加载页出来时 resources 还没读，所以只用本地 boot 包里的图、文案和字体，按钮自己画。
-// 字体读到之前的一瞬间用系统字体，读到后换成游戏字体。
+// The painting: boot/bg.jpg for phones, boot/bg_wide.jpg for short phones and tablets; boot/picture.json says what of them must be seen.
+// Text waits for its font (at most TEXT_WAIT seconds): a tip in the system's letters that then changes looks broken.
 // 冷启动时上面先盖着工作室启动画面（studio/splash.ts）：盖着的时候进度条不走（hold），启动画面开始淡出时放开（release），
 // 玩家看到的进度从 0 走起；真实加载照样在下面并行，不等它。只管画出来的进度，不碰加载的先后和失败重试。
-import { AssetManager, Color, Font, Graphics, JsonAsset, Label, Node, Sprite, SpriteFrame, UIOpacity, UITransform, tween, Tween, Vec3 } from 'cc';
-import { loadFont, uiFont } from './res';
+import { AssetManager, Color, Font, Graphics, JsonAsset, Label, Node, Sprite, SpriteFrame, UIOpacity, UITransform, tween, Tween } from 'cc';
+import { type BootPicture, pictureSpot } from '../core/play/bootPicture';
+import { STUDIO } from '../studio/spec';
+import { fontFor, uiFont } from './res';
 import { Screen } from './screen';
 
 type Table = Record<string, Record<string, string>>;
 
-const BAR_W = 520;
-const BAR_H = 36;
+const BAR_W = 500;
+const BAR_H = 32;
+/** Rim around the bar's groove */
+const BAR_LINE = 6;
+/** The bar's middle, share of the screen's height from below, until boot/picture.json is there */
+const BAR_Y = 0.075;
 const GREEN = new Color(76, 196, 62, 255);
-const TRACK = new Color(10, 40, 90, 150);
+const RIM = new Color(18, 60, 120, 255);
+const TRACK = new Color(10, 40, 90, 255);
 const INK = new Color(18, 60, 120, 255);
 const WHITE = Color.WHITE;
+/** Behind the painting until it is there: the colour of the studio splash, so nothing flashes when that one goes */
+const BEFORE = new Color().fromHEX(STUDIO.colors.background);
 /** 小提示几秒换一条 */
 const TIP_SECONDS = 3;
+/** How long the tip waits for the game's font before it is written in the system's */
+const TEXT_WAIT = 4;
 /** 进度条每秒最多走多少（0–1）：加载太快也让条走完，不闪一下就没了（从 0 走满至少约 0.8 秒；启动画面后也一样） */
 const BAR_SPEED = 1.25;
 /** 落后多少就按它的几倍追（每秒），和 BAR_SPEED 取大的：启动画面淡出时真实进度往往已经过半，从 0 追上去先快后慢，0 到满约 0.7 秒 */
 const CATCH_UP = 4;
-/** 收尾淡出时整页的透明度（0–1）：Graphics 不跟着 UIOpacity 淡，画的时候直接乘进颜色（不然淡出时底色和进度条不淡，闪一下纯色底） */
-let fade = 1;
+/** 进度条压着不走最多几秒：启动画面万一没叫 release，到点自己放开，不卡在加载页 */
+const HOLD_MAX = 4;
 
 function node(name: string, parent: Node, w = 0, h = 0): Node {
   const n = new Node(name);
@@ -54,21 +66,15 @@ function label(parent: Node, s: string, size: number, color: Color, outline: Col
   return l;
 }
 
-function roundRect(g: Graphics, x: number, y: number, w: number, h: number, c: Color): void {
-  g.fillColor = fade < 1 ? new Color(c.r, c.g, c.b, Math.round(c.a * fade)) : c;
-  g.roundRect(x, y, w, h, h / 2);
-  g.fill();
-}
-
 export class LoadingView {
   readonly root: Node;
   private table: Table = {};
-  private lang = 'zh_CN';
+  private lang: string;
   private bar: Graphics;
   private barNode: Node;
-  private pct: Label;
   private tip: Label;
-  private name: Label;
+  /** The tip may be written: its font is there, or was waited for long enough */
+  private lettersIn = false;
   private version: Label;
   private fail: Node | null = null;
   private tipIndex = 0;
@@ -78,37 +84,33 @@ export class LoadingView {
   private finishing: (() => void) | null = null;
   /** 被启动画面盖着：画出来的进度停在 0，也不收尾 */
   private held = false;
-  /** 底色（背景图读到之前露着）：收尾淡出时按透明度重画 */
+  /** 底色（画读到之前露着）：收尾淡出时按透明度重画 */
   private fill: Graphics;
+  /** 收尾淡出时 Graphics 画的东西的透明度（0–1）：Graphics 不跟着 UIOpacity 淡，画的时候直接乘进颜色 */
+  private fade = 1;
 
-  constructor(canvas: Node) {
+  /** lang: the system's language, until the save says which one the player chose (setLanguage); fallback: when a text is missing */
+  constructor(canvas: Node, lang: string, private readonly fallback: string) {
+    this.lang = lang;
     const root = node('loading', canvas, Screen.W, Screen.H);
     this.root = root;
-    // 底色先用蓝色，背景图读到再铺上
-    fade = 1;
     this.fill = node('fill', root).addComponent(Graphics);
     this.drawFill();
 
-    const midY = Screen.H * 0.1;
-    this.name = label(root, '', 64, WHITE, INK);
-    this.name.node.setPosition(0, midY - 250, 0);
-
     this.barNode = node('bar', root, BAR_W, BAR_H);
-    this.barNode.setPosition(0, midY - 400, 0);
     this.bar = this.barNode.addComponent(Graphics);
-    this.pct = label(this.barNode, '0%', 26, WHITE, INK);
-
-    this.tip = label(root, '', 30, WHITE, INK);
-    this.tip.node.setPosition(0, midY - 470, 0);
+    this.tip = label(root, '', 34, WHITE, INK);
     (this.tip.node.getComponent(UITransform) as UITransform).width = Screen.innerW - 80;
     this.tip.overflow = Label.Overflow.RESIZE_HEIGHT;
-
+    // Only beside a failure: it is asked for when a player reports a start that does not work
     this.version = label(root, '', 20, new Color(255, 255, 255, 200));
-    this.version.horizontalAlign = Label.HorizontalAlign.RIGHT;
-    (this.version.node.getComponent(UITransform) as UITransform).setAnchorPoint(1, 0.5);
-    this.version.node.setPosition(Screen.right - 24, Screen.bottom + 24, 0);
-
+    this.version.node.active = false;
+    this.place(BAR_Y);
     this.drawBar();
+
+    // The font before everything else
+    this.letters(lang);
+    tween(root).delay(TEXT_WAIT).call(() => this.showText()).start();
     // 进度条追着目标走；小提示定时换
     tween(root)
       .repeatForever(tween(root).delay(1 / 30).call(() => this.step(1 / 30)))
@@ -118,37 +120,18 @@ export class LoadingView {
       .start();
   }
 
-  /** 本地 boot 包读到后：铺背景、放图标、读文案、换游戏字体 */
+  /** Bar and tip at the bottom; the tip under the bar ends above the home indicator */
+  private place(barY: number): void {
+    const y = Math.max(Screen.H * (barY - 0.5), Screen.bottom + BAR_H / 2 + BAR_LINE + 60);
+    this.barNode.setPosition(0, y, 0);
+    this.tip.node.setPosition(0, y - BAR_H / 2 - BAR_LINE - 28, 0);
+  }
+
+  /** 本地 boot 包读到后：铺画、读文案 */
   useBundle(b: AssetManager.Bundle): void {
-    loadFont()
-      .then((f) => this.useFont(f))
-      .catch((e: unknown) => console.warn('字体读不出来', e));
-    b.load('bg/spriteFrame', SpriteFrame, (err: Error | null, sf: SpriteFrame) => {
+    b.load('picture', JsonAsset, (err: Error | null, a: JsonAsset) => {
       if (err || !this.root.isValid) return;
-      const n = node('bg', this.root);
-      n.setSiblingIndex(1);
-      const sp = n.addComponent(Sprite);
-      sp.sizeMode = Sprite.SizeMode.CUSTOM;
-      sp.spriteFrame = sf;
-      // 铺满：按宽高里放大得多的那个
-      const k = Math.max(Screen.W / sf.originalSize.width, Screen.H / sf.originalSize.height);
-      (n.getComponent(UITransform) as UITransform).setContentSize(sf.originalSize.width * k, sf.originalSize.height * k);
-    });
-    b.load('logo/spriteFrame', SpriteFrame, (err: Error | null, sf: SpriteFrame) => {
-      if (err || !this.root.isValid) return;
-      const n = node('logo', this.root, 360, 360);
-      n.setPosition(0, Screen.H * 0.1, 0);
-      const sp = n.addComponent(Sprite);
-      sp.sizeMode = Sprite.SizeMode.CUSTOM;
-      sp.spriteFrame = sf;
-      const y = n.position.y;
-      tween(n)
-        .repeatForever(
-          tween(n)
-            .to(1.2, { position: new Vec3(0, y + 14, 0) }, { easing: 'sineInOut' })
-            .to(1.2, { position: new Vec3(0, y, 0) }, { easing: 'sineInOut' }),
-        )
-        .start();
+      this.picture(b, a.json as unknown as BootPicture);
     });
     b.load('strings', JsonAsset, (err: Error | null, a: JsonAsset) => {
       if (err || !this.root.isValid) return;
@@ -157,8 +140,58 @@ export class LoadingView {
     });
   }
 
+  private picture(b: AssetManager.Bundle, cfg: BootPicture): void {
+    const art = Screen.H / Screen.W >= cfg.tallFrom ? cfg.tall : cfg.wide;
+    this.place(cfg.barY);
+    b.load(`${art.file}/spriteFrame`, SpriteFrame, (err: Error | null, sf: SpriteFrame) => {
+      if (err || !this.root.isValid) return;
+      const n = node('bg', this.root);
+      n.setSiblingIndex(1);
+      const sp = n.addComponent(Sprite);
+      sp.sizeMode = Sprite.SizeMode.CUSTOM;
+      sp.spriteFrame = sf;
+      const { W, H } = Screen;
+      const bar = H / 2 - this.barNode.position.y - BAR_H / 2 - BAR_LINE;
+      const p = pictureSpot({ w: W, h: H, top: H / 2 - Screen.top, bar }, { ...art, w: sf.rect.width, h: sf.rect.height });
+      (n.getComponent(UITransform) as UITransform).setContentSize(p.w, p.h);
+      n.setPosition(0, H / 2 + p.cut - p.h / 2, 0);
+      if (p.cut < 0) {
+        // The sky goes on above: the same picture upside down, their rows meet
+        const sky = node('sky', n);
+        const more = sky.addComponent(Sprite);
+        more.sizeMode = Sprite.SizeMode.CUSTOM;
+        more.spriteFrame = sf;
+        (sky.getComponent(UITransform) as UITransform).setContentSize(p.w, p.h);
+        sky.setScale(1, -1, 1);
+        sky.setPosition(0, p.h - 1, 0);
+      }
+      // It covers everything: the plain colour under it would only darken the way out to the first page
+      const covered = (): void => void (this.fill.node.active = false);
+      if (this.held) return covered();
+      // Later than the studio splash: it comes out of the dark softly
+      const op = n.addComponent(UIOpacity);
+      op.opacity = 0;
+      tween(op).to(0.25, { opacity: 255 }).call(covered).start();
+    });
+  }
+
+  /** The font of a language, then the text */
+  private letters(lang: string): void {
+    fontFor(lang)
+      .then((f) => {
+        if (this.lang !== lang || !this.root.isValid) return;
+        this.useFont(f);
+        this.showText();
+      })
+      .catch((e: unknown) => console.warn('字体读不出来', e));
+  }
+
+  private showText(): void {
+    this.lettersIn = true;
+    this.refreshText();
+  }
+
   private useFont(f: Font): void {
-    if (!this.root.isValid) return;
     for (const l of this.root.getComponentsInChildren(Label)) {
       l.useSystemFont = false;
       l.font = f;
@@ -169,7 +202,9 @@ export class LoadingView {
 
   /** 语言定了（读到存档以后） */
   setLanguage(lang: string): void {
+    if (lang === this.lang) return;
     this.lang = lang;
+    this.letters(lang);
     this.refreshText();
   }
 
@@ -180,6 +215,7 @@ export class LoadingView {
   /** 上面盖着启动画面：先别走进度条（真实进度照样记着） */
   hold(): void {
     this.held = true;
+    tween(this.root).delay(HOLD_MAX).call(() => this.release()).start();
   }
 
   /** 启动画面开始淡出了：进度条从现在画着的地方（0）追着真实进度走，追满了再收尾 */
@@ -192,19 +228,26 @@ export class LoadingView {
     this.target = Math.max(this.target, Math.min(1, p));
   }
 
-  /** 下载失败：进度条换成一行提示和「重试」，点了调 retry */
-  showFail(retry: () => void): void {
+  /**
+   * 加载失败：进度条换成一行提示和「重试」，点了调 retry。key 是提示的文案：BOOT_FAIL 下载不下来（网络），
+   * BOOT_ERROR 别的（某一步卡住了、搭界面出了错）
+   */
+  showFail(retry: () => void, key = 'BOOT_FAIL'): void {
+    // 搭到一半的界面可能已经盖在上面：挪到最上层
+    const parent = this.root.parent;
+    if (parent) this.root.setSiblingIndex(parent.children.length - 1);
     this.barNode.active = false;
     this.tip.node.active = false;
     this.fail?.destroy();
     const f = node('fail', this.root);
-    f.setPosition(0, this.barNode.position.y, 0);
+    f.setPosition(0, this.barNode.position.y + 60, 0);
     this.fail = f;
-    label(f, this.t('BOOT_FAIL'), 32, WHITE, INK).node.setPosition(0, 40, 0);
+    this.version.node.active = true;
+    this.version.node.setPosition(Screen.right - 60, f.position.y - 60, 0);
+    label(f, this.t(key), 34, WHITE, INK).node.setPosition(0, 40, 0);
     const btn = node('retry', f, 260, 96);
     btn.setPosition(0, -60, 0);
-    const g = btn.addComponent(Graphics);
-    roundRect(g, -130, -48, 260, 96, GREEN);
+    this.pill(btn.addComponent(Graphics), 260, 96, 0, GREEN);
     label(btn, this.t('BOOT_RETRY'), 40, WHITE, new Color(30, 110, 30, 255));
     btn.on(Node.EventType.TOUCH_END, () => {
       this.hideFail();
@@ -212,17 +255,18 @@ export class LoadingView {
     });
   }
 
-  /** 收起失败提示，换回进度条（自动重试时调；点「重试」也走这里） */
+  /** 收起失败提示，换回进度条（自动重试成了时调；点「重试」也走这里） */
   hideFail(): void {
     if (!this.fail) return;
     this.fail.destroy();
     this.fail = null;
     this.barNode.active = true;
     this.tip.node.active = true;
+    this.version.node.active = false;
   }
 
-  /** 进度条走到头、停一下，整页淡出后销毁（主页已经在下面搭好，加载页先挪到最上层盖着它） */
-  finish(): Promise<void> {
+  /** 进度条走到头、停一下，整页淡出后销毁（第一页已经在下面搭好，加载页先挪到最上层盖着它）；开始淡出时调 onFade */
+  finish(onFade: () => void): Promise<void> {
     const parent = this.root.parent;
     if (parent) this.root.setSiblingIndex(parent.children.length - 1);
     this.setProgress(1);
@@ -231,12 +275,13 @@ export class LoadingView {
         const op = this.root.addComponent(UIOpacity);
         tween(op)
           .delay(0.2)
+          .call(onFade)
           .to(
             0.25,
             { opacity: 0 },
             {
               onUpdate: () => {
-                fade = op.opacity / 255;
+                this.fade = op.opacity / 255;
                 this.drawFill();
                 this.drawBar();
               },
@@ -265,26 +310,31 @@ export class LoadingView {
     }
   }
 
-  /** 底色用蓝色 */
   private drawFill(): void {
     const g = this.fill;
     g.clear();
-    g.fillColor = new Color(40, 150, 210, Math.round(255 * fade));
+    g.fillColor = new Color(BEFORE.r, BEFORE.g, BEFORE.b, Math.round(255 * this.fade));
     g.rect(-Screen.W / 2, -Screen.H / 2, Screen.W, Screen.H);
+    g.fill();
+  }
+
+  /** A bar with round ends from x (its left edge; 0 = centred on the node) */
+  private pill(g: Graphics, w: number, h: number, x: number, c: Color): void {
+    g.fillColor = new Color(c.r, c.g, c.b, Math.round(c.a * this.fade));
+    g.roundRect(x === 0 ? -w / 2 : x, -h / 2, w, h, h / 2);
     g.fill();
   }
 
   private drawBar(): void {
     const g = this.bar;
     g.clear();
-    roundRect(g, -BAR_W / 2, -BAR_H / 2, BAR_W, BAR_H, TRACK);
-    const w = Math.max(BAR_H, BAR_W * this.shown);
-    if (this.shown > 0) roundRect(g, -BAR_W / 2, -BAR_H / 2, w, BAR_H, GREEN);
-    this.pct.string = `${Math.floor(this.shown * 100)}%`;
+    this.pill(g, BAR_W + BAR_LINE * 2, BAR_H + BAR_LINE * 2, 0, RIM);
+    this.pill(g, BAR_W, BAR_H, 0, TRACK);
+    if (this.shown > 0) this.pill(g, Math.max(BAR_H, BAR_W * this.shown), BAR_H, -BAR_W / 2, GREEN);
   }
 
   private t(key: string): string {
-    return this.table[this.lang]?.[key] ?? this.table.zh_CN?.[key] ?? '';
+    return this.table[this.lang]?.[key] || this.table[this.fallback]?.[key] || this.table.en?.[key] || '';
   }
 
   private tips(): string[] {
@@ -295,15 +345,12 @@ export class LoadingView {
   }
 
   private nextTip(): void {
-    const list = this.tips();
-    if (list.length === 0) return;
-    this.tipIndex = (this.tipIndex + 1) % list.length;
-    this.tip.string = list[this.tipIndex];
+    this.tipIndex++;
+    this.refreshText();
   }
 
   private refreshText(): void {
-    this.name.string = this.t('BOOT_NAME');
     const list = this.tips();
-    if (list.length) this.tip.string = list[this.tipIndex % list.length];
+    if (this.lettersIn && list.length) this.tip.string = list[this.tipIndex % list.length];
   }
 }

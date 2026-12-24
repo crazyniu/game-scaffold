@@ -43,9 +43,11 @@ export function syncUnlocks(save: SaveData, eco: EconomyConfig): string[] {
   const out: string[] = [];
   const granted = save.skillsGranted;
   for (const id of ids(eco)) {
-    if (isUnlocked(eco, id, save.level) && !(id in granted)) {
+    const from = unlockLevel(eco, id);
+    // By progress alone: "everything open" in a test build must not hand out the gifts of all of them
+    if (from > 0 && save.level >= from && !(id in granted)) {
       granted[id] = true;
-      if (unlockLevel(eco, id) > (eco.skills.freeAllUntil ?? 0)) add(save, id, eco.skills.grantOnUnlock);
+      if (from > (eco.skills.freeAllUntil ?? 0)) add(save, id, eco.skills.grantOnUnlock);
       out.push(id);
     }
   }

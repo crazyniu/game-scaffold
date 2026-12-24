@@ -58,6 +58,7 @@ const EV = {
   vibrate: 'game.vibrate',
   privacy: 'game.privacy',
   web: 'game.web',
+  leave: 'game.leave',
   track: 'game.track',
   userprop: 'game.userprop',
   error: 'game.error',
@@ -158,8 +159,33 @@ export class PlatformNative extends PlatformBase {
     return DEBUG || this.cfg?.testCheats === true;
   }
 
+  private launch: Record<string, string> | null = null;
+
+  /**
+   * Test packages only: launch flags for one start (the web build's ?page=store&level=12) that a tool on the Mac wrote into the save under
+   * the key `launch`, because an iPhone cannot be tapped from there (docs/05 section 9). Read once and removed, the next start is normal
+   */
+  override launchQuery(): Record<string, string> {
+    if (this.launch) return this.launch;
+    this.launch = {};
+    if (!this.testCheats()) return this.launch;
+    const raw = this.loadData('launch');
+    if (!raw) return this.launch;
+    sys.localStorage.removeItem(this.storeKey('launch'));
+    // As ./run.sh real: coins and boosters are only filled up when the flags ask for it
+    this.launch.real = '1';
+    for (const part of raw.split('&')) {
+      const i = part.indexOf('=');
+      if (i > 0) this.launch[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1));
+    }
+    return this.launch;
+  }
+
+  override leaveApp(): void {
+    if (this.id === 'android') native.jsbBridgeWrapper.dispatchEventToNative(EV.leave, '');
+  }
+
   override async init(): Promise<void> {
-    this.catchErrors();
     this.cfg = await loadPlatformConfig();
     if (this.cfg.languages?.app?.length) this.languages = this.cfg.languages.app;
     const bridge = native.jsbBridgeWrapper;
@@ -397,11 +423,12 @@ export class PlatformNative extends PlatformBase {
    * 脚本里没接住的错误（包括没人接的 Promise 失败）：引擎在原生那头抓到后调全局的 __errorHandler(文件, 行, 消息, 调用栈)，
    * 转给原生记进崩溃报告。同一个错误只报一次，一次启动最多报 ERROR_MAX 个
    */
-  private catchErrors(): void {
+  override watchErrors(report: (kind: 'error' | 'promise', e: unknown) => void): void {
     const g = globalThis as unknown as { __errorHandler?: (file: string, line: number, message: string, stack: string) => void };
     const previous = g.__errorHandler;
     g.__errorHandler = (file, line, message, stack) => {
       previous?.(file, line, message, stack);
+      report('error', { message, stack, location: `${file}:${line}` });
       const msg = String(message ?? '').trim();
       const key = `${msg}|${String(stack ?? '').split('\n')[1] ?? ''}`;
       if (this.errorsSent.has(key) || this.errorsSent.size >= ERROR_MAX) return;

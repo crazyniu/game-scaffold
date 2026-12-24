@@ -1,12 +1,12 @@
 // 各页共用的弹窗：恭喜获得、金币不足、道具礼包、设置 / 暂停、去广告、看广告。
 // 版式见 docs/09。
-import { Font, Game, Label, Node, Sprite, game } from 'cc';
+import { Font, Game, Label, Node, Sprite, Tween, game, tween } from 'cc';
 import type { AdResult } from '../platform/platformBase';
 import { loadPlatformConfig } from '../platform/platformConfig';
 import * as Iap from '../core/meta/iap';
 import * as Meta from '../core/meta/meta';
 import { App } from '../services/app';
-import { buzz, applySettings, sfx } from '../services/audio';
+import { buzz, applySettings, resumeMusic, sfx } from '../services/audio';
 import { adNow, today } from '../services/clock';
 import * as fx from './fx';
 import { LANGUAGE_NAMES, language, setLanguage, tr } from './i18n';
@@ -35,7 +35,7 @@ export function adsOn(): boolean {
  * 回到前台时早过了时限，先问「拉到了吗」的话会当场播出来，玩家早不等了广告却突然盖上来
  */
 function waitForAd(): Promise<'ready' | 'timeout' | 'cancel'> {
-  if (App.platform.adsAvailable()) return Promise.resolve('ready');
+  if (adReady(Date.now())) return Promise.resolve('ready');
   const limit = (App.config.ads.waitSeconds ?? 0) * 1000;
   if (limit <= 0) return Promise.resolve('timeout');
   ui.busy(true, true);
@@ -57,12 +57,19 @@ function waitForAd(): Promise<'ready' | 'timeout' | 'cancel'> {
       timer = null;
       if (ui.navs !== navs) return done('cancel');
       if (Date.now() - start >= limit) return done('timeout');
-      if (App.platform.adsAvailable()) return done('ready');
+      if (adReady(start)) return done('ready');
       timer = setTimeout(check, 250);
     };
     game.on(Game.EVENT_HIDE, onHide);
     timer = setTimeout(check, 250);
   });
+}
+
+/** 广告拉好了吗；测试模式的「广告假装没拉好」开关在这里生效（start = 点下去的时刻） */
+function adReady(start: number): boolean {
+  const f = TestMode.fakeAds();
+  if (f === 'never' || (f === 'late' && Date.now() - start < TestMode.LATE_MS)) return false;
+  return App.platform.adsAvailable();
 }
 
 /** 记一笔广告的统计。测试模式（测试包里手动试关，用的是临时存档）、机器人代打不记，不混进真实玩家的数（docs/05 第 7 节） */
@@ -127,6 +134,7 @@ export async function watchAd(placement: string): Promise<boolean> {
   let r: AdResult = 'show_failed';
   try {
     r = await App.platform.showRewarded(placement);
+    resumeMusic();
   } catch (e) {
     // 广告接口抛错：按没播成，遮罩一定要撤（不然复活、翻倍等入口一直被挡着）
     console.warn('激励视频出错', e);
@@ -531,7 +539,26 @@ export function settingsPopup(
   // App version at the bottom, so players can quote it in a bug report
   if (mode === 'home') {
     void loadPlatformConfig().then((c) => {
-      if (c.version && p.body.isValid) at(text(p.body, `v${c.version}`, 22, { color: INK.sub }).node, 0, -h / 2 + 30);
+      if (!c.version || !p.body.isValid) return;
+      // A box of its own: the words are too small to hold a finger on
+      const line = at(box('version', p.body, 360, 60), 0, -h / 2 + 30);
+      text(line, App.openAll && !App.flags.boost ? `v${c.version} · all open` : `v${c.version}`, 22, { color: INK.sub });
+      if (!App.canOpenAll) return;
+      // Test packages only: hold the version for a second and everything is open (again: the real locks), core/meta/testOpen.ts
+      const letGo = (): void => Tween.stopAllByTarget(line);
+      line.on(Node.EventType.TOUCH_START, () => {
+        tween(line)
+          .delay(1)
+          .call(() => {
+            App.switchTestOpen();
+            p.close();
+            ui.go('home');
+          })
+          .start();
+      });
+      line.on(Node.EventType.TOUCH_END, letGo);
+      line.on(Node.EventType.TOUCH_CANCEL, letGo);
+      line.once(Node.EventType.NODE_DESTROYED, letGo);
     });
   }
   // 隐藏入口：标题「设置」10 秒内连点 10 下打开测试模式（再连点 10 下关上），重开设置就出（或收起）测试按钮，不弹任何字。点着没声音、不缩放，看不出能点

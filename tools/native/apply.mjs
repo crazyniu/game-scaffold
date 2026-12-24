@@ -2,6 +2,7 @@
 // 按仓库根目录的 game.json 改写各平台的构建配置和原生工程（docs/10-scaffold.md）。
 // ./package.sh 打包前自动跑；改了 game.json 也可以单独跑：node tools/native/apply.mjs
 // 只改下面列出的那几处，别的不动；重复跑结果一样。
+import { buildFlags } from './flags.mjs';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -75,7 +76,7 @@ const adsOn = game.ads.enabled === true;
  * run.sh 试玩）用 game.json 的 ads.test 里 Google 官方的测试广告位：测试时点到真广告会被 AdMob 判成无效流量。
  * AdMob 应用 ID 一直用真的（UMP 的同意弹窗按它在后台的设置出）
  */
-const release = process.env.GAME_RELEASE === '1';
+const release = buildFlags(process.env).storeRelease;
 const units = (platform) => (release || !game.ads.test?.[platform] ? game.ads[platform] : game.ads.test[platform]);
 if (adsOn) console.log(release ? '· 上架包：用 AdMob 的真实广告位' : '· 测试包：用 Google 的测试广告位（上架包才用真实的）');
 
@@ -259,11 +260,9 @@ write(
     discord: game.discord ?? '',
     // 难度调试页（测试模式里的入口）开不开；上架包不管它，一律没有（下面的 storeRelease）
     levelLab: game.levelLab !== false,
-    // 测试包（package.sh 打的 APK、给手机装的 iOS 包，不是上架的 AAB / IPA）的难度调试页带作弊键（金币、进度），
-    // 真机上造测试场景用（docs/10 第 9 节）。只有原生平台认它
-    testCheats: process.env.GAME_CHEATS === '1' && !release,
-    // 上架包（IPA、AAB）：没有测试模式、难度调试页、机器人代打、广告测试（Boot.ts）
-    storeRelease: release,
+    // storeRelease：上架包（IPA、AAB），没有测试模式、难度调试页、机器人代打、广告测试（Boot.ts）。testCheats：测试包的难度调试页带作弊键
+    // （金币、进度），真机上造测试场景用（docs/10 第 9 节）。testMode、testOpen：见 tools/native/flags.mjs
+    ...buildFlags(process.env),
     ads: { ios: units('ios'), android: units('android') },
     // 哪几端开了云存档：没开的不用每次写存档都把整份传给原生
     cloudSave: cloud,

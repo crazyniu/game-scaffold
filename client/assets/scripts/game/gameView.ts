@@ -186,7 +186,14 @@ export class GamePage extends Page {
 
   override show(arg?: unknown): void {
     this.arg = arg as GameArg;
-    void this.start();
+    this.opening = this.start();
+  }
+
+  private opening: Promise<void> = Promise.resolve();
+
+  /** The level stands on the screen, or could not be read and home is open instead */
+  override ready(): Promise<void> {
+    return this.opening;
   }
 
   override back(): boolean {
@@ -211,6 +218,10 @@ export class GamePage extends Page {
     try {
       // 玩法：读关卡。读不下来就提示、回主页。
       // 读到的先放在局部变量里：等的时候又开了一局的话，旧的那次什么都不能写到页面上
+      if (App.flags.fail === 'level') {
+        App.flags = { ...App.flags, fail: '' };
+        throw new Error('fail=level');
+      }
       const lv = await config.loadLevel(file, ease, this.arg.demo ? 0 : labTray());
       const frames = config.ui.pieces.slice(0, lv.kinds);
       await loadFrames([...frames, ...gameFrames()]).catch(() => loadFrames(frames));
@@ -221,6 +232,7 @@ export class GamePage extends Page {
       this.frames = frames;
     } catch (e) {
       console.warn('关卡读不出来', e);
+      App.trackError('level', e);
       // 已经换成了别的一局（遮罩归它管）：这次的失败不用管
       if (gen !== this.loadGen) return;
       ui.busy(false);
@@ -250,6 +262,23 @@ export class GamePage extends Page {
     this.autoWait = 1;
     this.idle = 0;
     this.total = this.lv.tiles.length;
+    const covered = ui.covered;
+    if (covered) {
+      // First start: the level is built under the loading page (pictures, letters, everything the first drawing costs), and begins when that fades
+      this.layout(false);
+      this.paused = true;
+      void covered.then(() => {
+        if (gen !== this.loadGen || ui.currentName !== 'game') return;
+        this.paused = false;
+        this.begin();
+      });
+      return;
+    }
+    this.begin();
+  }
+
+  /** The pieces come in, the level starts */
+  private begin(): void {
     this.layout(true);
     Flow.onLevelStart(this);
   }

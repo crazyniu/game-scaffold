@@ -3,8 +3,8 @@
 // - Per-level tiers: the level tool may store one tier per 10% of normal-play clear rate in resources/config/levels_lab/
 //   (index.json + level_XXXX_p{tier}.json, dev only, never packaged). The lab picks one to replace the bundled level
 //   (services/config.ts loadLevel asks override() first), kept on the device. Levels are stored as raw dicts; the game parses
-//   them. This game has no tiers yet: the lab then pages through every level and shows none of the tier rows
-// - Global tier: -1 hard, 0 standard, 1 easy, kept on the device; what it changes is the game's onTier (none here)
+//   them. A game without tiers: the lab pages through every level and shows none of the tier rows
+// - Global tier: -1 hard, 0 standard, 1 easy, kept on the device; what it changes is the game's onTier (game/labHooks.ts applyTier)
 import { JsonAsset, resources } from 'cc';
 import type { PlatformBase } from '../platform/platformBase';
 

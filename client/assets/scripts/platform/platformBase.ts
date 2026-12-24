@@ -65,6 +65,19 @@ export abstract class PlatformBase {
 
   async init(): Promise<void> {}
 
+  /**
+   * Errors nobody caught (a script error, a rejected promise nobody waits for) go to `report`, which makes a statistic of them
+   * (services/errorReport.ts). Needs no init, called once. This is the web's way; a native package has other events (platformNative)
+   */
+  watchErrors(report: (kind: 'error' | 'promise', e: unknown) => void): void {
+    const g = globalThis as unknown as { addEventListener?: (t: string, f: (e: { error?: unknown; reason?: unknown; message?: string }) => void) => void };
+    g.addEventListener?.('error', (e) => report('error', e.error ?? e.message));
+    g.addEventListener?.('unhandledrejection', (e) => report('promise', e.reason));
+  }
+
+  /** Android: the app goes to the background as with the system's own back key on a first page. Elsewhere nothing */
+  leaveApp(): void {}
+
   /** 激励视频。必须完整看完才返回 done；看多久都等，不因为看得久就当没看完 */
   async showRewarded(_placement: string): Promise<AdResult> {
     return 'not_ready';

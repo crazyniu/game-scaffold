@@ -1,0 +1,11 @@
+Under the Apache License 2.0 (text below): AndroidX Activity, AndroidX Fragment, Kotlin standard library, Firebase
+Crashlytics, the open parts of Firebase for iOS.
+
+Under the Android Software Development Kit License, https://developer.android.com/studio/terms.html: Google Mobile Ads,
+User Messaging Platform, Firebase Analytics, Google Play Billing, Google Play Games Services, Play Install Referrer.
+
+Under the Play Core Software Development Kit Terms of Service, https://developer.android.com/guide/playcore/license:
+Google Play In-App Review.
+
+On iOS, Google Mobile Ads, User Messaging Platform and the measuring part of Firebase Analytics are used under the terms
+of Google.

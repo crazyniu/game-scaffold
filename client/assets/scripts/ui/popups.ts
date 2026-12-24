@@ -9,6 +9,7 @@ import { buzz, applySettings, resumeMusic, sfx } from '../services/audio';
 import { adNow, today } from '../services/clock';
 import * as fx from './fx';
 import { LANGUAGE_NAMES, language, setLanguage, tr } from './i18n';
+import { licencesPopup } from './licences';
 import { at, box, button, COLOR, fit, img, INK, onTap, setImg, slice, text } from './kit';
 import { openPopup, Popup } from './popup';
 import { fontFor, uiFont, useFont } from './res';
@@ -441,7 +442,7 @@ function languagePopup(): void {
 export const PAUSE_H = 528;
 export const PAUSE_GUIDE_H = 112;
 
-/** Room for the version line at the bottom of Settings */
+/** Room for the last line of Settings: the version left, Licences right */
 const VERSION_H = 28;
 
 /** The arrow at the end of a settings row that opens something */
@@ -468,10 +469,13 @@ export function settingsPopup(
   const p = openPopup({ w: 620, h, title: tr(mode === 'pause' ? 'PAUSE_TITLE' : 'UI_SETTINGS'), onClose: o.onClose });
   // App version at the bottom, so players can quote it in a bug report
   if (mode === 'home') {
+    const link = at(box('licences', p.body, 260, 60), 140, -h / 2 + 30);
+    text(link, tr('UI_LICENCES'), 22, { color: INK.sub }).isUnderline = true;
+    onTap(link, () => void licencesPopup().catch(() => ui.toast(tr('BOOT_FAIL'))));
     void loadPlatformConfig().then((c) => {
       if (!c.version || !p.body.isValid) return;
       // A box of its own: the words are too small to hold a finger on
-      const line = at(box('version', p.body, 360, 60), 0, -h / 2 + 30);
+      const line = at(box('version', p.body, 280, 60), -140, -h / 2 + 30);
       text(line, App.openAll && !App.flags.boost ? `v${c.version} · all open` : `v${c.version}`, 22, { color: INK.sub });
       if (!App.canOpenAll) return;
       // Test packages only: hold the version for a second and everything is open (again: the real locks), core/meta/testOpen.ts

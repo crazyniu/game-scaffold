@@ -39,6 +39,8 @@ const send = (method, params = {}) =>
     waiting.set(n, resolve);
     ws.send(JSON.stringify({ id: n, method, params }));
   });
+// The browser repeats what the page wrote before we came: only logs and watch show that, the others what comes from now on (and every exception)
+let loud = cmd === 'logs' || cmd === 'watch';
 const fmt = (a) => (a.type === 'string' ? a.value : a.description ?? JSON.stringify(a.value));
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
@@ -46,7 +48,7 @@ ws.onmessage = (m) => {
     waiting.get(d.id)(d.result ?? d.error);
     waiting.delete(d.id);
   } else if (d.method === 'Runtime.consoleAPICalled') {
-    console.log(`[${d.params.type}]`, d.params.args.map(fmt).join(' '));
+    if (loud) console.log(`[${d.params.type}]`, d.params.args.map(fmt).join(' '));
   } else if (d.method === 'Runtime.exceptionThrown') {
     const e = d.params.exceptionDetails;
     console.log('[exception]', e.exception?.description ?? e.text);
@@ -54,6 +56,7 @@ ws.onmessage = (m) => {
 };
 await new Promise((r) => (ws.onopen = r));
 await send('Runtime.enable');
+if (cmd === 'eval') loud = true;
 /** Until the game draws: a shot of a page that has only just been opened would be black */
 const drawn = async () => {
   const at = Date.now();

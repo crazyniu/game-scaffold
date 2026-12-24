@@ -222,9 +222,9 @@ headless_chrome() {
   local chrome
   chrome="$(find_chrome)" || exit 1
   # srgb: screenshots carry the game's own colours (on a Mac with a P3 screen they came out converted and could not be compared with art).
-  # The last three: the page keeps its full speed although nobody sees it
+  # mute-audio: no music from a browser nobody sees (a recording still gets its sound). The last three: the page keeps its full speed
   exec "$chrome" --headless=new --user-data-dir="$2" --remote-debugging-port="$1" --no-first-run --no-default-browser-check \
-    --app="$3" --window-size=390,844 --force-color-profile=srgb --autoplay-policy=no-user-gesture-required \
+    --app="$3" --window-size=390,844 --force-color-profile=srgb --autoplay-policy=no-user-gesture-required --mute-audio \
     --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling
 }
 # Is the browser of profile $1 running? The number in the file may belong to another process by now
@@ -259,6 +259,8 @@ cdp_browser() {
   headless_chrome "$p" "$prof" "$url" >/dev/null 2>&1 &
   echo $! > "${prof}.pid"
   echo "$p" > "${prof}.port"
+  # Its window is a little larger than the page in it: set the page itself to the size of a notch phone
+  CDP_PORT="$p" node tools/cocos/cdp.mjs size 390x844 >/dev/null || true
 }
 
 web_serve() {

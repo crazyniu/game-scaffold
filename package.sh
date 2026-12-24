@@ -599,14 +599,18 @@ android_build() {
   case "$mode" in
     project) echo "Gradle 工程：$proj" ;;
     apk) (cd "$proj" && ./gradlew assembleDebug) && echo "✓ apk：$(find "$proj" -name '*.apk' -path '*debug*' | head -1)" ;;
+    measure)
+      # Compiled like the store's (R8, no debug checks), Google's test ad units, debug key: for frame rate, memory and start-up time (docs/05 §6)
+      (cd "$proj" && ./gradlew assembleRelease) || die "The release APK did not compile"
+      echo "✓ apk: $(find "$proj" -name '*.apk' -path '*release*' | head -1) (release build, test ad units, debug key: never for a store)" ;;
     aab)
-      # Signing: this game's key (KEY_PROPS) passed on the command line, which overrides any RELEASE_ value in ~/.gradle
+      # Signing: this game's key (KEY_PROPS) handed over under names only app/build.gradle knows. RELEASE_ values in ~/.gradle are ignored
       local aab sha kt release
       # 先清掉上次的 AAB：只认这次打出来的那一个，不会拿到旧包
       find "$proj" -path '*/outputs/bundle/release/*.aab' -delete 2>/dev/null || true
-      (cd "$proj" && ./gradlew bundleRelease -PRELEASE_STORE_FILE="$(key_prop RELEASE_STORE_FILE)" \
-        -PRELEASE_STORE_PASSWORD="$(key_prop RELEASE_STORE_PASSWORD)" -PRELEASE_KEY_ALIAS="$(key_prop RELEASE_KEY_ALIAS)" \
-        -PRELEASE_KEY_PASSWORD="$(key_prop RELEASE_KEY_PASSWORD)") || die "AAB 编译失败"
+      (cd "$proj" && ./gradlew bundleRelease -PGAME_KEY_STORE_FILE="$(key_prop RELEASE_STORE_FILE)" \
+        -PGAME_KEY_STORE_PASSWORD="$(key_prop RELEASE_STORE_PASSWORD)" -PGAME_KEY_ALIAS="$(key_prop RELEASE_KEY_ALIAS)" \
+        -PGAME_KEY_PASSWORD="$(key_prop RELEASE_KEY_PASSWORD)") || die "AAB 编译失败"
       aab="$(find "$proj" -path '*/outputs/bundle/release/*.aab')"
       [ -n "$aab" ] || die "没找到打好的 AAB"
       [ "$(printf '%s\n' "$aab" | wc -l | tr -d ' ')" = 1 ] || die "这次打出了不止一个 AAB，不知道传哪个：$(printf '%s' "$aab" | tr '\n' ' ')"
@@ -665,14 +669,15 @@ while :; do
       done ;;
     3)
       while :; do
-        printf '%s\n' 'Android 产物' '1 APK' '2 AAB' '3 Gradle 工程' '0 返回'
+        printf '%s\n' 'Android 产物' '1 APK' '2 AAB' '3 Gradle 工程' '4 测速用 APK（按上架方式编译、测试广告、debug 签名）' '0 返回'
         read_choice
         case "$choice" in
           1) android_build apk; exit ;;
           2) android_build aab; exit ;;
           3) android_build project; exit ;;
+          4) android_build measure; exit ;;
           0) break ;;
-          *) echo '请输入 0 至 3。' ;;
+          *) echo '请输入 0 至 4。' ;;
         esac
       done ;;
     4) cocos_build web-mobile; break ;;

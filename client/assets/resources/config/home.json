@@ -1,5 +1,5 @@
 {
-  "_comment": "Home, daily gift, free gifts, market, platform boards and achievements (docs/01 §3.1, §4.14, docs/09; core/meta/home.ts, rank.ts, achievements.ts). open = the level each entry opens at (the next level to play; test builds have all open). side = left column top to bottom: market, gift (the free gifts page, off by default). pages = right column: store (needs IAP); there is no tab bar, the chapter bar opens the level select. dailyGift = combos of the daily gift popup: it opens by itself on home at most once per app launch and is claimed with a rewarded ad (free in builds without ads); dailyGiftEveryLaunch (default true, builds with ads only) makes it claimable again after every app restart, otherwise once a day; the combo is picked by date, claim number and weight: 200-800 coins and 2-6 boosters, about 1,000-2,500 coins at market prices",
+  "_comment": "Home, daily gift, free gifts, market, platform boards and achievements (docs/01 §4.6, §4.14, docs/09). open = the level each entry opens at (the next level to play; test builds have all open). side = left column top to bottom: market, gift (the free gifts page, off by default). pages = right column: store (needs IAP); there is no tab bar, the chapter bar opens the level select. dailyGift (core/meta/dailyGift.ts) = what one claim rolls: coins [min, max] in steps of coinStep, `boosters` different ones, `each` [min, max] of each; the popup opens by itself on home at most once per app launch and is claimed with a rewarded ad (free in builds without ads); dailyGiftEveryLaunch (builds with ads only) makes it claimable again after every app restart, otherwise once a day. gift (core/meta/freeGifts.ts) = count cards a set, each drawn from the weighted templates: coins [min, max] in steps of coinStep, tools [min, max] boosters. market (core/meta/market.ts) = one row per booster, one column per pack: n boosters at economy.json toolPrice, `off` = discount for the bigger pack; one pack a day costs `sale` of its price; rerolls = restocks a day by ad",
   "open": {
     "dailyGift": 3,
     "gift": 5,
@@ -7,143 +7,18 @@
   },
   "side": ["market"],
   "pages": ["store"],
-  "dailyGift": [
-    {
-      "coins": 300,
-      "tools": {
-        "hint": 2,
-        "undo": 1
-      },
-      "weight": 3
-    },
-    {
-      "coins": 200,
-      "tools": {
-        "undo": 2,
-        "shuffle": 2
-      },
-      "weight": 3
-    },
-    {
-      "coins": 400,
-      "tools": {
-        "shuffle": 2
-      },
-      "weight": 2
-    },
-    {
-      "coins": 200,
-      "tools": {
-        "undo": 1,
-        "hint": 1,
-        "shuffle": 1
-      },
-      "weight": 3
-    },
-    {
-      "coins": 500,
-      "tools": {
-        "hint": 2
-      },
-      "weight": 2
-    },
-    {
-      "coins": 300,
-      "tools": {
-        "undo": 2,
-        "hint": 2
-      },
-      "weight": 3
-    },
-    {
-      "coins": 800,
-      "tools": {
-        "hint": 1,
-        "shuffle": 1
-      },
-      "weight": 1
-    },
-    {
-      "coins": 500,
-      "tools": {
-        "undo": 2,
-        "hint": 2,
-        "shuffle": 2
-      },
-      "weight": 1
-    }
-  ],
+  "dailyGift": { "coins": [200, 500], "coinStep": 50, "boosters": 2, "each": [1, 2] },
   "dailyGiftEveryLaunch": true,
-  "gift": [
-    {
-      "coins": 150
-    },
-    {
-      "tools": {
-        "undo": 1,
-        "hint": 1
-      }
-    },
-    {
-      "tools": {
-        "shuffle": 1
-      },
-      "coins": 200
-    }
-  ],
-  "market": {
-    "_comment": "集市：slots 摆几格（3 列）；sale 打折那一格按几折；rerolls 每天能看广告换几次货；offers 货单（按这个顺序摆，每样 1、3、9 个）",
-    "slots": 9,
-    "sale": 0.7,
-    "rerolls": 1,
-    "offers": [
-      {
-        "tool": "undo",
-        "n": 1,
-        "price": 200
-      },
-      {
-        "tool": "undo",
-        "n": 3,
-        "price": 540
-      },
-      {
-        "tool": "undo",
-        "n": 9,
-        "price": 1440
-      },
-      {
-        "tool": "hint",
-        "n": 1,
-        "price": 300
-      },
-      {
-        "tool": "hint",
-        "n": 3,
-        "price": 810
-      },
-      {
-        "tool": "hint",
-        "n": 9,
-        "price": 2160
-      },
-      {
-        "tool": "shuffle",
-        "n": 1,
-        "price": 400
-      },
-      {
-        "tool": "shuffle",
-        "n": 3,
-        "price": 1080
-      },
-      {
-        "tool": "shuffle",
-        "n": 9,
-        "price": 2880
-      }
+  "gift": {
+    "count": 6,
+    "coinStep": 50,
+    "cards": [
+      { "coins": [150, 250], "weight": 2 },
+      { "tools": [2, 2], "weight": 2 },
+      { "coins": [100, 100], "tools": [1, 1], "weight": 3 }
     ]
   },
+  "market": { "sale": 0.7, "rerolls": 1, "packs": [{ "n": 1 }, { "n": 3, "off": 0.1 }, { "n": 9, "off": 0.2 }] },
   "rank": {
     "_comment": "Platform boards (core/meta/rank.ts, docs/01 §4.14): the scores go to Play Games and Game Center, the game shows no page for them. weekStartUtcHour: the weekly board's week starts on Sunday at this hour (UTC): Play Games changes the week at midnight between Saturday and Sunday, Pacific time (07:00 UTC in summer); make the recurring board on iOS with the same hour. The ids of the boards in the consoles are in game.json (ios.gameCenter, android.playGames); a game without ids has no boards",
     "weekStartUtcHour": 7

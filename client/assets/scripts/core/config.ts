@@ -1,5 +1,7 @@
 import type { AchievementsConfig } from './meta/achievements';
-import type { SideConfig } from './meta/home';
+import type { DailyGiftConfig } from './meta/dailyGift';
+import type { FreeGiftsConfig } from './meta/freeGifts';
+import type { MarketConfig } from './meta/market';
 import type { RankConfig } from './meta/rank';
 // 配置表的类型。数值只在 assets/resources/config/*.json 里，代码不写死（CLAUDE.md 硬性约束 5）。
 
@@ -220,8 +222,15 @@ export interface GameUiConfig {
   heroes: string[];
 }
 
+/** Pages behind the shortcuts of home's left column */
+export type SideId = 'gift' | 'market';
+/** What opens at a level of its own (boosters: economy.json `features`) */
+export type GateId = SideId | 'dailyGift';
+
 /** config/home.json: home, page keys, daily gift / free gift / market, platform boards and achievements (docs/01 §3.1, §4.14, docs/09) */
-export interface HomeConfig extends SideConfig {
+export interface HomeConfig extends DailyGiftConfig, FreeGiftsConfig, MarketConfig {
+  /** The level each entry opens at (the next level to play) */
+  open: Record<GateId, number>;
   /** Left column keys top to bottom (market, gift) */
   side: string[];
   /** Page keys in home's right column, top to bottom (store); no tab bar (owner 2026-12-18), the chapter bar opens the level select */

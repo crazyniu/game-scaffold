@@ -102,6 +102,7 @@ FREE_GIFT_TITLE,免费礼包,Free Gifts,免費禮包,無料ギフト,무료 선�
 DAILY_GIFT_TITLE,每日礼包,Daily Gift,每日禮包,デイリーギフト,오늘의 선물,Tagesgeschenk,Cadeau du jour,Regalo diario,Presente diário,Regalo del giorno,Подарок дня,Günlük Hediye,Hadiah Harian,দৈনিক উপহার,Quà mỗi ngày,ของขวัญรายวัน,डेली गिफ़्ट,هدية يومية
 DAILY_GIFT_ONCE,每日只能领取一次,Once a day,每日只能領取一次,1日1回まで,하루에 한 번만,Einmal am Tag,Une fois par jour,Una vez al día,Uma vez por dia,Una volta al giorno,Раз в день,Günde bir kez,Sekali sehari,দিনে একবার,Mỗi ngày một lần,รับได้วันละครั้ง,दिन में एक बार,مرة واحدة يوميًا
 FREE_GIFT_OPEN,打开,Open,打開,開ける,열기,Öffnen,Ouvrir,Abrir,Abrir,Apri,Открыть,Aç,Buka,খোলো,Mở,เปิด,खोलें,افتح
+FREE_GIFT_REFRESH,换一批,Refresh,換一批,入れ替え,새로고침,Erneuern,Renouveler,Renovar,Renovar,Rinnova,Обновить,Yenile,Perbarui,রিফ্রেশ,Làm mới,รีเฟรช,रीफ़्रेश,تحديث
 MARKET_TITLE,集市,Market,市集,マーケット,장터,Markt,Marché,Mercado,Feira,Mercato,Рынок,Pazar,Pasar,বাজার,Chợ,ตลาด,बाज़ार,السوق
 MARKET_NEW,%s 后上新货,New stock in %s,%s 後上新貨,入荷まで %s,%s 후 새 상품,Neue Ware in %s,Nouveautés dans %s,Novedades en %s,Novidades em %s,Novità tra %s,Новый товар через %s,Yeni ürünler: %s,Stok baru dalam %s,%s পরে নতুন মাল,Hàng mới sau %s,ของใหม่ใน %s,%s में नया माल,بضائع جديدة بعد %s
 MARKET_SOLD,已售,Sold,已售,売り切れ,품절,Verkauft,Vendu,Vendido,Vendido,Venduto,Продано,Satıldı,Terjual,বিক্রি,Đã bán,ขายแล้ว,बिक गया,مُباع

@@ -3,7 +3,6 @@
 import { Font, Game, Label, Node, Sprite, Tween, game, tween } from 'cc';
 import type { AdResult } from '../platform/platformBase';
 import { loadPlatformConfig } from '../platform/platformConfig';
-import * as Iap from '../core/meta/iap';
 import * as Meta from '../core/meta/meta';
 import { App } from '../services/app';
 import { buzz, applySettings, resumeMusic, sfx } from '../services/audio';
@@ -15,7 +14,6 @@ import { openPopup, Popup } from './popup';
 import { fontFor, uiFont, useFont } from './res';
 import { Screen } from './screen';
 import { headCoinsAt, ui } from './shell';
-import { hideBanner } from './banner';
 import { lab } from '../devtools/levelLab';
 import * as TestMode from '../devtools/testMode';
 
@@ -283,87 +281,6 @@ export function rewardPopup(
   }
   sfx('chest');
   return p;
-}
-
-// ---------------------------------------------------------------- 充值和去广告
-
-/** 平台有商店接口就能进充值页和恢复购买；真正能买哪些仍按各商品的当地价格决定。 */
-export function storeOpen(): boolean {
-  return Iap.products(App.config.eco).length > 0 && (App.platform.hasCapability('iap_restore') || App.platform.hasCapability('iap') || App.config.ui.playtest === true);
-}
-
-/**
- * 商店还没连上（后台没建商品）的试玩包、测试包：照样摆出来卖，写默认价，点了不真付款、直接到账，好先验充值页和发货。
- * 两种：网页试玩包（没有商店接口）；带作弊键的测试包（package.sh 打的测试 APK、装到手机的测试 IPA）里商店一件价钱都没回。
- * 商店回了价钱（后台建好了商品）就走真的；上架包没有作弊键，永远走真的
- */
-export function storeTest(): boolean {
-  if (App.config.ui.playtest === true && !App.platform.hasCapability('iap')) return true;
-  return App.platform.testCheats() && !Iap.products(App.config.eco).some((p) => App.platform.iapPrice(p.id) !== '');
-}
-
-/** 这件写什么价钱：商店查到的当地价钱；试玩包里商店还没连上写默认价；都没有是空（不摆出来卖） */
-export function priceOf(p: Iap.IapProduct): string {
-  return App.platform.iapPrice(p.id) || (storeTest() ? p.price : '');
-}
-
-/** 现在摆出来卖的：没买过的（礼包只卖一次、去广告买过就没了），而且有价钱 */
-export function onSale(): Iap.IapProduct[] {
-  return storeOpen() ? Iap.forSale(App.save.data, App.config.eco).filter((p) => priceOf(p) !== '') : [];
-}
-
-/** 有没有「恢复购买」这回事：能充值，而且卖着买断的商品（去广告） */
-export function canRestorePurchases(): boolean {
-  return storeOpen() && Iap.products(App.config.eco).some((p) => p.noAds);
-}
-
-/** 付款窗开着（连点两下不弹两次） */
-let paying = false;
-
-/** 走一遍付款：提示语在这里出，返回买到了没有。发货在 Boot 里 iapStart 的回调（只有那一处） */
-export async function buyProduct(p: Iap.IapProduct): Promise<boolean> {
-  if (paying) return false;
-  paying = true;
-  const test = storeTest();
-  let r: string;
-  if (test) {
-    // 试玩包、商店里还没有商品：不真付款，直接到账
-    Iap.grant(App.save.data, App.config.eco, p.id);
-    App.save.write();
-    if (p.noAds) hideBanner();
-    r = 'ok';
-  } else {
-    ui.busy(true);
-    r = await App.platform.purchase(p.id).catch(() => 'fail');
-    ui.busy(false);
-  }
-  paying = false;
-  App.platform.track('iap_result', { product: p.id, result: r, test });
-  if (r === 'cancel') return false;
-  if (r !== 'ok') {
-    ui.toast(tr(r === 'pending' ? 'STORE_PENDING' : 'STORE_FAIL'));
-    return false;
-  }
-  sfx('coins');
-  ui.toast(tr(test ? 'STORE_TEST' : p.noAds ? 'NOADS_DONE' : 'STORE_DONE'));
-  ui.refresh();
-  return true;
-}
-
-/** 恢复购买（换机、重装后找回去广告；苹果审核要求有这个按钮） */
-export async function restorePurchases(): Promise<void> {
-  if (paying) return;
-  paying = true;
-  ui.busy(true);
-  const ok = await App.platform.restorePurchases().catch(() => false);
-  ui.busy(false);
-  paying = false;
-  const has = App.save.data.noAds;
-  // 找回来了但存档没写进去（写失败、正等重试）：不说成功，说没存上（原生那头这一笔也还没结束，下次启动、回前台再交）
-  const unsaved = has && App.save.unsaved;
-  App.platform.track('iap_restore', { ok, found: has, saved: !unsaved });
-  ui.toast(tr(unsaved ? 'SAVE_FAIL' : !ok ? 'STORE_RESTORE_FAIL' : has ? 'STORE_RESTORED' : 'STORE_RESTORE_NONE'));
-  ui.refresh();
 }
 
 // ---------------------------------------------------------------- 金币不足

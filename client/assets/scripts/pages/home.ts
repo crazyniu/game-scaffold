@@ -18,10 +18,13 @@ import { tr } from '../ui/i18n';
 import { coinPill, settingsKey } from '../ui/keys';
 import { at, Bar, box, Capsule, fit, fmtCoins, img, INK, lazyImg, onTap, progressBar, sizeOf, slice, text } from '../ui/kit';
 import { IconKey, iconKey } from '../ui/parts';
-import { settingsPopup, storeOpen } from '../ui/popups';
+import { settingsPopup } from '../ui/popups';
+import { storeOpen } from '../ui/store';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
-import { arriveHome, openSide, sideState, SideId } from './side';
+import type { SideId } from '../core/config';
+import { arriveHome } from './dailyGift';
+import { openSide, sideState } from './side';
 
 /** The left column: the market and the free gifts (pages/side.ts). A new page of the game's own joins here, in pages/side.ts and in home.json `open` */
 interface SideDef {
@@ -158,7 +161,7 @@ export class HomePage extends Page {
     });
     // 上次没交上的分数、成就补交一遍（一次启动只做一回）
     Honors.sync();
-    // The daily gift, if it has not popped in this launch yet (pages/side.ts)
+    // The daily gift, if it has not popped in this launch yet (pages/dailyGift.ts)
     void arriveHome(() => this.refresh());
   }
 

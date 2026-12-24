@@ -22,8 +22,8 @@ export function create(eco: EconomyConfig): SaveData {
     tools: { ...eco.toolStart },
     signin: { count: 0, lastDay: -1, claims: 0 },
     home: {
-      gift: { day: -1, opened: 0 },
-      market: { day: -1, items: [], sale: -1, bought: [], rerolls: 0 },
+      gift: { day: -1, round: 0, opened: [] },
+      market: { day: -1, rerolls: 0, sale: -1, bought: [] },
       stats: Rank.fresh(),
       achieved: [],
     },
@@ -49,7 +49,7 @@ export function create(eco: EconomyConfig): SaveData {
 /** 键不固定、值是数量的表（别的表只看键在不在，值不管） */
 const COUNT_MAPS = new Set(['tools', 'paid', 'paidTools']);
 /** 装字符串的数组（别的数组都装数字） */
-const TEXT_LISTS = new Set(['iap', 'iapAll', 'home.market.items', 'home.achieved']);
+const TEXT_LISTS = new Set(['iap', 'iapAll', 'home.achieved']);
 /** 可有可无的文字字段：[表的路径, 字段] */
 const OPTIONAL_TEXT: [string, string][] = [['settings', 'lang']];
 

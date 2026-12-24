@@ -12,7 +12,7 @@ import { kindOf } from '../../assets/scripts/core/demo/level';
 import * as Meta from '../../assets/scripts/core/meta/meta';
 import * as PlayerData from '../../assets/scripts/core/meta/playerData';
 import * as Settle from '../../assets/scripts/core/meta/settle';
-import * as Home from '../../assets/scripts/core/meta/home';
+import * as DailyGift from '../../assets/scripts/core/meta/dailyGift';
 import * as Skills from '../../assets/scripts/core/meta/skills';
 import { Rng } from '../../assets/scripts/core/rng/rng';
 
@@ -61,7 +61,7 @@ function run(seed: number): Tally {
   for (let d = 0; d < DAYS; d++) {
     const day = 1000 + d;
     // Daily gift (config/home.json dailyGift): needs a rewarded ad, so only players who watch ads get it. Counted once a day; players who restart the app claim again (every-launch mode), each claim one more ad
-    if (ADS && Home.dailyGiftAsk(save, home, day)) earn('dailyGift', () => Home.claimDailyGift(save, home, day) && t.ads++);
+    if (ADS && DailyGift.shouldPop(save, home, day, false, false, false)) earn('dailyGift', () => DailyGift.claim(save, home, eco, day, false) && t.ads++);
     if (ADS) for (let i = 0; i < eco.freeCoin.daily; i++) earn('adCoins', () => Meta.takeFreeCoin(save, eco, day) && t.ads++);
     let played = 0;
     let won = 0;

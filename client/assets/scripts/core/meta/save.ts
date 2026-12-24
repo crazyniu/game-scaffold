@@ -1,3 +1,5 @@
+import type { GiftsSave } from './freeGifts';
+import type { MarketSave } from './market';
 import type { StatsSave } from './rank';
 // 存档结构，见 core/meta/save.ts。存档就是一个可直接转 JSON 的对象。
 
@@ -8,12 +10,10 @@ export interface DailySave {
   toolFree: Record<string, boolean>;
 }
 
-/** Free gift, market, and what the platform boards and achievements count (docs/01 §3.1, §4.14; core/meta/home.ts, rank.ts, achievements.ts) */
+/** Free gift, market, and what the platform boards and achievements count (docs/01 §4.6, §4.14) */
 export interface HomeSave {
-  /** 免费礼包：day 哪一天的，opened 那天开了几个（按顺序开） */
-  gift: { day: number; opened: number };
-  /** 集市：day 哪一天的货，items 货（「道具:个数」），sale 打折的那格（-1 没有），bought 买过的格，rerolls 那天看广告换过几次 */
-  market: { day: number; items: string[]; sale: number; bought: number[]; rerolls: number };
+  gift: GiftsSave;
+  market: MarketSave;
   /** 排行榜、成就要的几个数（core/meta/rank.ts） */
   stats: StatsSave;
   /** 达成过的成就（core/meta/achievements.ts） */
@@ -27,7 +27,7 @@ export interface SaveData {
   bestCombo: number;
   skillsGranted: Record<string, boolean>;
   tools: Record<string, number>;
-  /** Daily gift (core/meta/home.ts, config/home.json dailyGift): days claimed, last day claimed, claims on that day. Old key from the 7-day sign-in */
+  /** Daily gift (core/meta/dailyGift.ts): days claimed, last day claimed, claims on that day. Old key from the 7-day sign-in */
   signin: { count: number; lastDay: number; claims: number };
   home: HomeSave;
   daily: DailySave;

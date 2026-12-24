@@ -1,0 +1,3 @@
+/* 由 tools/native/apply.mjs 按 game.json 生成 */
+"CFBundleDisplayName" = "My Game";
+"NSUserTrackingUsageDescription" = "এতে আমরা তোমাকে আরও মানানসই বিজ্ঞাপন দেখাতে পারি।";

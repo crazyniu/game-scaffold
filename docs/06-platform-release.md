@@ -6,13 +6,10 @@ Last checked: not checked
 
 ## 1. Things the owner should start early
 
-Platforms: WeChat mini game (mainland China), Google Play and iOS (outside mainland China only; no mainland store listing, no game licence). iOS and Android have IAP (incl. paid Remove Ads, `docs/10` §5.3), WeChat doesn't; release builds have ads: AdMob on iOS and Android, WeChat only uses WeChat's own ad platform (no AdMob). This is the scaffold's default scope; if a new game differs, change it here and in CLAUDE.md.
+Platforms: Google Play and iOS, outside mainland China only (no mainland store listing, no game licence). Both have IAP (incl. paid Remove Ads, `docs/10` §5.3) and, in release builds, ads from AdMob. This is the scaffold's default scope; if a new game differs, change it here and in CLAUDE.md.
 
 | Item | For | Note |
 |---|---|---|
-| ⏳ Mini game registration and real-name verification | WeChat | One mini game account per game; whether an individual can verify depends on their ID; otherwise a mainland individual or company must be the entity |
-| ⏳ Software copyright or electronic copyright certification | WeChat | One per game; electronic certification ~10-15 days, regular software copyright one or two months |
-| ⏳ ICP filing | WeChat | Every mini game, done in the WeChat console, ~1-3 weeks |
 | ⏳ Google Play developer account | Google Play | New personal accounts must complete a closed test before production (enough testers, about two weeks); one account serves many games |
 | ⏳ Apple developer account | iOS | Annual fee; Team ID goes into `ios.team` in `game.json`; shared across games |
 | ⏳ Apple paid apps agreement, bank account and tax forms | iOS IAP | App Store Connect -> Business. Only the account holder can sign and fill them; until active, IAP products show no prices and review fails. Account level, once |
@@ -21,20 +18,7 @@ Platforms: WeChat mini game (mainland China), Google Play and iOS (outside mainl
 | Privacy policy page | All | A public URL in `privacyPolicy` in `game.json`; with ads, state that AdMob collects the advertising ID and other data for ad serving; with IAP, state that payment is handled by Apple / Google |
 | app-ads.txt | iOS, Android | Replace the publisher ID in `store/app-ads.txt`, put it at the developer website root; both store consoles' "developer website" point to this site. Without it AdMob limits fill |
 | ⏳ AdMob apps and ad units | iOS, Android | One AdMob app per platform (app ID goes into `ios.admobAppId` / `android.admobAppId` in `game.json`), each with rewarded, interstitial and banner units (into `ads.ios` / `ads.android`). After launch link the app to its store listing; serving goes fully live after AdMob's app review |
-| Trademark search | All | No prior same-category trademark on any language version of the name; WeChat mini game name not taken |
-
-After WeChat ads are enabled, create ad units in the WeChat console and put them in `ads.wechat` in `game.json`.
-
-## 2. WeChat mini game
-
-- Size: main package <= 4 MB. The install package holds only the engine, scripts and loading page; other assets go to cloud development static hosting and download on the loading page (`docs/04` §7, `docs/10` §4). The hosting domain must be in the "downloadFile allowed domains".
-- Category: casual games. Submit the software copyright and self-review report.
-- **Select "online" as the network type when submitting for review**: assets download from the network; with the wrong choice WeChat reviews in offline mode, `wx.downloadFile` fails with `api can't use in offline mode`, the game stops on the loading page and is rejected as "won't open" (happened).
-- Monetisation: WeChat ads (rewarded, interstitial). Individual-entity mini games need ~500 cumulative unique visitors before ads can be enabled (check the console), so early on there are no ads: watch-ad buttons hide automatically (`ads.wechat` empty), coin prices take over, and easy early levels carry it.
-- No virtual payments (needs a game licence).
-- Required: user privacy guidelines, privacy consent popup; friend leaderboards use the open data context; the main context can't read friend data.
-- Sharing: no induced sharing ("share to continue", "share for a reward" both forbidden). Sharing gives no reward; plain forwarding only.
-- Content: no gambling-style lottery wording; collection card odds must be shown in the UI.
+| Trademark search | All | No prior same-category trademark on any language version of the name |
 
 ## 3. iOS (outside mainland China only)
 
@@ -44,9 +28,9 @@ After WeChat ads are enabled, create ad units in the WeChat console and put them
 - Ads: AdMob; at launch first the UMP consent form (only where required), then ATT (players can decline and still play; ads just aren't personalised). App Store Connect App Privacy follows AdMob: collects "Identifiers (Device ID)", "Location (Coarse Location: the SDK infers it from IP)", "Usage Data (Advertising Data)", "Diagnostics", used for third-party advertising. "Used for tracking" follows each item in the SDK's privacy manifest (`PrivacyInfo.xcprivacy`): AdMob marks only **Device ID** as tracking (yes); coarse location is linked to the user but **not used for tracking** (no); other items follow the manifest's Tracking values; UMP's data isn't used for tracking either. The game itself does nothing else with location; don't tick extra (not a violation, but it doesn't match the binary; Animal Out 1.0.2 (3) was submitted with coarse location ticked as tracking, fixed in the next submission, #10 review). Before submission check against the archive being uploaded: note the AdMob / UMP / Firebase versions in it, and compare Xcode's privacy report (Organizer -> archive -> Generate Privacy Report) and each SDK's docs label by label; ATT denial doesn't mean no collection (Google's guidance: https://developers.google.com/admob/ios/privacy/data-disclosure ).
 - Analytics and crash reports (when `firebase.enabled` is on in `game.json`, `docs/10` §5.1): App Privacy additionally ticks "Usage Data (Product Interaction)", "Diagnostics (Crash Data, Performance Data)", used for analytics and app functionality, not for tracking (Firebase's guidance: https://firebase.google.com/docs/ios/app-store-data-collection ).
 - IAP (`docs/10` §5.3, StoreKit): Remove Ads is non-consumable, coin packs and booster bundles are consumable; "Restore purchases" is mandatory (bottom of the shop, in settings); digital goods only via Apple IAP. The app's first IAP products **go to review with a version** (in the same submission draft; by API since 2026-12-24, `docs/12` §4); each product needs a name, description (per language), price and a review screenshot. App Privacy adds "Purchase History" as applicable (the game uploads no purchase history itself; Firebase, when on, records in-app purchases automatically; check its docs). Review notes explain how to reach the shop (`store/listing.md`).
-- Lotteries and chests: coins can be bought, so a wheel that spends coins must disclose odds: the wheel page's "Odds" button lists every prize and the pity rule (`docs/01` §4.8). Any other coin-spending random reward a new game adds also needs odds.
+- Random rewards: coins can be bought, so anything random that costs coins must show its odds before the purchase. The scaffold has none (the wheel and the card chests went out on 2026-12-24); a game that adds one adds an "Odds" button with every prize and the pity rule.
 - Cloud save (on for every game, `ios.cloudSave` in `game.json`): iCloud key-value store (`docs/10` §5.2). Saves live in the user's own iCloud, inaccessible to the developer; no App Privacy entry needed.
-- Leaderboards and achievements (only when `ios.gameCenter` is filled in `game.json`, `docs/10` §5.4): Game Center. App Store Connect -> the app -> Game Center: create the two leaderboards and the achievements listed in `config/home.json` (how-to in `store/game-services.md`); **the first time they go to review with a version** (tick them in the version page's Game Center section). Names and scores come from the player's own Game Center account; the game uploads nothing else; no App Privacy entry needed.
+- Leaderboards and achievements (optional; only when `ios.gameCenter` is filled in `game.json`, `docs/10` §5.4): Game Center. App Store Connect -> the app -> Game Center: create the two leaderboards and the achievements listed in `config/home.json` (how-to in `store/game-services.md`); **the first time they go to review with a version** (tick them in the version page's Game Center section). Names and scores come from the player's own Game Center account; the game uploads nothing else; no App Privacy entry needed.
 - Age rating: answer the App Store questionnaire truthfully (ads, in-app purchases, coin-spending random rewards all ticked); the resulting rating is whatever the questionnaire gives. The exact answers are in §4 "Audience and age settings" (result 4+, no override, not Kids).
 - **App Store Connect set-up by API** (`tools/store/asc.py`, from Car Jam and ShipJam 2026-12-13): the API key cannot create the app, so the app record is made once in the web console after `python3 tools/store/asc.py bundle-id --apply` registered the bundle id (New App: bundle id `game.json` `ios.bundleId`, primary language English (U.S.), the English name from `store/listing.md`). After that, `python3 tools/store/asc.py setup` (dry run) then `--apply`, run on the Mac, where the studio's team key lives (App Manager role; `~/.appstoreconnect/config.json` + `private_keys/AuthKey_<id>.p8`, never in a repo). It writes only what differs from the repo:
   - Text: name, subtitle, privacy URL, description, keywords and promo text for every `store/listing.md` App Store language (es-MX included), support and marketing URL `https://littlejoy.dev`, review notes (the fenced block under "Review notes"). The review contact is copied from Animal Out (`--contact-from=<bundleId>` for another app), never printed.
@@ -85,7 +69,7 @@ After WeChat ads are enabled, create ad units in the WeChat console and put them
 - **Conversion goals for user acquisition** (only for games buying installs, with `firebase.enabled` on): installs bought on "install" bidding often don't open half the time in cheap regions. To be able to bid on "real players" later, build the data path before launch (no app release needed): in GA4 use "Create event" to derive one from `level_end`, e.g. `level5_clear` (condition `level_name = 5` and `success = 1`, i.e. tutorial finished), mark it as a key event; **"Create event" rules are per data stream, so create one for both the Android and iOS streams** (with only one, the other platform's players never produce it, and past data can't be backfilled); never also send a same-named event from code, or it double-counts; link GA4 to Google Ads; import it in Google Ads as a conversion action, category "Engagement", counted once per user. "Engagement" isn't the account's default goal (that's "Download"), so it only accumulates data without affecting current bidding. After the learning period, once it reaches 10+ per day, switch the campaign's bidding goal from "install" to it; otherwise keep bidding on installs.
 - IAP (`docs/10` §5.3, Play Billing Library 8.3.0, manifest has `com.android.vending.BILLING`): first upload a build with this permission to any test track, only then can "one-time products" be created; coins and booster bundles are consumed by the game, Remove Ads is only acknowledged (one-time); Google auto-refunds orders unacknowledged within 3 days. Data safety "Financial info -> Purchase history" as applicable. Test payments: Play Console -> Settings -> License testing, add your account, buy with a build installed from a test track, at no cost.
 - Required: data safety form, content rating questionnaire, ads declaration, privacy policy link (needed even if no data is collected).
-- Lotteries and chests: coins can be bought; the wheel page's "Odds" button lists every prize and the pity rule (required by Apple and Taiwanese law). In the content rating questionnaire, tick in-app purchases and random rewards indirectly purchasable with money truthfully; if the game has nothing that spends coins on random rewards (e.g. Animal Out has no wheel or chests, and gift cells state what they give) answer "No"; "Yes" yields adult in Australia, 18+ in Brazil, USK 12 in Germany. With IAP only, Brazil's ClassInd gives 14+, everywhere else all ages (2026-12-07).
+- Random rewards for coins need visible odds (required by Apple and Taiwanese law). In the content rating questionnaire, answer about in-app purchases and random rewards truthfully; the scaffold has nothing that spends coins on random rewards (gift cells state what they give), so the answer is "No"; "Yes" yields adult in Australia, 18+ in Brazil, USK 12 in Germany. With IAP only, Brazil's ClassInd gives 14+, everywhere else all ages (2026-12-07).
 - Cloud save (on for every game; included only when `android.playGamesProjectId` is filled in `game.json`; release builds won't build while empty): Play Games Services v2 "Saved Games". Console steps:
   1. Play Console -> the app -> Grow -> Play Games Services -> Setup and management -> Configuration: "Create a new Play Games Services project", choosing the game's **Firebase project** as the Cloud project (the 2026-12 UI asks for a Cloud project first; use the Firebase one so OAuth and clients live in the same project). Under properties set the category to "Puzzle", the description to the store's short description, icon (512x512, **32-bit** PNG: `store/images/icon/google_play_512.png` is 24-bit, add an alpha channel first) and feature graphic (1024x500) reuse the store's. Without these four, step 7 "Review and publish" refuses to publish (ShipJam 2026-12-14). The description box only takes real typing (a value set through accessibility doesn't count as a change); the icon and graphic go either through the browser's file picker with the window in front, or without bringing it forward by JS into the upload box (`docs/12` §4 "Putting an image into a console upload box"); then "Save changes".
   2. In "Properties" turn on **Saved Games** and save.
@@ -95,7 +79,7 @@ After WeChat ads are enabled, create ad units in the WeChat console and put them
   6. The number at the top of the configuration page (project ID) goes into `android.playGamesProjectId` in `game.json`; `./run.sh native-apply`; commit.
   7. Publish the games services configuration ("Review and publish" -> "Publish" at the top right of the configuration page); before that only accounts on the "Testers" list can sign in. After publishing, Saved Games can't be turned off.
   Data safety: Play Games Services is processed by Google; check against its docs (https://developer.android.com/games/pgs/data-collection ). Animal Out's answers (2026-12-07): AdMob and Firebase items (approximate location, app interactions, crash logs, diagnostics, device ID) collected and shared, for analytics, advertising or marketing, fraud prevention; Play Games Services adds "Personal info -> User IDs" and "App activity -> Other actions" (save progress), collected only, for app functionality; IAP adds "Financial info -> Purchase history", collected, for app functionality and analytics. None ephemeral, all required. Encrypted in transit: yes; accounts: "My app does not allow users to create an account", "can log in with accounts created outside the app": no (Play Games sign-in isn't an app account); data deletion: unanswered (optional). **Fastest way, used for Travel Goods Sort on 2026-12-17**: on Animal Out's Data safety page "Export to CSV", then on the new game's page "Import from CSV", confirm the overwrite, step through to the preview and save. This works when the new game has the same SDKs (AdMob, Firebase, Play Games, IAP).
-- Leaderboards and achievements (included only when `android.playGames` is filled in `game.json`, `docs/10` §5.4): Play Games Services v2, same project as cloud save. Play Console -> Play Games Services -> Leaderboards (two), Achievements (the listed ones, standard type), each with names (per language) and icons (how-to in `store/game-services.md`); publish the changes under "Publishing"; unpublished, only accounts added as testers see them, **so publish before releasing the version that has leaderboards**. Sign-in credentials (OAuth clients) were created in the cloud-save steps; none more needed.
+- Leaderboards and achievements (optional; included only when `android.playGames` is filled in `game.json`, `docs/10` §5.4): Play Games Services v2, same project as cloud save. Play Console -> Play Games Services -> Leaderboards (two), Achievements (the listed ones, standard type), each with names (per language) and icons (how-to in `store/game-services.md`); publish the changes under "Publishing"; unpublished, only accounts added as testers see them, **so publish before releasing the version that has leaderboards**. Sign-in credentials (OAuth clients) were created in the cloud-save steps; none more needed.
 
 ### Play pre-release check
 
@@ -133,19 +117,16 @@ Account-level things (Unity account and payout details, AdMob's ad data processi
 
 ## 5. Platform differences
 
-| Feature | WeChat mini game | Google Play | iOS |
-|---|---|---|---|
-| Regions | Mainland China | Every Play-supported country except China | Outside mainland China (incl. Taiwan) |
-| Rewarded video | WeChat ads (once enabled) | AdMob | AdMob |
-| Interstitial | Same | Same | Same |
-| Analytics, crash reports | None (WeChat console data) | Firebase (when on) | Firebase (when on) |
-| IAP (incl. paid Remove Ads) | ❌ | Play Billing | StoreKit |
-| Leaderboards, achievements | Not done | Play Games Services (levels board, weekly board, achievements from `home.json`) | Game Center (same) |
-| Cloud save | Not done | Play Games Services (Saved Games) | iCloud key-value store |
-| Share rewards | ❌ (plain sharing only, no rewards on any platform) | ❌ | ❌ |
-| Add to home screen | ✅ | - | - |
-| Size | Main package <= 4 MB, rest subpackages or remote | All in the install package | All in the install package |
-| Languages | `languages.wechat` (Simplified Chinese, English) | `languages.app` (18, English default) | Same as Google Play |
+| Feature | Google Play | iOS |
+|---|---|---|
+| Regions | Every Play-supported country except China | Outside mainland China (incl. Taiwan) |
+| Rewarded video, interstitial, banner | AdMob | AdMob |
+| Analytics, crash reports | Firebase (when on) | Firebase (when on) |
+| IAP (incl. paid Remove Ads) | Play Billing | StoreKit |
+| Leaderboards, achievements (optional) | Play Games Services (levels board, weekly board, achievements from `home.json`) | Game Center (same) |
+| Cloud save | Play Games Services (Saved Games) | iCloud key-value store |
+| Size | All in the install package | All in the install package |
+| Languages | `languages.app` (18, English default) | Same |
 
 ## 6. Version updates and the pre-submission check
 
@@ -176,23 +157,23 @@ Each game:
 - [ ] Size within budget
 - [ ] No test mode in release builds: tapping the settings title 10 times does nothing, no difficulty lab, robot play or ad test (`docs/10` §9); `playtest` in `game_ui.json` is `false`. Per-tier levels in `config/levels_lab/` (if any) are moved out automatically at build time
 - [ ] No look-alike art, name or icon (against `docs/03` §1)
-- [ ] The wheel page has an "Odds" button matching the config
+- [ ] Anything random that costs coins shows its odds (the scaffold has nothing of the kind)
 - [ ] IAP: products created in both consoles with the ids from `economy.json`, prices and per-language names and descriptions; iOS paid agreement, bank and tax active
 - [ ] No missing copy in any language (`./run.sh check`: `client/tests/config.test.ts`)
-- [ ] No TODO in `game.json`: AdMob app IDs and ad units, WeChat appid, iOS Team ID, privacy policy, Firebase files, Play Games project and ids are all the game's own
+- [ ] No TODO in `game.json`: AdMob app IDs and ad units, iOS Team ID, privacy policy, Firebase files, Play Games project and ids are all the game's own
 - [ ] With Firebase on: no "Firebase not included" / "symbols not uploaded" warnings when building release; GA4 dimensions and metrics registered per the `docs/05` §7 table
 - [ ] `./run.sh release-audit <AAB | IPA | xcarchive>` passes on the exact files being uploaded (level files = `onlineLevels.bundled`, release config, real AdMob ids, Remove Ads on sale when there are interstitials or banners, no `release.forbiddenIds` / `release.forbiddenIdsFile`, version and build, BILLING, 16 KB pages, Info.plist; `tools/release/audit.mjs`)
 - [ ] Performance budget (`docs/05` §6) for the game's own gameplay and effects
 
 Scaffold changes only (device checks done once in the scaffold PR that changes these features; a new game doesn't redo them):
 
-- [ ] Fully playable with no ad fill (watch-ad taps spin, then say no ad available after a few seconds, never blocking); playable offline (except the mini game's first load)
+- [ ] Fully playable with no ad fill (watch-ad taps spin, then say no ad available after a few seconds, never blocking); playable offline
 - [ ] An installed release build shows ads with no "Test Ad" label
 - [ ] One sandbox purchase of each on a device: coins and boosters delivered; kill the game right after paying, relaunch, re-delivered exactly once; after buying Remove Ads the banner vanishes at once, no interstitials, watch-ad rewards still there; after uninstall + reinstall "Restore purchases" brings Remove Ads back
 - [ ] Ad consent, privacy policy and restore purchases all open from settings; iOS plays normally after declining ATT
 - [ ] After install the Firebase console shows `first_open`, `level_start`; crash reports arrive with readable stacks (`docs/10` §5.1)
 - [ ] Cloud save: with a store-installed build (Android internal test track is fine; iOS via TestFlight) play past level 3, go to background for a few seconds -> uninstall and reinstall -> open and wait ten-odd seconds; you're back at that level with "Progress restored from the cloud"; also works on another device. With a changed signature or incomplete console credentials sign-in fails silently with no cloud save, so test on a device
-- [ ] Leaderboards and achievements (with console IDs filled): with a store-installed build (Play internal test track / TestFlight) win a level -> open the leaderboard from its home key (when `rank.source` is `platform`), both tabs load and your row's score is right; earn an achievement (use a booster once) -> the in-game toast appears and the top-right button opens the platform's achievement UI showing it earned; sign out of the platform games account and back, the page shows "Sign in", and after signing in the board returns
+- [ ] Leaderboards and achievements (with console IDs filled): with a store-installed build (Play internal test track / TestFlight) win a level -> the score stands on both boards in the Play Games app / in Game Center; earn an achievement (use a booster once) -> the platform's banner appears and its list shows it earned. When a page reads the boards (`services/rank.ts`): both boards load with the player's own place, signed out gives `signed_out` and `signIn` opens the platform's window, flight mode gives `offline`
 - [ ] Performance on low-end devices meets the budget
 - [ ] The iOS archive launched once on a real iPhone (startup check after an engine, SDK or native-code change)
 - [ ] The R8 release config check in §4
@@ -209,7 +190,6 @@ Copy lives in `store/listing.md`; store images aren't game screenshots: each is 
 | App Store, iPhone 6.9" | 1320x2868 | One set per language |
 | Google Play, phone | 1080x1920 | One set per language |
 | Google Play, feature graphic | 1024x500 | One shared set |
-| WeChat mini game detail page | 1080x1920 | Simplified Chinese |
-| Icon | App Store 1024, Google Play 512, WeChat 144 | - |
+| Icon | App Store 1024, Google Play 512 | - |
 
 No characters or combinations that evoke a well-known IP; say so in the brief.

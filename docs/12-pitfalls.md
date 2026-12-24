@@ -38,7 +38,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 
 - A fine-looking difficulty table can still hide **trap levels** at 2 and 3: one wrong move leads to a dead end that's still tappable but no longer winnable. Measure the first ten levels with a simulated beginner (never backtracks, picks the nicest-looking move a share of the time) and set a floor (levels 2-3 at least 70-80%); regenerate if short.
 - After launch, look at each level's "started / won" in analytics and fix the level that drops most first. **Change one kind of thing at a time**, shipped separately from big difficulty changes, or you can't tell what worked.
-- New players go straight into a level on their very first launch, not the home page (`directStart` in `game_ui.json`); later launches open on home. "First launch" comes from a separate local marker (`Save.recordLaunch()`, key `<save>_opened`), not from writing the save at boot: a boot-time write stamps `savedAt` and can beat a newer cloud save on the same level. No life cost during onboarding.
+- New players go straight into a level on their very first launch, not the home page (`directStart` in `game_ui.json`); later launches open on home. "First launch" comes from a separate local marker (`Save.recordLaunch()`, key `<save>_opened`), not from writing the save at boot: a boot-time write stamps `savedAt` and can beat a newer cloud save on the same level.
 - The longer boosters are free, the more mindless early levels feel; delete boosters nobody uses.
 
 ### 2.4 Measurement pitfalls
@@ -113,7 +113,6 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | Store texts and review notes named things the main levels do not have -> read them against the build of this version, not against the last text; part of the same confirmation |
 | Pictures and texts of an App Store version cannot change while it is in review -> finish and confirm them before submitting; afterwards only withdrawing or the next version helps |
 | The AI mark on store pictures in the Google Play Console: do not edit it on our own initiative; only when the Console forces a choice before a change can be sent for review -> stop and ask the owner (owner 2026-12-22) |
-| WeChat review: network type "online", main package <= 4 MB, no induced sharing, lottery odds disclosed |
 | App Store Connect Game Center (leaderboards, achievements) via API: v1 creation is retired; v2 creates with a new version included, names hang under the version and icons under each language (12 achievements x 18 languages = 216 images; upload in parallel by script). Recurring leaderboard duration must be `PT168H` (`P7D` rejected), the rule only accepts forms like `FREQ=DAILY;INTERVAL=7`, the start can't be in the past; names at most 30 characters (`store/game-services.md`) |
 | Play Games Services achievements can be imported in bulk (one ZIP: three header-less CSVs + icons), but all languages must be added in the game properties first or translations won't load; leaderboards are created one by one. Unpublished drafts are visible only to test accounts -> publish Play Games Services before releasing a version with leaderboards |
 | Passwords, verification codes and identity checks only the account holder can enter; paid agreements, bank and tax need the owner's details |
@@ -133,7 +132,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | Very few interstitial impressions -> usually the start level is too late and most players never reach it; move the start in `ads.json` against per-level player counts. Read impressions from AdMob's mediation report once mediation is on (single-network reports omit other networks) |
 | The ad wasn't loaded when the popup opened, the watch-ad button didn't appear, and the owner thought it was missing -> in builds with ads the entry always shows and stays lit; a tap without a loaded ad spins for `waitSeconds` (`docs/01` §7). New entries must not decide visibility or greying by `adsAvailable()` |
 | Tapped watch-ad, went to background, and on return an ad suddenly covers the screen -> background timers are paused; on return first check the time limit, then whether an ad loaded (`waitForAd` in `watchAd`) |
-| Every coin reward can be doubled by an ad; the x2 button is on the right, big and bright (result, tasks, collection, wheel, daily challenge; reward popups add it automatically when passed `coins`) |
+| Every coin reward can be doubled by an ad; the x2 button is on the right, big and bright (result, free gifts; reward popups add it automatically when passed `coins`) |
 | Rewarded video watched but no reward -> never put a timeout on "wait for close" (`docs/04` §5) |
 | No consent form in Europe, a consent failure on every launch -> no published European regulations message in AdMob, or the new app wasn't ticked in it (UMP error 3) |
 | On Android a loaded banner doesn't show until 30-60 s later -> the banner loads hidden (`INVISIBLE`) and showing it didn't relayout, so the "transparent region" above the game's `SurfaceView` wasn't recomputed and the system didn't composite the banner strip; it appeared only after its own refresh (new web view inside, relayout). Call `requestLayout()` after visibility changes (`GameAds.applyBanner`, `docs/10` §5). Diagnose: `AdView` is `V` (visible) in `adb shell dumpsys activity top` but absent from screenshots |
@@ -184,9 +183,8 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 |---|
 | Daily gift / sign-in popup open across midnight grants a different reward than drawn -> draw by the day it was opened, claim only the drawn one, redraw on a new day |
 | After ad doubling, a second popup shows the total, looking like a second grant -> show only the extra amount |
-| Paid daily challenge retry changed the level -> the day's level is fixed once entered |
 | An async return finds the page already on another run (level loading, chest image loading) -> record a generation number at each start and compare on return |
-| On WeChat tween callbacks throw after components are destroyed, every frame -> check the node still exists first in callbacks |
+| Tween callbacks throw after components are destroyed, every frame (seen on WeChat) -> check the node still exists first in callbacks |
 | Popups with many buttons nobody reads -> only useful ones (`docs/09` §9) |
 | Text doesn't fit after switching language -> shorten it, never shrink fonts (`docs/10` §8) |
 | A part of a page draws nothing (2026-12-22: the plate under a booster's count, the strip of an achievement notice) -> the code named a picture that does not exist; no error, only a hole. `tools/ui/rules.ts` now checks every picture named in the code |
@@ -206,7 +204,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | Window changed in the first second of a **start** (foldable opened, split screen entered while the game loads): the page stayed laid out for the old window for good, a bare strip on one side (Hungry Birds and the scaffold, 2026-12-23) -> `Boot` laid out in `onLoad`, but noted the window of a second later as the one laid out for. It now notes the window it laid out for (`fit()`) and lays out again after the save is read if it is another one |
 | Car Jam's ring road lost its kerb and one gate post at both sides (2026-12-22) -> the camera's side margin was negative (`SIDE_MARGIN` -0.012 of the width). On 9:16 and wider the height decides the framing, so desktop windows and short phones never showed it; from 9:19.5 on the width decides. A margin is never negative; look at the narrowest phone, at level 1 and at one level per board size |
 | On Android devices things drawn with `Graphics` in a page's `build` don't show (the page is hidden right after being built; unit tests and type checks can't catch it) -> draw in `show()`, or with `drawn()` (`ui/drawn.ts`) |
-| The splash doesn't line up / fade-out has no effect -> the engine splash logo centre is at 7/12 of the screen height, WeChat has no engine splash, `Graphics` ignores `UIOpacity` (`studio/README.md`) |
+| The splash doesn't line up / fade-out has no effect -> the engine splash logo centre is at 7/12 of the screen height, `Graphics` ignores `UIOpacity` (`studio/README.md`) |
 | Unsure about layout or assets -> show a mockup first, don't change code first; store images are full AI-drawn game scenes (one set for all languages) with AI-drawn headlines per language; check each for broken drawing and misspellings |
 | A 3D scene with Blender-baked lighting drawn unlit looks washed out and yellowish on device (the road's warm sand turned off-white) -> scenes default to HDR and ACES tone mapping, compressing it again; set `postSettings.toneMappingType` to `LINEAR`, relight lit objects (cows) accordingly |
 | Layers lying flat on a 3D board (board colour, pattern, rim, 0.001 apart) flicker with stripes and jagged fragments on the far half on device (new board 2026-12-09) -> insufficient depth precision: the resolvable height difference is about distance² ÷ (near plane × 2²⁴); with the camera 74 units away and near plane 0.5 it's only 0.0007, coarser than the layer gap. **Set the near plane from the camera's closest distance to the board, never the default fraction** (Animal Out `CAM_NEAR` in `world3d.ts` set to 4, resolving 0.0001); keep ground layer gaps several times larger than that |
@@ -241,7 +239,7 @@ Each was set after the owner looked at a version on a device and rejected it. Go
 | Rule | Why / how |
 |---|---|
 | **UI changes start with a mockup; code only after the owner says "定版" (final)** | Code shown first is wasted when rejected. Show mockups next to device screenshots; a changed layout needs re-confirmation |
-| **Features are full pages, not popups** | Gifts, market, skins, leaderboard are full pages (tab pages or sub-pages with a back key). Popups only for one-shot things like the daily gift, confirmations, rewards |
+| **Features are full pages, not popups** | Gifts, market, skins are full pages with a back key. Popups only for one-shot things like the daily gift, confirmations, rewards |
 | **Scaffold widgets yes, scaffold looks no** | The first version that copied scaffold pages was rejected: background, grouping and layout fit the game's style; widgets (buttons, coin bars, popups) come from the scaffold |
 | **No curved titles** | No text along arcs, no ribbons; straight plates with `tr()` text; not in mockups either |
 | **The watch-ad button is the most prominent** | The watch-ad / free-coin button is the biggest, top-most and the only one pulsing; on the win page "watch ad to double" sits above "Next" |

@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { AdsConfig, CardDef, EconomyConfig, GameUiConfig, LevelsConfig } from '../assets/scripts/core/config';
+import type { AdsConfig, EconomyConfig, GameUiConfig, LevelsConfig } from '../assets/scripts/core/config';
 import * as PlayerData from '../assets/scripts/core/meta/playerData';
 import type { SaveData } from '../assets/scripts/core/meta/save';
 
@@ -18,7 +18,6 @@ export const eco = (): EconomyConfig => readJson<EconomyConfig>(join(CONFIG, 'ec
 export const ads = (): AdsConfig => readJson<AdsConfig>(join(CONFIG, 'ads.json'));
 export const levels = (): LevelsConfig => readJson<LevelsConfig>(join(CONFIG, 'levels.json'));
 export const ui = (): GameUiConfig => readJson<GameUiConfig>(join(CONFIG, 'game_ui.json'));
-export const cards = (): CardDef[] => readJson<{ cards: CardDef[] }>(join(CONFIG, 'cards.json')).cards;
 
 /** 一份新存档，进度在第 level 关 */
 export function fresh(e: EconomyConfig, level = 1): SaveData {

@@ -65,7 +65,7 @@ Manifest:
 - **`App.levels.ensure(level, own)`**: call it when the player goes to a level past the total. It asks the server again (at most once a minute) and resolves to the total afterwards.
 - **`App.levels.onChange(cb)`**: fires when a new manifest arrives (new total) and again when new packs came down (changed levels). Pages showing the total refresh on their next open; nothing else needs it.
 - **Past the total** is each game's own rule, written in its `docs/01`: an "all cleared / more levels soon" state, or replaying earlier levels in a loop. It must work offline. It must not dead-end: the next launch with network brings new levels.
-- **HTTP**: `platform.httpGet(url)`: XMLHttpRequest on web and native, `wx.request` on WeChat. WeChat additionally needs `levels.littlejoy.dev` in the mini game's request domain list.
+- **HTTP**: `platform.httpGet(url)`: XMLHttpRequest on web and native.
 - **Storage**: about 1.5 KB per level minified (500 levels ≈ 750 KB). Native storage has no practical limit. If a web build's storage is full, the levels stay in memory for the session.
 
 ## 4. In the package

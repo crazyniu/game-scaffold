@@ -3,7 +3,8 @@
 "What every game ships with" is in `docs/00`. This doc has two halves:
 
 - **§1-3 are a template**: the new game's core gameplay goes here (replace the sample description at kickoff).
-- **§4-7 are the scaffold's built-in meta systems**: coins, lives, boosters, chests, daily gift, daily tasks, wheel, collection, daily challenge, combos, level types, ads. Rule code lives in `client/assets/scripts/core/meta/` (pure logic, unit tested), all numbers in `client/assets/resources/config/economy.json`. **New games reuse them and only tune numbers**; to change a rule, change it here first, then code and tests, in the same commit.
+- **§4-7 are the scaffold's built-in meta systems**: coins, boosters, progress chests, daily gift, free gifts, market, combos, level types, platform boards, ads. Rule code lives in `client/assets/scripts/core/meta/` (pure logic, unit tested), all numbers in `client/assets/resources/config/economy.json`. **New games reuse them and only tune numbers**; to change a rule, change it here first, then code and tests, in the same commit.
+- **Taken out on 2026-12-24** (owner: 「底座里面，我们现在没用的那些代码要删了」, no live game shows them): lives, level chest, daily tasks, wheel, card collection, daily challenge, in-game leaderboard and achievements pages, avatars and the Profile page, the old booster shop, the WeChat build. The last commit that has them is the tag `before-cleanup-2026-12-24`. Their section numbers below are not used again.
 
 ## 0. Design principles (genre consensus; the scaffold's choices follow these)
 
@@ -11,7 +12,7 @@
 2. **Hard in decisions, not reflexes**: difficulty comes from "which to tap first"; timers only on hard levels.
 3. **Clear losses**: on failure tell the player why (tray full / time up) and offer a watch-ad revive.
 4. **Juicy**: every tap has feedback (scale, sound, vibration), the higher the combo the busier the screen (§4.10), wins are celebrated. Animations never block input.
-5. **Pacing**: all mechanics within the first 20 levels, flat difficulty from level 41, later freshness from collecting; first 5 levels are tutorial, from level 6 difficulty has only 5 tiers (relaxed, normal, hard, very hard, super hard), all 5 appear within levels 5-50, no relaxed after 50, harder tiers more frequent later; later levels are pattern swaps of each tier's templates (`docs/02` §5.9).
+5. **Pacing**: all mechanics within the first 20 levels, flat difficulty from level 41; first 5 levels are tutorial, from level 6 difficulty has only 5 tiers (relaxed, normal, hard, very hard, super hard), all 5 appear within levels 5-50, no relaxed after 50, harder tiers more frequent later; later levels are pattern swaps of each tier's templates (`docs/02` §5.9).
 6. **No forced spending**: coins are "not enough without ads, doubled with ads" (§6); platforms without ads are still fully playable.
 
 ## 1. Core gameplay (template: replace with the new game's)
@@ -46,17 +47,9 @@ Each item lists: rules, where the numbers are, where the code is. Player-facing 
 
 ### 4.1 Coins
 
-The only currency. Sources: level wins (`levelCoins` / hard `challengeCoins` / super hard `bossCoins`), combos (`combo`), progress chests (`milestones`, 4.5), level chests (when on), daily gift, wheel, tasks, daily challenge, duplicate cards converted to coins (`dupeCoins`), watch-ad coins in the shop (`freeCoin.amount` x `freeCoin.daily` per day), watch an ad for x`winAdTimes` (default 4) of the level's coins on the result page, watch-ad doubling in reward popups, purchases (6.1). Uses: boosters (`toolPrice`), lives (`lives.buyOneCoins` / `refillCoins`), daily challenge retry (`dailyChallenge.retryCoins`), wheel (`wheel.coinCost` / `tenCost`). The top bar shows at most 9999. Code: `core/meta/meta.ts`, `settle.ts`; all coin spending and item use goes through `core/meta/wallet.ts` (tracks how much purchased currency remains, so cloud-save switches don't lose it, `docs/04` §6); UI spending always uses `spend()` in `ui/popups.ts` (opens "not enough coins" automatically; when buying a single item pass `AdItem` so the popup's watch-ad gives that item directly).
+The only currency. Sources: level wins (`levelCoins` / hard `challengeCoins` / super hard `bossCoins`), combos (`combo`), progress chests (`milestones`, 4.5), daily gift, free gifts (when on), watch-ad coins on the market page (`freeCoin.amount` x `freeCoin.daily` per day), watch an ad for x`winAdTimes` (default 4) of the level's coins on the result page, watch-ad doubling in reward popups, purchases (6.1). Uses: boosters (`toolPrice` in the level, bundles on the market page). The top bar shows at most 9999. Code: `core/meta/meta.ts`, `settle.ts`; all coin spending and item use goes through `core/meta/wallet.ts` (tracks how much purchased currency remains, so cloud-save switches don't lose it, `docs/04` §6); UI spending always uses `spend()` in `ui/popups.ts` (opens "not enough coins" automatically; when buying a single item pass `AdItem` so the popup's watch-ad gives that item directly).
 
 Replays of cleared levels pay like a first clear, without a daily limit (`replay.rewardedPerDay: -1`, owner 2026-12-12 as in Animal Out; a positive number caps the paid replays per day, after that the result page says so and offers no ad). Progress chests and boosters unlocks only come with the first clear.
-
-### 4.2 Lives
-
-**Off by default** (`lives.enabled: false`, owner 2026-12-12: the scaffold follows Animal Out): starting a level is free, losing or leaving costs nothing, the fail popup has no "Life −1" row, the shop has no life card, the first win of the day gives no unlimited lives. Set `enabled` to true (or leave it out) to use the rules below.
-
-Starting a run costs a life; losing, or leaving mid-level after moving, costs 1 (not before level `lives.freeUntilLevel`). Cap `lives.max`, 1 life back every `lives.regenSeconds` s, also offline. No cost during unlimited lives (seconds). Refills: buy 1 / refill with coins (`refillCoins`, never dearer than buying the missing ones individually: when only one or two are missing they're priced per life, `Lives.refillPrice`), watch an ad for 1 (`lives.adDaily` per day, then the button greys out). The first win of the day gives `lives.firstWinUnlimitedSeconds` s of unlimited lives. Code `core/meta/lives.ts`, popup `livesPopup()`.
-
-Scaffold defaults: **no life lost in the first 15 levels**, **1 life per 600 s** (most new players never reach a few dozen levels; losing lives and waiting long during onboarding drives them away); new games shift this to their own onboarding length.
 
 ### 4.3 Boosters
 
@@ -64,13 +57,11 @@ Scaffold defaults: **no life lost in the first 15 levels**, **1 life per 600 s**
 
 ### 4.4 No stars
 
-**Removed** (owner 2026-12-12: "no star rating; coins are the only thing in the whole system"): levels give no stars, nothing shows a star rating, and there is no first-three-stars reward. Win screens, the level path, tasks and achievements count levels and coins only. Old saves may still hold a `stars` table; it is only read to recover a lost level number (`PlayerData.load`).
+**Removed** (owner 2026-12-12: "no star rating; coins are the only thing in the whole system"): levels give no stars, nothing shows a star rating, and there is no first-three-stars reward. Win screens, the level path and achievements count levels and coins only. Old saves may still hold a `stars` table; it is only read to recover a lost level number (`PlayerData.load`).
 
-### 4.5 Progress chests and level chest
+### 4.5 Progress chests
 
-**Progress chests** (default since 2026-12-12, from Animal Out): the first clear of each level in `milestones.levels` gives `milestones.coins` (`core/meta/milestones.ts`, paid in `settle.ts`). The result page shows a bar "n/need" to the next chest with "Reward in N levels" ("+coins" on the chest level itself, chest drawn open); the level path puts a chest beside those stops until they are cleared. Past the last listed level there are no more chests.
-
-**Level chest** (off by default: `chest.kinds` is `[]`): only rewarded wins of the level kinds in `chest.kinds` open one (`["hard", "boss"]` was the default from 2026-12-10, meta loop decision, scaffold #31: a chest on every win was the biggest free coin source; normal wins give level coins, doubled by ad on the result page; leave `kinds` out to get a chest on every win). Contents: coins / boosters / collection cards by `chest.normal` weights (hard levels always roll a card); hard levels multiply rare-and-above by `chest.challengeRareBoost`; after `chest.pityAfter` levels without a card, the next guarantees a card not yet owned. While the collection is closed or off, a card becomes a random booster (coins if no booster is unlocked yet). Code `core/meta/levelChest.ts`, `chestFor` in `settle.ts`.
+The first clear of each level in `milestones.levels` gives `milestones.coins` (`core/meta/milestones.ts`, paid in `settle.ts`). The result page shows a bar "n/need" to the next chest with "Reward in N levels" ("+coins" on the chest level itself, chest drawn open); the level path puts a chest beside those stops until they are cleared. Past the last listed level there are no more chests.
 
 ### 4.6 Daily gift, free gift, market (home extras, moved from Animal Out 2026-12-10)
 
@@ -78,7 +69,7 @@ Scaffold default: daily gift and market on; **the free gift page is off** (`side
 
 All numbers in `config/home.json`, rules in `core/meta/home.ts` (pure logic, unit tested), UI in `pages/side.ts` (daily gift popup, red dots, unlock state) and `pages/sidePages.ts` (gift and market pages); layouts in `docs/09` §7. **Gift and market are full pages, the daily gift is a popup** (Animal Out owner 2026-12-07: features are full pages; one-shot claims are popups). Rewards show the "You got" popup (`rewardPopup`); lacking coins shows "not enough coins".
 
-- **Unlock**: `open` in `home.json` (sample: daily gift level 3, gift level 5, market level 8, leaderboard level 20, counted by the next level to play in the save). **Test builds (with cheats) unlock everything**, no need to reach the level. Locked entry buttons stay in place, icon greyed, a small lock bottom-right; tapping says "N more levels to unlock" (`H_LOCK_LEFT`; "level N" alone confuses players).
+- **Unlock**: `open` in `home.json` (sample: daily gift level 3, gift level 5, market level 8, counted by the next level to play in the save). **Test builds (with cheats) unlock everything**, no need to reach the level. Locked entry buttons stay in place, icon greyed, a small lock bottom-right; tapping says "N more levels to unlock" (`H_LOCK_LEFT`; "level N" alone confuses players).
 - **Red dots**: when a gift can still be opened today or the market hasn't been viewed today; they show on home's keys.
 - **Daily gift** (owner 2026-12-10: **replaces the 7-day sign-in in every game**, no sign-in key on home): a popup, no entry key.
   - **When**: pops by itself **at most once per app launch** (owner 2026-12-10 evening: "pop once; claimed, no more popping; closed without the ad, it comes back only on a real app restart, not when going back to home"): the first home arrival of the launch where it is claimable (after unlock; not while another popup is open, during robot play or a new-feature guide, which push it to a later arrival of the same launch). Later home arrivals and returning from background don't pop it again.
@@ -89,86 +80,89 @@ All numbers in `config/home.json`, rules in `core/meta/home.ts` (pure logic, uni
 - **Free gift**: `home.gift` per day (three in the sample), opened in order, one ad each (`rv_gift`), contents drawn on the card (no lottery); builds without ads claim directly. Coins received can still be doubled with another ad.
 - **Market**: each booster in x1, x3, x9 bundles (`home.market.offers`; x3 10% off, x9 20% off), one row per booster; restocks daily at midnight, rotating which cell is on sale (`sale`). Each cell can be bought once a day, then stamped "Sold"; watch an ad to restock (`rv_market_refresh`, `rerolls` per day). Above the goods: watch an ad for coins (`freeCoin`, sharing its count with the "not enough coins" popup). Goods are picked with today's date as seed, so the same day shows the same goods; if the goods list changes, today's selection is redone from the new list.
 - **Across midnight**: the daily gift and gifts claim by the date at the moment of tapping (after the ad), and must be the combo / cell drawn on screen (`expect` in `claimDailyGift` / `openGift`); mismatches give nothing and redraw for today; nor after switching to a cloud save. Open popups and pages redraw for the new day across midnight (date checked every second).
-- **Save**: `signin: {count, lastDay, claims}` = days the daily gift was claimed (days, not claims), the last day, claims on that day (old key from the sign-in, kept so existing saves and the `signin_7` achievement carry on; old `doubledDay` / `home.signinAsk` fields in saves are ignored), `home: {gift, market, stats, achieved, avatar}` (`core/meta/save.ts`); boosters in `tools`.
-
-### 4.7 Daily tasks
-
-Unlocks at level `features.tasks`. `tasks.count` tasks per day: `tasks.fixed` always, the rest drawn from `tasks.pool` (skipping locked features and capabilities the platform lacks). The day's list is fixed, with two exceptions: a newly unlocked feature fills up a short list; a capability the platform lost (e.g. updated to a build without ads) frees that slot for a replacement, other tasks and progress unchanged. Each completed task gives points; the daily points bar has `tasks.dayTiers` chests, weekly `tasks.weekTiers` (**empty by default**, meta loop 2026-12-10: achievements cover long goals; with no weekly tiers the page has no Today / This week switch). A tier's `card` becomes a random booster while the collection is closed or off. Task progress is recorded in `endRun` in `game/flow.ts` (losses and quits count too); new tasks need copy `TASK_NAME_<ID>` and an icon (`TASK_ICON` in `pages/tasks.ts`). Code `core/meta/tasks.ts`.
-
-### 4.8 Wheel (lucky chest)
-
-**Off by default** (`features.wheel` 0; meta loop 2026-12-10: random, overlaps the daily gift, its coin cost mostly buys coins back). Games that want it set an unlock level. Unlocks at level `features.wheel`. Spins: `wheel.freePerDay` free per day, +`firstWinSpins` after the day's first win, `adPerDay` by ad, coins `coinCost`; ten-spin `tenCost` guarantees at least one `tenMinRarity`. Prizes by `wheel.prizes` weights; after `pityAfter` spins without `pityMinRarity` or better, the next guarantees it. "Odds" at the top right lists every prize's probability, the pity rule and its probability, the ten-spin guarantee, duplicate-to-coins (coins can be bought and open chests, so Apple requires odds visible before purchase; numbers come from the same algorithm as the draw). Code `core/meta/wheel.ts`.
-
-### 4.9 Collection
-
-**Optional, off by default** (`features.album` 0; meta loop 2026-12-10: random drops with no coin / ad link; games whose collection is skins or pictures don't need cards). While it is off, every card reward (chests, stars, task tiers, daily challenge) is a random booster instead, the collection tab is hidden and combos give no cards. Unlocks at level `features.album`. Cards in `config/cards.json` (id, Chinese note, rarity), images `resources/card/<id>.png`, names `CARD_<ID>`. Cards are grouped into books (`album.books`: unlock level, cards, completion prize); completing all gives the final prize (`album.final` + gold avatar frame). Duplicates convert to coins automatically. Cards come from chests, wheel, task chests, daily challenge, first three stars, combos (daily challenge only). Avatars can be set to owned cards. Code `core/meta/album.ts`, `cards.ts`.
+- **Save**: `signin: {count, lastDay, claims}` = days the daily gift was claimed (days, not claims), the last day, claims on that day (old key from the sign-in, kept so existing saves and the `signin_7` achievement carry on; old `doubledDay` / `home.signinAsk` fields in saves are ignored), `home: {gift, market, stats, achieved}` (`core/meta/save.ts`); boosters in `tools`.
 
 ### 4.10 Combos
 
-Each "hit" in a level (sample: clearing a set) counts one; hits within `combo.windowSeconds` s chain. Counting starts at `combo.startAt`, four tiers `combo.tiers` (tier copy `UI_COMBO_T1..4`), coins per hit (capped per level at `maxCoinsPerLevel`), and the result adds `bestBonus` for the best combo. In the daily challenge, reaching `cardChance` hits may give a card. Shown by the strip under the coin pill and "+N" beside it (`docs/09` §8). Code `core/meta/combo.ts`.
-
-### 4.11 Daily challenge
-
-Unlocks at level `features.daily`. One level per day (rotated by date from levels the player has passed, `dailyChallenge.levelStep`); the first try of the day is free (counts once the first move is made), retries cost an ad or `retryCoins`. Once entered, the day's level is fixed (even if the main progress advances). A watched retry ad is stored in the save and consumed only when the level actually starts (no rewatch after load failures or restarts), valid only that day. Winning gives the daily chest `reward` plus a card (a random booster while the collection is off; sample reward: 60 coins + 1 booster); `streakDays` days in a row give the big chest `streakReward`. No life cost, no intro or tutorial. Code `core/meta/dailyChallenge.ts`.
+Each "hit" in a level (sample: clearing a set) counts one; hits within `combo.windowSeconds` s chain. Counting starts at `combo.startAt`, four tiers `combo.tiers` (tier copy `UI_COMBO_T1..4`), coins per hit (capped per level at `maxCoinsPerLevel`), and the result adds `bestBonus` for the best combo. Shown by the strip under the coin pill and "+N" beside it (`docs/09` §8). Code `core/meta/combo.ts`.
 
 ### 4.12 Level types, chapters, feature unlocks
 
 - Normal, hard (every `hardEvery` levels from `hardFrom`), super hard (every `bossEvery`), in `config/levels.json`; looks in `game/levelKind.ts` (top-bar badge, start banner, level-select colour, Play-button badge, result page).
 - Chapters of 50 levels (`chapters` in `economy.json`: id, first level 1, 51, 101...): the level select lists them as cards and opens one as a page with its levels in a grid (owner 2026-12-18, `docs/09` §7); the level's background and the card are `bg/chapter_<picture>.jpg`, the pictures taken in turn (`game_ui.json` `chapterPictures`); name `CHAPTER_N` ("Chapter 7").
 - Past the total level count, the second half loops (`Meta.levelFile`); the level select keeps adding chapters with the level number.
-- Feature unlock levels `features`: each booster, level select, collection, wheel, tasks, daily challenge (daily gift, gift, market, leaderboard in `open` in `home.json`). Locked entries are grey + lock, tapping says how many levels are left; entering via `ui.go` from elsewhere shows a lock page.
+- Unlock levels: each booster in `features` in `economy.json`; daily gift, free gifts and market in `open` in `home.json`. Locked entries are grey + lock, tapping says how many levels are left.
 - After `easeAfterFails` losses in a row on the same level, one tier easier (sample: one pattern fewer). The loss streak only counts the progress level: replaying old levels, won or lost, doesn't touch it (otherwise one old-level game would wipe the earned downgrade on the stuck level); it clears only when that level is passed (`Meta.failProgress`).
 
 ### 4.13 Settings and saves
 
-Settings: music, sound, vibration, language (`docs/10` §8), privacy policy, privacy options. Restore purchases is only at the bottom of the shop, not in settings (owner 2026-12-10: rarely used, and the shop already has it). A win is settled and saved the moment the last move lands; the celebration only changes pages afterwards. Save structure `core/meta/save.ts` + `playerData.ts`: key moments (wins, spending, rewards) write locally at once; on load a wrong version starts a new save, missing fields get defaults, wrong-typed fields are fixed (`docs/04` §6; no migrations during development).
+Settings: music, sound, vibration, language (`docs/10` §8), privacy policy, privacy options. Restore purchases is only at the bottom of the shop, not in settings (owner 2026-12-10: rarely used, and the shop already has it). A win is settled and saved the moment the last move lands; the celebration only changes pages afterwards. Save structure `core/meta/save.ts` + `playerData.ts`: key moments (wins, spending, rewards) write locally at once; on load a wrong version starts a new save, missing fields get defaults, wrong-typed fields are fixed, fields it does not know stay in the save untouched (`docs/04` §6; no migrations during development).
 
-### 4.14 Leaderboards, achievements, avatars (moved from Animal Out 2026-12-10)
+### 4.14 Platform leaderboards and achievements (optional, no page in the game)
 
-**Off by default** (owner 2026-12-12): the leaderboard and achievements only appear in a later update, once the app has many players and good traffic. The code ships and stays ready; switching them on = adding `rank` and `achievements` to `side` in `home.json` (keys show from their `open` level). Until then nothing on home shows them.
+A game without them builds and passes its audit; nothing asks the player to sign in because of them. A game that wants them creates the boards and achievements in both consoles (`store/game-services.md`) and puts the ids into `ios.gameCenter` and `android.playGames` in `game.json`. From then on store builds send scores and achievements by themselves; the players see them in Google's and Apple's own places. The game itself shows no page, no entry, no medal and no toast of its own (owner 2026-12-24: 「排行榜相关的代码可以留着，但是UI就不要保留了」).
 
-All data lives on the platform (Play Games Services on Android, Game Center on iOS), no own server; the game only submits scores, reads boards and reports achievements. Rules `core/meta/rank.ts`, `achievements.ts`, `avatar.ts`; submitting scores and achievements `game/honors.ts`; leaderboard page `pages/rank.ts`; profile `pages/sidePages.ts`; settings `rank`, `achievements`, `avatars` in `config/home.json`; console IDs in `ios.gameCenter`, `android.playGames` in `game.json`; console setup in `store/game-services.md`.
+All data lives on the platform (Play Games Services, Game Center), no own server. Rules `core/meta/rank.ts`, `achievements.ts`; sending `game/honors.ts`; reading `services/rank.ts`; lists and week in `config/home.json`.
 
 | Board | Score | Reset |
 |---|---|---|
 | Levels `level` | Levels passed (save `level − 1`) | Never |
-| This week `week` | Main counter accumulated by wins this week (sample: tiles cleared; Animal Out: animals released; `released` in `Honors.afterWin`) | Weekly |
+| This week `week` | Main counter accumulated by wins this week (sample: tiles cleared; `released` in `Honors.afterWin`) | Weekly |
 
-- **Only wins count** (like coins: quitting doesn't), replays that give no coins don't count; robot play and temporary trial saves neither count nor submit. Save `home.stats`.
+- **Only wins count** (like coins: quitting doesn't), replays that give no coins don't count; robot play and temporary trial saves neither count nor submit. Save `home.stats`: counted in every game, with or without boards, so a game that gets boards later starts with the real numbers.
 - **The week starts Sunday 07:00 UTC** (`rank.weekStartUtcHour`): Play Games' weekly board rolls over at Saturday midnight Pacific; the local rollover may be earlier than the platform's, never later; the iOS weekly board is created in the console as a recurring board starting at this moment, every 7 days.
-- **When to submit**: after a win is settled, both boards' current values (with the avatar number); once more on reaching home after launch. Failed submissions are kept natively (highest per board); a weekly score expires after its week.
-- **The leaderboard page can start with a simulated board** (`rank.source` = `demo`; Animal Out owner 2026-12-08: use simulated data while players are few, others' scores on the high side): no platform reads, no sign-in; it draws a board computed by `core/meta/rankDemo.ts` (names and score curve in `rank.demo`) with the local score inserted. Scores and achievements still go to the platform. Switch to `platform` in a new version once players grow. Store copy and screenshots never claim "compete with players worldwide".
-- **Only release builds talk to the platform**: test and release builds share a package name, so cheat-inflated scores must not reach real boards; with `source` = `platform` the test build draws fixed sample data labelled "Test data" under the tabs.
-- **The leaderboard page** opens at level `open.rank`: before that the tab stays lit and tappable, and the page shows a big locked trophy and "N more levels to unlock the leaderboard". No rewards for rank (avoids cheating).
-- **Achievements** (`achievements.list`, one list for both platforms): kinds are levels passed `level`, accumulated main counter `released`, flawless win `clean` (counted from level `cleanFrom`), best combo `combo`, collection count `collection`, days the daily gift was claimed `signin`, booster used `tool`. On completion an "Achievement unlocked" toast shows and the platform is notified; measurable ones report progress. Apple achievements can't be deleted after launch: only add, never change IDs. Names `ACH_<ID upper-case>`, console descriptions and points in `store/achievements.csv`, icons `store/achievements/<id>.png` (made by `tools/store/achievements.py`); `client/tests/rank.test.ts` checks they match.
-- **In-game achievements page** (scaffold #26, meta loop 2026-12-10): a full page (`pages/achievements.ts`) from a home key (`achievements` in `side`, default on) and from the profile's achievements cell. Each achievement has a `reward` (mostly boosters, small coins; coins get the usual watch-ad x2 in the "You got" popup); done ones show a green "Claim" until claimed (`home.achClaimed` in the save), red dot on the key and on the Home tab while one waits. **Honor tiers** (`kind: "honor"`, `need` = how many other achievements are done, the last one needs all) are `local`: in-game only, not created in the consoles nor reported (adding platform achievements means console work in every game). No "watch N ads" achievements (looks like forcing ads; AdMob policy risk). Descriptions use one string per kind (`ACH_DESC_<KIND>`, `%d` = the need); a game whose `released` is not "pieces" rewrites `ACH_DESC_RELEASED`.
-- **Avatars**: AI-drawn round avatars (`resources/ui/avatar/<id>.png`, 192 x 192, front-facing, looking at the player, solid background), picked on the profile page; the player's own row and what others see on real platform boards both use it (the avatar number travels with the score). The order of `avatars.list` is the avatar number; after launch only append. No custom nicknames (no server); names come from the platform account.
-- **Profile page**: from its row in Settings on home. Card (avatar, name, platform account and level, "Sign in" when signed out), stats (levels, total, this week, best combo, collection, achievements), avatar picker.
+- **When scores go up**: after a win is settled, both boards' current values; once more on reaching home after launch. Failed submissions are kept natively (highest per board); a weekly score expires after its week.
+- **Only store builds talk to the platform**: test and store builds share a package name, so cheat-inflated scores must not reach real boards.
+- **Achievements** (`achievements.list`, one list for both platforms): kinds are levels passed `level`, accumulated main counter `released`, flawless win `clean` (counted from level `cleanFrom`), best combo `combo`, days the daily gift was claimed `signin`, booster used `tool`. Measurable ones report progress; a finished one shows the platform's own banner. Apple achievements can't be deleted after launch: only add, never change IDs. Names in 18 languages `store/achievement-names.csv`, console descriptions and points `store/achievements.csv`, icons by `tools/store/achievements.py` (each game draws its own); `client/tests/rank.test.ts` checks that lists and files match.
+
+**Leaderboard without UI** (owner 2026-12-24: 「保留代码的目的是为了以后万一哪个游戏火的话，我们能拿到数据对接UI。」). `services/rank.ts` reads the platform's boards for a page some game may want one day. Nobody calls it today and it does nothing by itself: no reading, no sign-in window.
+
+| Call | Gives |
+|---|---|
+| `available(App.platform)` | Does this build have boards: a store build of a game with ids. A page and its entry may show only then |
+| `read(App.platform, 'level' \| 'week', top)` | `{ status, rows, me, stale }`: up to 100 places from the first down, each `{ rank, name, score, me }`; `me` = the player's own place, also when it is below the rows, `null` = not on the board yet. Never throws |
+| `signIn(App.platform)` | The platform's own sign-in window; `true` = signed in. Only from a key the player taps |
+| `own(App.save.data, board, Date.now(), App.config.home.rank)` | The score as this device counts it, for the row shown while signed out or offline |
+
+| `status` | Means | A page shows |
+|---|---|---|
+| `ok` | Read; `rows` may be empty (nobody is on the board yet) | The rows, and `me` below them when it is not among them |
+| `signed_out` | No Play Games / Game Center account signed in | A "Sign in" key that calls `signIn`, then `read` again |
+| `offline` | No connection | "No connection" and a key to try again |
+| `error` | Anything else: wrong id, limit reached, no answer within 20 s | The same as offline |
+| `none` | This game or this build has no such board; nothing was asked | No page at all |
+
+- `level` is read as the all-time board. `week` is this week: on Android the platform's weekly view of the same board, on iOS the recurring board's present week (empty before its first period has started).
+- `stale: true` (Android only): the rows come from the phone's cache; show them and read again later.
+- Names are the players' Play Games / Game Center names as the platform gives them; no pictures of players are read. Whoever hides their profile is missing or nameless.
+- Ids needed: `leaderboards.level` and `leaderboards.week` under `ios.gameCenter` and `android.playGames` in `game.json`; on Android also `playGamesProjectId` (cloud save has it already). Test and web builds always answer `none`: a page is laid out against rows of its own test code.
+- To connect a page: picture and owner's "定版" first (`docs/08`), then a page in `pages/` that calls `read` when it opens and on its two tabs, an entry that asks `available`, the unlock level in `open` in `home.json`, texts in `i18n/strings.csv`. The old page, its simulated board and avatars are in the tag `before-cleanup-2026-12-24` (`pages/rank.ts`).
+- **Not tried on a device** since the page went out: the reading was moved over from the code that Animal Out ships and checked by unit tests and compilers only. The first game that connects a page tries it with a store-installed build of both platforms (`docs/06` §6).
 
 ## 5. Meta system entry points
 
 | Entry | Where | Unlock |
 |---|---|---|
-| Market (free gift, daily challenge, wheel, tasks also possible) | Shortcuts in home's left column (`side` in `home.json`; grey with a lock before unlock; `docs/09` §6) | `open`, `features` in `home.json` |
-| Shop (coins, bundles, Remove Ads, Restore purchases; collection when a game turns the album on) | Shortcuts in home's right column (`pages` in `home.json`: shop; no shop without IAP); level select from the chapter bar over Play; no tab bar (owner 2026-12-18) | Shop from the start, others `features` / `open` |
+| Market (free gifts also possible) | Shortcuts in home's left column (`side` in `home.json`; grey with a lock before unlock; `docs/09` §6) | `open` in `home.json` |
+| Shop (coins, bundles, Remove Ads, Restore purchases) | Shortcut in home's right column (`pages` in `home.json`; no shop without IAP) | From the start |
+| Chapters and levels | The chapter bar over Play; no tab bar (owner 2026-12-18) | From the start |
 | Play | Below the home showcase, level number on the button | From the start |
 | Settings | Top right on home and in level | From the start |
 | Coins | Top left on home (tap opens the shop); top right on sub-pages | From the start |
-| Profile | A row in Settings, only when the page holds platform sign-in, cloud save or data deletion; never an avatar on home (owner 2026-12-22) | From the start |
 
-**New players go straight into a level**: only on the player's **very first** launch (save `opens` still 0), while progress is within level `directStart` in `game_ui.json` (inclusive) and a life is available, launching skips home and enters the current level. Every later launch opens on home, even if level 1 was not cleared (owner 2026-12-10). `opens` goes up by one before the first page shows; saves from before the field count as opened.
+**New players go straight into a level**: only on the player's **very first** launch (save `opens` still 0), while progress is within level `directStart` in `game_ui.json` (inclusive), launching skips home and enters the current level. Every later launch opens on home, even if level 1 was not cleared (owner 2026-12-10). `opens` goes up by one before the first page shows; saves from before the field count as opened.
 
 ## 6. Economy
 
 Coins are "not enough without ads, doubled with ads": an active player earns enough per day for one or two boosters; to use more, watch ads (shop coins, result doubling, boosters straight from ads). Run before and after changing coins, prices or rewards:
 
-**The loop** (meta loop decision 2026-12-10, scaffold #31): play levels -> get stuck -> use a booster -> boosters cost coins -> coins run short -> watch an ad (x2, ad coins, ad booster, daily gift) or buy. Meta features only make players play more levels (achievements and leaderboard in a later update, daily tasks) or give coins / ads a reason (market, lives, skins). Rewards are mostly boosters, coin rewards stay small, one free daily handout (the daily gift, itself an ad). Free gift page, wheel, weekly task tiers and the card album are off by default; the level chest is only on hard / super hard levels.
+**The loop** (meta loop decision 2026-12-10, scaffold #31): play levels -> get stuck -> use a booster -> boosters cost coins -> coins run short -> watch an ad (x2, ad coins, ad booster, daily gift) or buy. Meta features only make players play more levels or give coins / ads a reason (market, skins). Rewards are mostly boosters, coin rewards stay small, one free daily handout (the daily gift, itself an ad). The free gift page is off by default.
 
-Sample numbers (`./run.sh eco-sim`, 10 wins a day, 2026-12-12, no progress pictures): **without ads** ~272 coins a day (levels ~165, tasks ~57, daily challenge ~51), about 2.5 boosters at in-level prices, plus ~1.7 free boosters (daily challenge 1.5); a player using ~5 boosters a day gets about 4, so ads or purchases pay for the rest. **With ads** (16 a day: result x2 every win, 5 ad coins, the daily gift) ~1,057 coins and ~5 free boosters: a surplus, paid for in ads. The output lists coins and boosters per source; check that no single free source dominates.
+Sample numbers (`./run.sh eco-sim`, 10 wins a day, 2026-12-24): **without ads** ~165 coins a day from levels, about 1.5 boosters at in-level prices; a player using ~5 boosters a day is far short, so ads or purchases pay for the rest. **With ads** (16 a day: result x2 every win, 5 ad coins, the daily gift) ~946 coins and ~3.4 free boosters: a surplus, paid for in ads. The output lists coins and boosters per source; check that no single free source dominates.
 
 ```bash
 ./run.sh eco-sim                 # daily earn, spend, ads watched
-./run.sh eco-sim --no-ads        # platforms without ads (WeChat before ad approval)
+./run.sh eco-sim --no-ads        # a build without ads
 ./run.sh eco-sim --win=0.5       # a harder game
 ```
 
@@ -190,14 +184,11 @@ Master switch `ads.enabled` in `game.json`; buyers of Remove Ads (6.1) get no in
 
 | Placement | Type | Where |
 |---|---|---|
-| `rv_double_coin` | Rewarded | Result doubling; coin doubling in reward popups for wheel single and ten spins, task chests, daily challenge chests, collection prizes (in popups "Claim" left and smaller, "x2" right, big and bright). **Every coin reward must have it** |
+| `rv_double_coin` | Rewarded | Result doubling; coin doubling in reward popups (free gifts, market goods in coins) (in popups "Claim" left and smaller, "x2" right, big and bright). **Every coin reward must have it** |
 | `rv_revive` | Rewarded | Revive (the revive popup has only this button; to decline tap the X at the top right, `docs/09` §9) |
-| `rv_daily_retry` | Rewarded | Daily challenge retry |
-| `rv_free_coin` | Rewarded | Shop coins, not enough coins (except when buying a booster, which gives the booster directly) |
-| `rv_tool` | Rewarded | A booster for an ad: in the in-level buy popup when out of stock, on shop booster cards ("+1 by ad" beside the coin button, unlimited); when buying with coins but short, the main button of "not enough coins" is also this, giving that booster after the ad (coins that still can't buy it would waste the ad) |
-| `rv_wheel` | Rewarded | Extra wheel spin |
+| `rv_free_coin` | Rewarded | Coins on the market page, not enough coins (except when buying a booster, which gives the booster directly) |
+| `rv_tool` | Rewarded | A booster for an ad: in the in-level buy popup when out of stock; when buying with coins but short, the main button of "not enough coins" is also this, giving that booster after the ad (coins that still can't buy it would waste the ad) |
 | `rv_daily_gift` | Rewarded | Daily gift (claiming needs the ad) |
-| `rv_life` | Rewarded | One life from the lives popup |
 | `int_level_end` | Interstitial | When "Next" is tapped on the result (never on the way home, owner 2026-12-11), capped by `interstitial` in `ads.json`: **from level 10** (before that is onboarding, learning mechanics, first losses, when interstitials drive players away most), at least 90 s and 2 levels apart, not right after a rewarded video (`Meta.shouldShowInterstitial`); counts only when actually shown; if nothing is loaded, move on without a waiting overlay (and nudge a load); if one is loaded, the result page fades out on a locked screen and the ad comes when it is gone, `leadSeconds` (0.6 s) after the tap, so no finger still tapping "Next" lands on it (no spinner, no words, owner 2026-12-23); going to the background meanwhile = no ad, and the next level starts only when the player is back; if it took too long and later turned out shown, it still counts |
 | `bn_result` | Banner | Bottom of the result page and pause popup, **from level 6** (`banner.minLevel` in `ads.json`, `Meta.shouldShowBanner`); only when loaded and it fits, no empty space otherwise (`ui/banner.ts`, `docs/04` §5); never in the in-level play area or on home |
 

@@ -14,7 +14,7 @@
 // 权限在 app.entitlements，没签名的包只是不同步。
 //
 // 排行榜和成就：Game Center，在 GameRank.mm（docs/01 第 4.14 节）。game.json 的 ios.gameCenter 没填榜的编号
-// （CMakeLists 的 GAME_CENTER）时不编进来，读榜、登录、开成就界面照样回一句，免得脚本干等。
+// （CMakeLists 的 GAME_CENTER）时不编进来，读榜、登录照样回一句，免得脚本干等。
 #import "GameBridge.h"
 #import "GameIap.h"
 #import "GameRank.h"
@@ -939,6 +939,14 @@ static void GameCloudClaim(void) {
                               GameSend(@"game.rank", @{@"req" : req, @"status" : @"error", @"rows" : @[], @"me" : [NSNull null]});
 #endif
                           }];
+    [bridge addScriptEventListener:@"game.ranksignin"
+                          listener:^(NSString *arg) {
+#if GAME_CENTER
+                              [[GameRank shared] signIn];
+#else
+                              GameSend(@"game.ranksignin", @{@"ok" : @NO});
+#endif
+                          }];
     [bridge addScriptEventListener:@"game.ranksubmit"
                           listener:^(NSString *arg) {
 #if GAME_CENTER
@@ -951,31 +959,6 @@ static void GameCloudClaim(void) {
                               [[GameRank shared] achieve:GameParse(arg)];
 #endif
                           }];
-    [bridge addScriptEventListener:@"game.ranksignin"
-                          listener:^(NSString *arg) {
-#if GAME_CENTER
-                              [[GameRank shared] signIn];
-#else
-                              GameSend(@"game.ranksignin", @{@"ok" : @NO});
-#endif
-                          }];
-    [bridge addScriptEventListener:@"game.achieveshow"
-                          listener:^(NSString *arg) {
-#if GAME_CENTER
-                              [[GameRank shared] showAchievements];
-#else
-                              GameSend(@"game.achieveshow", @{@"ok" : @NO});
-#endif
-                          }];
-    [bridge addScriptEventListener:@"game.player"
-                          listener:^(NSString *arg) {
-#if GAME_CENTER
-                              [[GameRank shared] player];
-#else
-                              GameSend(@"game.player", @{@"status" : @"error"});
-#endif
-                          }];
-
     [bridge addScriptEventListener:@"game.vibrate"
                           listener:^(NSString *arg) {
                               NSString *kind = GameParse(arg)[@"kind"];
@@ -984,19 +967,6 @@ static void GameCloudClaim(void) {
                               if ([kind isEqualToString:@"heavy"]) style = UIImpactFeedbackStyleHeavy;
                               UIImpactFeedbackGenerator *gen = [[UIImpactFeedbackGenerator alloc] initWithStyle:style];
                               [gen impactOccurred];
-                          }];
-
-    [bridge addScriptEventListener:@"game.share"
-                          listener:^(NSString *arg) {
-                              NSString *text = GameParse(arg)[@"text"] ?: @"";
-                              UIViewController *vc = GameRootViewController();
-                              UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[ text ]
-                                                                                                  applicationActivities:nil];
-                              share.popoverPresentationController.sourceView = vc.view;
-                              share.completionWithItemsHandler = ^(UIActivityType type, BOOL completed, NSArray *items, NSError *error) {
-                                  GameSend(@"game.share", @{@"ok" : @(completed)});
-                              };
-                              [vc presentViewController:share animated:YES completion:nil];
                           }];
 }
 

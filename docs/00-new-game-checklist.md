@@ -16,8 +16,7 @@ The scaffold has all the code wired; a new game swaps content, fills config and 
 | ★ IAP | Coin store, coin packs and bundles, delivery and re-delivery (`docs/10` §5.3) | Define products and prices (`iap.products` in `economy.json`), create them in both consoles (App Store: `tools/store/asc.py setup`, `docs/06` §3) |
 | ★ Paid Remove Ads | The `noAds` item in `iap.products`: home entry, big card in the coin store, Restore purchases | Set the price; Android one-time product, iOS **non-consumable** |
 | ★ Privacy policy | Opened in-app from settings | Write the web page, fill `privacyPolicy` in `game.json` |
-| Studio Discord | "Join our Discord" in settings (event `discord_open`; hidden on WeChat) | Nothing: `discord` in `game.json` is always `https://littlejoy.dev/discord`; empty = no button |
-| Odds disclosure | "Odds" at the top right of lottery pages | Also needed for any other paid random content |
+| Studio Discord | "Join our Discord" in settings (event `discord_open`) | Nothing: `discord` in `game.json` is always `https://littlejoy.dev/discord`; empty = no button |
 | Online levels (games with level files) | Package ships levels 1–10; every level and the total from R2, cached on the device (`docs/15`) | Turn on `game.json` `onlineLevels`, load levels through `App.levels`, `./run.sh level-publish` |
 | Level difficulty | Rulers and production methods (`docs/02`, `docs/11`, `docs/12` §2) | Write the ruler, set the target table, measure win rates of the first levels |
 | Pre-release pass | `docs/06` §6 checklist, `docs/12` | Tick item by item |
@@ -42,7 +41,7 @@ When the scaffold later gets bug fixes or shared features, a game can `git remot
 
 | What | Where |
 |---|---|
-| Codename (lower-case letters; used for save-key prefix and key file names) | `codeName` in `game.json`; `const PREFIX = '<codename>.'` in the three platform implementations (`client/assets/scripts/platform/platform{Debug,Wechat,Native}.ts`; `./run.sh check` verifies they match); `name` in `client/package.json` and `client/build-config/*.json`. **`uuid` in `client/package.json` stays the scaffold's** (`studio/README.md` step 1) |
+| Codename (lower-case letters; used for save-key prefix and key file names) | `codeName` in `game.json`; `const PREFIX = '<codename>.'` in the two platform implementations (`client/assets/scripts/platform/platform{Debug,Native}.ts`; `./run.sh check` verifies they match); `name` in `client/package.json` and `client/build-config/*.json`. **`uuid` in `client/package.json` stays the scaffold's** (`studio/README.md` step 1) |
 | Game name (one per language, named the local way, not translated word for word) | `name` in `game.json`; copy `BOOT_NAME` (loading page) |
 | Package name | `ios.bundleId`, `android.packageName` in `game.json` (ask the owner for the domain prefix) |
 | Version | `version`, `build`, `ios.build` in `game.json` |
@@ -61,11 +60,11 @@ Then `./run.sh native-apply` (rewrites each platform project from `game.json`) a
 
 ## Step 3: gameplay code (do directly)
 
-Per `docs/02` §3: pure logic + tests -> level parameters -> board -> the places marked "gameplay" in the level shell -> boosters -> fail-reason copy -> task counters. Write the difficulty-measuring robot (`core/<gameplay>/bot.ts`), set the scale and `targets` in `levels.json`, pick candidates with `./run.sh level-pick` (`docs/02` 5.8; first `--probe` the current state; if all candidates are too easy, adjust the scale first). For hundreds of levels pick methods from `docs/11` (default plan A in §5) and record which ones in `docs/01` §2. `./run.sh check` and `./run.sh level-verify` pass.
+Per `docs/02` §3: pure logic + tests -> level parameters -> board -> the places marked "gameplay" in the level shell -> boosters -> fail-reason copy. Write the difficulty-measuring robot (`core/<gameplay>/bot.ts`), set the scale and `targets` in `levels.json`, pick candidates with `./run.sh level-pick` (`docs/02` 5.8; first `--probe` the current state; if all candidates are too easy, adjust the scale first). For hundreds of levels pick methods from `docs/11` (default plan A in §5) and record which ones in `docs/01` §2. `./run.sh check` and `./run.sh level-verify` pass.
 
 ## Step 4: meta numbers (explain the plan first, change after the owner confirms)
 
-`economy.json`: feature unlock levels `features`, booster prices, lives, chests, wheel, tasks, daily challenge, combo tiers, collection album. `config/home.json`: home's page keys (`pages`; no tab bar, `docs/09` §6), home side buttons, daily gift combos, free gift, market, leaderboard, avatars, achievements. `levels.json`: level count, hard-level interval, difficulty curve. `ads.json`: interstitial caps. Then run `./run.sh eco-sim` (with ads and with `--no-ads`) and explain to the owner how much is earned, spent and how many ads are watched per day. Defaults follow the meta loop (`docs/01` §6: free gift page, wheel, weekly task tiers and card album off, level chest only on hard levels); turn one back on only when the game has a reason, and re-run the sim.
+`economy.json`: booster unlock levels `features`, booster prices, progress chests, combo tiers. `config/home.json`: home's page keys (`pages`; no tab bar, `docs/09` §6), home side buttons, daily gift combos, free gift, market, platform achievements. `levels.json`: level count, hard-level interval, difficulty curve. `ads.json`: interstitial caps. Then run `./run.sh eco-sim` (with ads and with `--no-ads`) and explain to the owner how much is earned, spent and how many ads are watched per day. Defaults follow the meta loop (`docs/01` §6: free gift page off); turn it on only when the game has a reason, and re-run the sim.
 
 ## Step 5: art (briefs for Codex, owner accepts)
 
@@ -73,16 +72,15 @@ Per `docs/03`: set the style first (§2), then draw from the list. These are **p
 
 | Placeholder | Location | Replace with |
 |---|---|---|
-| 30 sample cards (coloured shapes + numbers) | `client/assets/resources/card/c01..c30.png` + `config/cards.json` + copy `CARD_*` | The new game's collection cards (may double as in-game tiles) |
+| 16 sample pieces (coloured shapes) | `resources/ui/piece/p01..p16.png`, listed in `pieces` in `config/game_ui.json` | The new game's own pieces |
 | Home and chapter backgrounds | `resources/ui/bg/home.jpg` (home and side pages), `chapter_<id>.jpg` | The new game's scenes (9:16, AI-drawn); home by `docs/03` §4.10: small, simple, softer colours, one or two objects, calm behind the columns, always sharp |
-| Home page-key and side-button icons (Animal Out's barn, chest, map, trophy, calendar, gift, market stall) | `resources/ui/clay/ic_*.png` | The new game's matching set: one icon per image, drawn at 1024 square then scaled, one shared style description, compared side by side before shipping (`docs/03` §5) |
-| Avatars (Animal Out's 12 animal heads) | `resources/ui/avatar/*.png` + `avatars` in `config/home.json` | The new game's character avatars. After launch only append, never reorder (the order is the avatar number sent to the platform) |
-| Achievement and leaderboard icons (Animal Out's) | `store/achievements/*.png`, `store/leaderboards/*.png` (`tools/store/achievements.py`) | The new game's (512x512) |
+| Home shortcut icons and the chapter bar's sign (chest, gift, market stall, map) | `resources/ui/clay/ic_*.png` | The new game's matching set: one icon per image, drawn at 1024 square then scaled, one shared style description, compared side by side before shipping (`docs/03` §5) |
+| Achievement and leaderboard icons (none in the scaffold) | `store/achievements/*.png`, `store/leaderboards/*.png` (`tools/store/achievements.py`) | Only for a game with platform boards: 512x512, drawn from its own pictures |
 | Store image briefs (TODO template) | `store/briefs/scenes/` | The new game's scene descriptions; `store/gen.sh` draws them (`docs/13`) |
 | Loading background, logo ("MY GAME" text) | `client/assets/boot/bg.jpg`, `logo.png` | The new game's |
 | App icon | `art/approved/logo/logo_1024.png` -> `./run.sh native-icons` | The new game's |
 | Hero and Play key of home | `resources/ui/home/hero.png` (1100 x 1000, transparent, foot at the lower edge) and `play.png` (1800 x 444, no words: the code writes "Level N"); the scaffold's are neutral placeholders | The game's own hero, and an object of its world as the Play key (`docs/03` §4.10) |
-| Coin, chest, card back, avatar, entry icons, booster icons, level-type icons | `resources/ui/icon/*` | Reuse where possible; redraw those that clash with the new theme (replace with the same name) |
+| Coin, chest, gift, heart, booster icons, level-type icons | `resources/ui/icon/*` | Reuse where possible; redraw those that clash with the new theme (replace with the same name) |
 | Cheering heroes on the result page | the pictures of `heroes` in `game_ui.json`, drawn by `heroes()` in `game/result.ts` | The mascot (Animal Out: a 3D cow waving with animals of the level) |
 | Result page title and background (Animal Out's "GREAT!" letters and warm sky) | `resources/ui/win/{g,r,e,a,t,x}.png`, `bg.jpg` (`LETTERS` widths in `game/winTitle.ts`) | The game's own title letters and background, or keep them if they fit the theme |
 | Chapter pictures (scaffold: plain colour gradients) | `resources/ui/bg/chapter_<n>.jpg`, `game_ui.json` `chapterPictures` | The game's own paintings, one per chapter look: the level background and the chapter card (middle strip) of the level select |
@@ -91,7 +89,7 @@ Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resource
 
 ## Step 6: copy and languages (do directly)
 
-`i18n/strings.csv`: game name, card names, chapter names, gameplay help and hints, task names. Write each language the way local casual games do, not word for word; if it doesn't fit, shorten it, never shrink the font (`docs/10` §8). Then `node client/tools/i18n.mjs` and `./run.sh font-subset` (needs the source fonts; see the top of `client/tools/font_subset.py`).
+`i18n/strings.csv`: game name, chapter names, gameplay help and hints. Write each language the way local casual games do, not word for word; if it doesn't fit, shorten it, never shrink the font (`docs/10` §8). Then `node client/tools/i18n.mjs` and `./run.sh font-subset` (needs the source fonts; see the top of `client/tools/font_subset.py`).
 
 ## Step 7: playtest and acceptance (web build, owner accepts on the phone)
 
@@ -102,11 +100,11 @@ Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resource
 Against "What every game ships with" above and `docs/06`:
 
 1. app-ads.txt on the developer website. The privacy policy is the studio's one page, already in `game.json`; agreements, banking and tax are account-level and already active (owner 2026-12-17: not a per-game step).
-2. Real AdMob app IDs and ad units, iOS Team ID, privacy policy URL in `game.json` (for a WeChat version also the appid and cloud environment).
+2. Real AdMob app IDs and ad units, iOS Team ID, privacy policy URL in `game.json`.
 3. Analytics: both Firebase config files into `firebase/` (`docs/10` §5.1); register GA4 dimensions, metrics and level events.
 4. Cloud save: iOS on by default; Android: Play Games Services per the seven steps in `docs/06` §4, fill the project ID (`docs/10` §5.2).
 5. IAP: create products in both stores (Remove Ads is non-consumable), record them in `store/listing.md`; turn off `playtest` in `game_ui.json`.
-6. Store copy and review notes in `store/listing.md` (`docs/17`); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Luna low, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
+6. Store copy and review notes in `store/listing.md` (`docs/17`); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Luna low, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements only if the game has them (`store/game-services.md`).
 7. `./package.sh` (`docs/10` §4); it runs the release audit on the IPA and AAB by itself. After every upload the version is in `store/uploads.txt` (iOS by itself, Android `./run.sh upload-note android`), committed. No device runs of the release builds: the base is proven (`docs/06` §6, owner 2026-12-20).
 8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
 9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6; store pictures checked with `tools/store/sheet.py` in every language (`docs/13` §3).
@@ -126,5 +124,5 @@ For the game's first videos, follow `docs/14` §7: create the material folder on
 
 - Don't "redesign" the UI by changing scaffold layouts and widgets (top of `docs/09`); ask the owner first.
 - No per-platform branches, no project copies; platform differences only in `platform/`, `client/native/`, `game.json` (`docs/10` §1).
-- No `cc`, time, `Math.random` or storage in `core/`; no `wx` or native bridge outside `platform/`; no numbers or copy in code.
+- No `cc`, time, `Math.random` or storage in `core/`; no native bridge outside `platform/`; no numbers or copy in code.
 - No unit tests for UI or the platform layer; one CI job under one minute, draft PRs first (`docs/05` §3-4).

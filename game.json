@@ -42,10 +42,6 @@
       "th",
       "hi",
       "ar"
-    ],
-    "wechat": [
-      "zh_CN",
-      "en"
     ]
   },
   "version": "1.0.0",
@@ -61,7 +57,7 @@
     "iapPrefix": "mygame.",
     "_iapPrefixComment": "TODO：换成这款游戏的代号加点。App Store Connect 里内购商品的编号在整个开发者账号里不能重复（Animal Out 2026-12-07 建商品时撞上同账号 Hungry Birds 的 coins_s），iOS 上的编号是前缀 + economy.json 的 iap.products 编号（如 mygame.coins_s）。游戏里照样用不带前缀的编号，platformNative 收发时加、去（docs/06 第 3 节）。Android 的编号只在这个应用里唯一，不用前缀",
     "gameCenter": {
-      "_comment": "排行榜和成就（Game Center，docs/01 第 4.14 节、docs/10 第 5.4 节）：填 App Store Connect 里建的排行榜、成就的编号（leaderboards 的 level = 通关榜，week = 本周榜，建成每 7 天一期的周期性排行榜；achievements 的键是 config/home.json 里成就的编号）。两个榜的编号都填了才带 Game Center（CMakeLists 的 GAME_CENTER、app.entitlements 的权限），空着就没有平台排行榜（home.json 的 rank.source 是 demo 时画模拟榜）。建法和要填的文字、图标见 store/game-services.md",
+      "_comment": "排行榜和成就（Game Center，docs/01 第 4.14 节、docs/10 第 5.4 节）：填 App Store Connect 里建的排行榜、成就的编号（leaderboards 的 level = 通关榜，week = 本周榜，建成每 7 天一期的周期性排行榜；achievements 的键是 config/home.json 里成就的编号）。两个榜的编号都填了才带 Game Center（CMakeLists 的 GAME_CENTER、app.entitlements 的权限），空着就没有平台排行榜，也不会叫玩家登录。建法和要填的文字、图标见 store/game-services.md",
       "leaderboards": { "level": "", "week": "" },
       "achievements": {
         "level_10": "",
@@ -71,7 +67,6 @@
         "clear_5000": "",
         "clean_win": "",
         "combo_20": "",
-        "collect_10": "",
         "signin_7": "",
         "first_tool": ""
       }
@@ -114,7 +109,6 @@
         "clear_5000": "",
         "clean_win": "",
         "combo_20": "",
-        "collect_10": "",
         "signin_7": "",
         "first_tool": ""
       }
@@ -123,12 +117,6 @@
     "_admobComment": "TODO：上架前换成 AdMob 后台建的 Android 应用 ID（现在是 Google 官方的示例应用 ID）",
     "playGamesProjectId": "",
     "_playGamesComment": "云存档（Play 游戏服务的「已保存的游戏」，docs/10 第 5.2 节）：填 Play 管理中心 → 发展 → Play 游戏服务 → 设置与管理 → 配置 里的项目 ID（一串数字）就打开。每个游戏都要建、要填（上架包不填打不出来）。空着时的测试包不带 Play 游戏服务、没有云存档，只有系统的自动备份"
-  },
-  "wechat": {
-    "_comment": "TODO：appid 是微信小游戏后台的 AppID；cloudEnv 是云开发环境 ID；remoteUrl 是静态网站托管的域名（资源放网上，安装包只能 4 MB）。都空着时资源留在包里，只能在开发者工具的模拟器里跑（docs/10 第 4 节）",
-    "appid": "",
-    "cloudEnv": "",
-    "remoteUrl": ""
   },
   "onlineLevels": {
     "_comment": "Online levels (docs/15-online-levels.md): puzzle games with level files turn this on, ship levels 1..bundled and read every level and the level total from R2 (<url>/<codeName>/r<rules>/manifest.json, published with ./run.sh level-publish). Bump rules when an app update changes what a level file can hold. Off in the scaffold: the demo gameplay generates its levels",
@@ -142,7 +130,7 @@
   "discord": "https://littlejoy.dev/discord",
   "_discordComment": "Studio Discord behind the Settings button; the site redirects to the current invite, never put a discord.gg link here; empty = no button",
   "firebase": {
-    "_comment": "Firebase：统计（Analytics）+ 崩溃报告（Crashlytics），只有 iOS、Android（微信用不了）。enabled 为 true，再把 Firebase 控制台下载的 google-services.json、GoogleService-Info.plist 放进仓库根目录的 firebase/（不进仓库），打包时就编进去；哪个平台的文件没放，那个平台就不带。见 docs/10 第 5.1 节",
+    "_comment": "Firebase：统计（Analytics）+ 崩溃报告（Crashlytics），只有 iOS、Android。enabled 为 true，再把 Firebase 控制台下载的 google-services.json、GoogleService-Info.plist 放进仓库根目录的 firebase/（不进仓库），打包时就编进去；哪个平台的文件没放，那个平台就不带。见 docs/10 第 5.1 节",
     "enabled": true
   },
   "optOut": {
@@ -160,7 +148,7 @@
   "levelLab": true,
   "_levelLabComment": "难度调试页（测试模式里的入口）：上架包（IPA、AAB）里连测试模式一起没有；写 false 别的包也不出",
   "ads": {
-    "_comment": "enabled：广告总开关。false = 三端都没有广告：看广告的入口全部隐藏，iOS / Android 不把广告 SDK 打进包。ios / android 是 AdMob 后台建的真实广告位，只有上架包（IPA、AAB）用；其它包用 test 里 Google 官方的测试广告位。现在 ios / android 填的也是测试 ID——TODO：上架前换成自己的。微信只用微信官方的流量主广告位，空着 = 没有广告",
+    "_comment": "enabled：广告总开关。false = 哪一端都没有广告：看广告的入口全部隐藏，iOS / Android 不把广告 SDK 打进包。ios / android 是 AdMob 后台建的真实广告位，只有上架包（IPA、AAB）用；其它包用 test 里 Google 官方的测试广告位。现在 ios / android 填的也是测试 ID——TODO：上架前换成自己的。",
     "enabled": true,
     "ios": {
       "rewarded": "ca-app-pub-3940256099942544/1712485313",
@@ -183,11 +171,6 @@
         "interstitial": "ca-app-pub-3940256099942544/1033173712",
         "banner": "ca-app-pub-3940256099942544/6300978111"
       }
-    },
-    "wechat": {
-      "rewarded": "",
-      "interstitial": "",
-      "banner": ""
     }
   }
 }

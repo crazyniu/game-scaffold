@@ -61,7 +61,6 @@ public final class GameBridge {
             JSONObject o = parse(arg);
             GameFirebase.error(o.optString("message", ""), o.optString("stack", ""));
         });
-        bridge.addScriptEventListener("game.share", arg -> ui(() -> share(parse(arg).optString("text", ""))));
         bridge.addScriptEventListener("game.cloudload", arg -> ui(GameCloud::load));
         bridge.addScriptEventListener("game.cloudsave", arg -> {
             JSONObject o = parse(arg);
@@ -75,17 +74,15 @@ public final class GameBridge {
             JSONObject o = parse(arg);
             ui(() -> GameRank.load(o.optInt("req", -1), o.optString("id", ""), o.optString("span", "all"), o.optInt("top", 25)));
         });
+        bridge.addScriptEventListener("game.ranksignin", arg -> ui(GameRank::signIn));
         bridge.addScriptEventListener("game.ranksubmit", arg -> {
             JSONObject o = parse(arg);
-            ui(() -> GameRank.submit(o.optString("id", ""), o.optLong("score", 0), o.optLong("until", 0), o.optInt("avatar", 0)));
+            ui(() -> GameRank.submit(o.optString("id", ""), o.optLong("score", 0), o.optLong("until", 0)));
         });
         bridge.addScriptEventListener("game.achieve", arg -> {
             JSONObject o = parse(arg);
             ui(() -> GameRank.achieve(o.optString("id", ""), o.optDouble("percent", 100)));
         });
-        bridge.addScriptEventListener("game.ranksignin", arg -> ui(GameRank::signIn));
-        bridge.addScriptEventListener("game.achieveshow", arg -> ui(GameRank::showAchievements));
-        bridge.addScriptEventListener("game.player", arg -> ui(GameRank::player));
     }
 
     /**
@@ -106,7 +103,7 @@ public final class GameBridge {
         }, 5000);
     }
 
-    // ---------------------------------------------------------------- 震动、分享、网页
+    // ---------------------------------------------------------------- 震动、网页
 
     private static void vibrate(String kind) {
         Vibrator v = (Vibrator) activity.getSystemService(Activity.VIBRATOR_SERVICE);
@@ -115,15 +112,6 @@ public final class GameBridge {
         int ms = "light".equals(kind) ? 20 : "heavy".equals(kind) ? 90 : 40;
         if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
         else v.vibrate(ms);
-    }
-
-    private static void share(String text) {
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_TEXT, text);
-        activity.startActivity(Intent.createChooser(send, null));
-        // 打开系统选择器不代表用户完成分享。
-        send("game.share", "{\"ok\":false}");
     }
 
     /** 在应用里打开网页：带上这一项，Chrome 等浏览器就用 Custom Tab 盖在游戏上面（同一个任务，返回键回来），不支持的照常开浏览器 */

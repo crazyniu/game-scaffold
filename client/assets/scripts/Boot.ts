@@ -1,11 +1,10 @@
-// 启动：画布与相机 → 加载页（上面盖着工作室启动画面，studio/）→ 资源包（微信版从网上下）→ 平台、配置、存档 → 文案、字体、界面图 → 界面外壳 → 主页。
+// 启动：画布与相机 → 加载页（上面盖着工作室启动画面，studio/）→ 平台、配置、存档 → 文案、字体、界面图 → 界面外壳 → 主页。
 // 加载页见 docs/09：每一步按量占一段进度；哪步下载失败就停在那步，点「重试」从那步接着来。
 // 唯一挂在场景里的脚本，界面全部由代码生成（docs/09）。
 import { _decorator, Camera, Canvas, Color, Component, Game, Label, Layers, Node, ResolutionPolicy, UITransform, Widget, game, profiler, sys, tween, view } from 'cc';
 import { DEBUG } from 'cc/env';
 import { GamePage } from './game/gameView';
 import { ResultPage } from './game/result';
-import { ResultLabPage } from './pages/resultLab';
 import { HomePage } from './pages/home';
 import { AdTestPage } from './pages/adtest';
 import { LabPage } from './devtools/labPage';
@@ -13,21 +12,13 @@ import * as TestMode from './devtools/testMode';
 import { lab } from './devtools/levelLab';
 import { applyTier, labHooks } from './game/labHooks';
 import * as Iap from './core/meta/iap';
-import * as Lives from './core/meta/lives';
 import { PlatformDebug } from './platform/platformDebug';
 import { mockAdView } from './ui/mockAd';
-import { CollectPage } from './pages/collect';
-import { DailyPage } from './pages/daily';
 import { ChapterPage } from './pages/chapter';
 import { LevelsPage } from './pages/levels';
-import { RankPage } from './pages/rank';
-import { TasksPage } from './pages/tasks';
-import { WheelPage } from './pages/wheel';
-import { ShopPage } from './pages/shop';
 import { StorePage } from './pages/store';
-import { LockPage } from './pages/lock';
 import { App } from './services/app';
-import { now, today } from './services/clock';
+import { today } from './services/clock';
 import { initAudio, sfx, startMusic } from './services/audio';
 import { loadStrings, matchLanguage, onLanguage, tr } from './ui/i18n';
 import { forgetHiddenShapes } from './ui/drawn';
@@ -36,17 +27,15 @@ import * as Popups from './ui/popups';
 import { switchLanguage } from './ui/popups';
 import { closeAllPopups } from './ui/popup';
 import { arriveHome, dailyGiftPopup } from './pages/side';
-import { AchievementsPage } from './pages/achievements';
-import { GiftPage, MarketPage, ProfilePage } from './pages/sidePages';
+import { GiftPage, MarketPage } from './pages/sidePages';
 import * as Flow from './game/flow';
-import { ensureResources, gameFrames, loadBootBundle, loadFont, loadFrames, rewardFrames, startupFrames } from './ui/res';
+import { gameFrames, loadBootBundle, loadFont, loadFrames, resultFrames, startupFrames } from './ui/res';
 import { LoadingView } from './ui/loading';
 import { hideBanner } from './ui/banner';
 import { loadPlatformConfig } from './platform/platformConfig';
 import { Screen } from './ui/screen';
 import { reportError, setErrorSink, ui } from './ui/shell';
 import { showStudioSplash } from './studio/splash';
-import { hasEngineSplash } from './platform/index';
 
 const { ccclass } = _decorator;
 
@@ -98,12 +87,12 @@ export class Boot extends Component {
     if (DEBUG && sys.isBrowser) forgetHiddenShapes();
     if (DEBUG) this.errorOverlay(canvas);
     const loading = new LoadingView(canvas);
-    // 工作室启动画面（studio/README.md）：有引擎插屏的平台接着它画同一个画面（眨眼、淡出），微信自己淡入。每次冷启动一次
+    // 工作室启动画面（studio/README.md）：接着引擎插屏画同一个画面（眨眼、淡出）。每次冷启动一次
     // （onLoad 只跑一次，从后台切回不再出），盖在界面最上层（界面相机在两台 3D 相机之后画），和下面的加载并行、放完自己走。
     // 盖着的时候加载页的进度条不走，开始淡出时从 0 追上去（真实加载不等它）
     loading.hold();
     const reveal = (): void => loading.release();
-    void showStudioSplash(canvas, hasEngineSplash(), reveal).then(reveal);
+    void showStudioSplash(canvas, reveal).then(reveal);
     loadBootBundle()
       .then((b) => loading.useBundle(b))
       .catch((e: unknown) => console.warn('boot 包读不出来', e));
@@ -126,9 +115,8 @@ export class Boot extends Component {
   private load(view: LoadingView): Promise<void> {
     let lang = 'zh_CN';
     const steps: [number, (p: (done: number, total: number) => void) => Promise<void>][] = [
-      [0.04, () => ensureResources()],
       [
-        0.04,
+        0.08,
         async () => {
           await App.start();
           // The window changed since onLoad (foldable opened, split screen entered while the game starts): `shape` below would call the
@@ -137,7 +125,7 @@ export class Boot extends Component {
           Screen.applyPlatform(App.platform);
           this.shape = Screen.measure(App.platform);
           lang = startLanguage();
-          view.setLanguage(lang, App.platform.hasCapability('health_notice'));
+          view.setLanguage(lang);
           void loadPlatformConfig().then((c) => {
             view.setVersion(c.version);
             // 测试模式（设置标题 10 秒内连点 10 下，devtools/testMode.ts）：难度调试页、机器人代打、广告测试都藏在里面。
@@ -154,14 +142,13 @@ export class Boot extends Component {
       [
         0.75,
         (p) => {
-          return loadFrames([...startupFrames(), ...this.startupCards()], p);
+          return loadFrames(startupFrames(), p);
         },
       ],
     ];
     let i = 0;
     let base = 0;
-    // 下载失败自动重试（微信审核驳回过「打不开」：审核员的手机刚启动时微信报「offline mode」、
-    // 资源一个都没下下来，停在失败页没人点重试）。前 SILENT_RETRIES 次不出失败页、进度条停着悄悄再试；
+    // 读失败自动重试。前 SILENT_RETRIES 次不出失败页、进度条停着悄悄再试；
     // 之后出「网络不太好」和「重试」，后台照样隔一会儿自己再试，网络好了直接进游戏
     let fails = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -198,14 +185,6 @@ export class Boot extends Component {
     });
   }
 
-  /** 首页出来之前读好的卡面：主页中间展示的、头像（其余卡面在首页出来后后台读） */
-  private startupCards(): string[] {
-    const { config, save } = App;
-    const ids = config.ui.heroes.filter((p) => p.startsWith('card/')).map((p) => p.slice(5));
-    if (save.data.avatar) ids.push(save.data.avatar);
-    return ids.map((id) => `card/${id}`);
-  }
-
   /**
    * A new player's very first launch goes straight into the current level (docs/01 §5); every later launch opens on home
    * (owner 2026-12-10), even if the first level was not cleared. 试玩模式也一样（测试包看到的就是新玩家看到的）
@@ -213,7 +192,7 @@ export class Boot extends Component {
   private direct(): boolean {
     const { flags, save, config } = App;
     const { level } = save.data;
-    return !flags.page && App.firstOpen && level <= (config.ui.directStart ?? 0) && level <= config.levelCount && Lives.canStart(save.data, config.eco, level, now());
+    return !flags.page && App.firstOpen && level <= (config.ui.directStart ?? 0) && level <= config.levelCount;
   }
 
   private async boot(canvas: Node): Promise<void> {
@@ -240,9 +219,8 @@ export class Boot extends Component {
       return save.commit();
     });
     ui.init(canvas);
-    // 价钱查到了（常常比主页晚）：主页补上充值、去广告入口，充值页换成当地价钱；商城的入口建页面时定，下次进商城时重建
+    // 价钱查到了（常常比主页晚）：主页补上充值、去广告入口，充值页换成当地价钱
     App.platform.onIapChange = () => {
-      ui.stale('shop');
       if (ui.currentName !== 'game') ui.refresh();
     };
     // 云端的存档比本机的好（重装、换手机）：局内和结算页不换，回到别的页面时（下面每秒查一次）换上，页面全部重画回主页
@@ -277,26 +255,16 @@ export class Boot extends Component {
     ui.register('home', () => new HomePage());
     ui.register('game', () => new GamePage());
     ui.register('result', () => new ResultPage());
-    ui.register('lock', () => new LockPage());
-    ui.register('shop', () => new ShopPage());
     ui.register('store', () => new StorePage());
-    ui.register('collect', () => new CollectPage());
-    ui.register('tasks', () => new TasksPage());
-    // 主页左列的礼包、集市，头像进的个人资料页（pages/sidePages.ts）；页签栏里的排行榜（pages/rank.ts）
+    // 主页左列的礼包、集市（pages/sidePages.ts）
     ui.register('gift', () => new GiftPage());
     ui.register('market', () => new MarketPage());
-    ui.register('profile', () => new ProfilePage());
-    ui.register('achievements', () => new AchievementsPage());
-    ui.register('rank', () => new RankPage());
     ui.register('levels', () => new LevelsPage());
     ui.register('chapter', () => new ChapterPage());
-    ui.register('daily', () => new DailyPage());
-    ui.register('wheel', () => new WheelPage());
     ui.register('adtest', () => new AdTestPage());
     ui.register('lab', () => new LabPage(labHooks));
-    ui.register('resultlab', () => new ResultLabPage());
     onLanguage(() => ui.rebuild());
-    // 调试构建：控制台里 gsDebug.ui.go('tasks')、gsDebug.Popups.livesPopup() 直接打开页面、弹窗（截图审查用，./run.sh cdp eval）
+    // 调试构建：控制台里 gsDebug.ui.go('market')、gsDebug.Popups.settingsPopup('home') 直接打开页面、弹窗（截图审查用，./run.sh cdp eval）
     if (DEBUG) (globalThis as unknown as Record<string, unknown>).gsDebug = { ui, App, Popups, Flow, dailyGiftPopup, closeAllPopups, fitLog, setLanguage: switchLanguage };
     // 调试：直接进关（./run.sh level N、./run.sh auto）；没给关卡号就进当前关
     // Route first launch without writing or uploading the current gameplay snapshot.
@@ -307,11 +275,11 @@ export class Boot extends Component {
     else ui.go('home');
     // 从脚本开始跑到第一页出来用了几秒：低端机加载慢会让人还没开局就走（docs/05 第 7 节）
     App.platform.track('app_ready', { seconds: Math.round((globalThis.performance?.now() ?? 0) / 100) / 10 });
-    // 首页用不到的大图和卡面：首页出来以后在后台接着读，先读局内的，再读结算、开箱用的。
+    // 首页用不到的大图：首页出来以后在后台接着读，先读局内的，再读结算用的。
     // 读不下来的用到时再读（进关前 gameView 会等局内的图）
     const later = (keys: string[]) => loadFrames(keys).catch((e: unknown) => console.warn('后台读图没读完，用到时再读', e));
-    void later([...gameFrames(), ...App.config.cards.map((c) => `card/${c.id}`)]).then(() => later(rewardFrames()));
-    // 顶栏的生命倒计时、无限生命每秒走一次；过了零点开着的页面换到新的一天（每日挑战、任务、抽奖、礼包红点）
+    void later([...gameFrames(), ...App.config.ui.pieces]).then(() => later(resultFrames()));
+    // 过了零点开着的页面换到新的一天（每日礼包、集市、礼包红点）
     let day = today();
     // 加载途中变过的也看得到：版面是按加载时量的排的
     this.look = LOOK_SECONDS;

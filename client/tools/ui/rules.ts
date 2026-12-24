@@ -5,7 +5,7 @@
 //           shows that parent (Bird Sort's plate() under the pause key, 2026-12-22). Can't be accepted
 //   key     Settings, Back, Close and the coin pill come from ui/keys.ts; nobody else loads their pictures; home and the level use them
 //   word    those functions take no text
-//   grey    the grey key picture only for "cannot be pressed" (kit.ts: enabled: false, setEnabled, lockPlate)
+//   grey    the grey key picture only for "cannot be pressed" (kit.ts: enabled: false, setEnabled)
 //   ribbon  no ribbon picture, anywhere
 //   picture every picture the code names is there (a missing one shows nothing: a count badge without its plate, 2026-12-22)
 //   top     the level page takes its top row from uiLayout.levelTop, with the coin pill, and its combo counter is ComboChip;
@@ -91,7 +91,7 @@ export function checkSource(file: string, text: string, drawn: Set<string> = new
     }
     if (ts.isStringLiteralLike(n) && !ts.isImportDeclaration(n.parent)) {
       if (KEY_PICTURES.test(n.text) && file !== KEYS && file !== KIT) add('key', n, `'${n.text}': take settingsKey, backKey or closeKey of ui/keys.ts`);
-      if (/^(skin\/j_btn_gray|kit\/btn_gray)$/.test(n.text) && file !== KIT) add('grey', n, `'${n.text}': grey means "cannot be pressed"; use enabled: false, setEnabled(false) or lockPlate()`);
+      if (/^(skin\/j_btn_gray|kit\/btn_gray)$/.test(n.text) && file !== KIT) add('grey', n, `'${n.text}': grey means "cannot be pressed"; use enabled: false or setEnabled(false)`);
       if (/^gray$/.test(n.text) && ((ts.isPropertyAssignment(n.parent) && n.parent.name.getText() === 'color') || (ts.isCallExpression(n.parent) && /setColor$/.test(n.parent.expression.getText())))) {
         add('grey', n, "a grey button that can be pressed; a second choice is 'blue', what cannot be pressed is enabled: false");
       }
@@ -124,7 +124,7 @@ export function checkSource(file: string, text: string, drawn: Set<string> = new
 }
 
 /** Pictures are named in full in the code: 'skin/f_board', 'icon/coin'. These folders and every folder of the game's own; kit.ts maps names to other files (ALIAS, IMG_ALIAS) */
-const FOLDERS = ['skin', 'icon', 'clay', 'home', 'kit', 'win', 'avatar'];
+const FOLDERS = ['skin', 'icon', 'clay', 'home', 'kit', 'win'];
 
 export function missingPictures(files: Map<string, string>, pictures: string[]): Problem[] {
   const there = new Set(pictures.map((p) => p.replace(/^.*\/ui\//, '').replace(/\.(png|jpg)$/, '')));

@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # Without the pictures and models of art/ and store/ (370 of 460 MB in Car Jam). The icons of store/achievements and
-      # store/leaderboards come back: a test looks for them. A new check that needs others adds its folder at the end.
+      # store/leaderboards come back (a game with platform boards has them): a test looks for them. A new check that needs others adds its folder at the end.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2 # the merge commit and main before it, for the list of changed files

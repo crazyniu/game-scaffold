@@ -6,19 +6,10 @@
     "rv_revive": {
       "type": "rewarded"
     },
-    "rv_daily_retry": {
-      "type": "rewarded"
-    },
     "rv_free_coin": {
       "type": "rewarded"
     },
     "rv_tool": {
-      "type": "rewarded"
-    },
-    "rv_life": {
-      "type": "rewarded"
-    },
-    "rv_wheel": {
       "type": "rewarded"
     },
     "rv_daily_gift": {

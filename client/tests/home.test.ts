@@ -273,17 +273,7 @@ describe('Home page keys (no tab bar, owner 2026-12-18)', () => {
     const c = cfg() as HomeConfig & Record<string, unknown>;
     assert.deepEqual(c.pages, ['store']);
     assert.equal(new Set(c.pages).size, c.pages.length);
-    for (const t of c.pages) assert.ok(['store', 'collect', 'rank'].includes(t), t);
+    for (const t of c.pages) assert.equal(t, 'store');
     for (const gone of ['tabs', 'layout', 'map']) assert.ok(!(gone in c), gone);
-  });
-
-  it('leaderboard and achievements are off by default, ready to switch on in a later update (owner 2026-12-12)', () => {
-    const c = cfg();
-    for (const id of ['rank', 'achievements'] as const) {
-      assert.ok(!c.side.includes(id), id);
-      assert.ok(!c.pages.includes(id), id);
-      // keys added back to `side` later stay hidden until this level
-      assert.ok(c.open[id] > 1, id);
-    }
   });
 });

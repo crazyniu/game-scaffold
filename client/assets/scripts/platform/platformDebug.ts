@@ -1,8 +1,6 @@
-// 开发用实现：头像昵称与排行榜写死，存档在 localStorage，广告是模拟的。
-// 浏览器试玩、截图都用它；真实平台接入前三端都先跑它（docs/04 第 5 节）。
+// 开发用实现：存档在 localStorage，广告是模拟的，交分数、报成就只在控制台打一行。浏览器试玩、截图都用它（docs/04 第 5 节）。
 import { sys } from 'cc';
-import { AdResult, Capability, GamePlayer, IapItem, InterstitialResult, PlatformBase, Profile, PurchaseResult, RankList, VibrateKind, WindowRect } from './platformBase';
-import { demoList, demoSubmit } from './rankDemo';
+import { AdResult, Capability, IapItem, InterstitialResult, PlatformBase, PurchaseResult, VibrateKind, WindowRect } from './platformBase';
 import { loadPlatformConfig } from './platformConfig';
 
 const PREFIX = 'mygame.'; // 存档键前缀 = game.json 的 codeName + '.'（./run.sh check 会查两边一致）
@@ -89,44 +87,12 @@ export class PlatformDebug extends PlatformBase {
     this.view?.banner(null);
   }
 
-  // 开发阶段分享即成功（微信对分享得奖励有限制，接平台时按当时规则改）
-  override async share(_payload: Record<string, unknown>): Promise<boolean> {
-    return true;
-  }
-
-  override async getProfile(): Promise<Profile | null> {
-    return { nickname: '测试玩家', avatar: '' };
-  }
-
-  // 排行榜、成就：示例数据（platform/rankDemo.ts），看榜单页的版式用
-  override async getRankList(board: string, top: number): Promise<RankList> {
-    return demoList(board, top, '测试玩家');
-  }
-
-  override rankDemo(): boolean {
-    return true;
-  }
-
   override submitScore(board: string, value: number): void {
     console.log('[rank] submit', board, value);
-    demoSubmit(board, value);
-  }
-
-  override async rankSignIn(): Promise<boolean> {
-    return true;
-  }
-
-  override async gamePlayer(): Promise<GamePlayer> {
-    return { status: 'ok', service: 'play', name: '', title: '', level: 0, demo: true };
   }
 
   override reportAchievement(id: string, percent = 100): void {
     console.log('[achievement]', id, percent);
-  }
-
-  override async showAchievements(): Promise<boolean> {
-    console.log('[achievement] show');
-    return false;
   }
 
   override loadData(key: string): string {
@@ -157,7 +123,7 @@ export class PlatformDebug extends PlatformBase {
     if (cap === 'ad_test') return this.hasAds;
     if (cap === 'privacy_policy') return this.privacyUrl !== '';
     if (cap === 'community') return this.discordUrl !== '';
-    return cap === 'leaderboard' || cap === 'share' || cap === 'vibrate' || cap === 'iap';
+    return cap === 'leaderboard' || cap === 'vibrate' || cap === 'iap';
   }
 
   private got: ((id: string, token: string) => boolean) | null = null;
@@ -185,18 +151,11 @@ export class PlatformDebug extends PlatformBase {
   }
 
   /**
-   * 模拟手机的刘海和微信的胶囊按钮（地址栏加 ?notch=1、?capsule=1；./run.sh 里同样能带），
-   * 按 iPhone 15 的尺寸：宽 393，状态栏 + 灵动岛 59，底部手势条 34，胶囊在 y 63–95、x 300–387
+   * 模拟手机的刘海（地址栏加 ?notch=1；./run.sh 里同样能带），按 iPhone 15 的尺寸：宽 393，状态栏 + 灵动岛 59，底部手势条 34
    */
   override safeArea(): WindowRect | null {
-    const q = this.launchQuery();
-    if (q.notch !== '1' && q.capsule !== '1') return null;
+    if (this.launchQuery().notch !== '1') return null;
     return { top: 59, bottom: 852 - 34, left: 0, right: 393, windowWidth: 393, windowHeight: 852 };
-  }
-
-  override menuButton(): WindowRect | null {
-    if (this.launchQuery().capsule !== '1') return null;
-    return { top: 63, bottom: 95, left: 300, right: 387, windowWidth: 393, windowHeight: 852 };
   }
 
   override launchQuery(): Record<string, string> {

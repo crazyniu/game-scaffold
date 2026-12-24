@@ -1,35 +1,25 @@
-// 排行榜（docs/01 第 4.14 节）：两个榜的分数怎么算、一周从哪算起、放走的只数怎么记。
-// 榜上的数据在平台那头（Play 游戏服务、Game Center），这里只管本机这一份；纯逻辑，时间（毫秒，UTC）由调用方传入。
-import type { RankDemoConfig } from './rankDemo';
+// Platform leaderboards (docs/01 §4.14): what the two boards score, where a week starts, how the per-level count adds up.
+// 榜在平台那头（Play 游戏服务、Game Center），游戏里没有榜单页，这里只算要交的分数（读榜 services/rank.ts）；纯逻辑，时间（毫秒，UTC）由调用方传入。
 import type { SaveData } from './save';
 
-/** 通关榜、本周放走的动物 */
+/** Levels cleared; the main count of this week (pieces cleared, animals out ...) */
 export type Board = 'level' | 'week';
 export const BOARDS: readonly Board[] = ['level', 'week'];
 
 export interface RankConfig {
-  /** 榜单页最多显示前几名 */
-  top: number;
   /** 一周从周日几点（UTC）算起：Play 游戏服务的周榜在太平洋时间周六半夜换周，两个平台都按它 */
   weekStartUtcHour: number;
-  /**
-   * 榜单页画哪份榜：demo 模拟榜（core/meta/rankDemo.ts，用户 2026-12-08：用户多了以后再换真榜），platform 读平台的真榜。
-   * 没写按 platform。分数、成就不管哪种都照常交给平台
-   */
-  source?: 'demo' | 'platform';
-  /** 模拟榜的名字和数 */
-  demo?: RankDemoConfig;
 }
 
 /** 存档 home.stats */
 export interface StatsSave {
-  /** 累计放走了多少只（过关才记） */
+  /** Main count of all won levels (what it counts is the game's choice: pieces cleared, animals out ...) */
   released: number;
   /** weekReleased 是哪一周的（weekOf 的编号；-1 = 还没记过） */
   week: number;
-  /** 这一周放走了多少只 */
+  /** The same count, this week */
   weekReleased: number;
-  /** 一次没撞就过关的有几回（只数成就要的那几关，Achievements） */
+  /** 一次没失误就过关的有几回（只数成就要的那几关，Achievements） */
   cleanWins: number;
   /** 用过几次道具（教学里那一次不算） */
   toolsUsed: number;
@@ -61,7 +51,7 @@ export function weekLeft(nowMs: number, cfg: RankConfig): number {
 
 /**
  * 换周了就把本周的数清零。只往后换：手机时间调回上一周时不清（调回去再调回来能把这一周的数再攒一遍），
- * 调回去期间放走的算在记着的那一周里
+ * 调回去期间的数算在记着的那一周里
  */
 export function roll(save: SaveData, nowMs: number, cfg: RankConfig): void {
   const st = save.home.stats;
@@ -72,7 +62,7 @@ export function roll(save: SaveData, nowMs: number, cfg: RankConfig): void {
   }
 }
 
-/** 过了一关：这一关放走的 n 只记进累计和本周 */
+/** 过了一关：这一关的主计数 n 记进累计和本周 */
 export function addReleased(save: SaveData, n: number, nowMs: number, cfg: RankConfig): void {
   if (!(n > 0)) return;
   roll(save, nowMs, cfg);
@@ -96,12 +86,29 @@ export function until(save: SaveData, board: Board, cfg: RankConfig): number {
   return board === 'week' ? weekEnd(save.home.stats.week, cfg) : 0;
 }
 
-/** 名字 → 一个固定的小整数（榜单页按它从动物头像里挑一个；同一个名字每次挑到同一个） */
-export function pick(name: string, n: number): number {
-  let h = 2166136261;
-  for (let i = 0; i < name.length; i++) {
-    h ^= name.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return n > 0 ? (h >>> 0) % n : 0;
+// ---------------------------------------------------------------- What reading a board gives (services/rank.ts)
+
+/** One row of a platform board */
+export interface RankEntry {
+  /** From 1 on; players with the same score may share a place */
+  rank: number;
+  /** The name of the player's Play Games / Game Center account */
+  name: string;
+  score: number;
+  me: boolean;
+}
+
+/**
+ * A board as the platform gave it. ok: read (rows may be empty, nobody is on it yet) · signed_out: no Play Games / Game Center account ·
+ * offline · error: anything else (a wrong id, a limit, no answer) · none: this game or this build has no such board, nothing was asked
+ */
+export type RankStatus = 'ok' | 'signed_out' | 'offline' | 'error' | 'none';
+export interface RankList {
+  status: RankStatus;
+  /** From the first place down */
+  rows: RankEntry[];
+  /** The player's own row, also when they are not among `rows`; null = not on this board yet */
+  me: RankEntry | null;
+  /** The rows are from the phone's cache (Play Games only) */
+  stale: boolean;
 }

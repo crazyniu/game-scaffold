@@ -42,7 +42,7 @@ export function matchLanguage(system: string, supported: string[]): string {
   let want = main === 'in' ? 'id' : main;
   if (main === 'zh') want = /hant|-tw|-hk|-mo/.test(s) ? 'zh_TW' : 'zh_CN';
   if (supported.includes(want)) return want;
-  // 只带了简体的端（微信）遇到繁体系统：用简体
+  // Traditional Chinese system, a game without it: Simplified
   if (want === 'zh_TW' && supported.includes('zh_CN')) return 'zh_CN';
   return supported[0] ?? 'zh_CN';
 }

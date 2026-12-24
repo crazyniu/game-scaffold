@@ -2,7 +2,7 @@
 // booster keys of a level, boards and their cells, pictures with round upper corners, the background of side pages; then the notice
 // pill, the soft glow, the spotlight of a guide and the combo chip. Boards are cream with dark blue text (the ink comes with the
 // board, ui/kit.ts PART_INK). Settings, Back, Close and the coin pill: ui/keys.ts. Sizes: config/ui_layout.json.
-import { Color, Label, Node, Sprite, SpriteFrame, Texture2D, tween, Tween, UITransform, Vec3 } from 'cc';
+import { Color, Label, Node, Sprite, tween, Tween, UITransform, Vec3 } from 'cc';
 import * as fx from './fx';
 import { Screen } from './screen';
 import { App } from '../services/app';
@@ -233,54 +233,6 @@ export function boosterKey(parent: Node, icon: string, label: string, room: numb
   };
 }
 
-// ---------------------------------------------------------------- 引导的聚光
-
-let holeFrame: SpriteFrame | null = null;
-/** 一张中间透明、越往外越黑的圆洞贴图：现场算出来的（128 × 128），不占包体 */
-function hole(): SpriteFrame {
-  if (holeFrame) return holeFrame;
-  const S = 128;
-  const data = new Uint8Array(S * S * 4);
-  const c = (S - 1) / 2;
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      // 离中心 0.58 个半径以内全透，到边上全黑，中间平滑过渡
-      const t = Math.min(1, Math.max(0, (Math.hypot(x - c, y - c) / (S / 2) - 0.58) / 0.4));
-      data[(y * S + x) * 4 + 3] = Math.round(255 * t * t * (3 - 2 * t));
-    }
-  }
-  const tex = new Texture2D();
-  tex.reset({ width: S, height: S, format: Texture2D.PixelFormat.RGBA8888 });
-  tex.uploadData(data);
-  const f = new SpriteFrame();
-  f.texture = tex;
-  holeFrame = f;
-  return f;
-}
-
-/**
- * 引导用的聚光：整屏压暗，只亮着节点所在那一点周围半径 r 的一圈（边是虚的）。挪节点，亮的那一圈跟着走。
- * 自己不挡点击；alpha 是暗的那一片有多黑（0–255）
- */
-export function spotlight(parent: Node, r: number, alpha: number): Node {
-  const n = box('spot', parent);
-  const mid = box('hole', n, r * 2, r * 2);
-  const sp = mid.addComponent(Sprite);
-  sp.sizeMode = Sprite.SizeMode.CUSTOM;
-  sp.spriteFrame = hole();
-  (mid.getComponent(UITransform) as UITransform).setContentSize(r * 2, r * 2);
-  // 圆洞那张图的四周接四大块黑的，铺到屏幕外
-  const FAR = 3200;
-  const black = new Color(0, 0, 0, 255);
-  at(tint(n, FAR, r * 2, black, 'l'), -r - FAR / 2, 0);
-  at(tint(n, FAR, r * 2, black, 'r'), r + FAR / 2, 0);
-  at(tint(n, FAR * 2 + r * 2, FAR, black, 't'), 0, r + FAR / 2);
-  at(tint(n, FAR * 2 + r * 2, FAR, black, 'b'), 0, -r - FAR / 2);
-  const o = opacity(n);
-  o.opacity = 0;
-  tween(o).to(0.25, { opacity: alpha }).start();
-  return n;
-}
 
 // ---------------------------------------------------------------- Combo strip and "+N"
 

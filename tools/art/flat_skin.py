@@ -15,20 +15,18 @@
   f_round_top  cream corners laid over a picture on a board, so that its upper corners look round (nine-slice)
   f_chapter_bar  face of the chapter bar on home (nine-slice)
   f_tool(_on)  disc under a booster, and the lit one while it is chosen; f_badge = its count (nine-slice, as wide as the word in it)
-  f_inset      容器里的浅蓝格子：设置行、签到格、资料行（九宫格）
+  f_inset      容器里的浅蓝格子：设置行、小格子（九宫格）
   f_block(_s)  凸起的蓝色块：列表行、商品卡、技能键（九宫格）
-  f_block_gold(_s) 凸起的金色块：今天能领的那一格、选中的头像
+  f_block_gold(_s) 凸起的金色块：能领的那一格
   f_bar_*      进度条：两种槽（深色底用 track、白色容器里用 track_light）和四色填充（三宫格）
   f_slot(_warn) 局内暂存格：半透明深色格子，快满时换成红的（九宫格）
   f_toggle_on/off 开关
   f_node_*     选关路线上的关卡圆牌
-  f_card_<稀有度> 收藏卡的卡框
   f_key_*      图标键（设置、加号、返回、关闭）
-  f_avatar(_gold) 头像框
   f_dot        红点
   f_check      完成的对勾（绿色圆片 + 白勾）
   f_tag_hard / f_tag_boss  难关、超难关的小牌子（三宫格，docs/09）
-  f_g_*        平面的白色图标（放在白色容器里时由界面染成蓝色）：加号、齿轮、返回箭头、叉、摄像机（看广告）、分享、音符、喇叭、震动、地球、秒表
+  f_g_*        平面的白色图标（放在白色容器里时由界面染成蓝色）：加号、齿轮、返回箭头、叉、摄像机（看广告）、音符、喇叭、震动、地球、秒表
 输出到 client/assets/resources/ui/home/：play.png = the Play key's placeholder face (a game puts an object of its world there).
 三宫格的边距写进 client/tools/art/slices_skin.json。用法：python3 tools/art/flat_skin.py [输出目录]
 """
@@ -59,7 +57,6 @@ BUTTONS = {
 }
 PLATE_BLUE = ('#2B7BEF', '#1A52BE')
 KEYS = {'blue': ('#3F8DFF', '#1E55C4'), 'green': ('#3CC62B', '#268F1B'), 'red': ('#F2553E', '#BC3320')}
-AVATAR = {'': ('#8AD6FF', '#2F80F6'), '_gold': ('#FFD75E', '#D08A00')}
 DOT = ('#F2453A', '#FFFFFF')
 BLOCK = ('#3585F2', '#1D58C2')
 BLOCK_GOLD = ('#FFB62E', '#D98A00')
@@ -76,17 +73,9 @@ NOW_LIP = '#C2410C'
 TRACK = (15, 55, 140, 190)
 TRACK_LIGHT = '#CFE0EE'
 FILLS = {'green': '#43CF2F', 'yellow': '#FFC531', 'blue': '#4DA3FF', 'purple': '#A066F5'}
-NODES = {'green': ('#43CF2F', '#268F1B'), 'blue': ('#3F8DFF', '#1E55C4'), 'purple': ('#A066F5', '#6B3CC4'), 'gray': ('#B4C0CF', '#8894A8'), 'orange': ('#FF7A3D', '#C2410C'), 'pale': ('#D5E9F7', '#A9C8DF')}
+NODES = {'green': ('#43CF2F', '#268F1B'), 'purple': ('#A066F5', '#6B3CC4'), 'orange': ('#FF7A3D', '#C2410C'), 'pale': ('#D5E9F7', '#A9C8DF')}
 # 难关 / 超难关的小牌子（docs/09）：平面纯色圆头小条
 TAGS = {'hard': '#FF7A3D', 'boss': '#8E5CF7'}
-# 收藏卡：卡框的面、下边，窗口里的底色
-RARITY = {
-    'common': ('#7FB6F5', '#4C86CF', '#E8F3FF'),
-    'uncommon': ('#59CC4A', '#2F8F3A', '#E9FAE4'),
-    'rare': ('#3F8DFF', '#1E55C4', '#E2EEFF'),
-    'epic': ('#A066F5', '#6B3CC4', '#F0E6FF'),
-    'legend': ('#FFB62E', '#D98A00', '#FFF4D6'),
-}
 
 
 def raised(w: int, h: int, face: str, edge: str, radius: float, lip: float = LIP) -> Image.Image:
@@ -205,14 +194,6 @@ def g_video(d, S):
     d.rounded_rectangle((S * 0.06, S * 0.24, S * 0.68, S * 0.76), S * 0.13, fill=255)
     d.polygon([(S * 0.62, S * 0.5), (S * 0.94, S * 0.27), (S * 0.94, S * 0.73)], fill=255)
     d.polygon([(S * 0.29, S * 0.37), (S * 0.29, S * 0.63), (S * 0.5, S * 0.5)], fill=0)
-
-
-def g_share(d, S):
-    a, b, c = (S * 0.72, S * 0.22), (S * 0.26, S * 0.5), (S * 0.72, S * 0.78)
-    d.line([a, b, c], fill=255, width=round(S * 0.1), joint='curve')
-    for x, y in (a, b, c):
-        r = S * 0.17
-        d.ellipse((x - r, y - r, x + r, y + r), fill=255)
 
 
 def g_music(d, S):
@@ -367,21 +348,6 @@ def node(face: str, edge: str) -> Image.Image:
     return im.resize((w, h), Image.LANCZOS)
 
 
-def card_frame(face: str, edge: str, inner: str) -> Image.Image:
-    """收藏卡的卡框 600×803：稀有度颜色的凸起卡片，上面一扇浅色的窗（放卡面），下面一条浅色的名字条。"""
-    w, h = 600, 803
-    W, HH = w * SS, h * SS
-    im = Image.new('RGBA', (W, HH), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    lp, r = 30 * SS, 64 * SS
-    d.rounded_rectangle((0, lp, W - 1, HH - 1), r, fill=edge)
-    d.rounded_rectangle((0, 0, W - 1, HH - 1 - lp), r, fill=face)
-    m = 38 * SS
-    d.rounded_rectangle((m, m, W - 1 - m, round(HH * 0.69)), 40 * SS, fill=inner)
-    d.rounded_rectangle((m + 30 * SS, round(HH * 0.735), W - 1 - m - 30 * SS, round(HH * 0.895)), 46 * SS, fill=inner)
-    return im.resize((w, h), Image.LANCZOS)
-
-
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.mkdir(parents=True, exist_ok=True)
@@ -406,8 +372,6 @@ def main() -> None:
     save('f_hud', flat(w3, H, CREAM, 0.5), True)
     for name, (face, edge) in KEYS.items():
         save(f'f_key_{name}', raised(256, 256, face, edge, 0.3))
-    for name, (face, edge) in AVATAR.items():
-        save(f'f_avatar{name}', raised(256, 256, face, edge, 0.26))
     save('f_dot', dot(96, *DOT))
     save('f_g_plus', glyph_plus(192))
     save('f_g_gear', glyph_gear(192))
@@ -447,8 +411,6 @@ def main() -> None:
     save('f_toggle_off', toggle(False))
     for name, (face, edge) in NODES.items():
         save(f'f_node_{name}', node(face, edge))
-    for name, (face, edge, inner) in RARITY.items():
-        save(f'f_card_{name}', card_frame(face, edge, inner))
     if out == OUT:
         HOME.mkdir(parents=True, exist_ok=True)
         play_key().save(HOME / 'play.png')

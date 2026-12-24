@@ -1,52 +1,16 @@
 import type { AchievementsConfig } from './meta/achievements';
-import type { AvatarConfig } from './meta/avatar';
 import type { SideConfig } from './meta/home';
 import type { RankConfig } from './meta/rank';
 // 配置表的类型。数值只在 assets/resources/config/*.json 里，代码不写死（CLAUDE.md 硬性约束 5）。
 
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legend';
 /** 技能 id：示例玩法有 undo、hint、shuffle；换玩法时按自己的技能改（economy.json 的 skills.order） */
 export type SkillId = string;
-
-/** 一张收藏卡（config/cards.json）：图在 resources/card/<id>.png，名字文案 CARD_<id> */
-export interface CardDef {
-  id: string;
-  /** 中文备注（界面上的名字走多语言 CARD_<id>） */
-  name: string;
-  rarity: Rarity;
-  [k: string]: unknown;
-}
-
-/** 一份奖励：金币、每种技能各几个、随机技能几个、无限生命秒数 */
-export interface Reward {
-  coins?: number;
-  tools?: number;
-  skills?: number;
-  unlimited?: number;
-}
 
 /** A chapter: a run of levels from levelFrom to the next chapter's start (50 by default), shown as one card in the level select; picture bg/chapter_<n> by turn (game_ui.json chapterPictures), name CHAPTER_N */
 export interface Chapter {
   id: string;
   /** 这一章的第一关 */
   levelFrom: number;
-}
-
-export interface Book {
-  id: number;
-  /** 这一册属于哪一章（Chapter.id），可不填 */
-  chapter?: string;
-  unlock: number;
-  cards: string[];
-  reward: Reward;
-}
-
-export interface Area {
-  id: string;
-  unlock: number;
-  /** 每步 [星星, 金币] */
-  steps: [number, number][];
-  reward: Reward;
 }
 
 export interface ComboTier {
@@ -60,56 +24,7 @@ export interface ComboConfig {
   startAt: number;
   maxCoinsPerLevel: number;
   tiers: ComboTier[];
-  cardChance: Record<string, number>;
   bestBonus: { minCombo: number; coinsPerCombo: number; max: number };
-}
-
-export interface WheelPrize {
-  id: string;
-  kind: 'coins' | 'skill' | 'unlimited' | 'card';
-  amount?: number;
-  rarity?: Rarity;
-  weight: number;
-}
-
-/** 一项每日任务。mode 为 max 时进度取单次最大值（最高连击），否则累加 */
-export interface TaskDef {
-  id: string;
-  goal: number;
-  points: number;
-  /** 这项功能开放后才会抽到 */
-  feature?: string;
-  /** 平台有这项能力才留在池子里（启动时由服务层筛掉） */
-  cap?: string;
-  mode?: 'max';
-}
-
-/** 任务宝箱里的收藏卡：rates 不写就用过关宝箱的概率；minRarity 是最低稀有度 */
-export interface TaskCard {
-  rates?: Partial<Record<Rarity, number>>;
-  minRarity?: Rarity;
-  preferUnowned?: boolean;
-}
-
-/** 积分进度条上的一档宝箱 */
-export interface TaskTier {
-  points: number;
-  reward?: Reward;
-  card?: TaskCard;
-}
-
-export interface TasksConfig {
-  /** 每天必有的任务 id */
-  fixed: string[];
-  /** 另外再随机抽几个（没有 count 时用：每天 fixed + random 项） */
-  random: number;
-  /** 每天几项（偶数，至少 6）：固定的进不了池子（如没有广告时的看广告）就多抽随机的补上 */
-  count?: number;
-  /** 每日积分封顶 */
-  dayMax: number;
-  pool: TaskDef[];
-  dayTiers: TaskTier[];
-  weekTiers: TaskTier[];
 }
 
 export interface EconomyConfig {
@@ -126,7 +41,6 @@ export interface EconomyConfig {
    * 全部免费的那几关（skills.freeAllUntil 以前）每关每种技能最多用几次。别的关不限次数：道具靠库存和金币买（docs/01）
    */
   toolMaxFree: number;
-  dupeCoins: Record<Rarity, number>;
   /** 充值的商品（core/meta/iap.ts）：金币、道具和去广告 */
   iap?: {
     products: import('./meta/iap').IapProduct[];
@@ -138,23 +52,9 @@ export interface EconomyConfig {
   freeCoin: { amount: number; daily: number };
   easeAfterFails: number[];
   combo: ComboConfig;
-  rarities: Rarity[];
-  lives: {
-    /** Lives in use (missing = on; scaffold default false, as in Animal Out: starting a level is free, losing costs nothing) */
-    enabled?: boolean;
-    max: number;
-    regenSeconds: number;
-    freeUntilLevel: number;
-    buyOneCoins: number;
-    refillCoins: number;
-    firstWinUnlimitedSeconds: number;
-    /** 看广告得命，每天几次 */
-    adDaily?: number;
-  };
   skills: {
     order: SkillId[];
     grantOnUnlock: number;
-    freePerDay: number;
     freeDaily?: number;
     /** 第 1 关到第几关（含）：每关第一次用技能免费（没配 = 没有这一条） */
     freeLevelUntil?: number;
@@ -164,37 +64,8 @@ export interface EconomyConfig {
     gift?: { after: number; count: number };
   };
   chapters?: Chapter[];
-  album: { books: Book[]; final: Reward };
-  dailyChallenge: {
-    levelStep: number;
-    retryCoins: number;
-    reward: Reward;
-    streakDays: number;
-    streakReward: Reward;
-  };
-  tasks?: TasksConfig;
+  /** Level each booster opens at: skill_<id> (0 = the game has none) */
   features: Record<string, number>;
-  chest: {
-    normal: { coins: number; skill: number; card: number; coinMin: number; coinMax: number };
-    challengeRareBoost: number;
-    /** Level kinds that give a chest on a win ('normal' | 'hard' | 'boss'); missing = all */
-    kinds?: ('normal' | 'hard' | 'boss')[];
-    cardRates: Partial<Record<Rarity, number>>;
-    pityAfter: number;
-  };
-  wheel: {
-    freePerDay: number;
-    firstWinSpins: number;
-    adPerDay: number;
-    coinCost: number;
-    tenCost: number;
-    tenCount: number;
-    tenMinRarity: Rarity;
-    pityAfter: number;
-    pityMinRarity: Rarity;
-    unlimitedSeconds: number;
-    prizes: WheelPrize[];
-  };
   /** Replays of cleared levels that still pay coins each day; negative = no limit (scaffold default, as in Animal Out) */
   replay: { rewardedPerDay: number };
   /**
@@ -316,26 +187,22 @@ export interface GameUiConfig {
   /** 第几关开局弹哪几条说明（文案键，逗号隔开） */
   tips: Record<string, string>;
   tutorial: { delay: number };
-  unlockGuide: { delay: number; lockSeconds: number; sparks: number };
-  /**
-   * 过关的演出时间（秒）：celebrate 局内庆祝多久后进结算页；其余是结算页上的时间点和时长：
-   * cardIn、ribbonAt、starAt、starGap、chestAt、chestShake、coinsAt、coinsRoll、buttonsAt；style = the result screen layout
-   * this game ships (game/resultStyles.ts: sky, board; the test-build gallery pages/resultLab.ts shows them all)
-   */
-  win: Record<string, number | string>;
+  /** 过关：局内庆祝 celebrate 秒后进结算页 */
+  win: { celebrate: number };
   /** 技能、数量角标最多显示到几 */
   badgeCap: number;
+  /** Sample gameplay: the pictures of its kinds of pieces (resources/ui/piece), at least as many as a level has kinds */
+  pieces: string[];
   /** Pictures cheering on the result page: the main one (home's hero), then its friends at the sides */
   heroes: string[];
 }
 
-/** config/home.json: home, page keys, daily gift / free gift / market, leaderboard, avatars, achievements (docs/01 §3.1, §4.14, docs/09) */
+/** config/home.json: home, page keys, daily gift / free gift / market, platform boards and achievements (docs/01 §3.1, §4.14, docs/09) */
 export interface HomeConfig extends SideConfig {
-  /** Left column keys top to bottom (gift, market; scaffold daily, wheel, tasks also possible) */
+  /** Left column keys top to bottom (market, gift) */
   side: string[];
-  /** Page keys in home's right column, top to bottom (store, collect, rank); no tab bar (owner 2026-12-18), the chapter bar opens the level select */
+  /** Page keys in home's right column, top to bottom (store); no tab bar (owner 2026-12-18), the chapter bar opens the level select */
   pages: string[];
   rank: RankConfig;
-  avatars: AvatarConfig;
   achievements: AchievementsConfig;
 }

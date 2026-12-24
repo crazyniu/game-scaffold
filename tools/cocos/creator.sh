@@ -33,8 +33,8 @@ cocos_build_once() {
   if [ "$code" -eq 36 ]; then
     node "$CLIENT/../tools/cocos/check-build.mjs" "$CLIENT" "$CLIENT/build/$platform" || code=35
   fi
-  # 引擎的文字换行补上孟加拉文（tools/cocos/patch-engine.mjs，docs/10 第 8 节）；微信版不带孟加拉文，不改
-  if [ "$code" -eq 36 ] && [ "$platform" != wechatgame ]; then
+  # 引擎的文字换行补上孟加拉文（tools/cocos/patch-engine.mjs，docs/10 第 8 节）
+  if [ "$code" -eq 36 ]; then
     node "$CLIENT/../tools/cocos/patch-engine.mjs" "$CLIENT/build/$platform" || code=1
   fi
   # 网页版的窗口标题换成游戏名（Cocos 模板默认是「Cocos Creator | 工程名」），取 game.json 里 App 默认语言的名字

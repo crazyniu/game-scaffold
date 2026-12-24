@@ -13,7 +13,6 @@
 //   game.banner  {load: true}（后台拉，不显示）、{show: true | false}
 //                                          game.banner   {space: 拉好了，上沿离屏幕底边占屏幕高的几分之几；0 = 没拉到}
 //   game.vibrate {kind}
-//   game.share   {text}                    game.share    {ok}
 //   game.privacy {}（打开隐私选项：欧洲等地的广告同意设置）  game.privacy {ok: 表单打开了没有}（脚本这边不等它）
 //   game.web     {url}（在应用里打开一个网页：iOS 是 Safari 视图，Android 是浏览器的 Custom Tab，没有就用浏览器）
 //   game.track   {name, params}（统计事件，记进 Firebase Analytics；包里没有 Firebase 时原生直接丢掉。收不收、每条都带的构建号由原生启动时定好，docs/10 第 5.1 节）
@@ -31,18 +30,17 @@
 //   game.cloudclaim {}（本机存档归现在这个账号了，原生接着传）
 //   game.cloudsave {data, progress, replace?}（存档推到云端：iOS 是 iCloud 键值存储，Android 是 Play 游戏服务的云存档，docs/04 第 6 节；这一端没开云存档就不发。
 //                                          先比存档版本，云端那份是以后版本的不覆盖；再比关卡，云端更好时不覆盖，但它一字不差是 replace（脚本确认的坏档）时照样覆盖）
-//   game.rankload {req, id: 榜在平台后台的编号, span: all | week, top}（读排行榜，docs/01 第 4.14 节；只有上架包发）
-//                                          game.rank    {req, status: ok | signed_out | error, rows: [{rank, name, score, me, avatar}], me: 自己那一行或 null}（avatar 头像号，分数没带是 0）
-//   game.ranksubmit {id, score, until, avatar}（交分数；没登录、交不上原生先记着，until 毫秒 UTC 以后就扔，0 = 一直有效；avatar 头像号，0 = 不带）
-//   game.ranksignin {}（请平台登录游戏账号）   game.ranksignin {ok}
-//   game.achieve {id: 成就在平台后台的编号, percent}（报成就进度，100 = 达成）
-//   game.achieveshow {}（打开平台自带的成就界面）  game.achieveshow {ok: 打开了没有}
-//   game.player {}（个人资料页读平台游戏账号上的自己）  game.player {status: ok | signed_out | error, name, title, level}（title、level 只有 Play 游戏有）
+//   game.rankload {req, id: 榜在平台后台的编号, span: all | week, top}（读排行榜，docs/01 第 4.14 节；只有上架包、只在有人调时发）
+//                                          game.rank    {req, status: ok | signed_out | offline | error, rows: [{rank, name, score, me}], me: 自己那一行或 null, stale: 是本机缓存的}
+//   game.ranksignin {}（请平台登录游戏账号，出平台自己的界面）  game.ranksignin {ok}
+//   game.ranksubmit {id, score, until}（交分数，id 是榜在平台后台的编号，docs/01 第 4.14 节；没登录、交不上原生先记着，until 毫秒 UTC 以后就扔，0 = 一直有效；只有上架包发）
+//   game.achieve {id: 成就在平台后台的编号, percent, banner}（报成就进度，100 = 达成；banner = 刚刚达成的，iOS 出系统的横幅）
 import { native, sys } from 'cc';
 import { DEBUG } from 'cc/env';
-import { AdResult, Capability, GamePlayer, IapItem, InterstitialResult, PlatformBase, PurchaseResult, RankEntry, RankList, VibrateKind } from './platformBase';
+import { AdResult, Capability, IapItem, InterstitialResult, PlatformBase, PurchaseResult, VibrateKind } from './platformBase';
+import type { RankList } from '../core/meta/rank';
+import { rankReply } from './rankReply';
 import { adUnits, GamesIds, loadPlatformConfig, PlatformConfig } from './platformConfig';
-import { demoList, demoSubmit } from './rankDemo';
 
 const PREFIX = 'mygame.'; // 存档键前缀 = game.json 的 codeName + '.'（./run.sh check 会查两边一致）
 
@@ -57,7 +55,6 @@ const EV = {
   inter: 'game.inter',
   banner: 'game.banner',
   vibrate: 'game.vibrate',
-  share: 'game.share',
   privacy: 'game.privacy',
   web: 'game.web',
   track: 'game.track',
@@ -75,11 +72,9 @@ const EV = {
   cloudclaim: 'game.cloudclaim',
   rankload: 'game.rankload',
   rank: 'game.rank',
-  ranksubmit: 'game.ranksubmit',
   ranksignin: 'game.ranksignin',
+  ranksubmit: 'game.ranksubmit',
   achieve: 'game.achieve',
-  achieveshow: 'game.achieveshow',
-  player: 'game.player',
 } as const;
 
 /** 一次启动最多报几个脚本错误：每帧都抛的错误不能把崩溃报告刷满（同一个错误只报一次） */
@@ -91,15 +86,13 @@ const ERROR_MAX = 20;
  * 激励视频不限时：原生一定会回（没拉好、没播成马上回，关掉时回），看得久（点进商店逛一圈再回来）看完也照发奖
  */
 const INTERSTITIAL_TIMEOUT = 45;
-/** 分享最多等几秒 */
-const SHARE_TIMEOUT = 300;
 
 /** 付款窗最多等多久（系统的付款窗，输密码、绑卡都在里面）；超时按没买成，真付了款的照样由 game.iapgot 发货 */
 const BUY_TIMEOUT = 600;
 
-/** 读排行榜最多等几秒（平台没回就按读不到）；登录、打开成就界面等多久（系统界面，玩家可能在里面待一会儿） */
+/** Reading a board: no answer from the platform after so many seconds counts as an error; the sign-in window may stay open longer */
 const RANK_TIMEOUT = 20;
-const RANK_UI_TIMEOUT = 300;
+const RANK_SIGN_IN_TIMEOUT = 300;
 
 /** 回到前台时重新查商店（game.iapload）最少隔几秒：查价钱、补交没走完的付款（安卓的待付款在后台付完不会自己交过来） */
 const IAP_REFRESH_GAP = 30;
@@ -148,8 +141,8 @@ export class PlatformNative extends PlatformBase {
   private cloudSwitched = false;
   private cloudAccounts: { from: string; to: string } | undefined;
   private onCloud: ((text: string, switched?: boolean, accounts?: { from: string; to: string }) => void) | null = null;
-  /** 正等着的读榜请求：编号 → 收到结果怎么办（几个页签可以同时在读） */
-  private rankWaiting = new Map<number, (r: RankList) => void>();
+  /** Reads under way: number -> what to do with the answer (several boards may be read at once) */
+  private rankWaiting = new Map<number, (r: Record<string, unknown>) => void>();
   private rankReq = 0;
 
   constructor() {
@@ -239,9 +232,9 @@ export class PlatformNative extends PlatformBase {
       const req = typeof r.req === 'number' ? r.req : -1;
       const done = this.rankWaiting.get(req);
       this.rankWaiting.delete(req);
-      done?.(rankList(r));
+      done?.(r);
     });
-    for (const ev of [EV.rewarded, EV.interstitial, EV.share, EV.buy, EV.restore, EV.ranksignin, EV.achieveshow, EV.player]) {
+    for (const ev of [EV.rewarded, EV.interstitial, EV.buy, EV.restore, EV.ranksignin]) {
       bridge.addNativeEventListener(ev, (arg: string) => {
         const done = this.waiting.get(ev) ?? this.late.get(ev);
         this.waiting.delete(ev);
@@ -415,12 +408,6 @@ export class PlatformNative extends PlatformBase {
     return r.ok === true;
   }
 
-  override async share(payload: Record<string, unknown>): Promise<boolean> {
-    const name = this.cfg?.name.en ?? '';
-    const r = await this.ask(EV.share, { text: String(payload.text ?? name) }, SHARE_TIMEOUT);
-    return r.ok === true;
-  }
-
   override vibrate(kind: VibrateKind): void {
     native.jsbBridgeWrapper.dispatchEventToNative(EV.vibrate, JSON.stringify({ kind }));
   }
@@ -501,93 +488,51 @@ export class PlatformNative extends PlatformBase {
   }
 
   /**
-   * 连不连平台的真榜：只有上架包连（和云存档一个道理：测试包和上架包同一个包名，作弊键、跳关改的分数不能进正式的榜），
-   * 而且后台的编号配了。别的包用示例数据（rankDemo）
+   * 报不报给平台的榜和成就：只有上架包报（和云存档一个道理：测试包和上架包同一个包名，作弊键、跳关改的分数不能进正式的榜），
+   * 而且后台的编号配了。没配编号的游戏没有榜，别的都照常
    */
   private get rankLive(): boolean {
-    return this.cfg?.storeRelease === true && Object.keys(this.games.leaderboards).length > 0;
+    return this.cfg?.storeRelease === true && Object.keys(this.games.leaderboards).length + Object.keys(this.games.achievements).length > 0;
   }
 
-  override rankDemo(): boolean {
-    return this.cfg?.storeRelease !== true;
-  }
-
-  override async getRankList(board: string, top: number): Promise<RankList> {
-    if (this.rankDemo()) return demoList(board, top, 'Player');
+  override getRankList(board: string, top: number): Promise<RankList> {
     const id = this.games.leaderboards[board];
-    if (!this.rankLive || !id) return { status: 'error', rows: [], me: null };
+    if (!this.rankLive || !id) return super.getRankList(board, top);
     const req = ++this.rankReq;
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         this.rankWaiting.delete(req);
-        resolve({ status: 'error', rows: [], me: null });
+        resolve(rankReply({}));
       }, RANK_TIMEOUT * 1000);
       this.rankWaiting.set(req, (r) => {
         clearTimeout(timer);
-        resolve(r);
+        resolve(rankReply(r));
       });
       native.jsbBridgeWrapper.dispatchEventToNative(EV.rankload, JSON.stringify({ req, id, span: board === 'week' ? 'week' : 'all', top }));
     });
   }
 
-  override submitScore(board: string, value: number, until = 0, avatar = 0): void {
-    if (!(value > 0)) return;
-    if (this.rankDemo()) {
-      demoSubmit(board, value);
-      return;
-    }
-    const id = this.games.leaderboards[board];
-    if (this.rankLive && id) native.jsbBridgeWrapper.dispatchEventToNative(EV.ranksubmit, JSON.stringify({ id, score: Math.floor(value), until: Math.floor(until), avatar: Math.max(0, Math.floor(avatar)) }));
-  }
-
   override async rankSignIn(): Promise<boolean> {
-    if (this.rankDemo()) return true;
     if (!this.rankLive) return false;
-    const r = await this.ask(EV.ranksignin, {}, RANK_UI_TIMEOUT);
+    const r = await this.ask(EV.ranksignin, {}, RANK_SIGN_IN_TIMEOUT);
     return r.ok === true;
   }
 
-  override reportAchievement(id: string, percent = 100): void {
+  override submitScore(board: string, value: number, until = 0): void {
+    const id = this.games.leaderboards[board];
+    if (!(value > 0) || !this.rankLive || !id) return;
+    native.jsbBridgeWrapper.dispatchEventToNative(EV.ranksubmit, JSON.stringify({ id, score: Math.floor(value), until: Math.floor(until) }));
+  }
+
+  override reportAchievement(id: string, percent = 100, banner = false): void {
     const sid = this.games.achievements[id];
     if (!this.rankLive || !sid) return;
-    native.jsbBridgeWrapper.dispatchEventToNative(EV.achieve, JSON.stringify({ id: sid, percent: Math.max(0, Math.min(100, percent)) }));
-  }
-
-  override async showAchievements(): Promise<boolean> {
-    if (!this.rankLive) return false;
-    const r = await this.ask(EV.achieveshow, {}, RANK_UI_TIMEOUT);
-    return r.ok === true;
-  }
-
-  private player: Promise<GamePlayer> | null = null;
-
-  /** A page opened again while the first query is out waits for that answer instead of showing "offline" */
-  override gamePlayer(): Promise<GamePlayer> {
-    this.player ??= this.askPlayer().finally(() => { this.player = null; });
-    return this.player;
-  }
-
-  private async askPlayer(): Promise<GamePlayer> {
-    const service = this.id === 'ios' ? 'gamecenter' : 'play';
-    // 测试包不碰平台的游戏账号（和榜一样看示例）
-    if (this.rankDemo()) return { status: 'ok', service, name: '', title: '', level: 0, demo: true };
-    if (!this.rankLive) return { status: 'error', service, name: '', title: '', level: 0, demo: false };
-    const r = await this.ask(EV.player, {}, RANK_TIMEOUT);
-    const st = r.status === 'ok' || r.status === 'signed_out' ? r.status : 'error';
-    return {
-      status: st,
-      service,
-      name: typeof r.name === 'string' ? r.name : '',
-      title: typeof r.title === 'string' ? r.title : '',
-      level: typeof r.level === 'number' ? r.level : 0,
-      demo: false,
-    };
+    native.jsbBridgeWrapper.dispatchEventToNative(EV.achieve, JSON.stringify({ id: sid, percent: Math.max(0, Math.min(100, percent)), banner }));
   }
 
   override hasCapability(cap: Capability): boolean {
     if (cap === 'ads') return this.hasAds();
-    // 排行榜和成就：上架包要后台的编号配了才有；别的包一直有（示例数据，看页面用）
-    if (cap === 'leaderboard') return this.rankDemo() || this.rankLive;
+    if (cap === 'leaderboard') return this.rankLive;
     // 隐私选项入口：有广告、而且 UMP 说这个用户需要（欧洲等地）才出；有广告就出的话，台湾等地的玩家看到一个点了没反应的按钮
     if (cap === 'privacy_options') return this.hasAds() && this.privacyRequired;
     // 广告测试页：入口只在测试模式里出（devtools/testMode.ts；上架包没有测试模式），测试包里能看原生广告状态
@@ -598,7 +543,7 @@ export class PlatformNative extends PlatformBase {
     // 充值：商店查到价钱了才算能用
     if (cap === 'iap_restore') return true;
     if (cap === 'iap') return Object.keys(this.prices).length > 0;
-    return cap === 'share' || cap === 'vibrate';
+    return cap === 'vibrate';
   }
 
   override adStatus(): string[] {
@@ -649,25 +594,6 @@ export function analyticsEvent(event: string, params: Record<string, unknown>): 
     n++;
   }
   return { name: event, params: out };
-}
-
-/** 原生回的榜（game.rank）整理成 RankList：行里字段不对的丢掉 */
-function rankList(r: Record<string, unknown>): RankList {
-  const row = (v: unknown): RankEntry | null => {
-    if (typeof v !== 'object' || v === null) return null;
-    const o = v as Record<string, unknown>;
-    const rank = Number(o.rank);
-    const score = Number(o.score);
-    if (!Number.isFinite(rank) || !Number.isFinite(score) || rank < 1) return null;
-    const avatar = Number(o.avatar);
-    const e: RankEntry = { rank, score, name: typeof o.name === 'string' ? o.name : '', me: o.me === true };
-    if (Number.isInteger(avatar) && avatar > 0) e.avatar = avatar;
-    return e;
-  };
-  const status = r.status === 'ok' || r.status === 'signed_out' ? r.status : 'error';
-  const rows = Array.isArray(r.rows) ? r.rows.map(row).filter((x): x is RankEntry => x !== null) : [];
-  const me = row(r.me);
-  return { status, rows, me: me ? { ...me, me: true } : null };
 }
 
 function parse(arg: string): Record<string, unknown> {

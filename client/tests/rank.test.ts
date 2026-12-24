@@ -7,12 +7,12 @@ import type { HomeConfig } from '../assets/scripts/core/config';
 import * as Achievements from '../assets/scripts/core/meta/achievements';
 import * as PlayerData from '../assets/scripts/core/meta/playerData';
 import * as Rank from '../assets/scripts/core/meta/rank';
-import * as RankDemo from '../assets/scripts/core/meta/rankDemo';
-import { Rng } from '../assets/scripts/core/rng/rng';
+import { rankReply } from '../assets/scripts/platform/rankReply';
+import * as Boards from '../assets/scripts/services/rank';
 import { CONFIG, eco, fresh, readJson, ROOT } from './helpers';
 
 const cfg = (): HomeConfig => readJson<HomeConfig>(join(CONFIG, 'home.json'));
-const R: Rank.RankConfig = { top: 50, weekStartUtcHour: 7 };
+const R: Rank.RankConfig = { weekStartUtcHour: 7 };
 const at = (iso: string): number => Date.parse(iso);
 
 describe('排行榜：一周从周日 07:00（UTC）算起', () => {
@@ -90,103 +90,28 @@ describe('排行榜：分数', () => {
     assert.equal(s.home.stats.released, 0);
     assert.equal(s.home.stats.week, -1);
   });
-
-  it('同一个名字每次挑到同一个头像，落在范围里', () => {
-    for (const name of ['Mia', '小田', 'يوسف', '']) {
-      const i = Rank.pick(name, 27);
-      assert.equal(i, Rank.pick(name, 27));
-      assert.ok(i >= 0 && i < 27);
-    }
-    assert.equal(Rank.pick('x', 0), 0);
-  });
-});
-
-describe('排行榜：模拟榜（用户 2026-12-08：先用模拟数据，别人的数都偏高）', () => {
-  const rc = (): Rank.RankConfig => cfg().rank;
-
-  it('配置：榜单页画模拟榜；名字够 top 个、不重名', () => {
-    const r = rc();
-    assert.equal(r.source, 'demo');
-    const names = r.demo!.names;
-    assert.ok(names.length >= r.top, `名字 ${names.length} 个，少于 top ${r.top}`);
-    assert.equal(new Set(names).size, names.length, '有重名');
-  });
-
-  it('前 top 名、从高到低、名次从 1 连着排；同一时刻每次一样', () => {
-    const r = rc();
-    const now = at('2026-12-20T12:00:00Z');
-    for (const board of Rank.BOARDS) {
-      const a = RankDemo.demoList(r, board, now, 0, r.top);
-      assert.equal(a.rows.length, r.top);
-      assert.equal(a.me, null, '没分不上榜');
-      a.rows.forEach((row, i) => {
-        assert.equal(row.rank, i + 1);
-        if (i > 0) assert.ok(row.score <= a.rows[i - 1].score, `${board} 第 ${i + 1} 名比上一名高`);
-      });
-      assert.deepEqual(RankDemo.demoList(r, board, now, 0, r.top), a);
-    }
-  });
-
-  it('自己按分数插进去；排在 top 名以外也有名次，同分别人在前', () => {
-    const r = rc();
-    const now = at('2026-12-20T12:00:00Z');
-    const low = RankDemo.demoList(r, 'level', now, 19, r.top);
-    assert.ok(low.me && low.me.rank > r.top, '刚开排行榜的第 19 关排在前 50 名以外');
-    assert.ok(!low.rows.some((x) => x.me));
-    const high = RankDemo.demoList(r, 'level', now, 100000, r.top);
-    assert.equal(high.me?.rank, 1);
-    assert.equal(high.rows[0].me, true);
-    const tie = RankDemo.demoList(r, 'level', now, high.rows[1].score, r.top);
-    const other = tie.rows.find((x) => !x.me && x.score === tie.me!.score);
-    assert.ok(other && other.rank < tie.me!.rank);
-  });
-
-  it('别人的数都偏高：通关榜从配置的数起，日子越往后越高', () => {
-    const r = rc();
-    const d = r.demo!;
-    const start = RankDemo.demoList(r, 'level', at(`${d.level.from}T00:00:00Z`), 0, r.top);
-    assert.ok(Math.abs(start.rows[0].score - d.level.top) <= 1);
-    assert.ok(start.rows[r.top - 1].score >= d.level.bottom);
-    const later = RankDemo.demoList(r, 'level', at(`${d.level.from}T00:00:00Z`) + 30 * 86_400_000, 0, r.top);
-    assert.ok(later.rows[0].score > start.rows[0].score + 20, '一个月后第一名多过了二十多关');
-    assert.ok(later.rows[r.top - 1].score > start.rows[r.top - 1].score);
-  });
-
-  it('本周榜：周初小、周末大，换周换一批排名', () => {
-    const r = rc();
-    const sun = at('2026-12-13T07:00:00Z');
-    const early = RankDemo.demoList(r, 'week', sun + 3600_000, 0, r.top);
-    const late = RankDemo.demoList(r, 'week', sun + 6.9 * 86_400_000, 0, r.top);
-    assert.ok(early.rows[0].score > 0);
-    assert.ok(late.rows[0].score > early.rows[0].score * 5);
-    assert.ok(late.rows[0].score <= r.demo!.week.top * 1.15 + 1);
-    const next = RankDemo.demoList(r, 'week', sun + 7 * 86_400_000 + 6.9 * 86_400_000, 0, r.top);
-    assert.notDeepEqual(next.rows.slice(0, 5).map((x) => x.name), late.rows.slice(0, 5).map((x) => x.name));
-  });
 });
 
 describe('成就', () => {
   const A = cfg().achievements;
-  const facts = { collection: 9 };
 
   it('新存档一个都没有；过了 10 关拿到「过 10 关」，再查不重复给', () => {
     const s = fresh(eco(), 1);
-    assert.deepEqual(Achievements.check(s, A, facts), []);
+    assert.deepEqual(Achievements.check(s, A), []);
     s.level = 11;
     assert.deepEqual(
-      Achievements.check(s, A, facts).map((d) => d.id),
+      Achievements.check(s, A).map((d) => d.id),
       ['level_10'],
     );
-    assert.deepEqual(Achievements.check(s, A, facts), []);
+    assert.deepEqual(Achievements.check(s, A), []);
     assert.deepEqual(s.home.achieved, ['level_10']);
   });
 
   it('一口气够好几个条件：按清单的顺序都给', () => {
     const s = fresh(eco(), 101);
     s.home.stats.released = 600;
-    const got = Achievements.check(s, A, facts).map((d) => d.id);
-    // four done: the first honor tier (3 others done) comes last in the same pass
-    assert.deepEqual(got, ['level_10', 'level_50', 'level_100', 'clear_500', 'honor_3']);
+    const got = Achievements.check(s, A).map((d) => d.id);
+    assert.deepEqual(got, ['level_10', 'level_50', 'level_100', 'clear_500']);
   });
 
   it('一次没撞就过关：到了算数的关才记，撞过的不记', () => {
@@ -196,25 +121,25 @@ describe('成就', () => {
     assert.equal(s.home.stats.cleanWins, 0);
     Achievements.cleanWin(s, A, A.cleanFrom, 0);
     assert.equal(s.home.stats.cleanWins, 1);
-    assert.ok(Achievements.check(s, A, facts).some((d) => d.id === 'clean_win'));
+    assert.ok(Achievements.check(s, A).some((d) => d.id === 'clean_win'));
   });
 
-  it('用道具、连击、签到、收藏各看各的数', () => {
+  it('用道具、连击、每日礼包各看各的数', () => {
     const s = fresh(eco(), 1);
     Achievements.toolUsed(s);
     s.bestCombo = 20;
     s.signin.count = 7;
-    const got = Achievements.check(s, A, { collection: 10 }).map((d) => d.id);
-    assert.deepEqual(got.sort(), ['collect_10', 'combo_20', 'first_tool', 'honor_3', 'signin_7']);
+    const got = Achievements.check(s, A).map((d) => d.id);
+    assert.deepEqual(got.sort(), ['combo_20', 'first_tool', 'signin_7']);
   });
 
   it('进度 0–1；达成过的一直是 1；只有一步的不报进度', () => {
     const s = fresh(eco(), 6);
     const lv10 = A.list.find((d) => d.id === 'level_10')!;
-    assert.equal(Achievements.progress(s, lv10, facts), 0.5);
+    assert.equal(Achievements.progress(s, lv10), 0.5);
     s.home.achieved.push('level_10');
-    assert.equal(Achievements.progress(s, lv10, facts), 1);
-    const pending = Achievements.pending(s, A, facts).map(([d]) => d.id);
+    assert.equal(Achievements.progress(s, lv10), 1);
+    const pending = Achievements.pending(s, A).map(([d]) => d.id);
     assert.ok(!pending.includes('level_10'));
     assert.ok(!pending.includes('first_tool') && !pending.includes('clean_win'));
     assert.ok(pending.includes('level_50'));
@@ -222,14 +147,20 @@ describe('成就', () => {
 });
 
 describe('排行榜和成就：配置、存档、文案对得上', () => {
-  it('成就的编号不重复、门槛是正数；每个成就都有名字（ACH_<编号>）', () => {
+  it('成就的编号不重复、门槛是正数；每个成就都有名字（store/achievement-names.csv）', () => {
     const A = cfg().achievements;
     const ids = A.list.map((d) => d.id);
     assert.equal(new Set(ids).size, ids.length);
     for (const d of A.list) assert.ok(d.need > 0, d.id);
-    const strings = readFileSync(join(ROOT, 'i18n/strings.csv'), 'utf8');
-    for (const id of ids) assert.ok(strings.includes(`\nACH_${id.toUpperCase()},`), `strings.csv 缺 ACH_${id.toUpperCase()}`);
+    const names = readFileSync(join(ROOT, 'store/achievement-names.csv'), 'utf8').trim().split('\n').slice(1).map((l) => l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/));
+    assert.deepEqual(names.map((n) => n[0]), ids);
+    for (const n of names) assert.ok(n.length === 19 && n.every((c) => c.trim() !== ''), `${n[0]}: a name in each of the 18 languages`);
   });
+
+  /** Icons are drawn only by a game with platform boards (tools/store/achievements.py): once there is one, none may be missing */
+  const icon = (folder: string, id: string): void => {
+    if (existsSync(join(ROOT, 'store', folder))) assert.ok(existsSync(join(ROOT, 'store', folder, `${id}.png`)), `store/${folder}/${id}.png 没有`);
+  };
 
   it('商店后台用的成就说明、点数、图标（store/）和成就清单对得上', () => {
     const A = cfg().achievements;
@@ -237,10 +168,9 @@ describe('排行榜和成就：配置、存档、文案对得上', () => {
     const head = lines[0].split(',');
     assert.equal(head.length, 20, '编号、点数 + 18 种语言');
     const rows = lines.slice(1).map((l) => l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/));
-    // honor tiers (local) are in-game only, not in the store consoles
     assert.deepEqual(
       rows.map((r) => r[0]),
-      A.list.filter((d) => !d.local).map((d) => d.id),
+      A.list.map((d) => d.id),
     );
     let total = 0;
     for (const r of rows) {
@@ -250,7 +180,7 @@ describe('排行榜和成就：配置、存档、文案对得上', () => {
       // 两个平台的规矩：每个最多 100 点、Play 要 5 的倍数、合计不超过 1000
       assert.ok(points >= 5 && points <= 100 && points % 5 === 0, `${r[0]} 的点数 ${points}`);
       total += points;
-      assert.ok(existsSync(join(ROOT, `store/achievements/${r[0]}.png`)), `store/achievements/${r[0]}.png 没有`);
+      icon('achievements', r[0]);
       // 说明里写的数就是门槛（「一次没撞」写的是从第几关起算）
       const d = A.list.find((x) => x.id === r[0])!;
       const n = d.kind === 'clean' ? A.cleanFrom : d.need;
@@ -275,14 +205,14 @@ describe('排行榜和成就：配置、存档、文案对得上', () => {
       // App Store Connect 的榜名最长 30 个字，Play 是 100
       const max = r[1] === 'android' ? 100 : 30;
       for (const name of r.slice(2)) assert.ok([...name].length <= max, `${r[0]}/${r[1]} 的「${name}」超过 ${max} 个字`);
-      assert.ok(existsSync(join(ROOT, `store/leaderboards/${r[0]}.png`)), `store/leaderboards/${r[0]}.png 没有`);
+      icon('leaderboards', r[0]);
     }
   });
 
   it('game.json 里填了后台编号的那一端：两个榜和清单上的成就都有编号，编号不重', () => {
     type Games = { leaderboards: Record<string, string>; achievements: Record<string, string> };
     const game = readJson<{ ios: { gameCenter: Games }; android: { playGames: Games } }>(join(ROOT, 'game.json'));
-    const ids = cfg().achievements.list.filter((d) => !d.local).map((d) => d.id);
+    const ids = cfg().achievements.list.map((d) => d.id);
     for (const [where, g] of [
       ['ios.gameCenter', game.ios.gameCenter],
       ['android.playGames', game.android.playGames],
@@ -292,13 +222,6 @@ describe('排行榜和成就：配置、存档、文案对得上', () => {
       for (const [i, v] of all.entries()) assert.ok(v, `${where} 缺 ${['level', 'week', ...ids][i]} 的编号`);
       assert.equal(new Set(all).size, all.length, `${where} 有重复的编号`);
     }
-  });
-
-  it('收藏数的成就够得着：卡牌总数不比门槛少', () => {
-    const c = cfg();
-    const cards = readJson<{ cards: unknown[] }>(join(CONFIG, 'cards.json')).cards;
-    const need = Math.max(...c.achievements.list.filter((d) => d.kind === 'collection').map((d) => d.need));
-    assert.ok(cards.length >= need);
   });
 
   it('新存档带着排行榜的数和成就；老存档（没有这两样）读进来补上', () => {
@@ -322,52 +245,60 @@ describe('排行榜和成就：配置、存档、文案对得上', () => {
   });
 });
 
-describe('In-game achievements page: rewards and honor tiers (scaffold #26)', () => {
-  const A = cfg().achievements;
-  const E = eco();
-  const facts = { collection: 0 };
+describe('Reading the platform boards (services/rank.ts): no page, nothing by itself', () => {
+  const list: Boards.RankList = { status: 'ok', rows: [{ rank: 1, name: 'A', score: 9, me: false }], me: { rank: 7, name: 'Me', score: 3, me: true }, stale: false };
+  /** A platform that writes down what it is asked */
+  const source = (has: boolean, answer: () => Promise<Boards.RankList> = async () => list): Boards.RankSource & { asked: string[] } => {
+    const asked: string[] = [];
+    return {
+      asked,
+      hasCapability: () => has,
+      getRankList: (board, top) => (asked.push(`${board} ${top}`), answer()),
+      rankSignIn: async () => (asked.push('sign in'), true),
+    };
+  };
 
-  it('every achievement has a reward; honor tiers are local and the last needs all the others', () => {
-    for (const d of A.list) assert.ok(d.reward && Object.keys(d.reward).length > 0, d.id);
-    const honors = A.list.filter((d) => d.kind === 'honor');
-    assert.ok(honors.length > 0 && honors.every((d) => d.local));
-    assert.equal(Math.max(...honors.map((d) => d.need)), A.list.filter((d) => d.kind !== 'honor').length);
+  it('without board ids nothing is asked of the platform, no sign-in either', async () => {
+    const p = source(false);
+    assert.deepEqual(await Boards.read(p, 'level'), { status: 'none', rows: [], me: null, stale: false });
+    assert.equal(await Boards.signIn(p), false);
+    assert.deepEqual(p.asked, []);
   });
 
-  it('claim once: only when done; boosters / coins granted; red-dot count drops', () => {
-    const s = fresh(E, 11);
-    assert.equal(Achievements.claim(s, A, 'level_10', 0, E, new Rng(1)), null, 'not done yet');
-    Achievements.check(s, A, facts);
-    assert.equal(Achievements.claimable(s, A), 1);
-    const coins = s.coins;
-    const tools = Object.values(s.tools).reduce((a, b) => a + b, 0);
-    const got = Achievements.claim(s, A, 'level_10', 0, E, new Rng(1));
-    assert.ok(got && got.length > 0);
-    const r = A.list.find((d) => d.id === 'level_10')!.reward!;
-    assert.equal(s.coins - coins, r.coins ?? 0);
-    assert.ok(Object.values(s.tools).reduce((a, b) => a + b, 0) > tools);
-    assert.equal(Achievements.claim(s, A, 'level_10', 0, E, new Rng(1)), null, 'twice');
-    assert.equal(Achievements.claimable(s, A), 0);
+  it('reads both boards, 1 to 100 places; signing in is its own call', async () => {
+    const p = source(true);
+    assert.deepEqual(await Boards.read(p, 'level'), list);
+    await Boards.read(p, 'week', 5000);
+    await Boards.read(p, 'week', 0);
+    assert.deepEqual(p.asked, ['level 50', 'week 100', 'week 1']);
+    assert.equal(await Boards.signIn(p), true);
   });
 
-  it('page order: claimable, then in progress (closest first), claimed last', () => {
-    const s = fresh(E, 11);
-    Achievements.check(s, A, facts);
-    Achievements.toolUsed(s);
-    Achievements.check(s, A, facts);
-    Achievements.claim(s, A, 'first_tool', 0, E, new Rng(1));
-    const ids = Achievements.order(s, A, facts).map((d) => d.id);
-    assert.equal(ids[0], 'level_10');
-    assert.equal(ids[ids.length - 1], 'first_tool');
-    assert.ok(ids.indexOf('level_50') < ids.indexOf('level_100'), 'closer first');
+  it('a platform that throws is an error, not a crash', async () => {
+    const got = await Boards.read(source(true, () => Promise.reject(new Error('x'))), 'week');
+    assert.deepEqual(got, { status: 'error', rows: [], me: null, stale: false });
   });
 
-  it('old saves without achClaimed load and can claim', () => {
-    const raw = JSON.parse(JSON.stringify(fresh(E, 11))) as { home: Record<string, unknown> };
-    delete raw.home.achClaimed;
-    const s = PlayerData.load(raw, E);
-    assert.deepEqual(s.home.achClaimed, []);
-    Achievements.check(s, A, facts);
-    assert.ok(Achievements.claim(s, A, 'level_10', 0, E, new Rng(1)));
+  it('the own score needs no platform', () => {
+    assert.equal(Boards.own(fresh(eco(), 38), 'level', 0, R), 37);
+  });
+
+  it('native answers: rows as they are, the own row marked, broken rows left out', () => {
+    const got = rankReply({
+      req: 1,
+      status: 'ok',
+      stale: true,
+      rows: [{ rank: 1, name: 'A', score: 90, me: false }, { rank: 0, name: 'no place', score: 1 }, { rank: 2, score: 'x' }, null, { rank: 2, score: 80, me: true }],
+      me: { rank: 2, name: 'Me', score: 80 },
+    });
+    assert.deepEqual(got, {
+      status: 'ok',
+      stale: true,
+      rows: [{ rank: 1, name: 'A', score: 90, me: false }, { rank: 2, name: '', score: 80, me: true }],
+      me: { rank: 2, name: 'Me', score: 80, me: true },
+    });
+    assert.deepEqual(rankReply({ status: 'ok', rows: [], me: null }), { status: 'ok', rows: [], me: null, stale: false }, 'nobody on the board yet');
+    for (const s of ['signed_out', 'offline', 'error'] as const) assert.equal(rankReply({ status: s, rows: [], me: null }).status, s);
+    for (const bad of [{}, { status: 'what' }, { status: 5 }]) assert.equal(rankReply(bad).status, 'error');
   });
 });

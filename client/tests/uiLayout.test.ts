@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import type { HomeConfig } from '../assets/scripts/core/config';
-import { boosterRow, homeLayout, levelTop, resultKeys, topRow, type Rect, type ScreenBox, type UiLayoutConfig } from '../assets/scripts/core/meta/uiLayout';
+import { boosterRow, homeLayout, levelTop, resultKeys, type Rect, type ScreenBox, type UiLayoutConfig } from '../assets/scripts/core/meta/uiLayout';
 import { readAccepted, sift } from '../tools/ui/accepted';
 import { CLIENT, readJson } from './helpers';
 
@@ -23,7 +23,7 @@ const left = (names: string[]): string[] => sift(names.map((text) => ({ rule: 'l
 function screen(W: number, H: number, safeTop = 0, safeBottom = 0): ScreenBox {
   const top = H / 2 - safeTop;
   const lift = safeTop > 0 ? 22 : 0;
-  return { W, H, top, bottom: -H / 2 + safeBottom, left: -W / 2, right: W / 2, safeBottom, lift, cap: null, headY: top - 76 + lift };
+  return { W, H, top, bottom: -H / 2 + safeBottom, left: -W / 2, right: W / 2, safeBottom, lift };
 }
 const SCREENS: Record<string, ScreenBox> = {
   'notch phone 393x852': screen(750, 1626, 113, 65),
@@ -174,14 +174,6 @@ describe(`fixed layout (${DOC})`, () => {
   }
 
   it('home.json asks for nothing the layout does not have', { skip: LOOK_OFF }, () => assert.deepEqual(left(homeProblems(HOME)), [], DOC));
-
-  it('WeChat: Settings leads the capsule row, the coins follow it', () => {
-    const s: ScreenBox = { ...screen(750, 1626, 113, 65), cap: {}, headY: 700 };
-    const t = topRow(LAYOUT, s);
-    assert.equal(t.settings.y, 700);
-    assert.ok(t.settings.x < 0 && t.left >= ri(t.settings) + 8);
-    assert.deepEqual(left(levelTopProblems(LAYOUT, s)), [], `${DOC}, top of a level`);
-  });
 
   // Every rule catches something: the rule, a change that breaks it, the screen it shows on
   type Bad = [string, (c: UiLayoutConfig) => void, string?];

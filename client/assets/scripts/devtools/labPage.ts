@@ -26,9 +26,9 @@ export interface LabHooks {
   auto?(id: number): void;
   /** 整体档的说明（切换后显示在下面），如「暂存槽少 1 格，连击窗口 1.5 秒」 */
   tierNote?(tier: number): string;
-  /** 作弊按钮（金币、生命、进度……），三个一排；id 是页面上正在看的关 */
+  /** 作弊按钮（金币、进度……），三个一排；id 是页面上正在看的关 */
   extras?: { label: string; run: (id: number) => void; devOnly?: boolean }[];
-  /** 是不是开发版：devOnly 的作弊按钮（金币、生命、进度）只在开发版出，上架包的测试模式里没有 */
+  /** 是不是开发版：devOnly 的作弊按钮（金币、进度）只在开发版出，上架包的测试模式里没有 */
   devBuild?(): boolean;
 }
 

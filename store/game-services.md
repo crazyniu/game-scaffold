@@ -1,8 +1,8 @@
-# Leaderboards and achievements: what to create in both store consoles
+# Leaderboards and achievements: what to create in both store consoles (optional)
+
+Only for a game that wants platform boards; a game without them leaves the ids in `game.json` empty and skips this file (checklist G2, optional).
 
 Rules: `docs/01` §4.14; enabling: `docs/10` §5.4; code layers: `docs/04` §6.1. This is the how-to, from Animal Out actually creating everything in both consoles on 2026-12-08. Each game records its own IDs and status at the end of this file.
-
-**The in-game leaderboard page starts with a simulated board** (`rank.source` = `demo` in `config/home.json`): scores and achievements are still submitted to the platform, just not read in game. When there are enough players, switch it to `platform` in a new version.
 
 ## What to create
 
@@ -10,12 +10,12 @@ Rules: `docs/01` §4.14; enabling: `docs/10` §5.4; code layers: `docs/04` §6.1
 |---|---|---|---|
 | `level` | Leaderboard: levels passed, integer, higher ranks first | `<iapPrefix>rank.level`, classic leaderboard, Best Score, High to Low | Numeric, 0 decimals, high score first, tamper protection on, no limits |
 | `week` | Leaderboard: cleared this week | `<iapPrefix>rank.week`, **recurring leaderboard** (see "App Store Connect" below) | Same as above; the game reads its "this week" view, no separate weekly board |
-| `achievements` list in `config/home.json` | Achievements (10 in the scaffold) | `<iapPrefix>ach.<id>`, not hidden, not repeatable | **Standard achievements, not incremental**; initial state "Revealed" |
+| `achievements` list in `config/home.json` | Achievements (9 in the scaffold) | `<iapPrefix>ach.<id>`, not hidden, not repeatable | **Standard achievements, not incremental**; initial state "Revealed" |
 
-- Names: achievements use `ACH_<ID upper-case>` from `i18n/strings.csv`; descriptions and points in `store/achievements.csv` (update when thresholds change; `client/tests/rank.test.ts` checks the IDs); leaderboard names in `store/leaderboards.csv`.
-- Icons: `store/achievements/<id>.png`, `store/leaderboards/<id>.png`, 512x512, made by `tools/store/achievements.py` (the scaffold holds Animal Out's images as placeholders; new games replace them).
+- Names in 18 languages: achievements in `store/achievement-names.csv`; descriptions and points in `store/achievements.csv` (update when thresholds change; `client/tests/rank.test.ts` checks the IDs); leaderboard names in `store/leaderboards.csv`.
+- Icons: `store/achievements/<id>.png`, `store/leaderboards/<id>.png`, 512x512, made by `tools/store/achievements.py` (the scaffold has none: each game draws its own).
 - **The weekly board has different names on each side**: an iOS recurring leaderboard holds only this week per period, so "This week ..."; Play Games UI can switch the same board to "All time" (best week ever), so "Weekly ...".
-- **Apple leaderboard names are at most 30 characters**; for long languages (Italian often overflows) use a shorter name in the console, the in-game name stays.
+- **Apple leaderboard names are at most 30 characters**; for long languages (Italian often overflows) use a shorter name in the console.
 - Points: both platforms cap at 1000; leave room for later.
 - IDs go into `ios.gameCenter` and `android.playGames` in `game.json` -> `./run.sh native-apply`.
 
@@ -27,7 +27,7 @@ Rules: `docs/01` §4.14; enabling: `docs/10` §5.4; code layers: `docs/04` §6.1
 
 ## Adding an achievement
 
-List in `config/home.json` -> `ACH_*` copy -> `store/achievements.csv` -> icon in `tools/store/achievements.py` -> create in both consoles -> IDs into `game.json` -> `./run.sh native-apply`.
+List in `config/home.json` -> `store/achievement-names.csv` -> `store/achievements.csv` -> icon in `tools/store/achievements.py` -> create in both consoles -> IDs into `game.json` -> `./run.sh native-apply`.
 
 ## App Store Connect
 

@@ -48,17 +48,10 @@ export const STUDIO = {
     "scale": 0.85
   },
   "timing": {
-    "fadeIn": 0.35,
-    "hold": 1.0,
-    "blinkAt": 0.4,
+    "hold": 0.6,
+    "blinkAt": 0.15,
     "blinkFor": 0.24,
-    "fadeOut": 0.4,
-    "afterEngine": {
-      "hold": 0.6,
-      "blinkAt": 0.15,
-      "blinkFor": 0.24,
-      "fadeOut": 0.4
-    }
+    "fadeOut": 0.4
   },
   "wordmark": {
     "width": 272.75,

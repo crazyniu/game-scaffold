@@ -8,7 +8,6 @@
 3. 原生启动屏的底色：
    - iOS   client/native/engine/ios/LaunchScreenBackground*.png 铺纯色，Base.lproj/LaunchScreen.storyboard 的底色
    - Android client/native/engine/android/res/values/studio_splash.xml 的颜色 studio_splash_bg（styles.xml 里引用它）
-   - 微信  client/build-templates/wechatgame/first-screen.js 的 BG
 缺哪个文件就跳过哪个并打印出来。生成结果都要提交。
 """
 import json
@@ -225,25 +224,9 @@ def android() -> None:
     print('android studio_splash_bg →', BG)
 
 
-def wechat() -> None:
-    f = CLIENT / 'build-templates/wechatgame/first-screen.js'
-    if not f.exists():
-        print('跳过微信（没有 build-templates/wechatgame/first-screen.js）')
-        return
-    r, g, b = rgb(BG)
-    text = f.read_text()
-    new, n = re.subn(r'const BG = \[[^\]]*\];', f'const BG = [{r} / 255, {g} / 255, {b} / 255, 1];', text)
-    if n != 1:
-        print('微信首屏：没找到 const BG = [...]，手动改成', BG)
-        return
-    f.write_text(new)
-    print('wechat first screen →', BG)
-
-
 if __name__ == '__main__':
     word = wordmark_rects(render_wordmark())
     spec_ts(word)
     engine_splash(word)
     ios()
     android()
-    wechat()

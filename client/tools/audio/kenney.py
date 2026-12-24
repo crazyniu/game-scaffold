@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""拟音类音效（水花、破泡、翻卡、洗牌、道具）：从 Kenney 的 CC0 音效包（kenney.nl：interface-sounds、casino-audio、impact-sounds）
+"""拟音类音效（洗牌、点了没用、告警、计时）：从 Kenney 的 CC0 音效包（kenney.nl：interface-sounds、casino-audio、impact-sounds）
 里挑出来转成进包的 wav（22050 Hz 单声道 16 位，峰值归一）。
 有音高的音效（界面点击、连击、过关、失败、金币、开箱…）不在这里，见同目录 instruments.py（真实乐器采样按谱子渲染）。
 
@@ -19,13 +19,9 @@ OUT = Path(__file__).resolve().parents[2] / "assets" / "resources" / "audio"
 # 游戏里的音效名 → (包内文件名, 音量[, 最长几秒])。给了最长秒数的截到这么长，最后 0.15 秒淡出（和动画一样长，动画停了声音也停）
 PICK = {
     "error": ("error_004.ogg", 0.7),  # 点了没用 / 金币不够
-    "card": ("card-slide-1.ogg", 0.85),
     "shuffle": ("card-shuffle.ogg", 0.8, 1.0),  # 洗牌动画约 1 秒（素材原长 3 秒，截短免得动画停了还在响）
     "warn": ("question_001.ogg", 0.7),
     "tick": ("tick_002.ogg", 0.6),
-    "swell": ("maximize_009.ogg", 0.7),
-    "blow": ("maximize_005.ogg", 0.8),
-    "net": ("maximize_004.ogg", 0.7),
 }
 def load(root: Path, name: str) -> np.ndarray:
     hits = list(root.rglob(name))

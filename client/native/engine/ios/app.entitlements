@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- App 的权限，开了云存档（game.json 的 ios.cloudSave）时由 CMakeLists 的 CODE_SIGN_ENTITLEMENTS 接上。
-     iCloud 键值存储：云存档（game/GameBridge.mm，docs/04 第 6 节）。
-     自动签名（./package.sh 的真机版、IPA，带 -allowProvisioningUpdates）时 Xcode 按这里给 App ID 打开 iCloud -->
+<!-- App 的权限，tools/native/apply.mjs 按 game.json 生成（别手改）；开了云存档或 Game Center 时由 CMakeLists 的 CODE_SIGN_ENTITLEMENTS 接上。
+     iCloud 键值存储：云存档（ios.cloudSave，game/GameBridge.mm，docs/04 第 6 节）。
+     Game Center：排行榜和成就（ios.gameCenter，game/GameRank.mm，docs/01 第 4.14 节）。
+     自动签名（./package.sh 的真机版、IPA，带 -allowProvisioningUpdates）时 Xcode 按这里给 App ID 打开对应的能力 -->
 <plist version="1.0">
 <dict>
 	<key>com.apple.developer.ubiquity-kvstore-identifier</key>

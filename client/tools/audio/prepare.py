@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """局内的基础音效：用同目录 synth.py 合成的那一套（中间产物在 .synth/），从里面挑、变调后写进包。
 
-- 点中「啵」bo、落位 bowl + splash、消除 pop：各出 3 个音高略有差别的版本（_0 / _1 / _2），游戏里随机挑一个，连着响不单调
+- 消除 pop：出 3 个音高略有差别的版本（_0 / _1 / _2），游戏里随机挑一个，连着响不单调
   （Cocos 的 playOneShot 不能变调，所以预先做好）
 - 连击命中 hit_0 … hit_10：combo（低频鼓点 + 铃音）沿五声音阶逐级升调
-- 界面点击 tap、底栏切页 tab、开关 toggle_on / toggle_off：都出自 click（一声很短的上扬音），只是音高不同
-- 进暂存槽 buffer、落地 land、撤销 undo、提示 hint：原样
+- 界面点击 tap、开关 toggle_on / toggle_off：都出自 click（一声很短的上扬音），只是音高不同
+- 撤销 undo、提示 hint：原样
 
 背景音乐：加 --bgm 时另外写出 bgm.wav，再跑 ./run.sh art-compress 转成进包的 bgm.mp3（转完 wav 会删掉）。
 
@@ -66,12 +66,11 @@ def main() -> None:
     synth.main()
     OUT.mkdir(parents=True, exist_ok=True)
     n = 0
-    # 随机变调的三个版本（变调范围：bo 0.95–1.1，bowl 0.95–1.1，splash 0.9–1.15，pop 0.88–1.18）
-    for name, ks in (('bo', (0.95, 1.02, 1.1)), ('bowl', (0.95, 1.02, 1.1)), ('splash', (0.9, 1.02, 1.15)), ('pop', (0.88, 1.02, 1.18))):
-        src = read(name)
-        for i, k in enumerate(ks):
-            write(f'{name}_{i}', pitch(src, k))
-            n += 1
+    # 随机变调的三个版本（变调范围 0.88–1.18）
+    pop = read('pop')
+    for i, k in enumerate((0.88, 1.02, 1.18)):
+        write(f'pop_{i}', pitch(pop, k))
+        n += 1
     # 连击命中：0.8 × 2^(半音 / 12)，五声音阶
     combo = read('combo')
     for i, s in enumerate([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]):
@@ -79,14 +78,13 @@ def main() -> None:
         n += 1
     click = read('click')
     write('tap', click)
-    write('tab', pitch(click, 0.84))
     write('toggle_on', join([pitch(click, 0.9), pitch(click, 1.2)], 0.07))
     write('toggle_off', join([pitch(click, 1.2), pitch(click, 0.9)], 0.07))
-    for name in ('buffer', 'land', 'undo', 'hint'):
+    for name in ('undo', 'hint'):
         write(name, read(name))
     if '--bgm' in sys.argv:
         write('bgm', read('bgm'))
-    print(f'✓ {n + 8} 个音效 → {OUT}')
+    print(f'✓ {n + 5} 个音效 → {OUT}')
 
 
 if __name__ == '__main__':

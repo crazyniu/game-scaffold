@@ -1,23 +1,18 @@
-// 主页入口的两个整页：免费礼包、集市（签到是弹窗，在 pages/side.ts）（docs/01 第 3.1 节，docs/ux/side-pages.md），
-// 还有主页左上角头像进的个人资料（docs/01 第 4.14 节）。从 Animal Out 搬来的版式（docs/09）：
+// 主页入口的两个整页：免费礼包、集市（每日礼包是弹窗，在 pages/side.ts）（docs/01 第 3.1 节）。版式见 docs/09：
 // 功能页做整页不做弹窗；背景是主页背景虚化（ui/glass.ts 的 pageBg），内容放在深色磨砂面板上（和主页入口键一个质感），
 // 标题不垫标题牌；返回键、金币条、按钮是底座的（ui/kit.ts）。规则在 core/meta/home.ts，这里只画。
 // 领到东西弹底座的「恭喜获得」、金币不够弹底座的「金币不足」（短的确认，不算功能页）。
 import { Node, Sprite, tween, UITransform } from 'cc';
 import type { HomeConfig } from '../core/config';
-import * as Avatar from '../core/meta/avatar';
 import * as Home from '../core/meta/home';
-import * as Rank from '../core/meta/rank';
 import { takeFreeCoin } from '../core/meta/meta';
-import * as Honors from '../game/honors';
-import { bottomPad, contentW, boardCell, boardPanel, halo, pageBg, textPill } from '../ui/parts';
-import type { GamePlayer } from '../platform/platformBase';
+import { bottomPad, contentW, boardCell, boardPanel, halo, pageBg } from '../ui/parts';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
 import { today } from '../services/clock';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
-import { at, box, button, capsule, Capsule, COLOR, fit, fmt, fmtCoins, img, lazyImg, onTap, opacity, sizeOf, slice, text } from '../ui/kit';
+import { at, box, button, capsule, Capsule, fmt, fmtCoins, img, onTap, opacity, slice, text } from '../ui/kit';
 import { coinsFly, needCoins, offerAd, rewardPopup, watchAd } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import { enterStagger, headBottom, Page, pageHead, pageHeight, pageScroller, ui } from '../ui/shell';
@@ -87,7 +82,7 @@ abstract class SidePage extends Page {
     this.view = v;
     this.day = today();
     this.coins.set(fmtCoins(App.save.data.coins));
-    const top = headBottom(true) - 12;
+    const top = headBottom() - 12;
     const avail = top - Screen.foot - 8;
     const col = box('col', v);
     const used = this.draw(col, this.cfg!, avail);
@@ -357,172 +352,3 @@ export class MarketPage extends SidePage {
 }
 
 // ---------------------------------------------------------------- 个人资料
-
-/** 头像一行几个、格子之间隔多少、面板四边留多少、面板标题那行占多高 */
-const AV_COLS = 6;
-const AV_GAP = 12;
-const AV_PAD = 22;
-const AV_HINT = 100;
-/** 上面那张名片多高、名片上的头像多大 */
-const CARD_H = 236;
-const FACE = 176;
-/** 统计：一行三格、两行，一格多高 */
-const STAT_COLS = 3;
-const STAT_H = 134;
-
-/**
- * 个人资料（docs/01 第 4.14 节；Animal Out 用户 2026-12-10：主页左上角的头像进来，「在这里设置头像」「显示玩家的信息，比如最高关卡……」
- * 「显示 Google Play / Apple 商店那头的信息」；排行榜页不放换头像的入口）。从上往下三块深色磨砂面板：
- * - 名片：左边大头像（金边），右边名字（平台游戏账号的名字，没有就「玩家」），下面一颗胶囊写是哪个平台的游戏账号、等级；
- *   没登录的胶囊旁边一个「登录」键；测试包写「测试包：不连游戏账号」（测试包不碰平台账号，和排行榜一样）。
- * - 统计：两行三格，每格上面大数、下面小字：通关、累计主计数、本周、最佳连击、收藏（到手的/全部）、成就（达成的/全部）。
- * - 头像：每个一格、一行六个，都能挑；正用着的金色格子、右下角一个勾。点一格就换上，存档、把分数带着新头像号再交一次
- */
-export class ProfilePage extends SidePage {
-  protected readonly titleKey = 'PROFILE_TITLE';
-  /** 平台游戏账号上的自己：进页时读一次（读到前先画「…」） */
-  private player: GamePlayer | null = null;
-  private asked = 0;
-
-  protected override entered(_c: HomeConfig): void {
-    this.player = null;
-    const seq = ++this.asked;
-    void App.platform.gamePlayer().then((p) => {
-      if (seq !== this.asked || !this.on) return;
-      this.player = p;
-      this.redraw(false);
-    });
-  }
-
-  protected draw(col: Node, c: HomeConfig, _avail: number): number {
-    const pw = contentW();
-    let y = 0;
-    y = this.card(col, c, pw, y);
-    y = this.stats(col, c, pw, y - CARD_GAP);
-    y = this.avatars(col, c, pw, y - CARD_GAP);
-    return -y;
-  }
-
-  /** 名片：头像、名字、平台账号那颗胶囊 */
-  private card(col: Node, c: HomeConfig, pw: number, y: number): number {
-    const p = boardPanel(col, pw, CARD_H, 'card');
-    at(p, 0, y - CARD_H / 2);
-    const fx0 = -pw / 2 + 28 + FACE / 2;
-    const ring = slice(p, 'kit/cell_gold', FACE + 16, FACE + 16, 'ring');
-    at(ring, fx0, 0);
-    at(lazyImg(ring, `avatar/${Avatar.current(c.avatars, App.save.data)}`, FACE - 8, FACE - 8), 0, 0);
-    const left = fx0 + FACE / 2 + 34;
-    const maxW = pw / 2 - 24 - left;
-    const pl = this.player;
-    const name = text(p, pl && pl.status === 'ok' && pl.name ? pl.name : tr('PROFILE_DEFAULT_NAME'), 46, { align: 'left' });
-    fit(name, maxW, 46, 28);
-    at(name.node, left, 44);
-    // 平台账号：哪个平台、登没登、等级
-    let line: string;
-    if (!pl) line = '…';
-    else if (pl.demo) line = tr('PROFILE_DEMO');
-    else {
-      const svc = pl.service === 'gamecenter' ? tr('PROFILE_GAMECENTER') : tr('PROFILE_PLAY');
-      if (pl.status === 'ok') line = pl.level > 0 ? `${svc} · ${tr('PROFILE_PLAYER_LEVEL', pl.level)}` : svc;
-      else line = `${svc} · ${pl.status === 'signed_out' ? tr('PROFILE_SIGNED_OUT') : tr('PROFILE_OFFLINE')}`;
-    }
-    const signIn = pl !== null && !pl.demo && pl.status === 'signed_out';
-    const pillMax = signIn ? maxW - 150 : maxW;
-    const pill = textPill(p, 'kit/capsule', line, 28, 58, pillMax);
-    at(pill, left + sizeOf(pill).w / 2, -30);
-    if (pl && pl.status === 'ok' && pl.title) {
-      const t = text(p, pl.title, 26, { align: 'left', color: COLOR.yellow });
-      fit(t, maxW, 26, 20);
-      at(t.node, left, -84);
-    }
-    if (signIn) {
-      const b = button(p, { color: 'green', w: 136, h: 64, label: tr('RANK_SIGNIN'), fontSize: 28, onTap: () => void this.signIn() });
-      at(b.node, pw / 2 - 24 - 68, -30);
-    }
-    return y - CARD_H;
-  }
-
-  private async signIn(): Promise<void> {
-    const ok = await App.platform.rankSignIn();
-    if (!this.on) return;
-    if (!ok) {
-      ui.toast(tr('RANK_SIGNIN_FAIL'));
-      return;
-    }
-    this.entered(this.cfg!);
-  }
-
-  /** 统计：两行三格 */
-  private stats(col: Node, c: HomeConfig, pw: number, y: number): number {
-    const s = App.save.data;
-    // 收藏：底座按收藏卡算（到手几张 / 一共几张）；玩法有皮肤这类收藏的换成自己的
-    const total = App.config.cards.length;
-    const owned = App.config.cards.filter((d) => (s.cards[d.id] ?? 0) > 0).length;
-    const items: [string, string][] = [
-      [fmt(Rank.score(s, 'level', Date.now(), c.rank)), tr('PROFILE_CLEARED')],
-      [fmt(s.home.stats.released), tr('PROFILE_RELEASED')],
-      [fmt(Rank.score(s, 'week', Date.now(), c.rank)), tr('PROFILE_WEEK')],
-      [fmt(s.bestCombo), tr('PROFILE_BEST_COMBO')],
-      [`${owned}/${total}`, tr('PROFILE_COLLECTION')],
-      [`${s.home.achieved.length}/${c.achievements.list.length}`, tr('PROFILE_ACHIEVEMENTS')],
-    ];
-    const pad = 18;
-    const gap = 12;
-    const rows = Math.ceil(items.length / STAT_COLS);
-    const h = pad * 2 + rows * STAT_H + (rows - 1) * gap;
-    const p = boardPanel(col, pw, h, 'stats');
-    at(p, 0, y - h / 2);
-    const cw = (pw - pad * 2 - gap * (STAT_COLS - 1)) / STAT_COLS;
-    items.forEach(([v, k], i) => {
-      const cell = boardCell(p, cw, STAT_H, `st${i}`);
-      at(cell, ((i % STAT_COLS) - (STAT_COLS - 1) / 2) * (cw + gap), h / 2 - pad - STAT_H / 2 - Math.floor(i / STAT_COLS) * (STAT_H + gap));
-      const n = text(cell, v, 48, { color: COLOR.yellow });
-      fit(n, cw - 20, 48, 28);
-      at(n.node, 0, 20);
-      const l = text(cell, k, 26);
-      fit(l, cw - 16, 26, 18);
-      at(l.node, 0, -36);
-      // The achievements cell opens the in-game achievements page (scaffold #26)
-      if (i === items.length - 1) onTap(cell, () => ui.go('achievements'), { press: 0.95 });
-    });
-    return y - h;
-  }
-
-  /** 头像：标题一行，下面一行六个 */
-  private avatars(col: Node, c: HomeConfig, pw: number, y: number): number {
-    const s = App.save.data;
-    const list = c.avatars.list;
-    const now = Avatar.current(c.avatars, s);
-    const cw = (pw - AV_PAD * 2 - AV_GAP * (AV_COLS - 1)) / AV_COLS;
-    const rows = Math.ceil(list.length / AV_COLS);
-    const h = AV_PAD + AV_HINT + rows * cw + (rows - 1) * AV_GAP + AV_PAD;
-    const p = boardPanel(col, pw, h, 'avatars');
-    at(p, 0, y - h / 2);
-    // 标题一行、下面一行灰色小字，都靠左（原来并排一行，英文的提示长、缩不到那么小，压住了标题，真机看过）
-    const title = text(p, tr('PROFILE_AVATAR'), 34, { align: 'left' });
-    const hint = text(p, tr('AVATAR_HINT'), 24, { align: 'left', color: COLOR.gray });
-    fit(hint, pw - AV_PAD * 2 - 12, 24, 16);
-    at(title.node, -pw / 2 + AV_PAD + 6, h / 2 - AV_PAD - 20);
-    at(hint.node, -pw / 2 + AV_PAD + 6, h / 2 - AV_PAD - 64);
-    list.forEach((id, i) => {
-      const on = id === now;
-      const cell = on ? slice(p, 'kit/cell_gold', cw, cw, `av_${id}`) : boardCell(p, cw, cw, `av_${id}`);
-      const x = ((i % AV_COLS) - (AV_COLS - 1) / 2) * (cw + AV_GAP);
-      const cy = h / 2 - AV_PAD - AV_HINT - cw / 2 - Math.floor(i / AV_COLS) * (cw + AV_GAP);
-      at(cell, x, cy);
-      at(lazyImg(cell, `avatar/${id}`, cw - 16, cw - 16), 0, 0);
-      if (on) at(img(cell, 'kit/ic_check', 40, 40, 'check'), cw / 2 - 16, -cw / 2 + 16);
-      else onTap(cell, () => this.pick(c, id), { press: 0.94 });
-    });
-    return y - h;
-  }
-
-  private pick(c: HomeConfig, id: string): void {
-    if (!Avatar.choose(c.avatars, App.save.data, id)) return;
-    App.save.write();
-    sfx('coin');
-    // 平台的真榜上换成新头像：分数带着新的头像号再交一次（平台只在分数涨了时才换，下次过关就换上了）
-    Honors.submit();
-    this.refresh();
-  }
-}

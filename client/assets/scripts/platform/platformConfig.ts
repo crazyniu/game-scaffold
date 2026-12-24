@@ -17,9 +17,9 @@ export interface GamesIds {
 export interface PlatformConfig {
   name: Record<string, string>;
   version: string;
-  /** 各端带哪些语言（game.json 的 languages）：app = iOS、Android 和调试网页，wechat = 微信小游戏 */
-  languages?: { app?: string[]; wechat?: string[] };
-  /** 广告总开关（game.json 的 ads.enabled）：false = 三端都没有广告 */
+  /** 带哪些语言（game.json 的 languages.app） */
+  languages?: { app?: string[] };
+  /** 广告总开关（game.json 的 ads.enabled）：false = 两端都没有广告 */
   adsEnabled: boolean;
   /** 隐私政策网页（game.json 的 privacyPolicy），设置里的「隐私政策」打开它 */
   privacyPolicy?: string;
@@ -51,7 +51,7 @@ let loading: Promise<PlatformConfig> | null = null;
 
 /**
  * 读平台配置（只读一次，几处调用共用）。读失败要报错，由加载页重试：原来读不到就当空配置进游戏，
- * 微信上一次网络抖动就整局没有广告、没有隐私入口。失败后下次调用重新读
+ * 整局没有广告、没有隐私入口。失败后下次调用重新读
  */
 export function loadPlatformConfig(): Promise<PlatformConfig> {
   if (!loading) {

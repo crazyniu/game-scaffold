@@ -1,6 +1,5 @@
-// 加载页（docs/09）：加载页背景、游戏图标轻轻浮动、游戏名、进度条、一行小提示；
-// 微信版（hasCapability('health_notice')）中文下最底下两行健康游戏忠告。下载失败时进度条换成提示和「重试」。
-// 加载页出来时 resources 还没读（微信版要从网上下），所以只用本地 boot 包里的图、文案和字体，按钮自己画。
+// 加载页（docs/09）：加载页背景、游戏图标轻轻浮动、游戏名、进度条、一行小提示。读失败时进度条换成提示和「重试」。
+// 加载页出来时 resources 还没读，所以只用本地 boot 包里的图、文案和字体，按钮自己画。
 // 字体读到之前的一瞬间用系统字体，读到后换成游戏字体。
 // 冷启动时上面先盖着工作室启动画面（studio/splash.ts）：盖着的时候进度条不走（hold），启动画面开始淡出时放开（release），
 // 玩家看到的进度从 0 走起；真实加载照样在下面并行，不等它。只管画出来的进度，不碰加载的先后和失败重试。
@@ -65,13 +64,11 @@ export class LoadingView {
   readonly root: Node;
   private table: Table = {};
   private lang = 'zh_CN';
-  private health = false;
   private bar: Graphics;
   private barNode: Node;
   private pct: Label;
   private tip: Label;
   private name: Label;
-  private notice: Label;
   private version: Label;
   private fail: Node | null = null;
   private tipIndex = 0;
@@ -106,8 +103,6 @@ export class LoadingView {
     (this.tip.node.getComponent(UITransform) as UITransform).width = Screen.innerW - 80;
     this.tip.overflow = Label.Overflow.RESIZE_HEIGHT;
 
-    this.notice = label(root, '', 20, WHITE, new Color(10, 40, 90, 200));
-    this.notice.node.setPosition(0, Screen.bottom + 70, 0);
     this.version = label(root, '', 20, new Color(255, 255, 255, 200));
     this.version.horizontalAlign = Label.HorizontalAlign.RIGHT;
     (this.version.node.getComponent(UITransform) as UITransform).setAnchorPoint(1, 0.5);
@@ -172,10 +167,9 @@ export class LoadingView {
     }
   }
 
-  /** 语言定了（读到存档以后）；health：要不要显示健康游戏忠告（微信版，只在中文下） */
-  setLanguage(lang: string, health: boolean): void {
+  /** 语言定了（读到存档以后） */
+  setLanguage(lang: string): void {
     this.lang = lang;
-    this.health = health;
     this.refreshText();
   }
 
@@ -311,6 +305,5 @@ export class LoadingView {
     this.name.string = this.t('BOOT_NAME');
     const list = this.tips();
     if (list.length) this.tip.string = list[this.tipIndex % list.length];
-    this.notice.string = this.health && this.lang === 'zh_CN' ? this.t('BOOT_HEALTH') : '';
   }
 }

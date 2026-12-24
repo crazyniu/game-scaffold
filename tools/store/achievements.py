@@ -1,7 +1,7 @@
 """成就、排行榜在 Play 游戏服务、Game Center 后台用的图标（docs/10 第 5.4 节）：每个成就、2 个榜各一张 512×512，不透明。
-（从 Animal Out 搬来；store/achievements/、store/leaderboards/ 里现在是 Animal Out 的图当占位，每款游戏让 Codex 出自己的主体小图再跑一遍。）
+Optional, only for a game with platform boards and achievements (docs/01 §4.14). The scaffold ships no pictures: every game has Codex draw its own subjects.
 
-主体是 Codex 出的 7 样黏土小图（art/raw/ach-icons/，gen.sh；不进仓库），这里给每个成就配底色、档位和数字：
+主体是 Codex 出的 6 样黏土小图（art/raw/ach-icons/，gen.sh；不进仓库），这里给每个成就配底色、档位和数字：
 过关数、放走只数按铜、银、金（、紫）分档，主体下面一块小牌写数字；别的成就各一种底色。
 两个商店都会把图裁成圆的或圆角的，所以主体和数字牌都放在中间的圆里。
 
@@ -29,7 +29,6 @@ GOLD = ('#FFD96A', '#E79A1E')
 PURPLE = ('#B79CFF', '#6E4FD6')
 TEAL = ('#7FE3D0', '#23A892')
 INDIGO = ('#8D97FF', '#4650D8')
-PINK = ('#FFB1C8', '#E8608F')
 GREEN = ('#A6E27A', '#4FA935')
 SKY = ('#8FD0FF', '#3A8FE0')
 
@@ -42,7 +41,6 @@ ICONS = {
     'clear_5000': ('herd_2', SILVER, '5K'),
     'clean_win': ('clean_2', TEAL, None),
     'combo_20': ('combo_2', INDIGO, 'x20'),
-    'collect_10': ('skins_2', PINK, None),
     'signin_7': ('signin_2', GREEN, None),
     'first_tool': ('tool_1', SKY, None),
 }

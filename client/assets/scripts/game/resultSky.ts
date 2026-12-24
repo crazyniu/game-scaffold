@@ -1,4 +1,4 @@
-// Result layout "sky" (Animal Out's win screen, owner 2026-12-12: the scaffold's result page and its logic are Animal Out's).
+// The look of the result page (owner 2026-12-12: the scaffold's result page and its logic are Animal Out's); the rules are in result.ts.
 // Full-screen warm sky (winTitle.ts), "GREAT!" dropping letter by letter, the level's coins ("+N", combo coins as a
 // "COMBO +N" pill beside it), the cheering heroes, the bar to the next progress chest (economy.json `milestones`); at the
 // bottom Next and "watch an ad, get xN" in one row (game/resultKeys.ts).
@@ -12,8 +12,7 @@ import { coinPill } from '../ui/keys';
 import { tr } from '../ui/i18n';
 import { at, box, Capsule, COLOR, fit, fmtCoins, hex, img, opacity, progressBar, sizeOf, text, textWidth } from '../ui/kit';
 import { Screen } from '../ui/screen';
-import { drawResultKeys } from './resultKeys';
-import type { ResultCtx, ResultStyle } from './resultStyles';
+import { drawResultKeys, type ResultCtx } from './resultKeys';
 import { winSky, winTitle, winTitleH } from './winTitle';
 
 /** Width of "GREAT!" (winTitle.ts) */
@@ -26,9 +25,7 @@ const HERO = 300;
 const HERO_SIDE = 170;
 const HOP = 36;
 
-export const SKY_RESULT: ResultStyle = { id: 'sky', name: '天空（Animal Out）', draw };
-
-function draw(o: Node, c: ResultCtx): void {
+export function drawResult(o: Node, c: ResultCtx): void {
   const r = c.d.result;
   winSky(o, c.again ? 0 : 0.25);
 
@@ -92,9 +89,9 @@ function draw(o: Node, c: ResultCtx): void {
 
 /**
  * Bar to the next progress chest (economy.json `milestones`), centred at y in g: a first clear counts this level; a replay
- * shows where the save is (no chest). Shared by the layouts
+ * shows where the save is (no chest)
  */
-export function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 520): void {
+function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 520): void {
   const r = c.d.result;
   const prog = Milestones.progress(App.config.eco, r.level_up ? c.d.level : App.save.data.level - 1);
   if (!r.level_up) prog.got = false;
@@ -113,22 +110,19 @@ export function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 5
   if (prog.got && !still) fx.punch(chest, 1.3, 0.3);
 }
 
-/**
- * The cheering heroes (pictures of game_ui.json `heroes`: home's hero and two friends; Animal Out has a 3D cow waving with four animals of the level): the first in the middle, the rest at its sides, all hopping
- */
-export function heroes(g: Node, still: boolean, y = -450, scale = 1, count = 3): void {
+/** The cheering heroes (pictures of game_ui.json `heroes`: home's hero and two friends): the first in the middle, the rest at its sides, all hopping */
+function heroes(g: Node, still: boolean, y = -450): void {
   const list = App.config.ui.heroes;
   if (list.length === 0) return;
   const crew = box('heroes', g);
   at(crew, 0, y);
-  crew.setScale(scale, scale, 1);
   const place: [number, number, number][] = [
     [0, 0, HERO],
     [-230, -40, HERO_SIDE],
     [230, -40, HERO_SIDE],
   ];
   // sides first, the main hero in front
-  for (let i = Math.min(count, place.length) - 1; i >= 0; i--) {
+  for (let i = place.length - 1; i >= 0; i--) {
     const h = list[i];
     if (!h) continue;
     const [x, hy, size] = place[i];
@@ -140,15 +134,10 @@ export function heroes(g: Node, still: boolean, y = -450, scale = 1, count = 3):
   if (!still) fx.popIn(crew, 0.15, 0.35);
 }
 
-/**
- * The ad's extra coins fly from the big coin into the coin bar; the number follows when they land. `via` is a box between
- * `g` and `line` (unscaled), when the coin line sits in one
- */
-export function flyToPurse(o: Node, g: Node, line: Node, coin: Node, purse: Capsule, total: string, via?: Node): void {
+/** The ad's extra coins fly from the big coin into the coin bar; the number follows when they land */
+function flyToPurse(o: Node, g: Node, line: Node, coin: Node, purse: Capsule, total: string): void {
   const k = g.scale.x;
-  const vx = via ? via.position.x : 0;
-  const vy = via ? via.position.y : 0;
-  const from = new Vec3(g.position.x + (vx + line.position.x + coin.position.x) * k, g.position.y + (vy + line.position.y + coin.position.y) * k, 0);
+  const from = new Vec3(g.position.x + (line.position.x + coin.position.x) * k, g.position.y + (line.position.y + coin.position.y) * k, 0);
   const pi = purse.icon ? purse.icon.position : Vec3.ZERO;
   const to = new Vec3(purse.node.position.x + pi.x, purse.node.position.y + pi.y, 0);
   const count = 8;

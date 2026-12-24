@@ -54,7 +54,7 @@ Every game follows this. It comes from rules the owner set one by one for Animal
 | `tools/store/export.py` | Scales and crops, exports each store size per language to `store/images/<store>/<lang>/` (not committed), and splits `store/listing.md` into per-language text files in the same folder. Headline posters are 2.17:1 and Google Play's 9:16 shows only 82 % of them: the top (headline) is always kept and the bottom cut; a picture whose key content sits at the bottom gets a band in `store/keep.json` (`{"<pos>": [0, bottom]}`: shrinks a little, blurred side margins). Needs Pillow; on a Mac it re-runs under `/usr/bin/python3`, never `sips` (§ pitfall in `docs/12` §4). Then `python3 tools/store/sheet.py` |
 | `tools/store/sheet.py` | Check sheets `store/images/<store>/_sheet.jpg` (one row per language, one column per position). Look at every picture of every language before any upload: headline complete with a margin, its subject in view, nothing important cut at the bottom |
 | `tools/store/check_listing.py`, `tools/store/aso.py` | Field limits, repeated and price words, emoji; peers, search suggestions and ranks (`docs/17`) |
-| `store/achievements/`, `store/leaderboards/` | Achievement and leaderboard icons (`store/game-services.md`) |
+| `store/achievements/`, `store/leaderboards/` | Achievement and leaderboard icons, only for a game with platform boards (`store/game-services.md`) |
 
 **Before uploading** (owner 2026-12-20, Slide Out went live with every Google Play headline cut): `python3 tools/store/export.py`, then `python3 tools/store/sheet.py`, and look at the Google Play and App Store sheets picture by picture in every language. After the upload, open the public store page (English and one other language) and check the pictures there too.
 

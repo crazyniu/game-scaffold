@@ -1,26 +1,11 @@
-// 功能开放关，见 docs/01。level 传玩家当前所在关（save.level）。
+// 技能的开放关（0 = 这个游戏没有它），见 docs/01。level 传玩家当前所在关（save.level）。
 import type { EconomyConfig } from '../config';
 
 export function unlockLevel(eco: EconomyConfig, feature: string): number {
   return Math.trunc(eco.features[feature]);
 }
 
-/** 这一版不做的功能：开放关写 0，到几关都不开，界面上也不留入口 */
-export function isOff(eco: EconomyConfig, feature: string): boolean {
-  return unlockLevel(eco, feature) <= 0;
-}
-
 export function isUnlocked(eco: EconomyConfig, feature: string, level: number): boolean {
-  return !isOff(eco, feature) && level >= unlockLevel(eco, feature);
-}
-
-/** 从 oldLevel 升到 newLevel 时新开放的功能（按开放关排序），主页解锁动画用 */
-export function newlyUnlocked(eco: EconomyConfig, oldLevel: number, newLevel: number): string[] {
-  const out: string[] = [];
-  for (const f of Object.keys(eco.features)) {
-    const at = unlockLevel(eco, f);
-    if (at > oldLevel && at <= newLevel) out.push(f);
-  }
-  out.sort((a, b) => unlockLevel(eco, a) - unlockLevel(eco, b));
-  return out;
+  const at = unlockLevel(eco, feature);
+  return at > 0 && level >= at;
 }

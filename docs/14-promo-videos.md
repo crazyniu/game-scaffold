@@ -6,7 +6,7 @@ For every game. Written up 2026-12-09/10 after 200+ videos for five games (Bubbl
 
 **What it follows**: the manual on the Mac's external drive, `/Volumes/Lexar/游戏素材/_shared/tools/promo/视频推广手册.md` (flow) and `制作经验.md` (pitfalls), re-read for every job. This doc and `tools/promo/` are a copy of the same material moved into the scaffold:
 - when the flow changes, change both;
-- for scripts the drive copy is the master; the scaffold copy has account details removed (keep it that way, though the repo is private since 2026-12-14).
+- for scripts the drive copy is the master; the scaffold copy has account details removed (keep it that way: the repo is public).
 
 ## 0. Two kinds of video
 

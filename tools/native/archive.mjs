@@ -164,6 +164,17 @@ for (const p of settings) {
   else if (level === 'warn') console.error(`! ${text}`);
 }
 
+// ---------------------------------------------------------------- symbols
+
+// Without the dSYM of this very build Apple's and Firebase's crash reports show addresses only (package.sh IOS_SYMBOLS). A warning:
+// it does not keep the build out of the store
+const uuids = (path) => (spawnSync('dwarfdump', ['--uuid', path], { encoding: 'utf8' }).stdout ?? '').match(/[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}/g) ?? [];
+const dsyms = existsSync(join(archive, 'dSYMs')) ? readdirSync(join(archive, 'dSYMs')).flatMap((n) => uuids(join(archive, 'dSYMs', n))) : [];
+const wanted = uuids(join(app, info.CFBundleExecutable));
+if (wanted.length === 0 || wanted.some((u) => !dsyms.includes(u))) {
+  console.error(`! No dSYM of this app in the archive (app ${wanted.join(' ') || 'without a UUID'}, dSYMs ${dsyms.join(' ') || 'none'}): crash reports will be unreadable`);
+}
+
 // ---------------------------------------------------------------- 结果
 
 if (incomplete.length && process.env.GAME_ALLOW_INCOMPLETE === '1') console.error(`! 这个包只能自己验证，不要传商店：\n  ${incomplete.join('\n  ')}`);

@@ -18,6 +18,7 @@
 #import "GameBridge.h"
 #import "GameIap.h"
 #import "GameRank.h"
+#import "GameTrackingGate.h"
 
 #import <SafariServices/SafariServices.h>
 #import <StoreKit/StoreKit.h>
@@ -118,7 +119,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     return ads;
 }
 
-/** 先问同意（UMP），再问跟踪授权（ATT），然后启动 SDK、预加载 */
+/** First the consent (UMP), then the tracking question (ATT) unless tracking was refused there, then the SDK */
 - (void)startWithUnits:(NSDictionary *)units {
     self.rewardedUnit = units[@"rewarded"] ?: @"";
     self.interstitialUnit = units[@"interstitial"] ?: @"";
@@ -150,17 +151,32 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
                                                                           completionHandler:^(NSError *_Nullable formError) {
                                                                               if (formError) [self reportFail:@"consent_form" error:formError];
                                                                               [self sendConsent];
-                                                                              if (error || formError || !UMPConsentInformation.sharedInstance.canRequestAds) {
-                                                                                  // 没取得有效同意结果时不弹 ATT；SDK 仍由原有广告资格拦截。
-                                                                                  dispatch_async(dispatch_get_main_queue(), ^{ [self startSdk]; });
-                                                                                  return;
-                                                                              }
-                                                                              [self askTrackingThenStart];
+                                                                              [self askTrackingThenStart:error != nil || formError != nil];
                                                                           }];
                              }];
 }
 
-- (void)askTrackingThenStart {
+/** UMP's consent state for GameTrackingGate.h */
+- (GameConsentState)consentState {
+    switch (UMPConsentInformation.sharedInstance.consentStatus) {
+        case UMPConsentStatusNotRequired: return GameConsentNotRequired;
+        case UMPConsentStatusObtained: return GameConsentObtained;
+        case UMPConsentStatusRequired: return GameConsentRequired;
+        default: return GameConsentUnknown;
+    }
+}
+
+/**
+ * Who did not agree to tracking on the consent form is not asked again by ATT (Apple 5.1.1(iv)); the rule is in GameTrackingGate.h.
+ * consentFailed: the update or the form ended with an error this time; the next launch asks. The SDK start checks canRequestAds itself
+ */
+- (void)askTrackingThenStart:(BOOL)consentFailed {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    if (!GameTrackingPromptAllowed([self consentState], consentFailed, [defaults objectForKey:@"IABTCF_gdprApplies"],
+                                   [defaults stringForKey:@"IABTCF_PurposeConsents"], [defaults stringForKey:@"IABTCF_VendorConsents"])) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self startSdk]; });
+        return;
+    }
     if (@available(iOS 14, *)) {
         [ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:^(ATTrackingManagerAuthorizationStatus status) {
             dispatch_async(dispatch_get_main_queue(), ^{ [self startSdk]; });
@@ -382,7 +398,8 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
                                                   // 表单开过了，同意可能改了：改之前拉的广告不能再放，丢掉按新的重新拉
                                                   if (!error) [self dropAds];
                                                   [self sendConsent];
-                                                  [self startSdk];
+                                                  // Agreed now: the tracking question left out at the start is asked (the system asks only once)
+                                                  [self askTrackingThenStart:error != nil];
                                               }];
 }
 

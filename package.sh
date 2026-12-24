@@ -305,7 +305,7 @@ ios_build() {
       local out="$CLIENT/build/ios/release"
       rm -rf "$out"; mkdir -p "$out"
       xcodebuild -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \
-        -archivePath "$out/app.xcarchive" DEVELOPMENT_TEAM="$team" -allowProvisioningUpdates archive > "$out/archive.log" 2>&1 \
+        -archivePath "$out/app.xcarchive" DEVELOPMENT_TEAM="$team" -allowProvisioningUpdates "${IOS_SYMBOLS[@]}" archive > "$out/archive.log" 2>&1 \
         || { grep -E "error:|ARCHIVE FAILED" "$out/archive.log" | head -30; die "归档失败（全文 client/build/ios/release/archive.log）"; }
       ios_check_archive "$out/app.xcarchive" "$out"
       store_audit "$out/app.xcarchive"
@@ -328,6 +328,21 @@ PLIST
       ;;
     *) die "未知的 iOS 产物" ;;
   esac
+}
+
+# Crash reports are readable only with the dSYM of that very build: Apple takes it from the archive with the upload (App Store Connect,
+# Xcode's Organizer), Crashlytics gets it from ios_upload_dsyms. Cocos's project has debug information off, so the archive had no
+# dSYM without this and the upload ended with "Upload Symbols Failed". The information goes into the dSYM only, not into the app
+IOS_SYMBOLS=(GCC_GENERATE_DEBUGGING_SYMBOLS=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym)
+
+# The dSYM of every uploaded build is kept (build/ is emptied by the next package): client/build/dsyms/<version>_<build>.zip, outside Git
+ios_keep_dsyms() {
+  local archive="$1" name zip
+  name="$(/usr/libexec/PlistBuddy -c 'Print ApplicationProperties:CFBundleShortVersionString' "$archive/Info.plist")_$(/usr/libexec/PlistBuddy -c 'Print ApplicationProperties:CFBundleVersion' "$archive/Info.plist")"
+  zip="$CLIENT/build/dsyms/${name}.zip"
+  if [ -z "$(ls "$archive/dSYMs" 2>/dev/null)" ]; then echo "! No dSYM in the archive: crash reports of ${name} stay unreadable"; return 0; fi
+  mkdir -p "$(dirname "$zip")"
+  if ditto -c -k --keepParent "$archive/dSYMs" "$zip"; then echo "✓ dSYM kept: ${zip}"; else echo "! The dSYM could not be kept: ${zip}"; fi
 }
 
 # 带 Firebase 的上架包：把归档里的 dSYM 传给 Crashlytics，崩溃堆栈才看得懂（传失败不挡上架，提示手动补传）
@@ -432,6 +447,7 @@ PLIST
   xcodebuild -exportArchive -archivePath "$out/app.xcarchive" -exportPath "$out/upload" \
     -exportOptionsPlist "$out/UploadOptions.plist" -allowProvisioningUpdates > "$out/upload.log" 2>&1 \
     || { grep -iE "error|fail" "$out/upload.log" | sort -u | head -15; die "上传失败（全文 client/build/ios/release/upload.log）"; }
+  ios_keep_dsyms "$out/app.xcarchive"
   node tools/release/uploads.mjs add ios "$(/usr/libexec/PlistBuddy -c 'Print ApplicationProperties:CFBundleShortVersionString' "$out/app.xcarchive/Info.plist")" \
     "$(/usr/libexec/PlistBuddy -c 'Print ApplicationProperties:CFBundleVersion' "$out/app.xcarchive/Info.plist")" \
     || echo "! The upload is not noted in store/uploads.txt: ./run.sh upload-note ios <version> <build>"
@@ -487,7 +503,28 @@ android_upload_key() {
     echo "RELEASE_KEY_PASSWORD=$pw"
   } > "$KEY_PROPS"
   chmod 600 "$KEY_PROPS" "$store"
-  echo "✓ 上传密钥：${store}（签名配置在 ${KEY_PROPS}）——现在就把这两个文件备份到别处"
+  echo "✓ 上传密钥：${store}（签名配置在 ${KEY_PROPS}）"
+  keys_backup "$store"
+}
+
+# A new key goes onto the owner's external drive at once (docs/06 §6.1). The tool there copies the keys and settings of the games in its
+# own table, prints no password and deletes nothing. A game that is not in the table yet is not copied, so look for the key itself
+KEY_BACKUP="${GAME_KEY_BACKUP:-/Volumes/Lexar/密钥/备份工具/backup.py}"
+keys_backup() {
+  local store="$1" root sum
+  root="$(dirname "$(dirname "$KEY_BACKUP")")"
+  if [ ! -f "$KEY_BACKUP" ]; then
+    echo "! NOT BACKED UP: the drive with ${KEY_BACKUP} is not mounted. Connect it and run: python3 ${KEY_BACKUP}"
+    echo "  Without a copy of ${store} and ${KEY_PROPS} the game cannot be updated when this Mac is lost"
+    return 0
+  fi
+  python3 "$KEY_BACKUP" > /dev/null 2>&1 || echo "! The backup tool ended with an error: python3 ${KEY_BACKUP}"
+  sum="$(shasum -a 256 "$store" | cut -d' ' -f1)"
+  if find "$root" -type f -size -64k -exec shasum -a 256 {} + 2>/dev/null | grep -q "^$sum"; then
+    echo "✓ The key is backed up on the external drive"
+  else
+    echo "! NOT BACKED UP: the key is not on the drive. Add this game to the table in ${KEY_BACKUP} and run it again"
+  fi
 }
 
 # 16 KB 内存页（Google Play 要求，targetSdk 35 起）：AAB 里每个 .so 的 LOAD 段要按 16 KB（0x4000）对齐。

@@ -48,6 +48,8 @@
   "build": 1,
   "ios": {
     "bundleId": "com.example.mygame",
+    "appStoreId": "",
+    "_appStoreIdComment": "The number App Store Connect gives the app (tools/store/aso.py rank looks for it)",
     "build": 1,
     "team": "",
     "_teamComment": "TODO：Apple 开发者账号的 Team ID（Xcode → Settings → Accounts 能看到），不填打不了真机包和 IPA",
@@ -139,6 +141,12 @@
     "analytics": "",
     "cloudSave": "",
     "iap": ""
+  },
+  "store": {
+    "_comment": "Read by tools/store/*.py (docs/06 §3-4). copyright: the line of the App Store version, year and owner; reviewContactFrom: bundle id of an app of the same account whose App Review contact is copied. In a public repository these two, the package names and all real ids stand in the untracked game.local.json",
+    "appleCategories": ["GAMES_PUZZLE", "GAMES_CASUAL"],
+    "copyright": "",
+    "reviewContactFrom": ""
   },
   "release": {
     "_comment": "Strings that must never ship in a store package (./run.sh release-audit, docs/16). A reskin lists the source game's package ids, code name, publisher name and AdMob / Play / Firebase ids here; a new game from the scaffold leaves it empty (com.example is always checked). In a public repository the list stays outside git: forbiddenIdsFile = the name of a JSON file in ~/.config/littlejoy/ on the machine that audits",

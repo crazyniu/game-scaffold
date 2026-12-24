@@ -1,6 +1,5 @@
 {
-  "_comment": "ASO research input for tools/store/aso.py (docs/17). terms: 4-6 genre searches per market, in the words locals type, never our name or a peer's. appStoreId: the numeric Apple id, for `rank`.",
-  "appStoreId": "",
+  "_comment": "ASO research input for tools/store/aso.py (docs/17). terms: 4-6 genre searches per market, in the words locals type, never our name or a peer's.",
   "terms": {
     "en": [], "es_MX": [], "es": [], "zh_CN": [], "zh_TW": [], "ja": [], "ko": [], "de": [], "fr": [], "pt": [],
     "it": [], "ru": [], "tr": [], "id": [], "vi": [], "th": [], "hi": [], "ar": [], "bn": []

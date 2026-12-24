@@ -6,7 +6,7 @@ import { type GameLevel, levelPrint } from './level';
 
 /**
  * One attempt at a level. It lies in the save itself (`save.round`), so what was done on the board, coins and boosters are always
- * written together: after a kill the level goes on where it was. `board` is the game's own (sample: core/demo/board save)
+ * written together: after a kill the level goes on where it was. `board` is the game's own (sample: core/demo/snapshot.ts)
  */
 export interface Round {
   v: 1;

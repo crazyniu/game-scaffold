@@ -86,6 +86,7 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | **First AAB of a new game: `package.sh` exits right after choosing AAB, no message, exit code 2** (ShipJam 2026-12-13) -> `key_prop` grepped a `~/keys/<codeName>-upload.properties` that doesn't exist yet; under `set -euo pipefail` that killed the script before it made the key. Fixed in the scaffold (`{ grep ... \|\| true; }`) |
 | The AAB was signed with another game's upload key (the Mac-wide `~/.gradle/gradle.properties` held it) -> each game's key in `~/keys/<codeName>-upload.properties`; `package.sh` hands it over as `GAME_KEY_*` and stops when the AAB's certificate isn't that key; `build.gradle` no longer reads `RELEASE_*` at all, so a plain `./gradlew assembleRelease` (a measuring build, 2026-12-24) can't take a foreign key either (`docs/10` §4) |
 | An archive problem (missing file, signing) only shows on a real device, and the owner doesn't want TestFlight -> install the archive's own `.app` with `xcrun devicectl device install app --device <udid> <archive>/Products/Applications/<name>.app`, launch it with `devicectl device process launch`, check after 15-30 s that the process is alive, then reinstall the test build (`./package.sh` 2 -> 5, `./run.sh phone-install`; `docs/05` §9) |
+| Crash reports of an iOS store build show only addresses (found 2026-12-24) -> Cocos's Xcode project has debug information off, so the archive carried no dSYM and nothing was sent to Crashlytics. `./package.sh` turns it on for the archive, sends the dSYM and keeps a copy per version (`docs/06` §3) |
 
 ## 4. Store review and consoles
 
@@ -162,6 +163,9 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | After an iCloud account switch, the local save (previous account's) gets pushed wholesale into the new account on the next save -> the local save records its owner; on mismatch uploads stop, the script stores the old save aside, switches to the new account's save, then claims ownership (`docs/04` §6) |
 | Restore purchases says "Restored" though the save wasn't written -> check for unwritten saves (`Save.unsaved`); if pending, say not saved, and native doesn't finish that transaction |
 | App Store Connect IAP creation fails with "This product ID has already been used": another game on the account used IDs like `coins_s` (Apple's docs say "unique within the app", the console disagrees; Animal Out collided with Hungry Birds 2026-12-07) -> set a prefix in `ios.iapPrefix` in `game.json` (e.g. `animalout.`), create prefix + ID in the App Store, `platformNative` adds / strips it, the game keeps unprefixed IDs |
+| A fresh install at level 1 replaced a cloud save at level 1 that held coins (same level, the newer save won) -> a device that has never compared with the cloud uploads nothing before the first answer and takes the cloud copy at the same level (`core/meta/cloud.ts`, `docs/04` §6) |
+| The app killed in the middle of a level: boosters used up, coins of the level gone, the try lost -> the attempt lies in the save and goes on (`core/play/round.ts`, `docs/01` §4.13) |
+| The same booster at two prices, 200 in the market and 100 in the level (scaffold until 2026-12-24) -> one price list, `toolPrice` in `economy.json`; the market only takes its pack discounts from it |
 
 ## 7. Analytics and UA
 
@@ -217,6 +221,9 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | **Code-built meshes never render for the whole run** (nodes and data correct, just invisible; on 2026-12-09 all fancy in-level trails vanished) -> after `addComponent(MeshRenderer)`, **setting `enabled` false before setting `mesh`**: the freshly added component already built its render instance for "no mesh", the engine doesn't update it while disabled, and on re-enable it sees an instance exists and doesn't rebuild, so an empty instance without submeshes goes into the scene. For renderers disabled when idle, **set mesh and material before disabling** (Animal Out `Batch` in `game/herd/trailFx3d.ts`); or swap meshes while enabled |
 | Art and pages wired in and pushed before the owner saw them (Tile Cove 2026-12-17: six chapter backgrounds, new tile faces, redrawn buttons) -> every page and every new piece of art is first shown as a picture and approved ("定版"); only then code, commit, push (hard rule 17, `docs/08` §1) |
 | A screen shown to the owner looked nothing like its approved concept (Yarn Sort 2026-12-14: code-drawn "candy" buttons, glossy yarn, knob on the wrong side, no compartments) -> build to the concept image, every picture from Codex with the concept as reference, compare side by side before showing (`docs/03` §5.0) |
+| Android's back key left the game in the middle of a level, or did nothing (games before 2026-12-24) -> one rule for all pages and popups, `core/backKey.ts` (`docs/09` §5) |
+| The loading page stood still for good: one step got no answer and no error, so no retry came -> a step without an answer and without progress while the game is in front counts as failed (`services/stall.ts`); try it with `?fail=hang` |
+| Levels of two versions mixed while a new set was still loading -> the loader changes over only to a version it has whole (`docs/15` §3) |
 
 ## 9. Dev environment and collaboration
 

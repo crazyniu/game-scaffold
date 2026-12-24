@@ -119,8 +119,7 @@ function starRow(g: Node, won: number, still: boolean): void {
  */
 function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 520): void {
   const r = c.d.result;
-  const prog = Milestones.progress(App.config.eco, r.level_up ? c.d.level : App.save.data.level - 1);
-  if (!r.level_up) prog.got = false;
+  const prog = r.level_up ? Milestones.progress(App.config.eco, c.d.level) : Milestones.progress(App.config.eco, App.save.data.level - 1, false);
   if (prog.need <= 0) return;
   const bar = progressBar(g, w, 56, 'green');
   bar.set(prog.have / prog.need);

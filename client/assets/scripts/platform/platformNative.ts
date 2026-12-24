@@ -39,6 +39,7 @@ import { native, sys } from 'cc';
 import { DEBUG } from 'cc/env';
 import { AdResult, Capability, IapItem, InterstitialResult, PlatformBase, PurchaseResult, VibrateKind } from './platformBase';
 import type { RankList } from '../core/meta/rank';
+import { NativeReplies } from './nativeReplies';
 import { rankReply } from './rankReply';
 import { adUnits, GamesIds, loadPlatformConfig, PlatformConfig } from './platformConfig';
 
@@ -131,10 +132,8 @@ export class PlatformNative extends PlatformBase {
   private iapCanRetry = true;
   /** 这次启动里发了货、写进本机了的付款单号：付款结果回 ok 时对上了才算到账 */
   private paidSaved = new Set<string>();
-  /** 正等着原生回复的请求：事件名 → 收到回复怎么办 */
-  private waiting = new Map<string, (reply: Record<string, unknown>) => void>();
-  /** 等太久已经往下走了的请求：晚到的回复交给它，不丢掉 */
-  private late = new Map<string, (reply: Record<string, unknown>) => void>();
+  /** Questions to the native side and their answers, paired (nativeReplies.ts) */
+  private replies = new NativeReplies((ev, payload) => native.jsbBridgeWrapper.dispatchEventToNative(ev, payload));
   private errorsSent = new Set<string>();
   /** 云存档：存档服务接上之前到的那份先留着，接上时交过去 */
   private cloudText: string | null = null;
@@ -235,37 +234,9 @@ export class PlatformNative extends PlatformBase {
       done?.(r);
     });
     for (const ev of [EV.rewarded, EV.interstitial, EV.buy, EV.restore, EV.ranksignin]) {
-      bridge.addNativeEventListener(ev, (arg: string) => {
-        const done = this.waiting.get(ev) ?? this.late.get(ev);
-        this.waiting.delete(ev);
-        this.late.delete(ev);
-        done?.(parse(arg));
-      });
+      bridge.addNativeEventListener(ev, (arg: string) => this.replies.receive(ev, parse(arg)));
     }
     bridge.dispatchEventToNative(EV.init, JSON.stringify({ ads: adUnits(this.cfg, this.id) }));
-  }
-
-  /**
-   * 发一个事件，等同名的回复。同一种请求同时只有一个（广告一次只播一个），上一个还没回就返回 { busy: true }。
-   * timeoutSec 是 0 就不限时；等太久返回 { timeout: true }，之后才到的回复交给 late
-   */
-  private ask(ev: string, payload: Record<string, unknown>, timeoutSec = 0, late?: (reply: Record<string, unknown>) => void): Promise<Record<string, unknown>> {
-    return new Promise((resolve) => {
-      if (this.waiting.has(ev)) { resolve({ busy: true }); return; }
-      this.late.delete(ev);
-      const timer = timeoutSec > 0
-        ? setTimeout(() => {
-            this.waiting.delete(ev);
-            if (late) this.late.set(ev, late);
-            resolve({ timeout: true });
-          }, timeoutSec * 1000)
-        : null;
-      this.waiting.set(ev, (reply) => {
-        if (timer !== null) clearTimeout(timer);
-        resolve(reply);
-      });
-      native.jsbBridgeWrapper.dispatchEventToNative(ev, JSON.stringify(payload));
-    });
   }
 
   override adsAvailable(): boolean {
@@ -274,7 +245,7 @@ export class PlatformNative extends PlatformBase {
 
   override async showRewarded(placement: string): Promise<AdResult> {
     if (!this.ready) return 'not_ready';
-    const { busy, result } = await this.ask(EV.rewarded, { placement });
+    const { busy, result } = await this.replies.ask(EV.rewarded, { placement });
     if (busy === true) return 'busy';
     return result === 'done' || result === 'skipped' || result === 'not_ready' ? result : 'show_failed';
   }
@@ -293,7 +264,7 @@ export class PlatformNative extends PlatformBase {
       if (this.canAsk) native.jsbBridgeWrapper.dispatchEventToNative(EV.interload, '{}');
       return 'none';
     }
-    const { shown, timeout } = await this.ask(EV.interstitial, { placement }, INTERSTITIAL_TIMEOUT, (r) => {
+    const { shown, timeout } = await this.replies.ask(EV.interstitial, { placement }, INTERSTITIAL_TIMEOUT, (r) => {
       if (r.shown === true) late?.();
     });
     if (timeout === true) return 'timeout';
@@ -396,7 +367,7 @@ export class PlatformNative extends PlatformBase {
 
   override async purchase(id: string): Promise<PurchaseResult> {
     if (!this.prices[id]) return 'fail';
-    const r = await this.ask(EV.buy, { id: this.toStoreId(id) }, BUY_TIMEOUT);
+    const r = await this.replies.ask(EV.buy, { id: this.toStoreId(id) }, BUY_TIMEOUT);
     const what = r.result;
     // 付成了：原生先交货（game.iapgot）再回结果。这一笔没写进本机（写存档失败）就按处理中说，下次启动、回到前台再交
     if (what === 'ok') return this.paidSaved.has(String(r.token ?? '')) ? 'ok' : 'pending';
@@ -404,7 +375,7 @@ export class PlatformNative extends PlatformBase {
   }
 
   override async restorePurchases(): Promise<boolean> {
-    const r = await this.ask(EV.restore, {}, BUY_TIMEOUT);
+    const r = await this.replies.ask(EV.restore, {}, BUY_TIMEOUT);
     return r.ok === true;
   }
 
@@ -514,7 +485,7 @@ export class PlatformNative extends PlatformBase {
 
   override async rankSignIn(): Promise<boolean> {
     if (!this.rankLive) return false;
-    const r = await this.ask(EV.ranksignin, {}, RANK_SIGN_IN_TIMEOUT);
+    const r = await this.replies.ask(EV.ranksignin, {}, RANK_SIGN_IN_TIMEOUT);
     return r.ok === true;
   }
 

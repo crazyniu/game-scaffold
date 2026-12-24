@@ -466,7 +466,7 @@ PLIST
 # Google Play upload key (docs/10 §4): this game's own signing settings in ~/keys/<codeName>-upload.properties, outside Git,
 # never the shared ~/.gradle/gradle.properties (another game's key sits there; from Perch Sort's package.sh, 2026-12-13).
 # Created here on the first AAB: password typed in, key file outside the repository, to be backed up (Google resets lost keys)
-KEY_PROPS="$HOME/keys/$(node -p "require('./tools/native/game.cjs').codeName")-upload.properties"
+KEY_PROPS="${GAME_KEY_PROPS:-$HOME/keys/$(node -p "require('./tools/native/game.cjs').codeName")-upload.properties}"
 # 没有这个文件（第一次打 AAB）或没有这一项时输出空串：set -e + pipefail 下 grep 找不到会让整个脚本无声退出
 key_prop() { { grep -E "^$1=" "$KEY_PROPS" 2>/dev/null || true; } | tail -1 | cut -d= -f2-; }
 find_keytool() {

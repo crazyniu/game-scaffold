@@ -1,6 +1,6 @@
 // The shell of the interface: layers, changing pages, the head of side pages, toasts.
 // No tab bar (owner 2026-12-18): home is the way to every page, every other page has the Back key at the top left (docs/01).
-import { EventKeyboard, Graphics, Input, KeyCode, Label, Node, Tween, UITransform, Vec3, input, tween } from 'cc';
+import { EventKeyboard, Graphics, Input, KeyCode, Label, Node, Tween, UITransform, Vec3, input, sys, tween } from 'cc';
 import { DEBUG } from 'cc/env';
 import { backStep } from '../core/backKey';
 import { mayRelayout } from '../core/relayout';
@@ -229,12 +229,16 @@ export class Shell {
 
   private keys = false;
 
-  /** The system's back key (Android; Escape in a web debug build): core/backKey.ts says what one press does */
+  /**
+   * The system's back key (Android; Escape in a web debug build): core/backKey.ts says what one press does.
+   * Cocos 3.8 names Android's back key "Backspace" (engine AndroidKeyCodes.cpp), so it arrives as BACKSPACE, not as MOBILE_BACK
+   */
   private listenBackKey(): void {
     if (this.keys) return;
     this.keys = true;
     input.on(Input.EventType.KEY_UP, (e: EventKeyboard) => {
-      if (e.keyCode === KeyCode.MOBILE_BACK || (DEBUG && e.keyCode === KeyCode.ESCAPE)) this.backKey();
+      const k = e.keyCode;
+      if (k === KeyCode.MOBILE_BACK || (sys.isNative && k === KeyCode.BACKSPACE) || (DEBUG && k === KeyCode.ESCAPE)) this.backKey();
     });
   }
 

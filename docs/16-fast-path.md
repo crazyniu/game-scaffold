@@ -32,6 +32,10 @@ Reskin:
 5. The reskin brief: one page (Slide Out's `docs/19-reskin-brief.md` is the model): theme, hero, palette, what stays, the three concept
    images once they exist. No other design docs, no UX specs for pages the game already has.
 
+6. The build machine, the same day: the checkout on the Mac has `client/settings/v2/packages/information.json` (copied by hand when the repo
+   ignores it) and `client/package.json` still has the scaffold's `uuid`. Otherwise every package carries the Cocos logo (`studio/README.md`
+   step 1).
+
 New game: demand check (`docs/17` §2 step 1) before the gameplay and theme are settled, `docs/00` step 0-1, then gameplay; the art (§2) and consoles (§4) start the same day as the gameplay code.
 
 ## 2. Art: three concept images, one sign-off
@@ -67,11 +71,15 @@ compares the web build with the concepts, not with the source game.
 
 ## 4. Consoles on day one, beside the art
 
-Start these right after PR 1, while Luna draws; each takes ids that go into `game.json`.
+Start these right after PR 1, while Luna draws; each takes ids that go into `game.json`. **Boxes and agreements that were
+ticked for the last games are ticked without asking**: the list with their words is `~/.claude/rules/console-boxes.md`
+on the dev machine; what was pressed goes into the game's console notes. New words, a new policy, anything that costs money or asks for a
+password: stop, send the owner the exact words. What was done the same way for the last games (six ad units, products,
+countries) is done and reported in one line, not asked.
 
 1. **App Store Connect**: app record, IAP products from `economy.json` via `tools/store/asc.py setup`.
 2. **Google Play**: app record; build a placeholder AAB (`./package.sh`, real package id) and upload it to internal
-   testing at once, so the in-app products can be created the same day instead of after the release build.
+   testing at once (`./run.sh upload-note android` afterwards: Google never takes a version code twice), so the in-app products can be created the same day instead of after the release build.
 3. **AdMob**: two apps, six units, tick both in the EU consent message (E1-E3).
 4. **Firebase**: project, both config files to the build Mac's `firebase/`, GA4 dimensions (F1-F2).
 5. **Play Games Services**: project on the Firebase Cloud project, Saved Games on, credentials, publish (G1).
@@ -90,6 +98,13 @@ Start these right after PR 1, while Luna draws; each takes ids that go into `gam
 
 ## 6. Always done per game
 
+- **Finished = every item above "After launch" is done, by yourself** (owner 2026-12-24: 「之后都是这流程，自己把上架前的待办处理完，才算完成任务」).
+  "Playable" or "installed on the phone" is not the end: consoles, purchases, ads, analytics, store pictures, texts, store builds and the
+  release audit follow at once, beside the owner's play test. Two things are left to the owner: playing the build on the iPhone, and the yes to
+  submit. So there are two messages that want something: "look at the concept pictures" and "play it; here is the store page: may it be submitted?".
+- The package itself is looked into, not only the config: `./package.sh` audits every IPA and AAB (our splash, no test switch, real ad units, no
+  foreign id) and stops on a fault; before an upload made any other way run `./run.sh release-audit <file>`.
+- Every upload leaves its line in `store/uploads.txt` (`docs/06` §4).
 - UI: `docs/08` §3 walked for home **and** the level page with its popups; a restyle of a live game is approved by the
   owner on the iPhone build before any store submission (hard rule 17).
 - Store page: preview video, pictures, texts and review notes looked at against this version, then

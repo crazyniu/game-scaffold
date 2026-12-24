@@ -1,6 +1,6 @@
 # 00 New-game checklist (the AI follows this order)
 
-Full steps for making a new game from this scaffold. **Follow the fast path in `docs/16`** (one agent, four PRs, consoles on day one, three concept images as the only art sign-off, no device or payment tests); a reskin of a shipped game uses `docs/16` §1 and `./run.sh setup-issue --reskin` instead of steps 2-4. Run `./run.sh check` after every step. Steps marked "ask the owner" wait for the owner's confirmation; do the rest directly. Before starting, read `docs/12-pitfalls.md` (pitfalls and level design methods).
+Full steps for making a new game from this scaffold. **Follow the fast path in `docs/16`** (one agent, four PRs, consoles on day one, three concept images as the only art sign-off, no device or payment tests); a reskin of a shipped game uses `docs/16` §1 and `./run.sh setup-issue --reskin` instead of steps 2-4. Run `./run.sh check` after every step. **Finished means every item above "After launch" is done, without being told** (`docs/16` §6). Steps marked "ask the owner" wait for the owner's confirmation; do the rest directly. Before starting, read `docs/12-pitfalls.md` (pitfalls and level design methods).
 
 ## What every game ships with (nothing may be missing)
 
@@ -9,7 +9,7 @@ The scaffold has all the code wired; a new game swaps content, fills config and 
 | Item | Scaffold provides | New game does |
 |---|---|---|
 | Home | `pages/home.ts`, **the fixed layout of every game** (`docs/09` §6, sizes in `config/ui_layout.json`, checked): coins top left, Settings top right, named shortcuts in two columns, one hero, chapter bar, Play | Replace hero, place, icon pictures, colours and words; never sizes or places. Pictures are replaced by file name: `ui/home/hero.png`, `ui/home/play.png`, `ui/bg/home.jpg`, `ui/clay/ic_*.png` |
-| Splash | Studio splash on the engine splash, then the loading page (`studio/README.md`) | Confirm the Cocos custom-splash registration once; replace loading background and logo |
+| Splash | Studio splash on the engine splash, then the loading page (`studio/README.md`) | Keep `uuid` in `client/package.json` and `client/settings/v2/packages/information.json` as they are, copy the latter to the build machine on day one if the repo ignores it (`studio/README.md` step 1): without them the Cocos logo comes back silently. Replace loading background and logo |
 | ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt. No mediation at launch |
 | ★ Analytics and crash reports (Firebase) | Events, highest level, crashes (`docs/05` §7, `docs/10` §5.1) | Create the Firebase project, add both config files; register GA4 dimensions and metrics; add the gameplay's own events |
 | ★ Saves and cloud save | Local save, iCloud key-value store, Play Games Services, save-switch rules, purchases never lost (`docs/04` §6) | Play Games Services seven steps, fill `android.playGamesProjectId` (`docs/06` §4); iOS on by default |
@@ -42,7 +42,7 @@ When the scaffold later gets bug fixes or shared features, a game can `git remot
 
 | What | Where |
 |---|---|
-| Codename (lower-case letters; used for save-key prefix and key file names) | `codeName` in `game.json`; `const PREFIX = '<codename>.'` in the three platform implementations (`client/assets/scripts/platform/platform{Debug,Wechat,Native}.ts`; `./run.sh check` verifies they match); `name` in `client/package.json` and `client/build-config/*.json` |
+| Codename (lower-case letters; used for save-key prefix and key file names) | `codeName` in `game.json`; `const PREFIX = '<codename>.'` in the three platform implementations (`client/assets/scripts/platform/platform{Debug,Wechat,Native}.ts`; `./run.sh check` verifies they match); `name` in `client/package.json` and `client/build-config/*.json`. **`uuid` in `client/package.json` stays the scaffold's** (`studio/README.md` step 1) |
 | Game name (one per language, named the local way, not translated word for word) | `name` in `game.json`; copy `BOOT_NAME` (loading page) |
 | Package name | `ios.bundleId`, `android.packageName` in `game.json` (ask the owner for the domain prefix) |
 | Version | `version`, `build`, `ios.build` in `game.json` |
@@ -95,7 +95,7 @@ Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resource
 
 ## Step 7: playtest and acceptance (web build, owner accepts on the phone)
 
-**Test on the web build first, the phone only when necessary** (`docs/05` §9, owner 2026-12-10 evening): playtest the game's own gameplay and art on the Mac's web build (`./run.sh`). The scaffold's screens and features (ads, IAP, cloud save, platform services, settings, shop...) are not screenshot-reviewed or retested (owner 2026-12-14, `docs/06` §6); a page the game adds or changes itself is reviewed on the web build against `docs/09` §10 and the `docs/08` §3 checklist. For maxed resources and all levels open build the `playtest` package; robot play starts from the test-mode debug page. For the owner's testing install the test build straight on the owner's phone (iPhone: `./package.sh` 2 -> 5; Android: test APK through `adb`), never through TestFlight or a test track; if the phone is needed and isn't connected, tell the owner.
+**Test on the web build first, the phone only when necessary** (`docs/05` §9, owner 2026-12-10 evening): playtest the game's own gameplay and art on the Mac's web build (`./run.sh`). The scaffold's screens and features (ads, IAP, cloud save, platform services, settings, shop...) are not screenshot-reviewed or retested (owner 2026-12-14, `docs/06` §6); a page the game adds or changes itself is reviewed on the web build against `docs/09` §10 and the `docs/08` §3 checklist. For maxed resources and all levels open build the `playtest` package; robot play starts from the test-mode debug page. For the owner's testing install the test build straight on the owner's phone (iPhone: `./package.sh` 2 -> 5, then `./run.sh phone-install`; Android: test APK through `adb`), never through TestFlight or a test track; if the phone is needed and isn't connected, tell the owner.
 
 ## Step 8: release (owner handles accounts and paperwork, AI builds)
 
@@ -107,7 +107,7 @@ Against "What every game ships with" above and `docs/06`:
 4. Cloud save: iOS on by default; Android: Play Games Services per the seven steps in `docs/06` §4, fill the project ID (`docs/10` §5.2).
 5. IAP: create products in both stores (Remove Ads is non-consumable), record them in `store/listing.md`; turn off `playtest` in `game_ui.json`.
 6. Store copy and review notes in `store/listing.md` (`docs/17`); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Luna low, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements created in both consoles per `store/game-services.md`.
-7. `./package.sh` (`docs/10` §4); `./run.sh release-audit` on the IPA and AAB. No device runs of the release builds: the base is proven (`docs/06` §6, owner 2026-12-20).
+7. `./package.sh` (`docs/10` §4); it runs the release audit on the IPA and AAB by itself. After every upload the version is in `store/uploads.txt` (iOS by itself, Android `./run.sh upload-note android`), committed. No device runs of the release builds: the base is proven (`docs/06` §6, owner 2026-12-20).
 8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
 9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6; store pictures checked with `tools/store/sheet.py` in every language (`docs/13` §3).
 10. With the first store submission the repo becomes private: add it to `REPOS` in `~/.claude/tools/repo-ci.sh`, then `repo-ci.sh close <repo> <branch>` (`docs/05` §4).

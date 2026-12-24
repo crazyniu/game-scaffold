@@ -57,15 +57,18 @@ ws.onmessage = (m) => {
 await new Promise((r) => (ws.onopen = r));
 await send('Runtime.enable');
 if (cmd === 'eval') loud = true;
-/** Until the game draws: a shot of a page that has only just been opened would be black */
+/** Until the game is past its splash and loading page: a shot of a page that has only just been opened would show those (a page that waits
+ *  there on purpose: SHOT_NOW=1 takes it as it is) */
+const DRAWN = "(() => { const c = typeof cc !== 'undefined' && cc.director?.getScene?.()?.getChildByName('Canvas'); return !!c && !c.getChildByName('studioSplash') && !c.getChildByName('loading'); })()";
 const drawn = async () => {
+  if (process.env.SHOT_NOW) return;
   const at = Date.now();
   while (Date.now() - at < 30000) {
-    const r = await send('Runtime.evaluate', { expression: "!!document.querySelector('canvas') && typeof cc !== 'undefined' && !!cc.director?.getScene?.()", returnByValue: true });
+    const r = await send('Runtime.evaluate', { expression: DRAWN, returnByValue: true });
     if (r.result?.value) return;
     await new Promise((res) => setTimeout(res, 250));
   }
-  console.error('! the game has not started within 30 s');
+  console.error('! the game is still on its loading page after 30 s');
 };
 if (cmd === 'open') {
   const url = /^https?:/.test(arg) ? arg : new URL(arg, page.url).href;

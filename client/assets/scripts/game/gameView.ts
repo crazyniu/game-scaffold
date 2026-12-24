@@ -259,11 +259,11 @@ export class GamePage extends Page {
     ui.busy(false);
     // 读的时候已经离开了（返回键、切页）
     if (ui.currentName !== 'game') return;
-    this.run = null;
+    if (this.arg.demo) this.run = null;
     this.resumed = false;
     this.s = (this.arg.demo ? null : this.openRun()) ?? GameState.fromLevel(this.lv);
     if (this.arg.demo) this.s.clock = Infinity;
-    const run = this.run as Round.Round | null;
+    const run = this.run;
     this.combo = Combo.load(run?.combo ?? {});
     this.comboTier = -1;
     this.clock = run?.clock ?? 0;

@@ -152,25 +152,70 @@ describe('device cache', () => {
     assert.deepEqual(await store.level(name(60)), { lv: 60, tag: 'v1' });
   });
 
-  it('a pack that fails keeps the old manifest cached (retried next launch) but this session uses the new one', async () => {
+  it('a pack that fails: this session and the next launch stay on the version they have', async () => {
+    const host = new Fake();
+    host.publish(manifest(50), 'v1');
+    await new LevelStore(host, CFG, bundled).refresh();
+    host.publish(manifest(150, 2), 'v2');
+    const last = `${CFG.url}/demo/r1/v2/p0101.json`;
+    const body = host.server.get(last)!;
+    host.server.delete(last);
+    const store = new LevelStore(host, CFG, bundled);
+    let told = 0;
+    store.onChange(() => told++);
+    await store.refresh(20);
+    assert.equal(store.total(999), 50);
+    assert.deepEqual(await store.level(name(20)), { lv: 20, tag: 'v1' });
+    assert.equal(told, 0);
+    assert.equal(new LevelStore(host, CFG, bundled).total(999), 50);
+    // The missing pack is there: only that one is downloaded, and the pages hear of the new version once
+    host.server.set(last, body);
+    host.gets = [];
+    await store.refresh(20);
+    assert.deepEqual(host.gets, [`${CFG.url}/demo/r1/manifest.json`, last]);
+    assert.equal(store.total(999), 150);
+    assert.deepEqual(await store.level(name(20)), { lv: 20, tag: 'v2' });
+    assert.equal(told, 1);
+  });
+
+  it('a player past the total takes the new version at once, pack by pack', async () => {
     const host = new Fake();
     host.publish(manifest(50), 'v1');
     await new LevelStore(host, CFG, bundled).refresh();
     host.publish(manifest(150, 2, 150, { 1: 1 }), 'v2');
     host.server.delete(`${CFG.url}/demo/r1/v2/p0101.json`);
     const store = new LevelStore(host, CFG, bundled);
-    await store.refresh();
-    assert.equal(store.total(999), 150);
-    assert.equal(new LevelStore(host, CFG, bundled).total(999), 50);
-    assert.deepEqual(await store.level(name(70)), { lv: 70, tag: 'v2' });
+    assert.equal(await store.ensure(51, 999), 150);
+    assert.deepEqual(await store.level(name(51)), { lv: 51, tag: 'v2' });
     assert.equal(await store.level(name(120)), null);
+    assert.equal(new LevelStore(host, CFG, bundled).total(999), 50);
+  });
+
+  it("a pack with a file the game can't play counts as not downloaded, from the server and from the device", async () => {
+    const host = new Fake();
+    host.publish(manifest(60), 'v1');
+    await new LevelStore(host, CFG, bundled).refresh();
+    const ok = (lv: number, file: unknown): boolean => {
+      const f = file as { lv: number; tag: string };
+      if (f.tag === 'broken') throw new Error('no such piece');
+      return f.lv === lv;
+    };
+    host.publish(manifest(60, 2, 60, { 51: 1 }), 'broken');
+    const store = new LevelStore(host, CFG, bundled, ok);
+    await store.refresh();
+    assert.equal(store.version, 1);
+    assert.deepEqual(await store.level(name(20)), { lv: 20, tag: 'v1' });
+    const key = 'levels.demo.r1.v1_p0051';
+    host.disk.set(key, host.disk.get(key)!.replace('"lv":55', '"lv":56'));
+    host.offline = true;
+    assert.equal(await new LevelStore(host, CFG, bundled, ok).level(name(55)), null);
   });
 
   it('a level not downloaded yet is fetched when played; past the total asks again at most once a minute', async () => {
     const host = new Fake();
     host.publish(manifest(60), 'v1');
     let now = 0;
-    const store = new LevelStore(host, CFG, bundled, () => now);
+    const store = new LevelStore(host, CFG, bundled, undefined, () => now);
     assert.deepEqual(await store.level(name(55)), { lv: 55, tag: 'v1' });
     host.publish(manifest(100, 2, 100, { 1: 1 }), 'v2');
     now = 30_000;
@@ -196,8 +241,8 @@ describe('device cache', () => {
     host.server.delete(`${CFG.url}/demo/r1/v2/p0051.json`);
     const store = new LevelStore(host, CFG, bundled);
     await store.refresh(1);
-    // this session: the new pack it got is used, the missing one falls back to the stored old pack
-    assert.deepEqual(await store.level(name(20)), { lv: 20, tag: 'v2' });
+    // this session: one pack of the new version is missing, so every level is still the old one
+    assert.deepEqual(await store.level(name(20)), { lv: 20, tag: 'v1' });
     assert.deepEqual(await store.level(name(60)), { lv: 60, tag: 'v1' });
     // restart offline: the device's manifest is still v1 and so is every level
     host.offline = true;

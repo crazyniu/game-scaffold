@@ -1,6 +1,12 @@
 {
  "playtest": false,
  "directStart": 15,
+ "cloud": {
+  "bootWait": 2
+ },
+ "cloudAsk": {
+  "afterLevel": 1
+ },
  "chapterPictures": 6,
  "fly": {
   "seconds": 0.22,

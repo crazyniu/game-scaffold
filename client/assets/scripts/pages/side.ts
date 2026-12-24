@@ -100,9 +100,11 @@ function everyLaunch(): boolean {
  * of the same launch pops it)
  */
 export async function arriveHome(changed: () => void): Promise<void> {
+  changed();
+  // The cloud may still answer with another save, and a gift taken now would be lost with this one
+  while (App.save.cloudWaiting && ui.currentName === 'home') await new Promise((done) => setTimeout(done, 500));
   const c = App.config.home;
   const s = App.save.data;
-  changed();
   if (App.flags.autoplay || ui.currentName !== 'home' || popupCount() > 0) return;
   if (!Home.dailyGiftAsk(s, c, today(), everyLaunch(), claimedThisLaunch, shownThisLaunch)) return;
   shownThisLaunch = true;

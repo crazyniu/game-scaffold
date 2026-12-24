@@ -13,6 +13,9 @@
 //   game.banner  {load: true}（后台拉，不显示）、{show: true | false}
 //                                          game.banner   {space: 拉好了，上沿离屏幕底边占屏幕高的几分之几；0 = 没拉到}
 //   game.vibrate {kind}
+//   game.review  {} (the system's own rating card; no reply)
+//   game.cloudsignin {} (Android: the Play Games sign-in, shown once in a player's life)
+//                                          game.cloudsignin {asked: the screen came up now, ok: signed in now, before: asked at an earlier time}
 //   game.privacy {}（打开隐私选项：欧洲等地的广告同意设置）  game.privacy {ok: 表单打开了没有}（脚本这边不等它）
 //   game.web     {url}（在应用里打开一个网页：iOS 是 Safari 视图，Android 是浏览器的 Custom Tab，没有就用浏览器）
 //   game.track   {name, params}（统计事件，记进 Firebase Analytics；包里没有 Firebase 时原生直接丢掉。收不收、每条都带的构建号由原生启动时定好，docs/10 第 5.1 节）
@@ -72,6 +75,8 @@ const EV = {
   cloud: 'game.cloud',
   cloudsave: 'game.cloudsave',
   cloudclaim: 'game.cloudclaim',
+  cloudsignin: 'game.cloudsignin',
+  review: 'game.review',
   rankload: 'game.rankload',
   rank: 'game.rank',
   ranksignin: 'game.ranksignin',
@@ -259,7 +264,7 @@ export class PlatformNative extends PlatformBase {
       this.rankWaiting.delete(req);
       done?.(r);
     });
-    for (const ev of [EV.rewarded, EV.interstitial, EV.buy, EV.restore, EV.ranksignin]) {
+    for (const ev of [EV.rewarded, EV.interstitial, EV.buy, EV.restore, EV.ranksignin, EV.cloudsignin]) {
       bridge.addNativeEventListener(ev, (arg: string) => this.replies.receive(ev, parse(arg)));
     }
     bridge.dispatchEventToNative(EV.init, JSON.stringify({ ads: adUnits(this.cfg, this.id) }));
@@ -454,7 +459,6 @@ export class PlatformNative extends PlatformBase {
     sys.localStorage.setItem(this.storeKey(key), value);
   }
 
-  /** 这一端开了云存档（没开的话原生那头没有它，不用每次写存档都把整份传过去） */
   /**
    * 云存档只在上架包（IPA、AAB，release）里接：测试包和上架包同一个包名、同一个 iCloud 键 / Play 游戏项目，
    * 调试页的作弊键、跳关改的进度不能推到正式云档，也不拉正式云档下来。云存档在 TestFlight / Play 内测上验
@@ -478,6 +482,16 @@ export class PlatformNative extends PlatformBase {
 
   override cloudSave(text: string, progress: number, replace?: string): void {
     if (this.hasCloud) native.jsbBridgeWrapper.dispatchEventToNative(EV.cloudsave, JSON.stringify({ data: text, progress, replace }));
+  }
+
+  override async cloudSignIn(): Promise<{ asked: boolean; ok: boolean; before?: boolean }> {
+    if (!this.hasCapability('cloud_signin')) return { asked: false, ok: false };
+    const r = await this.replies.ask(EV.cloudsignin, {});
+    return { asked: r.asked === true, ok: r.ok === true, before: r.before === true };
+  }
+
+  override requestReview(): void {
+    native.jsbBridgeWrapper.dispatchEventToNative(EV.review, '{}');
   }
 
   /** 这一端的排行榜、成就在平台后台的编号（没配是空的） */
@@ -531,6 +545,8 @@ export class PlatformNative extends PlatformBase {
   override hasCapability(cap: Capability): boolean {
     if (cap === 'ads') return this.hasAds();
     if (cap === 'leaderboard') return this.rankLive;
+    if (cap === 'cloud_save') return this.hasCloud;
+    if (cap === 'cloud_signin') return this.id === 'android' && this.hasCloud;
     // 隐私选项入口：有广告、而且 UMP 说这个用户需要（欧洲等地）才出；有广告就出的话，台湾等地的玩家看到一个点了没反应的按钮
     if (cap === 'privacy_options') return this.hasAds() && this.privacyRequired;
     // 广告测试页：入口只在测试模式里出（devtools/testMode.ts；上架包没有测试模式），测试包里能看原生广告状态
@@ -541,7 +557,7 @@ export class PlatformNative extends PlatformBase {
     // 充值：商店查到价钱了才算能用
     if (cap === 'iap_restore') return true;
     if (cap === 'iap') return Object.keys(this.prices).length > 0;
-    return cap === 'vibrate';
+    return cap === 'vibrate' || cap === 'review';
   }
 
   override adStatus(): string[] {

@@ -49,6 +49,13 @@ export interface SaveData {
   paidTools: Record<string, number>;
   /** App launches that reached their first page; 0 = a brand-new player who never opened the game (Boot.ts direct start) */
   opens: number;
-  /** 最后一次写存档的时间（毫秒，墙钟）：本机和云端两份关卡一样时挑后存的那份（docs/04 第 6 节）；0 = 还没写过 */
+  /** The unfinished level: its number (0 = none) and the attempt itself. Written together with coins and boosters (core/play/round.ts) */
+  playing: number;
+  round?: import('../play/round').Round;
+  /** Best stars of every level, one digit each; '' in games without stars (core/meta/starLine.ts) */
+  starLine: string;
+  /** The store's rating card: first day, times asked (core/meta/review.ts) */
+  review: import('./review').ReviewSave;
+  /** When it was written last (ms, wall clock): of two saves at the same level the later one wins (core/meta/cloud.ts); 0 = never */
   savedAt: number;
 }

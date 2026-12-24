@@ -16,4 +16,8 @@ final class GameCloud {
     static void save(String data, long progress, String replace) {}
 
     static void flush() {}
+
+    static void signIn() {
+        GameBridge.send("game.cloudsignin", "{\"asked\":false,\"ok\":false}");
+    }
 }

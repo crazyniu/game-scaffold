@@ -103,6 +103,10 @@ final class GameCloud {
 
     private GameCloud() {}
 
+    /** Play Games' own prompt to make a profile is off at launch (AndroidManifest); the game asks once, after a won level */
+    private static final String PREF_ASKED = "sign_in_asked";
+    private static boolean asking;
+
     /** AppActivity.onCreate 里调 */
     static void init(Activity act) {
         activity = act;
@@ -181,6 +185,41 @@ final class GameCloud {
             }
             notSignedIn(!t.isSuccessful() || !online(), t.getException());
         });
+    }
+
+    /** game.cloudsignin: the sign-in screen, once in a player's life; reply {asked, ok, before: asked at an earlier time} */
+    static void signIn() {
+        final GamesSignInClient auth = PlayGames.getGamesSignInClient(activity);
+        auth.isAuthenticated().addOnCompleteListener(t -> {
+            boolean before = prefs().getBoolean(PREF_ASKED, false);
+            if (authed(t)) {
+                signedInNow();
+                replySignIn(false, true, before);
+                return;
+            }
+            if (before || !t.isSuccessful() || asking || !online()) {
+                replySignIn(false, false, before);
+                return;
+            }
+            prefs().edit().putBoolean(PREF_ASKED, true).apply();
+            asking = true;
+            auth.signIn().addOnCompleteListener(s -> {
+                asking = false;
+                boolean ok = authed(s);
+                if (ok) signedInNow();
+                replySignIn(true, ok, false);
+            });
+        });
+    }
+
+    private static void signedInNow() {
+        if (signedIn) return;
+        handler.removeCallbacks(checkTask);
+        onSignedIn();
+    }
+
+    private static void replySignIn(boolean asked, boolean ok, boolean before) {
+        GameBridge.send("game.cloudsignin", "{\"asked\":" + asked + ",\"ok\":" + ok + ",\"before\":" + before + "}");
     }
 
     private static boolean authed(Task<AuthenticationResult> t) {
@@ -419,7 +458,7 @@ final class GameCloud {
 
     /**
      * a（正文 ta）是不是比 b（正文 tb）好：存档版本新的好（以后版本存的要留在云端，旧客户端读不了也不能丢）；
-     * 版本一样关卡大的好，一样大后存的好（和 cloudBetter、脚本的 PlayerData.compareCloud 同一个规则）
+     * 版本一样关卡大的好，一样大后存的好（和 cloudBetter、脚本的 core/meta/cloud.ts cloudWins 同一个规则）
      */
     private static boolean better(Snapshot a, String ta, Snapshot b, String tb) {
         if (version(ta) != version(tb)) return version(ta) > version(tb);
@@ -459,7 +498,7 @@ final class GameCloud {
      * - 正文是空的（读成功了、什么也没有）：没什么可丢的，不算好（不然元数据里的关卡大，就一直挡着）；
      * - 以后版本存的：算好，这个旧客户端不能盖掉它；
      * - 关卡大的好（progressValue，没写过是 -1），关卡一样后存的好
-     *   （和脚本的 PlayerData.compareCloud 同一个规则；只比关卡的话，同一关时旧设备的旧档会冲掉后存的那份）
+     *   （和脚本的 core/meta/cloud.ts cloudWins 同一个规则；只比关卡的话，同一关时旧设备的旧档会冲掉后存的那份）
      */
     private static boolean cloudBetter(Snapshot snap, String stored, String data, long progress) {
         if (stored.isEmpty()) return false;

@@ -118,6 +118,18 @@ export function offerAd(placement: string): boolean {
   return on;
 }
 
+let adAt = -Infinity;
+
+/** An ad was on the screen just now, watched to its end or not (the rating card keeps clear of it) */
+export function noteAd(): void {
+  adAt = adNow();
+}
+
+/** When that was last in this launch (seconds, clock.adNow) */
+export function lastAdAt(): number {
+  return adAt;
+}
+
 /** 看激励视频。看完返回 true；没看完、没播成返回 false（没播成时提示，docs/01）。广告还没拉到先等一会儿（waitForAd） */
 export async function watchAd(placement: string): Promise<boolean> {
   const wait = await waitForAd();
@@ -143,6 +155,7 @@ export async function watchAd(placement: string): Promise<boolean> {
     release();
   }
   trackAd('ad_rewarded_result', { placement, result: r });
+  if (r === 'done' || r === 'skipped') noteAd();
   if (r === 'done') {
     Meta.markRewarded(App.save.data, adNow());
     trackAd('ad_rewarded', { placement });

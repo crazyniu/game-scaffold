@@ -2,11 +2,10 @@
 // 难度起伏、颜色、图标、奖励都挂在关卡类型上；顶栏、开局横幅、选关页、主页的开始键、结算页都从这里取样式
 import { Color, Node } from 'cc';
 import * as Meta from '../core/meta/meta';
+import type { LevelKind } from '../core/play/level';
 import { App } from '../services/app';
 import { tr } from '../ui/i18n';
 import { at, box, COLOR, hex, img, Ink, plate, resizePlate, setInk, text, textWidth } from '../ui/kit';
-
-export type LevelKind = 'normal' | 'hard' | 'boss';
 
 export interface KindStyle {
   /** 小牌子的底（三宫格，tools/art/flat_skin.py 的 f_tag_*）；图标 icon/kind_* */

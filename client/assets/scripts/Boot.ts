@@ -20,6 +20,7 @@ import { ChapterPage } from './pages/chapter';
 import { LevelsPage } from './pages/levels';
 import { StorePage } from './pages/store';
 import { App } from './services/app';
+import { nextLevel, pendingRun } from './services/run';
 import { today } from './services/clock';
 import { initAudio, resumeMusic, sfx, startMusic } from './services/audio';
 import { stallWatch } from './services/stall';
@@ -148,6 +149,7 @@ export class Boot extends Component {
     }
     await Promise.race([ui.pageReady(), new Promise<void>((done) => setTimeout(done, FIRST_PAGE_SECONDS * 1000))]);
     await loading.finish(() => ui.uncover());
+    if (App.save.restoredEarly) ui.toast(tr('CLOUD_RESTORED'));
     // 从脚本开始跑到玩家看见第一页用了几秒：低端机加载慢会让人还没开局就走（docs/05 第 7 节）
     App.track('app_ready', { seconds: sinceStart(), page: ui.currentName });
     // 首页用不到的大图：第一页出来以后在后台接着读，先读局内的，再读结算用的。
@@ -203,7 +205,10 @@ export class Boot extends Component {
             hung = true;
             return new Promise<void>(() => undefined);
           }
-          return loadFrames(startupFrames(), p);
+          // A new device has nothing of its own yet: its cloud copy may come while the pictures load, so the player never sees level 1 first.
+          // A later answer is taken on home (App.save.tryRestore)
+          const cloud = App.save.cloudUnknown ? App.save.cloudReady(App.config.ui.cloud.bootWait) : null;
+          return loadFrames(startupFrames(), p).then(() => cloud ?? undefined);
         },
       ],
     ];
@@ -370,6 +375,7 @@ export class Boot extends Component {
     this.once('front', () => {
       // 切到后台（可能接着被系统杀掉）：再写一次，写档失败的那段时间的进度也不丢
       game.on(Game.EVENT_HIDE, () => {
+        if (this.live) ui.hidden();
         App.save.write();
       });
       game.on(Game.EVENT_SHOW, () => {
@@ -401,11 +407,14 @@ export class Boot extends Component {
     // 调试：直接进关（./run.sh level N、./run.sh auto）；没给关卡号就进当前关
     // Route first launch without writing or uploading the current gameplay snapshot.
     this.once('launch', () => (App.firstOpen = App.save.recordLaunch()));
-    if (App.flags.play) ui.go('game', { level: App.flags.level > 0 ? App.flags.level : App.save.data.level });
+    const run = pendingRun();
+    if (App.flags.play) ui.go('game', { level: App.flags.level > 0 ? App.flags.level : nextLevel() });
     else if (App.flags.page && App.flags.pageAt > 0) {
       ui.go('home');
       setTimeout(() => ui.go(App.flags.page), App.flags.pageAt * 1000);
     } else if (App.flags.page) ui.go(App.flags.page);
+    // The game was closed in the middle of a level: it goes on there
+    else if (run?.moved) Flow.startLevel(run.level);
     else if (this.direct()) Flow.startLevel(App.save.data.level);
     else ui.go('home');
     // Test packages: the screen as a file a few seconds later, for the Mac to copy off the phone (services/shot.ts)

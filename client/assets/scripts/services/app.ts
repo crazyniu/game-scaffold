@@ -2,15 +2,19 @@
 import type { PlatformBase } from '../platform/platformBase';
 import { thePlatform } from '../platform/index';
 import * as Features from '../core/meta/features';
+import * as Review from '../core/meta/review';
 import { testOpen, testOpenAvailable } from '../core/meta/testOpen';
 import { DEBUG } from 'cc/env';
+import * as Round from '../core/play/round';
 import * as TestMode from '../devtools/testMode';
+import { today } from './clock';
 import { Config, loadBundledJson } from './config';
 import { loadPlatformConfig } from '../platform/platformConfig';
 import { ErrorReporter } from './errorReport';
 import { LevelStore } from './levels';
 import { LaunchFlags, parseLaunch } from './launch';
 import { reportMaxLevel } from './maxLevel';
+import { trackAbandoned } from './run';
 import { Save } from './save';
 
 /** The tester's switch "everything open", kept on the device (not in the save) */
@@ -30,6 +34,8 @@ export class App {
   static flags: LaunchFlags;
   /** This launch is the player's very first one (Boot records the local launch marker before the first page) */
   static firstOpen = false;
+  /** The day this launch began: the rating card never comes on the first one, even past midnight (core/meta/review.ts) */
+  static launchDay = -1;
   /** Level files and the level total (online levels, docs/15; pass-through to the package when the game has none) */
   static levels: LevelStore;
 
@@ -113,8 +119,14 @@ export class App {
     App.applyTestOpen();
     App.save = new Save(App.platform);
     App.save.load(App.config.eco, App.flags);
-    // 云存档（docs/04 第 6 节）：试玩模式不接，加满的金币、技能不能推到云端。放在最后：前面哪步失败了整个重来，不会接两遍
-    if (!App.flags.boost) App.save.attachCloud(App.platform);
+    const save = App.save.data;
+    // Remains of a level that can't go on (written by another version, or half gone)
+    if (!Round.pending(save) && (save.playing !== 0 || save.round)) Round.clear(save);
+    App.launchDay = today();
+    Review.noteLaunch(save, App.launchDay);
+    // Cloud save (docs/04 §6), not in the playtest: its filled-up coins must never get there. Last: a step that fails before starts all of
+    // this again, and it must not be connected twice
+    if (!App.flags.boost && App.platform.hasCapability('cloud_save')) App.save.attachCloud(App.platform, { pending: Round.pending, abandon: trackAbandoned });
     // Online levels: the manifest and the changed packs come in the background, the player's current level first (docs/15). Never waited for:
     // the game starts with the levels in the package or in the cache, and open pages draw again when more arrive (Boot, App.levels.onChange)
     void App.levels.refresh(App.save.data.level);

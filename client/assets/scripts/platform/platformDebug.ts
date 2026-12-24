@@ -24,6 +24,11 @@ export class PlatformDebug extends PlatformBase {
   shown: Record<string, number> = {};
   private privacyUrl = '';
   private discordUrl = '';
+  /**
+   * Pretended cloud save, only with ?cloud=1 (and real=1, the playtest save never uploads). The "cloud" is another key of the browser's
+   * storage, gsDebug.App.platform.loadData('cloud_debug'); ?cloud=fail: it never answers; ?account=2: another account signed in
+   */
+  private cloud = '';
 
   override async init(): Promise<void> {
     const q = this.launchQuery().ads;
@@ -34,6 +39,36 @@ export class PlatformDebug extends PlatformBase {
     this.adsOn = this.hasAds;
     this.privacyUrl = cfg.privacyPolicy ?? '';
     this.discordUrl = cfg.discord ?? '';
+    this.cloud = this.launchQuery().cloud ?? '';
+  }
+
+  override cloudWatch(onData: (text: string, switched?: boolean, accounts?: { from: string; to: string }) => void): void {
+    if (this.cloud !== '1') return;
+    setTimeout(() => {
+      const to = this.launchQuery().account ?? '1';
+      const from = this.loadData('cloud_debug_owner') || '1';
+      if (from !== to) onData(this.loadData('cloud_debug'), true, { from, to });
+      else onData(this.loadData('cloud_debug'));
+    }, 500);
+  }
+
+  override cloudClaim(): void {
+    this.saveData('cloud_debug_owner', this.launchQuery().account ?? '1');
+  }
+
+  override cloudSave(text: string): void {
+    if (this.cloud === '1') this.saveData('cloud_debug', text);
+  }
+
+  /** ?signin=ok or no: what the pretended player does when asked to sign in for the cloud save */
+  override async cloudSignIn(): Promise<{ asked: boolean; ok: boolean }> {
+    const ok = this.launchQuery().signin === 'ok';
+    console.info('[debug] cloud sign-in asked:', ok ? 'signed in' : 'not signed in');
+    return { asked: true, ok };
+  }
+
+  override requestReview(): void {
+    console.info('[debug] rating card asked for');
   }
 
   override openPrivacyPolicy(): void {
@@ -123,7 +158,9 @@ export class PlatformDebug extends PlatformBase {
     if (cap === 'ad_test') return this.hasAds;
     if (cap === 'privacy_policy') return this.privacyUrl !== '';
     if (cap === 'community') return this.discordUrl !== '';
-    return cap === 'leaderboard' || cap === 'vibrate' || cap === 'iap';
+    if (cap === 'cloud_save') return this.cloud !== '';
+    if (cap === 'cloud_signin') return this.cloud !== '' && !!this.launchQuery().signin;
+    return cap === 'review' || cap === 'leaderboard' || cap === 'vibrate' || cap === 'iap';
   }
 
   private got: ((id: string, token: string) => boolean) | null = null;

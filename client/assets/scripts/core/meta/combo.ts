@@ -9,6 +9,14 @@ export interface HitResult {
   coins: number;
 }
 
+/** The combo inside an unfinished level (core/play/round.ts); last = the level's own clock */
+export interface ComboSave {
+  count: number;
+  best: number;
+  coins: number;
+  last: number;
+}
+
 export class Combo {
   count = 0;
   best = 0;
@@ -18,6 +26,21 @@ export class Combo {
   /** 上一次命中的时间（界面判断连击窗口过了没有） */
   get lastAt(): number {
     return this.last;
+  }
+
+  save(): ComboSave {
+    return { count: this.count, best: this.best, coins: this.coins, last: this.last };
+  }
+
+  /** Missing or broken numbers become those of a new level */
+  static load(d: Partial<ComboSave>): Combo {
+    const c = new Combo();
+    const num = (v: unknown, def: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : def);
+    c.count = Math.max(0, num(d.count, 0));
+    c.best = Math.max(c.count, num(d.best, 0));
+    c.coins = Math.max(0, num(d.coins, 0));
+    c.last = num(d.last, -1000);
+    return c;
   }
 
   /** 断连（撤销、超时）*/

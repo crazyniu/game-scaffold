@@ -4,13 +4,16 @@ import { Game, Node, Sprite, Vec3, game, tween } from 'cc';
 import { type LeadHost, leadIn } from '../core/leadIn';
 import * as Meta from '../core/meta/meta';
 import * as PlayerData from '../core/meta/playerData';
-import * as Settle from '../core/meta/settle';
+import * as Review from '../core/meta/review';
 import * as Skills from '../core/meta/skills';
 import { LoseReason, Status } from '../core/demo/rules';
 import * as Rules from '../core/demo/rules';
+import * as Round from '../core/play/round';
+import { settleWin as settle, type WinData } from '../core/play/settlement';
 import { Rng } from '../core/rng/rng';
 import type { InterstitialResult } from '../platform/platformBase';
 import { App } from '../services/app';
+import { askCloudSignIn } from '../services/cloudAsk';
 import { playMusic, resumeMusic, sfx } from '../services/audio';
 import { adNow, today } from '../services/clock';
 import { BANNER_GAP, bannerTop, hideBanner, loadBanner, showBanner } from '../ui/banner';
@@ -18,11 +21,13 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { at, button, img, text } from '../ui/kit';
 import { closeAllPopups, openPopup, popupCount, popupSink } from '../ui/popup';
-import { PAUSE_H, giftPopup, offerAd, settingsPopup, skillName, spend, trackAd, watchAd } from '../ui/popups';
+import { PAUSE_H, giftPopup, lastAdAt, noteAd, offerAd, settingsPopup, skillName, spend, trackAd, watchAd } from '../ui/popups';
 import { ui } from '../ui/shell';
 import * as Honors from './honors';
 import * as TestMode from '../devtools/testMode';
 import type { GamePage } from './gameView';
+
+export type { WinData };
 
 const rng = new Rng(Date.now() >>> 0);
 
@@ -56,7 +61,7 @@ export function onLevelStart(g: GamePage): void {
   if (g.arg.demo) return;
   // 横幅在后台拉好，打完、暂停时才有（没拉到那一次就不放，ui/banner.ts）
   loadBanner(g.arg.level);
-  track(g, 'level_start');
+  track(g, g.resumed ? 'level_resume' : 'level_start');
   if (App.flags.autoplay) {
     g.showIntro();
     return;
@@ -70,6 +75,11 @@ export function onLevelStart(g: GamePage): void {
   g.tutor = '';
   for (const id of Skills.ids(App.config.eco)) {
     if (Skills.unlockLevel(App.config.eco, id) === lvl && !PlayerData.tipSeen(s, `skill_${id}`)) g.tutor = id;
+  }
+  if (g.resumed) {
+    // Closed on the lost board: the choice is still open
+    if (g.s.status === Status.LOST) lose(g);
+    return;
   }
   const show = (i: number) => {
     const key = tips[i];
@@ -155,7 +165,6 @@ export function useSkill(g: GamePage, id: string, tutorial = false): void {
   g.used[id] = used + 1;
   // 用道具的成就（教学里送的那一次不算）
   if (!tutorial) Honors.toolUsed();
-  App.save.write();
   g.refreshSkills();
   sfx(id);
   // 玩法：各技能的效果
@@ -164,6 +173,8 @@ export function useSkill(g: GamePage, id: string, tutorial = false): void {
     g.refreshSkills();
   } else if (id === 'hint') g.showSkillHint();
   else if (id === 'shuffle') g.act(() => Rules.useShuffle(g.s, rng.nextU32()));
+  // The board, the count and the attempt in one write
+  g.keep(true);
 }
 
 function tutorialUse(g: GamePage, id: string): { ok: boolean; reason: string } {
@@ -237,9 +248,13 @@ export function pause(g: GamePage): void {
     onHome: () => {
       // 机器人代打：暂停 → 回主页就停
       App.flags.autoplay = false;
-      leave(g, () => ui.go(g.arg.demo ? 'lab' : 'home'));
+      leave(g);
+      ui.go(g.arg.demo ? 'lab' : 'home');
     },
-    onRetry: () => leave(g, () => restart(g)),
+    onRetry: () => {
+      endRun(g, 'quit');
+      restart(g);
+    },
   });
   // 暂停弹窗底下放横幅（docs/01 第 7 节；前几关不出）。没拉到、会挨着弹窗的不放. After a window change the room is another one
   const banner = (): void => {
@@ -251,24 +266,23 @@ export function pause(g: GamePage): void {
   g.afterRelayout = banner;
 }
 
-/** Leaving or starting again: the run is counted, a level with moves made in it counts as a failed try (easier versions) */
-function leave(g: GamePage, then: () => void): void {
-  if (!g.arg.demo) {
-    endRun(g, 'quit');
-    if (g.moved) Meta.failProgress(App.save.data, App.config.eco, g.arg.level);
-    App.save.write();
-  }
-  then();
+/** Home: the level stays in the save as it stands, Play on home goes on with it */
+function leave(g: GamePage): void {
+  if (g.arg.demo) return;
+  g.keep();
+  endRun(g, 'quit');
+  App.save.write();
 }
 
+/** Again from the start: a level with moves made in it counts as a failed try (GamePage.start) */
 function restart(g: GamePage): void {
   if (g.arg.demo) startDemo(g.arg.level);
-  else ui.go('game', { level: g.arg.level });
+  else ui.go('game', { level: g.arg.level, restart: true });
 }
 
 /**
  * 一局的统计（Firebase Analytics 推荐的 level_start、level_end，docs/05 第 7 节）：level_name 是关卡号；
- * coins 是这时手里的金币。演示、机器人代打、测试模式不记
+ * coins 是这时手里的金币。level_resume：接着打上次没打完的。演示、机器人代打、测试模式不记
  */
 function track(g: GamePage, event: string, params: Record<string, string | number | boolean> = {}): void {
   if (g.arg.demo || App.flags.autoplay || TestMode.isOn()) return;
@@ -357,6 +371,7 @@ function failPopup(g: GamePage): void {
   const s = App.save.data;
   const eco = App.config.eco;
   Meta.failProgress(s, eco, g.arg.level);
+  Round.clear(s);
   App.save.write();
   const p = openPopup({ w: 640, h: 640, title: tr('UI_LOSE'), noClose: true });
   const sad = img(p.body, 'icon/heart', 200, 200, 'sad');
@@ -394,14 +409,6 @@ function failPopup(g: GamePage): void {
 
 // ---------------------------------------------------------------- 过关
 
-export interface WinData {
-  level: number;
-  result: Settle.WinResult;
-  combo: number;
-  best: number;
-  challenge: boolean;
-}
-
 /**
  * 过关分两步：最后一步一落定就结算、写存档，欢呼演完才换页（调返回的函数）。
  * 结算放在动画后面的话，欢呼那一两秒里划掉游戏，这一关白打
@@ -409,16 +416,22 @@ export interface WinData {
 export function settleWin(g: GamePage): () => void {
   if (g.arg.demo) return () => demoDone(g, g.arg.demo === 'route' ? `电脑按路线过了：${g.demoStep} 步，没用道具` : `正常打法这局过了（${g.demoStep} 步）`);
   endRun(g, 'win');
-  const s = App.save.data;
-  const eco = App.config.eco;
-  const result = Settle.win(s, eco, {
-    level: g.arg.level,
-    challenge: g.lv.kind !== 'normal',
-    boss: g.lv.kind === 'boss',
-    day: today(),
-    combo_coins: g.combo.coins,
-    best_combo: g.combo.best,
-  });
+  const run = g.run;
+  const paid = (): WinData | null => {
+    if (!run) return null;
+    // What the settlement pays for lies in the attempt
+    run.status = 'won';
+    run.combo = g.combo.save();
+    // The stars count boosters as mistakes here (economy.json `stars`, off by default); a game passes its own
+    return settle(App.save.data, App.config.eco, g.lv, run, today(), g.usedAll);
+  };
+  const data = paid();
+  if (!data) {
+    // Can't be: every level that is no demo has its attempt. But if it is, the player must not be stuck on an empty board
+    App.trackError('settle', new Error('no open attempt'));
+    return () => ui.go('home');
+  }
+  const { result } = data;
   // 排行榜、成就（game/honors.ts，docs/01 第 4.14 节）：released 是这一局的主计数（示例玩法是消了几个；不给金币的重玩传 0），
   // mistakes 是这一局的失误（示例玩法把用了几次道具当失误，「一次没失误就过关」= 没用道具过关；换玩法时传自己的，Animal Out 是撞了几次）
   Honors.afterWin({
@@ -429,13 +442,6 @@ export function settleWin(g: GamePage): () => void {
   });
   App.save.write();
   App.reportMaxLevel();
-  const data: WinData = {
-    level: g.arg.level,
-    result,
-    combo: g.combo.coins,
-    best: g.combo.best,
-    challenge: g.lv.kind !== 'normal',
-  };
   return () => {
     closeAllPopups();
     ui.go('result', data);
@@ -501,11 +507,13 @@ export async function afterResult(d: WinData, next: boolean): Promise<void> {
   try {
     // 真播出来了才记频控（没拉到广告不算一次）
     // Only on "Next", never on Home (owner 2026-12-11); every other level via ads.json minLevelsBetween
-    if (next && Meta.shouldShowInterstitial(s, App.config.ads, d.level, adNow(s.ads))) {
+    // (not after the rating card came up on this very page: one interruption is enough)
+    if (next && reviewed !== d && Meta.shouldShowInterstitial(s, App.config.ads, d.level, adNow(s.ads))) {
       const mark = () => {
         // 等太久才知道播出来的：这会儿换了存档（试玩回主页、云存档换上）就不记了
         if (App.save.data !== s) return;
         Meta.markInterstitial(s, d.level, adNow());
+        noteAd();
         App.save.write();
       };
       const result = await playInterstitial(mark);
@@ -523,6 +531,48 @@ export async function afterResult(d: WinData, next: boolean): Promise<void> {
       ui.fadePage(false);
     }
   }
+}
+
+// ---------------------------------------------------------------- asked on the result page
+
+/** The win whose page is asking for the cloud sign-in (no answer yet) */
+let asking: WinData | null = null;
+/** The win whose page asked for the rating card */
+let reviewed: WinData | null = null;
+
+/** The result page stands and nothing lies over it; robot play, tried levels and the playtest are never asked anything */
+function calm(d: WinData): boolean {
+  return ui.currentName === 'result' && leaving !== d && popupCount() === 0 && !App.flags.autoplay && !App.flags.boost && !App.save.inSandbox && !TestMode.isOn();
+}
+
+/**
+ * Android: once in a player's life, after a won level, the Play Games sign-in for the cloud save (services/cloudAsk.ts). Signed in, native
+ * code reads the cloud copy; a further one is taken on home
+ */
+export function askCloud(d: WinData): void {
+  if (!App.platform.hasCapability('cloud_signin') || !calm(d)) return;
+  asking = d;
+  askCloudSignIn(App.platform, d.level, App.config.ui.cloudAsk.afterLevel)
+    .then((r) => {
+      if (r) App.track('cloud_signin', { level_name: String(d.level), result: r });
+    })
+    .catch((e: unknown) => console.warn('The cloud sign-in could not be asked', e))
+    .finally(() => {
+      if (asking === d) asking = null;
+    });
+}
+
+/** The store's own rating card, seldom (rules: core/meta/review.ts, ads.json `review`). No question before it, no reward for it */
+export function askReview(d: WinData): void {
+  if (!App.platform.hasCapability('review') || !calm(d) || asking === d) return;
+  const save = App.save.data;
+  const now = adNow(save.ads);
+  if (Review.check(save, App.config.ads.review, { level: d.level, launchDay: App.launchDay, now, lastAd: lastAdAt() }) !== '') return;
+  const n = Review.mark(save, now);
+  App.save.write();
+  reviewed = d;
+  App.track('review_prompt', { ask_index: String(n), level_name: String(d.level) });
+  App.platform.requestReview();
 }
 
 // ---------------------------------------------------------------- 机器人代打（调试，./run.sh auto）
@@ -560,6 +610,7 @@ function autoRetry(g: GamePage): void {
   g.paused = true;
   endRun(g, 'lose');
   Meta.failProgress(App.save.data, App.config.eco, g.arg.level);
+  Round.clear(App.save.data);
   App.save.write();
   const level = g.arg.level;
   fx.delay(g.node, 1.2, () => autoStart(level));

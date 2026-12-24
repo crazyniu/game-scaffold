@@ -180,6 +180,8 @@ dependencies {
         // How to add Unity Ads then (adapter + SDK lines, versions): docs/06 §4 "Ad mediation (later)"
         implementation 'com.google.android.ump:user-messaging-platform:3.1.0'
     }
+    // The store's own rating card after a win (GameBridge.java game.review)
+    implementation 'com.google.android.play:review:2.0.2'
     // Firebase：统计（Analytics）+ 崩溃报告（Crashlytics，带 NDK：引擎的 C++ 崩溃也收），firebase/on/.../GameFirebase.java 用
     if (GAME_FIREBASE) {
         implementation platform('com.google.firebase:firebase-bom:35.2.0')

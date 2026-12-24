@@ -142,6 +142,9 @@ export abstract class Page {
   hide(): void {}
   /** 存档变了（领奖、花钱）后重画数字、红点 */
   refresh(): void {}
+  /** The app goes to the background (it may be killed there): note what is not in the save yet; the caller writes it */
+  hidden(): void {}
+
   /** 广告拉到了、没了（App.platform.onAdsChange）：有广告入口的页面跟着重画，默认整页 refresh；没有广告入口的页面覆盖成什么都不做 */
   adsChanged(): void {
     this.refresh();
@@ -329,6 +332,11 @@ export class Shell {
     } catch (e) {
       reportError('page.refresh', e);
     }
+  }
+
+  /** The app goes to the background (it may be killed there): note what is not in the save yet; the caller writes it */
+  hidden(): void {
+    this.current?.page.hidden();
   }
 
   /** 广告就绪变了：只通知当前页（页面自己决定要不要重画，地图这类没有广告入口的不动） */

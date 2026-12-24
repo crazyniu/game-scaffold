@@ -11,6 +11,7 @@ import * as Flow from '../game/flow';
 import * as Honors from '../game/honors';
 import { kindTag, levelKind } from '../game/levelKind';
 import { App } from '../services/app';
+import { nextLevel } from '../services/run';
 import { chapterDone, chapterName, chapterOf } from '../ui/chapters';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
@@ -137,7 +138,7 @@ export class HomePage extends Page {
     at(img(b, 'kit/ic_play', h * 0.5, h * 0.5, 'tri'), w / 2 - 82, h * 0.05);
     this.playLabel = text(b, '', App.config.layout.play.font, { sharp: 2, color: INK.cream, outline: null, shadow: false });
     at(this.playLabel.node, -24, h * 0.05);
-    onTap(b, () => Flow.startLevel(App.save.data.level), { press: 0.96 });
+    onTap(b, () => Flow.startLevel(nextLevel()), { press: 0.96 });
   }
 
   override show(): void {
@@ -177,7 +178,7 @@ export class HomePage extends Page {
 
   override refresh(): void {
     if (!this.root?.isValid) return;
-    const lvl = App.save.data.level;
+    const lvl = nextLevel();
     this.coins.set(fmtCoins(App.save.data.coins));
     const { w, h, font } = App.config.layout.play;
     this.playLabel.string = tr('UI_LEVEL', lvl);

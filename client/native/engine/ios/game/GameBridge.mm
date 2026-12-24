@@ -20,6 +20,7 @@
 #import "GameRank.h"
 
 #import <SafariServices/SafariServices.h>
+#import <StoreKit/StoreKit.h>
 #import <UIKit/UIKit.h>
 #include "platform/apple/JsbBridgeWrapper.h"
 
@@ -645,7 +646,7 @@ static long long GameCloudNumber(NSString *text, NSString *key) {
     return [v isKindOfClass:[NSNumber class]] ? [v longLongValue] : 0;
 }
 
-/** 云端那份是不是比要推的这份好：关卡大的好，关卡一样后存的好（和脚本的 PlayerData.compareCloud 同一个规则） */
+/** 云端那份是不是比要推的这份好：关卡大的好，关卡一样后存的好（和脚本的 core/meta/cloud.ts cloudWins 同一个规则） */
 static BOOL GameCloudBetter(NSString *stored, NSString *data) {
     long long a = GameCloudNumber(stored, @"level"), b = GameCloudNumber(data, @"level");
     if (a != b) return a > b;
@@ -867,6 +868,14 @@ static void GameCloudClaim(void) {
                           }];
 
     // 在应用里打开网页（隐私政策）
+    // The system's own rating card: iOS decides whether it shows (three times a year, never on TestFlight) and doesn't say
+    [bridge addScriptEventListener:@"game.review"
+                          listener:^(NSString *arg) {
+                              dispatch_async(dispatch_get_main_queue(), ^{
+                                  UIWindowScene *scene = GameBaseViewController().view.window.windowScene;
+                                  if (scene) [SKStoreReviewController requestReviewInScene:scene];
+                              });
+                          }];
     [bridge addScriptEventListener:@"game.web"
                           listener:^(NSString *arg) {
                               NSString *s = GameParse(arg)[@"url"];

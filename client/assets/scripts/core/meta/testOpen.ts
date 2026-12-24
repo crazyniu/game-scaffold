@@ -1,7 +1,7 @@
 // "Everything open" in test builds: whether this run opens every tab, entry, level and booster.
 
 export interface TestOpenState {
-  /** App Store IPA, Google Play AAB, release web / Playgama: never open */
+  /** App Store IPA, Google Play AAB, release web: never open */
   storeRelease: boolean;
   /** Device test build (platform.json testCheats or testOpen: test APK, iPhone dev builds) */
   testBuild: boolean;

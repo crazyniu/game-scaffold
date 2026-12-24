@@ -11,16 +11,20 @@ import * as Flow from '../game/flow';
 import * as Honors from '../game/honors';
 import { kindTag, levelKind } from '../game/levelKind';
 import { App } from '../services/app';
+import { nextLevel } from '../services/run';
 import { chapterDone, chapterName, chapterOf } from '../ui/chapters';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { coinPill, settingsKey } from '../ui/keys';
 import { at, Bar, box, Capsule, fit, fmtCoins, img, INK, lazyImg, onTap, progressBar, sizeOf, slice, text } from '../ui/kit';
 import { IconKey, iconKey } from '../ui/parts';
-import { settingsPopup, storeOpen } from '../ui/popups';
+import { settingsPopup } from '../ui/popups';
+import { storeOpen } from '../ui/store';
 import { Screen } from '../ui/screen';
 import { enterStagger, Page, ui, watchCoins } from '../ui/shell';
-import { arriveHome, openSide, sideState, SideId } from './side';
+import type { SideId } from '../core/config';
+import { arriveHome } from './dailyGift';
+import { openSide, sideState } from './side';
 
 /** The left column: the market and the free gifts (pages/side.ts). A new page of the game's own joins here, in pages/side.ts and in home.json `open` */
 interface SideDef {
@@ -137,7 +141,7 @@ export class HomePage extends Page {
     at(img(b, 'kit/ic_play', h * 0.5, h * 0.5, 'tri'), w / 2 - 82, h * 0.05);
     this.playLabel = text(b, '', App.config.layout.play.font, { sharp: 2, color: INK.cream, outline: null, shadow: false });
     at(this.playLabel.node, -24, h * 0.05);
-    onTap(b, () => Flow.startLevel(App.save.data.level), { press: 0.96 });
+    onTap(b, () => Flow.startLevel(nextLevel()), { press: 0.96 });
   }
 
   override show(): void {
@@ -157,7 +161,7 @@ export class HomePage extends Page {
     });
     // 上次没交上的分数、成就补交一遍（一次启动只做一回）
     Honors.sync();
-    // The daily gift, if it has not popped in this launch yet (pages/side.ts)
+    // The daily gift, if it has not popped in this launch yet (pages/dailyGift.ts)
     void arriveHome(() => this.refresh());
   }
 
@@ -177,7 +181,7 @@ export class HomePage extends Page {
 
   override refresh(): void {
     if (!this.root?.isValid) return;
-    const lvl = App.save.data.level;
+    const lvl = nextLevel();
     this.coins.set(fmtCoins(App.save.data.coins));
     const { w, h, font } = App.config.layout.play;
     this.playLabel.string = tr('UI_LEVEL', lvl);

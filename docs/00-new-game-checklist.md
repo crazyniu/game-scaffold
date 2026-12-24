@@ -13,10 +13,12 @@ The scaffold has all the code wired; a new game swaps content, fills config and 
 | ★ Ads (AdMob) | Rewarded, interstitial, banner, UMP, ATT, frequency caps, double coin rewards (`docs/01` §7, `docs/10` §5) | Create two apps, six ad units and the EU consent message in AdMob; app-ads.txt. No mediation at launch |
 | ★ Analytics and crash reports (Firebase) | Events, highest level, crashes (`docs/05` §7, `docs/10` §5.1) | Create the Firebase project, add both config files; register GA4 dimensions and metrics; add the gameplay's own events |
 | ★ Saves and cloud save | Local save, iCloud key-value store, Play Games Services, save-switch rules, purchases never lost (`docs/04` §6) | Play Games Services seven steps, fill `android.playGamesProjectId` (`docs/06` §4); iOS on by default |
-| ★ IAP | Coin store, coin packs and bundles, delivery and re-delivery (`docs/10` §5.3) | Define products and prices (`iap.products` in `economy.json`), create them in both consoles (App Store: `tools/store/asc.py setup`, `docs/06` §3) |
+| ★ IAP | Coin store, coin packs and bundles, delivery and re-delivery (`docs/10` §5.3) | Define products and prices (`iap.products` in `economy.json`), create them in both consoles (App Store: `tools/store/asc.py setup`, `docs/06` §3; Google Play: `tools/store/play.py products`, §4) |
 | ★ Paid Remove Ads | The `noAds` item in `iap.products`: home entry, big card in the coin store, Restore purchases | Set the price; Android one-time product, iOS **non-consumable** |
 | ★ Privacy policy | Opened in-app from settings | Write the web page, fill `privacyPolicy` in `game.json` |
 | Studio Discord | "Join our Discord" in settings (event `discord_open`) | Nothing: `discord` in `game.json` is always `https://littlejoy.dev/discord`; empty = no button |
+| Licences | "Licenses" in settings with the notices of fonts, sounds, SDKs and engine (`docs/09` §9) | Add the notice of every font, sound or library of its own to `client/licenses/` |
+| Keys and ids backed up | `./package.sh` copies a new upload key to the owner's drive (`docs/06` §6.1) | Its line in the backup tool's table; run it when the files are made and before the submission |
 | Online levels (games with level files) | Package ships levels 1–10; every level and the total from R2, cached on the device (`docs/15`) | Turn on `game.json` `onlineLevels`, load levels through `App.levels`, `./run.sh level-publish` |
 | Level difficulty | Rulers and production methods (`docs/02`, `docs/11`, `docs/12` §2) | Write the ruler, set the target table, measure win rates of the first levels |
 | Pre-release pass | `docs/06` §6 checklist, `docs/12` | Tick item by item |
@@ -42,7 +44,7 @@ When the scaffold later gets bug fixes or shared features, a game can `git remot
 | What | Where |
 |---|---|
 | Codename (lower-case letters; used for save-key prefix and key file names) | `codeName` in `game.json`; `const PREFIX = '<codename>.'` in the two platform implementations (`client/assets/scripts/platform/platform{Debug,Native}.ts`; `./run.sh check` verifies they match); `name` in `client/package.json` and `client/build-config/*.json`. **`uuid` in `client/package.json` stays the scaffold's** (`studio/README.md` step 1) |
-| Game name (one per language, named the local way, not translated word for word) | `name` in `game.json`; copy `BOOT_NAME` (loading page) |
+| Game name (one per language, named the local way, not translated word for word) | `name` in `game.json`; the title is painted into the loading page (step 5) |
 | Package name | `ios.bundleId`, `android.packageName` in `game.json` (ask the owner for the domain prefix) |
 | Version | `version`, `build`, `ios.build` in `game.json` |
 | CLAUDE.md | Game name on the first line, one-line gameplay and platforms in the "this game" section |
@@ -77,7 +79,7 @@ Per `docs/03`: set the style first (§2), then draw from the list. These are **p
 | Home shortcut icons and the chapter bar's sign (chest, gift, market stall, map) | `resources/ui/clay/ic_*.png` | The new game's matching set: one icon per image, drawn at 1024 square then scaled, one shared style description, compared side by side before shipping (`docs/03` §5) |
 | Achievement and leaderboard icons (none in the scaffold) | `store/achievements/*.png`, `store/leaderboards/*.png` (`tools/store/achievements.py`) | Only for a game with platform boards: 512x512, drawn from its own pictures |
 | Store image briefs (TODO template) | `store/briefs/scenes/` | The new game's scene descriptions; `store/gen.sh` draws them (`docs/13`) |
-| Loading background, logo ("MY GAME" text) | `client/assets/boot/bg.jpg`, `logo.png` | The new game's |
+| Loading page: two paintings with the name in them | `client/assets/boot/bg.jpg` (phones), `bg_wide.jpg` (short phones, tablets), numbers in `picture.json` | One picture painted as a whole, hero in action with the title in the scene (`docs/03` §4.12) |
 | App icon | `art/approved/logo/logo_1024.png` -> `./run.sh native-icons` | The new game's |
 | Hero and Play key of home | `resources/ui/home/hero.png` (1100 x 1000, transparent, foot at the lower edge) and `play.png` (1800 x 444, no words: the code writes "Level N"); the scaffold's are neutral placeholders | The game's own hero, and an object of its world as the Play key (`docs/03` §4.10) |
 | Coin, chest, gift, heart, booster icons, level-type icons | `resources/ui/icon/*` | Reuse where possible; redraw those that clash with the new theme (replace with the same name) |
@@ -107,9 +109,10 @@ Against "What every game ships with" above and `docs/06`:
 6. Store copy and review notes in `store/listing.md` (`docs/17`); store image briefs in `store/briefs/scenes/`, images via `store/gen.sh` (Luna low, English approved first, `docs/13` §2-3); the store video is pure animation from AI images (`docs/14` §8); leaderboards and achievements only if the game has them (`store/game-services.md`).
 7. `./package.sh` (`docs/10` §4); it runs the release audit on the IPA and AAB by itself. After every upload the version is in `store/uploads.txt` (iOS by itself, Android `./run.sh upload-note android`), committed. No device runs of the release builds: the base is proven (`docs/06` §6, owner 2026-12-20).
 8. After creating the Google Play app, set the production countries / regions to everything except mainland China (`docs/06` §4); before running ads confirm the target countries can install.
-9. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6; store pictures checked with `tools/store/sheet.py` in every language (`docs/13` §3).
-10. With the first store submission the repo becomes private: add it to `REPOS` in `~/.claude/tools/repo-ci.sh`, then `repo-ci.sh close <repo> <branch>` (`docs/05` §4).
-11. Work left for the next version goes into an issue labelled `next-release` with exact steps; every version update starts with `./run.sh release-start`: open PRs and issues first (`docs/06` §6).
+9. Upload key and password, Firebase files, `game.local.json`, console notes and ids on the owner's external drive (`docs/06` §6.1): once when they are made, once more now.
+10. Before submission go through the `docs/06` §6 checklist and `docs/12` §3-6; store pictures checked with `tools/store/sheet.py` in every language (`docs/13` §3).
+11. With the first store submission the repo becomes private: add it to `REPOS` in `~/.claude/tools/repo-ci.sh`, then `repo-ci.sh close <repo> <branch>` (`docs/05` §4).
+12. Work left for the next version goes into an issue labelled `next-release` with exact steps; every version update starts with `./run.sh release-start`: open PRs and issues first (`docs/06` §6).
 
 ## Step 9: promo videos (when the owner asks)
 

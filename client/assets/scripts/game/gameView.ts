@@ -11,9 +11,12 @@ import * as Chapters from '../core/meta/chapters';
 import type { DemoLevel } from '../core/demo/level';
 import * as Rules from '../core/demo/rules';
 import { GameState, Status } from '../core/demo/rules';
+import * as Snapshot from '../core/demo/snapshot';
+import * as Round from '../core/play/round';
 import type { GameEvent } from '../core/demo/rules';
 import { levelMayRelayout } from '../core/relayout';
 import { App } from '../services/app';
+import { pendingRun } from '../services/run';
 import { buzz, sfx } from '../services/audio';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
@@ -35,6 +38,8 @@ export interface GameArg {
   level: number;
   /** 难度调试页的演示：电脑按参考解替玩家点，不记成绩 */
   demo?: 'route';
+  /** Start anew, although the save may hold this level unfinished */
+  restart?: boolean;
 }
 
 /** 连击四档的颜色（蓝、金、红、紫） */
@@ -76,6 +81,10 @@ export class GamePage extends Page {
   s!: GameState;
   arg!: GameArg;
   combo = new Combo();
+  /** The attempt as it lies in the save (core/play/round.ts); the fields below are written into it by keep() */
+  run: Round.Round | null = null;
+  /** This attempt was begun earlier and goes on */
+  resumed = false;
   /** 局内时钟（秒），连击窗口用 */
   clock = 0;
   moved = false;
@@ -186,7 +195,14 @@ export class GamePage extends Page {
 
   override show(arg?: unknown): void {
     this.arg = arg as GameArg;
-    void this.start();
+    this.opening = this.start();
+  }
+
+  private opening: Promise<void> = Promise.resolve();
+
+  /** The level stands on the screen, or could not be read and home is open instead */
+  override ready(): Promise<void> {
+    return this.opening;
   }
 
   override back(): boolean {
@@ -207,10 +223,20 @@ export class GamePage extends Page {
     const { config, save } = App;
     const id = this.arg.level;
     const file = Meta.levelFile(id, config.levelCount);
+    const old = this.arg.demo || !this.arg.restart ? null : pendingRun();
+    if (old && old.level === id) {
+      // Started again in the middle: a level with moves made in it is a failed try, so an easier one can come
+      if (old.moved) Meta.failProgress(save.data, config.eco, id);
+      Round.clear(save.data);
+    }
     const ease = this.arg.demo ? 0 : Meta.easeFor(save.data, config.eco, id);
     try {
       // 玩法：读关卡。读不下来就提示、回主页。
       // 读到的先放在局部变量里：等的时候又开了一局的话，旧的那次什么都不能写到页面上
+      if (App.flags.fail === 'level') {
+        App.flags = { ...App.flags, fail: '' };
+        throw new Error('fail=level');
+      }
       const lv = await config.loadLevel(file, ease, this.arg.demo ? 0 : labTray());
       const frames = config.ui.pieces.slice(0, lv.kinds);
       await loadFrames([...frames, ...gameFrames()]).catch(() => loadFrames(frames));
@@ -221,6 +247,7 @@ export class GamePage extends Page {
       this.frames = frames;
     } catch (e) {
       console.warn('关卡读不出来', e);
+      App.trackError('level', e);
       // 已经换成了别的一局（遮罩归它管）：这次的失败不用管
       if (gen !== this.loadGen) return;
       ui.busy(false);
@@ -232,25 +259,88 @@ export class GamePage extends Page {
     ui.busy(false);
     // 读的时候已经离开了（返回键、切页）
     if (ui.currentName !== 'game') return;
-    this.s = GameState.fromLevel(this.lv);
+    if (this.arg.demo) this.run = null;
+    this.resumed = false;
+    this.s = (this.arg.demo ? null : this.openRun()) ?? GameState.fromLevel(this.lv);
     if (this.arg.demo) this.s.clock = Infinity;
-    this.combo = new Combo();
+    const run = this.run;
+    this.combo = Combo.load(run?.combo ?? {});
     this.comboTier = -1;
-    this.clock = 0;
+    this.clock = run?.clock ?? 0;
     this.settleAt = 0;
-    this.moved = false;
+    this.moved = run?.moved ?? false;
     this.tallied = false;
     this.replay = !this.arg.demo && id < save.data.level;
     this.ended = false;
     this.paused = false;
-    this.used = {};
+    this.used = run?.used ?? {};
     this.undoSnap = null;
+    this.keep();
     this.demoStep = 0;
     this.autoT = 0;
     this.autoWait = 1;
     this.idle = 0;
     this.total = this.lv.tiles.length;
-    this.layout(true);
+    const covered = ui.covered;
+    if (covered) {
+      // First start: the level is built under the loading page (pictures, letters, everything the first drawing costs), and begins when that fades
+      this.layout(false);
+      this.paused = true;
+      void covered.then(() => {
+        if (gen !== this.loadGen || ui.currentName !== 'game') return;
+        this.paused = false;
+        this.begin();
+      });
+      return;
+    }
+    this.begin();
+  }
+
+  /**
+   * The attempt this level is played in: the unfinished one of the save when it is this very level, else a new one. Returns the board as it
+   * was left, null = as the level begins. Another level that was unfinished ends here; with moves made in it, it is a failed try
+   */
+  private openRun(): GameState | null {
+    const save = App.save.data;
+    const { level } = this.arg;
+    const old = pendingRun();
+    if (old && old.level === level) {
+      const board = Round.fits(old, this.lv) ? Snapshot.open(this.lv, old.board) : null;
+      if (board) {
+        this.run = old;
+        this.resumed = true;
+        return board;
+      }
+      Round.giveUp(save, old);
+    } else if (old?.moved) Meta.failProgress(save, App.config.eco, old.level);
+    this.run = Round.begin(level, this.lv, `${Date.now().toString(36)}-${this.loadGen}`);
+    save.round = this.run;
+    save.playing = level;
+    return null;
+  }
+
+  /**
+   * Writes the attempt as it stands now: after every move to this device only, so a kill loses nothing; paid = coins or boosters changed
+   * too, then the cloud gets the save as well
+   */
+  keep(paid = false): void {
+    const r = this.run;
+    if (!r || App.save.data.round !== r || this.s.status === Status.WON) return;
+    r.used = this.used;
+    r.combo = this.combo.save();
+    r.clock = Math.round(this.clock * 10) / 10;
+    r.moved = this.moved;
+    r.board = Snapshot.keep(this.s);
+    App.save.write(!paid);
+  }
+
+  override hidden(): void {
+    if (this.s && !this.ended) this.keep();
+  }
+
+  /** The pieces come in, the level starts */
+  private begin(): void {
+    this.layout(!this.resumed);
     Flow.onLevelStart(this);
   }
 
@@ -487,6 +577,7 @@ export class GamePage extends Page {
       this.moved = true;
     }
     this.play(ev);
+    this.keep();
     this.refreshSkills();
   }
 
@@ -577,6 +668,7 @@ export class GamePage extends Page {
   /** 复活等改了局面以后：整个重画 */
   resync(): void {
     this.undoSnap = null;
+    this.keep();
     this.layout(false);
   }
 
@@ -823,7 +915,10 @@ export class GamePage extends Page {
     // 限时关：走第一步才开始走
     if (this.s.status === Status.PLAYING && this.moved) {
       const ev = Rules.tick(this.s, dt);
-      if (ev.length) this.play(ev);
+      if (ev.length) {
+        this.play(ev);
+        this.keep();
+      }
       this.syncClock();
     }
     // 闲着不点：亮提示

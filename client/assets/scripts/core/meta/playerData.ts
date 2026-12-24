@@ -1,6 +1,7 @@
 // 存档结构，见 docs/04 第 6 节、core/meta/save.ts。存档就是一个可直接转 JSON 的对象。
 import type { EconomyConfig } from '../config';
 import * as Rank from './rank';
+import * as Review from './review';
 import { deepCopy, isObject } from '../util';
 import * as Daily from './daily';
 import type { SaveData } from './save';
@@ -21,8 +22,8 @@ export function create(eco: EconomyConfig): SaveData {
     tools: { ...eco.toolStart },
     signin: { count: 0, lastDay: -1, claims: 0 },
     home: {
-      gift: { day: -1, opened: 0 },
-      market: { day: -1, items: [], sale: -1, bought: [], rerolls: 0 },
+      gift: { day: -1, round: 0, opened: [] },
+      market: { day: -1, rerolls: 0, sale: -1, bought: [] },
       stats: Rank.fresh(),
       achieved: [],
     },
@@ -38,6 +39,9 @@ export function create(eco: EconomyConfig): SaveData {
     paid: {},
     paidTools: {},
     opens: 0,
+    playing: 0,
+    starLine: '',
+    review: Review.fresh(),
     savedAt: 0,
   };
 }
@@ -45,7 +49,7 @@ export function create(eco: EconomyConfig): SaveData {
 /** 键不固定、值是数量的表（别的表只看键在不在，值不管） */
 const COUNT_MAPS = new Set(['tools', 'paid', 'paidTools']);
 /** 装字符串的数组（别的数组都装数字） */
-const TEXT_LISTS = new Set(['iap', 'iapAll', 'home.market.items', 'home.achieved']);
+const TEXT_LISTS = new Set(['iap', 'iapAll', 'home.achieved']);
 /** 可有可无的文字字段：[表的路径, 字段] */
 const OPTIONAL_TEXT: [string, string][] = [['settings', 'lang']];
 
@@ -131,33 +135,6 @@ export function load(raw: unknown, eco: EconomyConfig, bad: string[] = []): Save
   const save = raw as unknown as SaveData;
   if (beforeOpens) save.opens = 1;
   return save;
-}
-
-/** 读云端的档：缺的字段照样补；版本不对、有一个字段类型不对就整份不用（返回 null），不拿坏的换掉本机好的 */
-export function loadCloud(raw: unknown, eco: EconomyConfig): SaveData | null {
-  if (!isObject(raw) || raw.version !== VERSION) return null;
-  const bad: string[] = [];
-  const data = load(raw, eco, bad);
-  return bad.length > 0 ? null : data;
-}
-
-/**
- * 本机和云端两份存档挑哪份（docs/04 第 6 节）：进度（关卡）大的那份；关卡一样挑后存的。
- * 返回 1 = 用云端的，-1 = 本机的更新（要推上去），0 = 一样（什么都不做）。
- * 原生那头（GameCloud.java、GameBridge.mm）上传前按同一个规则把关，改了这里要一起改
- */
-export function compareCloud(cloud: SaveData, local: SaveData): number {
-  if (cloud.level !== local.level) return cloud.level > local.level ? 1 : -1;
-  if (cloud.savedAt !== local.savedAt) return cloud.savedAt > local.savedAt ? 1 : -1;
-  return 0;
-}
-
-/**
- * 换成云端那份存档：设置（声音、音乐、震动、语言）是这台设备自己的，留本机的。会就地修改 cloud 并返回它
- */
-export function adoptCloud(cloud: SaveData, local: SaveData): SaveData {
-  cloud.settings = deepCopy(local.settings);
-  return cloud;
 }
 
 /** 一次性教学 / 提示有没有看过（键如 skill_undo、TIP_RULE） */

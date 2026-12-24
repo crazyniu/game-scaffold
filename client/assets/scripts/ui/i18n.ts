@@ -36,6 +36,11 @@ export const LANGUAGE_NAMES: Record<string, string> = {
  * 都不认识就用 supported 的第一个
  */
 export function matchLanguage(system: string, supported: string[]): string {
+  return findLanguage(system, supported) ?? supported[0] ?? 'en';
+}
+
+/** As matchLanguage, null when none fits */
+export function findLanguage(system: string, supported: string[]): string | null {
   const s = system.toLowerCase().replace(/_/g, '-');
   const main = s.split('-')[0];
   // 印尼文：老安卓、Java 报的是旧代码 in
@@ -43,8 +48,7 @@ export function matchLanguage(system: string, supported: string[]): string {
   if (main === 'zh') want = /hant|-tw|-hk|-mo/.test(s) ? 'zh_TW' : 'zh_CN';
   if (supported.includes(want)) return want;
   // Traditional Chinese system, a game without it: Simplified
-  if (want === 'zh_TW' && supported.includes('zh_CN')) return 'zh_CN';
-  return supported[0] ?? 'zh_CN';
+  return want === 'zh_TW' && supported.includes('zh_CN') ? 'zh_CN' : null;
 }
 
 export async function loadStrings(initial: string): Promise<void> {

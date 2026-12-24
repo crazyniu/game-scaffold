@@ -57,6 +57,10 @@ const rr = (x, y, w, h, r, attrs) => `<rect x="${x}" y="${y}" width="${w}" heigh
   }).join('');
   const [gr, dr] = rad([[0, '#FFF8C2', 0.9], [1, '#FFE066', 0]]);
   part('fx_rays', 200, 200, `<defs>${dr}</defs><g fill="url(#${gr})">${rays}</g>`);
+  // Star of the result page (economy.json `stars`): white, the code gives it its colours
+  const tip = (i, r) => `${60 + r * Math.sin((i * Math.PI) / 5)} ${62 - r * Math.cos((i * Math.PI) / 5)}`;
+  const points = Array.from({ length: 10 }, (_, i) => tip(i, i % 2 ? 25 : 47)).join(' L');
+  part('star', 120, 116, `<path d="M${points} Z" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/>`);
   part('confetti', 16, 24, rr(0, 0, 16, 24, 3, 'fill="#fff"'));
   part('white', 8, 8, rr(0, 0, 8, 8, 0, 'fill="#fff"'), [3, 3, 3, 3]);
 }

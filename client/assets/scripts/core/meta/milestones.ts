@@ -16,12 +16,13 @@ export function isMilestone(eco: EconomyConfig, level: number): boolean {
 /**
  * Bar towards the next chest after `done` levels are cleared: `have` of `need` levels since the previous chest,
  * `got` = `done` is a chest level itself (the chest was just opened). need 0 = no chest left (bar hidden).
+ * `won` false = level `done` was cleared some time ago (a replay): its chest is gone, the bar shows the way to the next one.
  * Past the last listed chest the list does not repeat
  */
-export function progress(eco: EconomyConfig, done: number): { have: number; need: number; got: boolean } {
+export function progress(eco: EconomyConfig, done: number, won = true): { have: number; need: number; got: boolean } {
   let prev = 0;
   for (const m of eco.milestones?.levels ?? []) {
-    if (done <= m) return { have: done - prev, need: m - prev, got: done === m };
+    if (done < m || (won && done === m)) return { have: done - prev, need: m - prev, got: done === m };
     prev = m;
   }
   return { have: 0, need: 0, got: false };

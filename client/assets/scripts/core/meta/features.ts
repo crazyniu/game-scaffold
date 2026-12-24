@@ -5,7 +5,14 @@ export function unlockLevel(eco: EconomyConfig, feature: string): number {
   return Math.trunc(eco.features[feature]);
 }
 
+/** Test builds open everything (core/meta/testOpen.ts): every feature and booster counts as open, progress stays as it is */
+let openAll = false;
+
+export function setOpenAll(on: boolean): void {
+  openAll = on;
+}
+
 export function isUnlocked(eco: EconomyConfig, feature: string, level: number): boolean {
   const at = unlockLevel(eco, feature);
-  return at > 0 && level >= at;
+  return at > 0 && (openAll || level >= at);
 }

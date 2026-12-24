@@ -14,10 +14,11 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { at, box, button, Capsule, fit, fmt, fmtCoins, hex, img, onTap, slice, text } from '../ui/kit';
 import { noAdsIcon } from '../ui/noAds';
-import { buyProduct, canRestorePurchases, coinsFly, onSale, priceOf, restorePurchases } from '../ui/popups';
+import { coinsFly } from '../ui/popups';
 import { Screen } from '../ui/screen';
 import type { Scroller } from '../ui/scroll';
 import { Page, enterStagger, headBottom, pageHead, pageScroller, ui } from '../ui/shell';
+import { buyProduct, canRestorePurchases, onSale, priceOf, restorePurchases } from '../ui/store';
 
 const G = 16;
 const NOADS_H = 210;

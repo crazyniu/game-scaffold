@@ -8,7 +8,8 @@ import { eco } from './helpers';
 
 class FakeStore implements SaveStore {
   disk = '';
-  launchMarkers = new Map<string, string>();
+  /** The small notes beside the save: launch marker, compared with the cloud or not */
+  notes = new Map<string, string>();
   /** 另存的坏云档原文（HOLD_KEY） */
   hold = '';
   /** 换账号时另存的上一个账号的本机存档（OTHER_KEY） */
@@ -17,7 +18,7 @@ class FakeStore implements SaveStore {
   /** 只有本机主存档写不进去（另存的照样能写） */
   diskBroken = false;
   loadData(key: string): string {
-    if (key.endsWith('_opened')) return this.launchMarkers.get(key) ?? '';
+    if (key.endsWith('_opened') || key === 'cloud') return this.notes.get(key) ?? '';
     if (key === HOLD_KEY) return this.hold;
     if (key === OTHER_KEY) return this.other;
     return this.disk;
@@ -25,7 +26,7 @@ class FakeStore implements SaveStore {
   saveData(key: string, value: string): void {
     if (this.broken) throw new Error('存储写不进去');
     if (this.diskBroken && key !== HOLD_KEY && key !== OTHER_KEY) throw new Error('主存档写不进去');
-    if (key.endsWith('_opened')) this.launchMarkers.set(key, value);
+    if (key.endsWith('_opened') || key === 'cloud') this.notes.set(key, value);
     else if (key === HOLD_KEY) this.hold = value;
     else if (key === OTHER_KEY) this.other = value;
     else this.disk = value;
@@ -42,6 +43,8 @@ function setup(): { store: FakeStore; save: Save } {
   save.data.level = 12;
   save.data.coins = 100;
   assert.ok(save.write());
+  // A device that has compared with the cloud before; a new install is made by hand where a test needs one
+  store.notes.set('cloud', JSON.stringify({ at: save.data.savedAt }));
   return { store, save };
 }
 
@@ -170,7 +173,7 @@ describe('Local launch marker', () => {
     assert.equal(onDisk(platform).savedAt, 50);
   });
 
-  it('opening alone never uploads, stamps progress, or defeats a delayed newer cloud save on the same level', () => {
+  it('opening alone never uploads, stamps progress, or beats a newer cloud save that comes late on the same level', () => {
     const platform = new FakeStore();
     platform.disk = JSON.stringify(otherDevice(6, 100, 100));
     const save = new Save(platform);
@@ -180,18 +183,20 @@ describe('Local launch marker', () => {
     save.recordLaunch();
     assert.equal(save.data.savedAt, 100);
     assert.equal(onDisk(platform).savedAt, 100);
-    assert.deepEqual(cloud.pushed, []);
+    assert.equal(cloud.pushed.length, 0);
     cloud.send(otherDevice(6, 400, 200));
     assert.equal(save.data.coins, 400);
     assert.equal(save.data.savedAt, 200);
-    assert.deepEqual(cloud.pushed, []);
+    // Uploaded once as it came, so that nothing older stays queued in native code
+    assert.deepEqual(cloud.pushed.map((d) => d.coins), [400]);
   });
 });
 
 describe('云存档：已确认空槽', () => {
-  it('重启后补传已落盘的档，原时间和临时试玩进度不受影响', () => {
+  it('after a restart the save on disk goes up as it is; its time and the sandbox stay as they are', () => {
     const { store } = setup();
     const original = onDisk(store);
+    const { playing: _playing, ...uploaded } = original;
     const save = new Save(store);
     save.load(ECO, { boost: false, level: 0 });
     const cloud = new FakeCloud();
@@ -199,7 +204,7 @@ describe('云存档：已确认空槽', () => {
     save.sandbox();
     save.data.level = 99;
     cloud.send('');
-    assert.deepEqual(cloud.pushed, [original]);
+    assert.deepEqual(cloud.pushed, [uploaded], 'without the unfinished level');
     assert.deepEqual(onDisk(store), original);
     assert.equal(save.data.level, 99);
   });
@@ -227,7 +232,7 @@ describe('云存档：已确认空槽', () => {
 });
 
 describe('云存档：挑哪份（docs/04 第 6 节）', () => {
-  it('重装后本机是新档、云端进度大：换上云端的，设置留本机的，写进本机，不再推回去', () => {
+  it('after a reinstall the further cloud copy is taken and written, settings stay the device\'s', () => {
     const store = new FakeStore();
     const save = new Save(store);
     save.load(ECO, { boost: false, level: 0 });
@@ -242,7 +247,7 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
     assert.equal(save.data.settings.music, false, '设置是这台设备的');
     assert.equal(onDisk(store).level, 50);
     assert.equal(restored, 1);
-    assert.equal(cloud.pushed.length, 0);
+    assert.deepEqual(cloud.pushed.map((d) => [d.level, d.coins]), [[50, 800]]);
   });
 
   it('本机进度大：不换，把本机的推上去', () => {
@@ -318,7 +323,7 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
     assert.equal(save.data.level, 20);
   });
 
-  it('坏档（解析不了、版本更旧、字段不对）：不用，原文另存进本机，再推本机这份、请原生换掉那一份（issue #7）', () => {
+  it('a broken copy (no JSON, older version, a wrong field and not further): kept aside as text, then ours replaces it (issue #7)', () => {
     const { store, save } = setup();
     const cloud = new FakeCloud();
     save.attachCloud(cloud);
@@ -331,7 +336,7 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
     cloud.send(torn);
     assert.equal((JSON.parse(store.hold) as string[]).length, 1, '同一份不另存第二次');
     const old = JSON.stringify({ ...(otherDevice(30, 0, 1) as object), version: 0 });
-    const typed = JSON.stringify({ ...(otherDevice(30, 0, 1) as object), coins: 'x' });
+    const typed = JSON.stringify({ ...(otherDevice(12, 0, 1) as object), coins: 'x' });
     cloud.send(old);
     cloud.send(typed);
     assert.deepEqual(JSON.parse(store.hold), [torn, old, typed], '不一样的各存一份，不互相覆盖');
@@ -437,14 +442,25 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
     assert.deepEqual([save.data.level, save.data.coins], [13, 50], '后到的更好就换成它');
   });
 
-  it('云端那份有字段类型不对：整份不用', () => {
-    for (const broken of [{ coins: '60' }, { coins: null }, { coins: -5 }, { level: '99' }, { savedAt: 'x' }, { tools: { shuffle: '3' } }, { signin: { count: null, lastDay: -1, claims: 0 } }]) {
-      const { save } = setup();
+  it('a further cloud copy with a wrong field is taken with that field repaired, its text kept nowhere', () => {
+    for (const broken of [{ coins: '60' }, { coins: null }, { coins: -5 }, { savedAt: 'x' }, { tools: { shuffle: '3' } }, { signin: { count: null, lastDay: -1, claims: 0 } }]) {
+      const { store, save } = setup();
       const cloud = new FakeCloud();
       save.attachCloud(cloud);
       cloud.send({ ...(otherDevice(99, 20, Date.now() + 1000) as object), ...broken });
-      assert.deepEqual([save.data.level, save.data.coins], [12, 100], JSON.stringify(broken));
+      assert.equal(save.data.level, 99, JSON.stringify(broken));
+      assert.ok(Number.isInteger(save.data.coins) && save.data.coins >= 0, JSON.stringify(broken));
+      assert.equal(store.hold, '');
     }
+  });
+
+  it('a cloud copy whose level can not be read is not taken', () => {
+    const { store, save } = setup();
+    const cloud = new FakeCloud();
+    save.attachCloud(cloud);
+    cloud.send({ ...(otherDevice(99, 20, Date.now() + 1000) as object), level: 'x' });
+    assert.deepEqual([save.data.level, save.data.coins], [12, 100]);
+    assert.equal((JSON.parse(store.hold) as string[]).length, 1);
   });
 
   it('云端那份少几个字段（旧客户端存的）：照样用，缺的补默认值', () => {
@@ -469,6 +485,39 @@ describe('云存档：挑哪份（docs/04 第 6 节）', () => {
     const last = cloud.pushed[cloud.pushed.length - 1];
     assert.equal(last.level, 12);
     assert.equal(last.coins, 7);
+  });
+});
+
+describe('Cloud save: a device that has never compared with the cloud', () => {
+  /** New install that has played a little before the cloud answers */
+  function fresh(): { save: Save; cloud: FakeCloud } {
+    const save = new Save(new FakeStore());
+    save.load(ECO, { boost: false, level: 0 });
+    const cloud = new FakeCloud();
+    save.attachCloud(cloud);
+    save.data.coins = 40;
+    save.write();
+    return { save, cloud };
+  }
+
+  it('uploads nothing until the cloud has answered', () => {
+    const { save, cloud } = fresh();
+    assert.equal(cloud.pushed.length, 0);
+    cloud.send('');
+    assert.deepEqual(cloud.pushed.map((d) => d.coins), [40]);
+    save.data.coins = 50;
+    save.write();
+    assert.equal(cloud.pushed[cloud.pushed.length - 1].coins, 50);
+  });
+
+  it('at the same level takes the cloud copy even when it is older; from then on the later one counts', () => {
+    const { save, cloud } = fresh();
+    cloud.send(otherDevice(1, 300, 5));
+    assert.equal(save.data.coins, 300);
+    save.data.coins = 310;
+    save.write();
+    cloud.send(otherDevice(1, 9, 6));
+    assert.equal(save.data.coins, 310);
   });
 });
 
@@ -510,7 +559,7 @@ describe('云存档：换了 iCloud 账号（#10 复查第 1 条）', () => {
     assert.equal(save.data.level, 5);
     assert.equal(save.data.coins, 30);
     assert.equal(cloud.claims, 1);
-    assert.equal(cloud.pushed.length, 0);
+    assert.deepEqual(cloud.pushed.map((d) => [d.level, d.coins]), [[5, 30]]);
   });
 
   it('局内先不换；等的时候来的普通云档不算；能换了再换', () => {

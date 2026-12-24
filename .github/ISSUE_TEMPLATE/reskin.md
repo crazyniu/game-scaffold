@@ -27,19 +27,20 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 ## A. Identity and start (day 1, first PR)
 
 - [ ] **A1** Code name: `game.json` `codeName`; `PREFIX` in `platform/platform{Debug,Native}.ts`; `name` in `client/package.json` and `client/build-config/*.json`
-- [ ] **A2** Demand checked before the name and theme were fixed (`tools/store/aso.py demand`, `docs/17` §2); game name in 18 languages (`game.json` `name`, string `BOOT_NAME`)
+- [ ] **A2** Demand checked before the name and theme were fixed (`tools/store/aso.py demand`, `docs/17` §2); game name in 18 languages (`game.json` `name`)
 - [ ] **A3** Package ids `game.json` `ios.bundleId`, `android.packageName`; IAP prefix `ios.iapPrefix`; version 1.0.0, build 1
 - [ ] **A6** `CLAUDE.md` top section and `README.md` rewritten; the one-page reskin brief written (`docs/16` §1)
 - [ ] **A7** `./run.sh native-apply` run and committed
 - [ ] **A8** Source identity cleared: the source game's package ids, code name, publisher, AdMob / Play / Firebase ids listed in `game.json` `release.forbiddenIds`; its `firebase/` files, signing files, store images and listing removed from the repo
 - [ ] **A9** Process docs and rules taken from the scaffold (`docs/16` §1): `CLAUDE.md` hard rules, `docs/00`, `docs/05`, `docs/06`, `docs/12`, `docs/16`, the issue templates; the source game's older copies of these removed
+- [ ] **A10** Backup on the owner's external drive as soon as the files exist: upload key and password, Firebase files, `game.local.json`, console notes and ids; the game first gets its line in the backup tool's table (`docs/06` §6.1)
 - [ ] **B6** Online levels: the source's level files published to this game's own R2 path (`./run.sh level-publish`, `--status` checked); the package ships levels 1-10
 
 ## C. Art (owner signs off C1 only)
 
 - [ ] **C1** Three concept images (home, level screen, result page; Luna, `docs/16` §2) **confirmed by the owner**; home picture = style anchor `art/style/anchor.png`
 - [ ] **C2** App icon `art/approved/logo/logo_1024.png` -> `./run.sh native-icons`
-- [ ] **C3** Loading background and logo `client/assets/boot/bg.jpg`, `logo.png`
+- [ ] **C3** Loading page: one painting with hero and title in the scene, `client/assets/boot/bg.jpg`, `bg_wide.jpg`, numbers in `picture.json` (`docs/03` §4.12)
 - [ ] **C4** Home and chapter backgrounds (`resources/ui/bg/`)
 - [ ] **C5** Home page-key and side-key icons, coin, chest and booster icons (`resources/ui/clay/ic_*`, `resources/ui/icon/*`)
 - [ ] **C7** Board pieces drawn from the level-screen concept
@@ -47,6 +48,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **C11** Never the Cocos logo: `uuid` in `client/package.json` is still the scaffold's, `client/settings/v2/packages/information.json` lies in the checkout that builds (day one; copied by hand if the repo ignores it); proof in the first package: `./run.sh release-audit <file>` says splash `custom` (`studio/README.md` step 1)
 - [ ] **C12** `./run.sh art-compress` and `./run.sh meta`; one web-build screenshot of each page compared with the concepts (self-review, `docs/16` §3); fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 - [ ] **C14** Full-screen change between levels in the game's own theme, about 1.5 s, and one short fade for every other change of page: rules in `docs/09` §5.1, frame sheet looked at
+- [ ] **C15** Notices of the fonts, sounds and libraries that stay from the source or are new, in `client/licenses/`; a bought source's fonts removed (`docs/09` §9)
 
 ## D. Copy
 
@@ -62,12 +64,12 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **F1** Firebase project, both config files in the build Mac's `firebase/` (never in Git)
 - [ ] **F2** GA4 dimensions and metrics registered (`docs/05` §7)
 - [ ] **G1** Play Games Services project, `game.json` `android.playGamesProjectId`
-- [ ] **H2** The source's IAP products created in both stores with the new prefix and every language (App Store `tools/store/asc.py setup`; Google Play after the placeholder AAB of §4 is on internal testing)
+- [ ] **H2** The source's IAP products created in both stores with the new prefix and every language (App Store `tools/store/asc.py setup`; Google Play `tools/store/play.py products` once the placeholder AAB of §4 is on internal testing)
 - [ ] **H5** `game_ui.json` `playtest` is `false`
 
 ## I. Compliance (console forms, read only)
 
-- [ ] **I2** Data-collection / tracking / ads declarations and content rating filled in both consoles to match `game.json`
+- [ ] **I2** Data-collection / tracking / ads declarations and content rating filled in both consoles to match `game.json` (Google Play data safety: `store/data_safety.csv`, `tools/store/play.py data-safety`)
 - [ ] **I5** Mainland China excluded in both stores
 
 ## J-K. Store (`docs/scaffold/13` or `docs/13`)
@@ -87,7 +89,7 @@ ATT-decline or iOS-startup checks, no Firebase DebugView. The phone is used for 
 - [ ] **L1** `game.json` has no TODO, empty value or Google sample id left
 - [ ] **L2** `./package.sh` builds IPA and AAB without a stop: missing items, version against `store/uploads.txt`, signing key, and the release audit it runs on both files (splash `custom`, no test switch, real ad units, no foreign id)
 - [ ] **L3** The owner played the test build on their phone (`./package.sh` 2 -> 5, then `./run.sh phone-install`; no TestFlight) and accepted it
-- [ ] **L5** Submitted to both stores, with the first purchases in the same App Store submission (`docs/12` §4); every upload has its line in `store/uploads.txt`; the repo is private and listed in `REPOS` in `~/.claude/tools/repo-ci.sh` (`docs/05` §4)
+- [ ] **L5** Submitted to both stores, with the first purchases in the same App Store submission (`docs/12` §4); every upload has its line in `store/uploads.txt`; the repo is private and listed in `REPOS` in `~/.claude/tools/repo-ci.sh` (`docs/05` §4); the backup of A10 run once more before the submission is reported as done
 
 ## After launch (not counted by `setup-left`, never blocks submission)
 

@@ -32,15 +32,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_listing  # noqa: E402
+import game as this  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = this.ROOT
 CACHE = ROOT / 'store/.aso-cache'
 RANKS = ROOT / 'store/aso-ranks'
 WEEK = 7 * 86400
 UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 # listing language -> (country, Google Play hl, Apple storefront; None = no App Store there)
 MARKETS = {
-    'en': ('us', 'en', 143441), 'es_MX': ('mx', 'es-419', 143468), 'es': ('es', 'es', 143454),
+    'en': ('us', 'en', 143441), 'en_GB': ('gb', 'en-GB', 143444), 'es_MX': ('mx', 'es-419', 143468), 'es': ('es', 'es', 143454),
     'zh_CN': ('sg', 'zh-CN', 143464), 'zh_TW': ('tw', 'zh-TW', 143470), 'ja': ('jp', 'ja', 143462),
     'ko': ('kr', 'ko', 143466), 'de': ('de', 'de', 143443), 'fr': ('fr', 'fr', 143442), 'pt': ('br', 'pt-BR', 143503),
     'it': ('it', 'it', 143450), 'ru': ('ru', 'ru', 143469), 'tr': ('tr', 'tr', 143480), 'id': ('id', 'id', 143476),
@@ -258,8 +259,7 @@ def demand(lang: str, words: list) -> int:
 
 
 def brand() -> set:
-    g = json.loads((ROOT / 'game.json').read_text(encoding='utf-8'))
-    return {norm(v) for v in g['name'].values()}
+    return {norm(v) for v in this.game()['name'].values()}
 
 
 def name_parts(phrases: list) -> list:
@@ -299,10 +299,10 @@ def check(langs: list) -> int:
 
 
 def rank(langs: list, save: bool) -> int:
-    g, todo = json.loads((ROOT / 'game.json').read_text(encoding='utf-8')), terms()
-    ios_id = str(json.loads((ROOT / 'store/aso.json').read_text(encoding='utf-8')).get('appStoreId') or '')
+    todo, package = terms(), this.package_name()
+    ios_id = str(this.game()['ios'].get('appStoreId') or '')
     if not ios_id:
-        print('! store/aso.json "appStoreId" is empty: only Google Play is measured')
+        print('! ios.appStoreId is empty (game.local.json): only Google Play is measured')
     saved = sorted(RANKS.glob('*.json')) if RANKS.exists() else []
     today = f'{datetime.date.today()}'
     last = json.loads(saved[-1].read_text(encoding='utf-8')) if saved else {}
@@ -317,7 +317,7 @@ def rank(langs: list, save: bool) -> int:
     print('| Market | Term | Google Play | App Store |\n|---|---|---|---|')
     for lang in pick(langs, todo):
         ts = todo[lang]
-        play = [place(r, g['android']['packageName']) for r in ask([(play_search, lang, t) for t in ts], 4)]
+        play = [place(r, package) for r in ask([(play_search, lang, t) for t in ts], 4)]
         ios = [place(r, ios_id) for r in ask([(apple_search, lang, t) for t in ts], 2)] if ios_id and MARKETS[lang][2] else ['-'] * len(ts)
         for t, p, a in zip(ts, play, ios):
             now.setdefault(lang, {})[t] = {'play': p, 'ios': a}

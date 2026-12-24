@@ -13,6 +13,9 @@
 //   game.banner  {load: true}（后台拉，不显示）、{show: true | false}
 //                                          game.banner   {space: 拉好了，上沿离屏幕底边占屏幕高的几分之几；0 = 没拉到}
 //   game.vibrate {kind}
+//   game.review  {} (the system's own rating card; no reply)
+//   game.cloudsignin {} (Android: the Play Games sign-in, shown once in a player's life)
+//                                          game.cloudsignin {asked: the screen came up now, ok: signed in now, before: asked at an earlier time}
 //   game.privacy {}（打开隐私选项：欧洲等地的广告同意设置）  game.privacy {ok: 表单打开了没有}（脚本这边不等它）
 //   game.web     {url}（在应用里打开一个网页：iOS 是 Safari 视图，Android 是浏览器的 Custom Tab，没有就用浏览器）
 //   game.track   {name, params}（统计事件，记进 Firebase Analytics；包里没有 Firebase 时原生直接丢掉。收不收、每条都带的构建号由原生启动时定好，docs/10 第 5.1 节）
@@ -39,6 +42,7 @@ import { native, sys } from 'cc';
 import { DEBUG } from 'cc/env';
 import { AdResult, Capability, IapItem, InterstitialResult, PlatformBase, PurchaseResult, VibrateKind } from './platformBase';
 import type { RankList } from '../core/meta/rank';
+import { NativeReplies } from './nativeReplies';
 import { rankReply } from './rankReply';
 import { adUnits, GamesIds, loadPlatformConfig, PlatformConfig } from './platformConfig';
 
@@ -57,6 +61,7 @@ const EV = {
   vibrate: 'game.vibrate',
   privacy: 'game.privacy',
   web: 'game.web',
+  leave: 'game.leave',
   track: 'game.track',
   userprop: 'game.userprop',
   error: 'game.error',
@@ -70,6 +75,8 @@ const EV = {
   cloud: 'game.cloud',
   cloudsave: 'game.cloudsave',
   cloudclaim: 'game.cloudclaim',
+  cloudsignin: 'game.cloudsignin',
+  review: 'game.review',
   rankload: 'game.rankload',
   rank: 'game.rank',
   ranksignin: 'game.ranksignin',
@@ -131,10 +138,8 @@ export class PlatformNative extends PlatformBase {
   private iapCanRetry = true;
   /** 这次启动里发了货、写进本机了的付款单号：付款结果回 ok 时对上了才算到账 */
   private paidSaved = new Set<string>();
-  /** 正等着原生回复的请求：事件名 → 收到回复怎么办 */
-  private waiting = new Map<string, (reply: Record<string, unknown>) => void>();
-  /** 等太久已经往下走了的请求：晚到的回复交给它，不丢掉 */
-  private late = new Map<string, (reply: Record<string, unknown>) => void>();
+  /** Questions to the native side and their answers, paired (nativeReplies.ts) */
+  private replies = new NativeReplies((ev, payload) => native.jsbBridgeWrapper.dispatchEventToNative(ev, payload));
   private errorsSent = new Set<string>();
   /** 云存档：存档服务接上之前到的那份先留着，接上时交过去 */
   private cloudText: string | null = null;
@@ -159,8 +164,33 @@ export class PlatformNative extends PlatformBase {
     return DEBUG || this.cfg?.testCheats === true;
   }
 
+  private launch: Record<string, string> | null = null;
+
+  /**
+   * Test packages only: launch flags for one start (the web build's ?page=store&level=12) that a tool on the Mac wrote into the save under
+   * the key `launch`, because an iPhone cannot be tapped from there (docs/05 section 9). Read once and removed, the next start is normal
+   */
+  override launchQuery(): Record<string, string> {
+    if (this.launch) return this.launch;
+    this.launch = {};
+    if (!this.testCheats()) return this.launch;
+    const raw = this.loadData('launch');
+    if (!raw) return this.launch;
+    sys.localStorage.removeItem(this.storeKey('launch'));
+    // As ./run.sh real: coins and boosters are only filled up when the flags ask for it
+    this.launch.real = '1';
+    for (const part of raw.split('&')) {
+      const i = part.indexOf('=');
+      if (i > 0) this.launch[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1));
+    }
+    return this.launch;
+  }
+
+  override leaveApp(): void {
+    if (this.id === 'android') native.jsbBridgeWrapper.dispatchEventToNative(EV.leave, '');
+  }
+
   override async init(): Promise<void> {
-    this.catchErrors();
     this.cfg = await loadPlatformConfig();
     if (this.cfg.languages?.app?.length) this.languages = this.cfg.languages.app;
     const bridge = native.jsbBridgeWrapper;
@@ -234,38 +264,10 @@ export class PlatformNative extends PlatformBase {
       this.rankWaiting.delete(req);
       done?.(r);
     });
-    for (const ev of [EV.rewarded, EV.interstitial, EV.buy, EV.restore, EV.ranksignin]) {
-      bridge.addNativeEventListener(ev, (arg: string) => {
-        const done = this.waiting.get(ev) ?? this.late.get(ev);
-        this.waiting.delete(ev);
-        this.late.delete(ev);
-        done?.(parse(arg));
-      });
+    for (const ev of [EV.rewarded, EV.interstitial, EV.buy, EV.restore, EV.ranksignin, EV.cloudsignin]) {
+      bridge.addNativeEventListener(ev, (arg: string) => this.replies.receive(ev, parse(arg)));
     }
     bridge.dispatchEventToNative(EV.init, JSON.stringify({ ads: adUnits(this.cfg, this.id) }));
-  }
-
-  /**
-   * 发一个事件，等同名的回复。同一种请求同时只有一个（广告一次只播一个），上一个还没回就返回 { busy: true }。
-   * timeoutSec 是 0 就不限时；等太久返回 { timeout: true }，之后才到的回复交给 late
-   */
-  private ask(ev: string, payload: Record<string, unknown>, timeoutSec = 0, late?: (reply: Record<string, unknown>) => void): Promise<Record<string, unknown>> {
-    return new Promise((resolve) => {
-      if (this.waiting.has(ev)) { resolve({ busy: true }); return; }
-      this.late.delete(ev);
-      const timer = timeoutSec > 0
-        ? setTimeout(() => {
-            this.waiting.delete(ev);
-            if (late) this.late.set(ev, late);
-            resolve({ timeout: true });
-          }, timeoutSec * 1000)
-        : null;
-      this.waiting.set(ev, (reply) => {
-        if (timer !== null) clearTimeout(timer);
-        resolve(reply);
-      });
-      native.jsbBridgeWrapper.dispatchEventToNative(ev, JSON.stringify(payload));
-    });
   }
 
   override adsAvailable(): boolean {
@@ -274,7 +276,7 @@ export class PlatformNative extends PlatformBase {
 
   override async showRewarded(placement: string): Promise<AdResult> {
     if (!this.ready) return 'not_ready';
-    const { busy, result } = await this.ask(EV.rewarded, { placement });
+    const { busy, result } = await this.replies.ask(EV.rewarded, { placement });
     if (busy === true) return 'busy';
     return result === 'done' || result === 'skipped' || result === 'not_ready' ? result : 'show_failed';
   }
@@ -293,7 +295,7 @@ export class PlatformNative extends PlatformBase {
       if (this.canAsk) native.jsbBridgeWrapper.dispatchEventToNative(EV.interload, '{}');
       return 'none';
     }
-    const { shown, timeout } = await this.ask(EV.interstitial, { placement }, INTERSTITIAL_TIMEOUT, (r) => {
+    const { shown, timeout } = await this.replies.ask(EV.interstitial, { placement }, INTERSTITIAL_TIMEOUT, (r) => {
       if (r.shown === true) late?.();
     });
     if (timeout === true) return 'timeout';
@@ -396,7 +398,7 @@ export class PlatformNative extends PlatformBase {
 
   override async purchase(id: string): Promise<PurchaseResult> {
     if (!this.prices[id]) return 'fail';
-    const r = await this.ask(EV.buy, { id: this.toStoreId(id) }, BUY_TIMEOUT);
+    const r = await this.replies.ask(EV.buy, { id: this.toStoreId(id) }, BUY_TIMEOUT);
     const what = r.result;
     // 付成了：原生先交货（game.iapgot）再回结果。这一笔没写进本机（写存档失败）就按处理中说，下次启动、回到前台再交
     if (what === 'ok') return this.paidSaved.has(String(r.token ?? '')) ? 'ok' : 'pending';
@@ -404,7 +406,7 @@ export class PlatformNative extends PlatformBase {
   }
 
   override async restorePurchases(): Promise<boolean> {
-    const r = await this.ask(EV.restore, {}, BUY_TIMEOUT);
+    const r = await this.replies.ask(EV.restore, {}, BUY_TIMEOUT);
     return r.ok === true;
   }
 
@@ -426,11 +428,12 @@ export class PlatformNative extends PlatformBase {
    * 脚本里没接住的错误（包括没人接的 Promise 失败）：引擎在原生那头抓到后调全局的 __errorHandler(文件, 行, 消息, 调用栈)，
    * 转给原生记进崩溃报告。同一个错误只报一次，一次启动最多报 ERROR_MAX 个
    */
-  private catchErrors(): void {
+  override watchErrors(report: (kind: 'error' | 'promise', e: unknown) => void): void {
     const g = globalThis as unknown as { __errorHandler?: (file: string, line: number, message: string, stack: string) => void };
     const previous = g.__errorHandler;
     g.__errorHandler = (file, line, message, stack) => {
       previous?.(file, line, message, stack);
+      report('error', { message, stack, location: `${file}:${line}` });
       const msg = String(message ?? '').trim();
       const key = `${msg}|${String(stack ?? '').split('\n')[1] ?? ''}`;
       if (this.errorsSent.has(key) || this.errorsSent.size >= ERROR_MAX) return;
@@ -456,7 +459,6 @@ export class PlatformNative extends PlatformBase {
     sys.localStorage.setItem(this.storeKey(key), value);
   }
 
-  /** 这一端开了云存档（没开的话原生那头没有它，不用每次写存档都把整份传过去） */
   /**
    * 云存档只在上架包（IPA、AAB，release）里接：测试包和上架包同一个包名、同一个 iCloud 键 / Play 游戏项目，
    * 调试页的作弊键、跳关改的进度不能推到正式云档，也不拉正式云档下来。云存档在 TestFlight / Play 内测上验
@@ -480,6 +482,16 @@ export class PlatformNative extends PlatformBase {
 
   override cloudSave(text: string, progress: number, replace?: string): void {
     if (this.hasCloud) native.jsbBridgeWrapper.dispatchEventToNative(EV.cloudsave, JSON.stringify({ data: text, progress, replace }));
+  }
+
+  override async cloudSignIn(): Promise<{ asked: boolean; ok: boolean; before?: boolean }> {
+    if (!this.hasCapability('cloud_signin')) return { asked: false, ok: false };
+    const r = await this.replies.ask(EV.cloudsignin, {});
+    return { asked: r.asked === true, ok: r.ok === true, before: r.before === true };
+  }
+
+  override requestReview(): void {
+    native.jsbBridgeWrapper.dispatchEventToNative(EV.review, '{}');
   }
 
   /** 这一端的排行榜、成就在平台后台的编号（没配是空的） */
@@ -514,7 +526,7 @@ export class PlatformNative extends PlatformBase {
 
   override async rankSignIn(): Promise<boolean> {
     if (!this.rankLive) return false;
-    const r = await this.ask(EV.ranksignin, {}, RANK_SIGN_IN_TIMEOUT);
+    const r = await this.replies.ask(EV.ranksignin, {}, RANK_SIGN_IN_TIMEOUT);
     return r.ok === true;
   }
 
@@ -533,6 +545,8 @@ export class PlatformNative extends PlatformBase {
   override hasCapability(cap: Capability): boolean {
     if (cap === 'ads') return this.hasAds();
     if (cap === 'leaderboard') return this.rankLive;
+    if (cap === 'cloud_save') return this.hasCloud;
+    if (cap === 'cloud_signin') return this.id === 'android' && this.hasCloud;
     // 隐私选项入口：有广告、而且 UMP 说这个用户需要（欧洲等地）才出；有广告就出的话，台湾等地的玩家看到一个点了没反应的按钮
     if (cap === 'privacy_options') return this.hasAds() && this.privacyRequired;
     // 广告测试页：入口只在测试模式里出（devtools/testMode.ts；上架包没有测试模式），测试包里能看原生广告状态
@@ -543,7 +557,7 @@ export class PlatformNative extends PlatformBase {
     // 充值：商店查到价钱了才算能用
     if (cap === 'iap_restore') return true;
     if (cap === 'iap') return Object.keys(this.prices).length > 0;
-    return cap === 'vibrate';
+    return cap === 'vibrate' || cap === 'review';
   }
 
   override adStatus(): string[] {

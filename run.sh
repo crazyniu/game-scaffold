@@ -85,6 +85,9 @@ Development (Linux or CI, Node 22+):
   level-publish [--to N] [--total N] [--dry-run] [--status] [--live V]
                         Online levels (docs/15): run the level checks, then upload the level files to R2 as packs +
                         manifest (only changed packs); --status shows the live version, --live V rolls back or forward
+  level-readback [levels] --app=<commit> [--from=V]
+                        Read the published levels with the loader and rules of the app in the store: every level is this
+                        repo's file and is won by its solution; --from: also on a device that holds version V
   board-build [from] [to] [--tries N] [--missing | --remake | --copies | --failing]
                         Shared tap-out board (boards/tapout): build version-2 levels from curriculum.json and the
                         source layouts; every level passes the board checks (boards/tapout/README.md "Making levels")
@@ -505,6 +508,10 @@ case "$cmd" in
       *) "$0" level-verify ;;
     esac
     (cd client && npx tsx tools/level/publish.ts "$@")
+    ;;
+  level-readback)
+    need_node_modules
+    (cd client && npx tsx tools/level/readback.ts "$@")
     ;;
   level-copies)
     # Which levels are copies of which, from the files (docs/02 6.0.1); fails with --gap=N when a board comes back sooner

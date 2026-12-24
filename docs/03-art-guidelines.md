@@ -36,7 +36,7 @@ The scaffold UI is **flat solid colour** (rejected: glossy jelly, full-width dar
 | Hero of home | 1100 x 1000, its foot on the lower edge | PNG transparent, 256 colours | `resources/ui/home/hero.png` |
 | Play key | 1800 x 444 (600 x 148 shown), an object of the game's world without words: the code writes "Level N" | PNG transparent, 256 colours | `resources/ui/home/play.png` (the scaffold's plain one comes from `flat_skin.py`) |
 | Home shortcuts, chapter bar's sign | 240-384 square (shown 122), matte toy without a plate | PNG transparent, 256 colours | `resources/ui/clay/ic_*.png`; `ic_levels.png` stands in the chapter bar |
-| Loading background, logo | 750 x 1334 / ~900 x 360 | JPG / PNG | `client/assets/boot/` (ships in the install package; keep small) |
+| Loading page, tall and wide (§4.12) | ~9:19.5 and ~3:4, about 100 KB each | JPG | `client/assets/boot/` (ships in the install package; keep small) |
 | App icon | 1024 x 1024 | PNG | `art/approved/logo/logo_1024.png` -> `./run.sh native-icons` makes all platform sizes and the store icons. Optional Android adaptive layers `icon_fg_1024.png` / `icon_bg_1024.png` in the same folder (108 dp = 1024 px, keep the subject inside the centre 66 dp circle); `tools/native/icon_layers.py` builds all three from a mascot cut-out `icon_mascot.png`. The iOS launch screen colour comes from `studio/make.py` |
 | Flat UI parts | Code-drawn | PNG | `resources/ui/skin/f_*`, `j_btn_*`, `python3 tools/art/flat_skin.py` |
 | Effect bits (glow, rings, stars, confetti) | Code-drawn (SVG) | PNG | `resources/ui/kit/`, `node client/tools/art/kit.mjs` |
@@ -118,6 +118,15 @@ The hand that shows where to tap (tutorial finger, hint paw, glove, a hand on a 
 - **Brief**: "seen from the BACK of the hand, palm facing away from the viewer; the other fingers fold away behind and are hidden; NO curled fingers in front, NO palm, NO paw pads; matte, NO gloss, NO white highlight". Luna often draws the palm side although the brief says "from the back": run it three times and look at each at large size before cutting.
 - **Place**: only the fingertip touches the piece, from the side where nothing is to be read (often from the right, level); no sign, number or face the lesson is about lies under it. While the result shows (a tag falls, a cover opens) the hand is gone for about a second.
 - The scaffold's glove (`resources/ui/skin/j_finger.png`) lies the right way round. A new game or reskin draws its own hand in its own material and checks it against this list.
+
+## 4.12 The loading page: one painting (owner 2026-12-24)
+
+Owner on a loading page put together from the home background and the word mark: 「启动页面图片是有问题的，现在咱们是拼凑的一张图」. Without the hero that is an empty meadow in three flat bands.
+
+- **One picture painted as a whole for this page**: the hero in action in the game's world, big, with the game's pieces, and the title painted into the same scene (same light, same depth).
+- Title and hero stand in the middle part that every screen shows; calm ground only at the lower edge, where the bar and the tip lie.
+- Two files, the wide one drawn with the tall one as reference: `client/assets/boot/bg.jpg` (about 9:19.5) and `bg_wide.jpg` (about 3:4), JPEG, about 100 KB each: they are in the first bundle. Then measure `from` and `to` of each and write them into `boot/picture.json` (`docs/09` §9).
+- Look at it on a notch phone, 375 x 667 and a tablet before it is wired in. The scaffold's two are neutral placeholders.
 
 ## 5.0 Building a screen to an approved concept image (Yarn Sort, owner 2026-12-14)
 

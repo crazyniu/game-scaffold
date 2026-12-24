@@ -31,6 +31,8 @@ List in `config/home.json` -> `store/achievement-names.csv` -> `store/achievemen
 
 ## App Store Connect
 
+**The two leaderboards: `python3 tools/store/gamecenter.py`** (dry run), then `--apply`, on the Mac with the App Store key: it creates the Game Center detail and both boards with their names from `store/leaderboards.csv`, adds missing languages and prints the ids. Icons and achievements are not in it; what follows is for them and for the background.
+
 Use the owner's logged-in browser to call the console's own API (paths starting with `/iris/`, same shape as the App Store Connect API; every browser use needs the owner's okay). Game Center uses the v2 endpoints (v1 leaderboard / achievement creation is retired).
 
 - If the app never had Game Center, create `gameCenterDetails` first.

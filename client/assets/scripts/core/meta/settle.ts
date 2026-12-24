@@ -1,5 +1,6 @@
 // 过关结算。把基础金币、连击金币、重玩限额、进度推进、技能解锁、进度宝箱一次算完。
 import type { EconomyConfig } from '../config';
+import { starCoins, type Stars, starsFor } from '../play/stars';
 import { bestBonusFor } from './combo';
 import * as Daily from './daily';
 import * as Milestones from './milestones';
@@ -14,6 +15,8 @@ export interface WinArgs {
   day: number;
   combo_coins?: number;
   best_combo?: number;
+  /** Mistakes, for the stars (economy.json `stars`; a game without them ignores this) */
+  wrong?: number;
 }
 
 export interface WinResult {
@@ -22,7 +25,10 @@ export interface WinResult {
   coins_base: number;
   coins_combo: number;
   coins_best: number;
+  /** What the stars added (0 without stars) */
+  coins_stars: number;
   coins: number;
+  stars?: Stars;
   level_up: boolean;
   new_skills: string[];
   /** 第一次过了礼包关送的技能（docs/01）；没送就没有这一项 */
@@ -47,16 +53,20 @@ export function win(save: SaveData, eco: EconomyConfig, args: WinArgs): WinResul
     coins_base: 0,
     coins_combo: 0,
     coins_best: 0,
+    coins_stars: 0,
     coins: 0,
     level_up: false,
     new_skills: [],
     milestone: 0,
   };
+  const stars = starsFor(eco, args.wrong ?? 0);
+  if (stars) res.stars = stars;
   if (rewarded) {
     res.coins_base = args.boss ? (eco.bossCoins ?? eco.challengeCoins) : args.challenge ? eco.challengeCoins : eco.levelCoins;
     res.coins_combo = Math.trunc(args.combo_coins ?? 0);
     res.coins_best = bestBonusFor(Math.trunc(args.best_combo ?? 0), eco.combo);
-    res.coins = res.coins_base + res.coins_combo + res.coins_best;
+    res.coins_stars = starCoins(eco, stars, res.coins_base);
+    res.coins = res.coins_base + res.coins_combo + res.coins_best + res.coins_stars;
     save.coins += res.coins;
   }
   // 连败记录只在过了那一关时清：重玩旧关过了不清，回到卡住的进度关照样是降难度的版本

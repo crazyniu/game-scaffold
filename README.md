@@ -55,8 +55,8 @@ What no live game used went out on 2026-12-24 (WeChat build, lives, tasks, wheel
 
 ## Placeholders
 
-Sample pieces, backgrounds, logo and app icon are generated placeholders, the game name is "My Game", ad units in `game.json` are Google's official test IDs, the package is `com.example.mygame`. A new game replaces all of them (`docs/00` steps 1 and 5; every item is in the checklist issue).
+Sample pieces, backgrounds, loading page and app icon are generated placeholders, the game name is "My Game", ad units in `game.json` are Google's official test IDs, the package is `com.example.mygame`. A new game replaces all of them (`docs/00` steps 1 and 5; every item is in the checklist issue).
 
 ## Licences
 
-Fonts: Jingnan Maiyuan (SIL OFL, `client/licenses/`); Korean font: Resource Han Rounded (OFL). Sounds: self-synthesised, FluidR3_GM (MIT), Kenney (CC0); licences in `client/tools/audio/`.
+The notices of all fonts, sounds, SDKs and the engine lie in `client/licenses/` and show in the game's settings (`docs/09` §9). Fonts: Jingnan Maiyuan, Resource Han Rounded, Baloo 2, Nunito, Mitr, Noto Sans Bengali (all SIL OFL). Sounds: self-synthesised, FluidR3_GM (MIT), Kenney (CC0).

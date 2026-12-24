@@ -55,7 +55,8 @@ Manifest:
 - **Startup.** The committed manifest is read from the device. After the save loads, `refresh()` runs in the background:
   1. Download the manifest.
   2. Download every pack not stored yet, the pack holding the player's current level first.
-  3. Commit the manifest **last**, only when every pack was stored, then remove the packs only the old manifest named. A refresh that stops half way keeps the old manifest and all its packs, so a restart never mixes versions (#219); it retries on the next launch. In this session the new manifest (total) and every new pack that came down are used right away.
+  3. Commit the manifest **last**, only when every pack was stored, then remove the packs only the old manifest named. A refresh that stops half way keeps the old manifest and all its packs, so a restart never mixes versions (#219); it retries on the next launch.
+- **One version at a time.** The session goes on with the version it has until every pack of the new one is on hand (on the device, or in memory when the storage is full), then changes over at once. Only a device with nothing to play otherwise takes the new version pack by pack: no version yet, or the player stands past the total.
 - **`App.levels.total(own)`** is the level total: the manifest's, else `bundled` (10). `own` is returned only when the game doesn't read levels online. Use it everywhere the game used its config's level count: map, level select, "all cleared", loops.
 - **`App.levels.level<T>(name)`** returns one level file, trying these in order:
   1. The stored pack: the one the manifest in use names, else the committed manifest's (older) one.
@@ -63,7 +64,7 @@ Manifest:
   3. Download its pack now (6 s timeout).
   4. `null`: not available yet. The game handles it like the level past the total.
 - **`App.levels.ensure(level, own)`**: call it when the player goes to a level past the total. It asks the server again (at most once a minute) and resolves to the total afterwards.
-- **`App.levels.onChange(cb)`**: fires when a new manifest arrives (new total) and again when new packs came down (changed levels). Pages showing the total refresh on their next open; nothing else needs it.
+- **`App.levels.onChange(cb)`**: fires when another version is in use (new total, changed levels), and when more packs of the version in use came down. Pages showing the total refresh on their next open; nothing else needs it.
 - **Past the total** is each game's own rule, written in its `docs/01`: an "all cleared / more levels soon" state, or replaying earlier levels in a loop. It must work offline. It must not dead-end: the next launch with network brings new levels.
 - **HTTP**: `platform.httpGet(url)`: XMLHttpRequest on web and native.
 - **Storage**: about 1.5 KB per level minified (500 levels ≈ 750 KB). Native storage has no practical limit. If a web build's storage is full, the levels stay in memory for the session.
@@ -94,10 +95,22 @@ Manifest:
   5. Spot-check on the web build: a fresh profile against the live bucket, where the level number and the total come from R2.
 - **Fixing a level a player is in the middle of**: the device keeps its current board until the level is restarted. Fixed levels never change a save; progress is a level number.
 
+**Read back after every publish** and after a new app version is live:
+
+```bash
+./run.sh level-readback --app=<commit>            # every published level, with the loader and the rules of that commit
+./run.sh level-readback 1-50 --app=<commit> --from=3   # these levels, also on a device that already holds version 3
+```
+
+`<commit>` is the one the app in the store was built from, so an old app that still reads this folder is looked at with its own code. Every level must be the file in the repo and be won by its solution. It only reads the public address: no credentials, no level is changed.
+
+`--out <folder>` publishes into a folder instead of the bucket (no network, no credentials): `client/tests/publish.test.ts` runs publish and readback that way.
+
 ## 6. A new puzzle game
 
 1. Set `game.json` `onlineLevels`: `enabled: true`, `rules: 1`, `bundled: 10`. `codeName` is the bucket folder (`a-z0-9-`). Run `./run.sh native-apply`.
 2. Load level files through `App.levels.level(name)` instead of `loadJson('config/levels/…')`. Take the total from `App.levels.total(own)`.
-3. Decide what happens past the total (§3) and write it in `docs/01`.
-4. Make levels 1–10, pass the level checks, `./run.sh level-publish`.
-5. After launch, add levels in batches: generate, check, publish. No app update needed while the rules version stays the same.
+3. Give `LevelStore` the game's own look at a level file (4th argument, `LevelCheck`, in `services/app.ts`): right number, every field there, only pieces this app version knows. A pack with one bad file then counts as not downloaded, and the player keeps the version before. Put the game's rules into `client/tools/level/check.ts` (the solution wins); `level-verify` and `level-readback` both use it.
+4. Decide what happens past the total (§3) and write it in `docs/01`.
+5. Make levels 1–10, pass the level checks, `./run.sh level-publish`, `./run.sh level-readback`.
+6. After launch, add levels in batches: generate, check, publish. No app update needed while the rules version stays the same.

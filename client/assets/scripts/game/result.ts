@@ -50,7 +50,12 @@ export class ResultPage extends Page {
     // Keep the timer outside content that is rebuilt on resize, but tied to this visit.
     const current = (): boolean => this.node.isValid && this.visit === visit;
     fx.delay(ui.fx, SETTLED, () => {
-      if (current()) Flow.autoNext(d, current);
+      if (!current()) return;
+      Flow.autoNext(d, current);
+      Flow.askCloud(d);
+    });
+    fx.delay(ui.fx, App.config.ads.review?.delaySeconds ?? SETTLED, () => {
+      if (current()) Flow.askReview(d);
     });
   }
 

@@ -46,8 +46,10 @@
   "privacyPolicy": "https://littlejoy.dev/privacy/",
   "discord": "https://littlejoy.dev/discord",
   "levelLab": true,
-  "testCheats": false,
   "storeRelease": false,
+  "testCheats": false,
+  "testMode": true,
+  "testOpen": false,
   "ads": {
     "ios": {
       "rewarded": "ca-app-pub-3940256099942544/1712485313",

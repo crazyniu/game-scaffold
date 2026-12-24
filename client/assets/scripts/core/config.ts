@@ -1,5 +1,7 @@
 import type { AchievementsConfig } from './meta/achievements';
-import type { SideConfig } from './meta/home';
+import type { DailyGiftConfig } from './meta/dailyGift';
+import type { FreeGiftsConfig } from './meta/freeGifts';
+import type { MarketConfig } from './meta/market';
 import type { RankConfig } from './meta/rank';
 // 配置表的类型。数值只在 assets/resources/config/*.json 里，代码不写死（CLAUDE.md 硬性约束 5）。
 
@@ -35,6 +37,11 @@ export interface EconomyConfig {
   /** 全部免费的那几关（skills.freeAllUntil 以前）某几个技能单独的每关次数上限（撤销 3 次，docs/01） */
   toolMaxFreeById?: Record<string, number>;
   adCoinMultiplier: number;
+  /**
+   * Stars on the result page; none = the game has none (the usual case). 3 stars up to wrong.three mistakes, 2 up to wrong.two, else 1;
+   * coins = part of the level's base coins on top
+   */
+  stars?: { wrong: { three: number; two: number }; coins: { three: number; two: number } };
   toolStart: Record<string, number>;
   toolPrice: Record<string, number>;
   /**
@@ -91,6 +98,20 @@ export interface AdsConfig {
     /** Seconds between the key press and the interstitial, screen locked, while the page fades out: no finger lands on the ad. None = 0.6 */
     leadSeconds?: number;
   };
+  /** The store's rating card after a win (core/meta/review.ts); none = never asked */
+  review?: ReviewConfig;
+}
+
+/** ads.json review: when a win may ask for the store's own rating card */
+export interface ReviewConfig {
+  minLevel: number;
+  /** Asks in a player's whole life; the days between two of them */
+  maxAsks: number;
+  cooldownDays: number;
+  /** Not this soon after an ad */
+  afterAdSeconds: number;
+  /** Seconds the result page has stood before it is asked */
+  delaySeconds: number;
 }
 
 /**
@@ -160,6 +181,10 @@ export interface LevelsConfig {
 export interface GameUiConfig {
   /** 进度还在第几关（含）以前：打开游戏直接进当前关，不停在主页（docs/01 第 6 节）；0 = 总是停在主页 */
   directStart?: number;
+  /** Cloud save (docs/04 §6): a new device waits at most bootWait seconds on the loading page for its cloud copy; a later one is taken on home */
+  cloud: { bootWait: number };
+  /** Android: after winning this level the player is asked once to sign in to Play Games for the cloud save (services/cloudAsk.ts); 0 = never */
+  cloudAsk: { afterLevel: number };
   /** How many chapter pictures bg/chapter_1..n there are; chapters take them in turn */
   chapterPictures: number;
   /** 试玩包：金币、技能加满，所有关都能点（真机测关卡用；上架包必须是 false，打包预检会拦，docs/10 第 9 节） */
@@ -197,8 +222,15 @@ export interface GameUiConfig {
   heroes: string[];
 }
 
+/** Pages behind the shortcuts of home's left column */
+export type SideId = 'gift' | 'market';
+/** What opens at a level of its own (boosters: economy.json `features`) */
+export type GateId = SideId | 'dailyGift';
+
 /** config/home.json: home, page keys, daily gift / free gift / market, platform boards and achievements (docs/01 §3.1, §4.14, docs/09) */
-export interface HomeConfig extends SideConfig {
+export interface HomeConfig extends DailyGiftConfig, FreeGiftsConfig, MarketConfig {
+  /** The level each entry opens at (the next level to play) */
+  open: Record<GateId, number>;
   /** Left column keys top to bottom (market, gift) */
   side: string[];
   /** Page keys in home's right column, top to bottom (store); no tab bar (owner 2026-12-18), the chapter bar opens the level select */

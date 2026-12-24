@@ -5,6 +5,7 @@ import { Combo } from '../assets/scripts/core/meta/combo';
 import * as Daily from '../assets/scripts/core/meta/daily';
 import * as Features from '../assets/scripts/core/meta/features';
 import * as Meta from '../assets/scripts/core/meta/meta';
+import * as Milestones from '../assets/scripts/core/meta/milestones';
 import * as PlayerData from '../assets/scripts/core/meta/playerData';
 import * as Settle from '../assets/scripts/core/meta/settle';
 import * as Skills from '../assets/scripts/core/meta/skills';
@@ -41,6 +42,14 @@ describe('结算与进度', () => {
     assert.equal(Meta.easeFor(s, ECO, 30), ease);
     Settle.win(s, ECO, { level: 30, challenge: false, day: DAY });
     assert.deepEqual(s.fails, { level: 0, count: 0 });
+  });
+
+  it('progress chest: full right after the win of its level, on a replay the way to the next one', () => {
+    const eco = { ...ECO, milestones: { levels: [3, 7], coins: 50 } };
+    assert.deepEqual(Milestones.progress(eco, 2), { have: 2, need: 3, got: false });
+    assert.deepEqual(Milestones.progress(eco, 3), { have: 3, need: 3, got: true });
+    assert.deepEqual(Milestones.progress(eco, 3, false), { have: 0, need: 4, got: false });
+    assert.equal(Milestones.progress(eco, 7, false).need, 0);
   });
 
   it('技能按关开放；写 0 的这个游戏没有', () => {

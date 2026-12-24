@@ -6,6 +6,7 @@
 // - 机器人代打：从这关起一关接一关打，画面上不出任何字（录屏、直播用）
 // 和具体游戏有关的（怎么开局、怎么演示、加金币之类的作弊按钮）都由 LabHooks 传进来
 import { Node } from 'cc';
+import { firstLevel, stepLevel } from '../core/labNav';
 import { COLOR, at, box, button, lazyImg, onTap, slice, text } from '../ui/kit';
 import { keypad } from './autoPlay';
 import { Scroller } from '../ui/scroll';
@@ -53,11 +54,7 @@ export class LabPage extends Page {
   }
 
   override show(): void {
-    if (this.level === 0) {
-      const ids = lab.ids();
-      const at0 = this.hooks.progress();
-      this.level = ids.find((x) => x >= at0) ?? ids[0] ?? at0;
-    }
+    if (this.level === 0) this.level = firstLevel(this.hooks.progress(), lab.ids(), this.hooks.levelCount());
     this.render(false);
   }
 
@@ -130,8 +127,7 @@ export class LabPage extends Page {
     at(this.levelInput(row0, -225, 0), -225, 0);
     at(text(row0, '关', 34).node, -140, 0);
     const step = (d: number) => {
-      const i = ids.indexOf(this.level);
-      if (ids.length > 0) this.level = ids[Math.max(0, Math.min(ids.length - 1, (i < 0 ? 0 : i) + d))];
+      this.level = stepLevel(this.level, d, ids, this.hooks.levelCount());
       this.note = '';
       this.render();
     };

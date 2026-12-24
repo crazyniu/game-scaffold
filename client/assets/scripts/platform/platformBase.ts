@@ -28,9 +28,11 @@ export interface IapItem {
 
 /** ads：这一版有广告（game.json 的 ads.enabled、配了广告位、包里有广告 SDK）；没有时看广告的入口整个隐藏；有的话入口一直出，暂时拉不到广告（adsAvailable 为假）时点了先等一会儿（docs/01 第 7 节） */
 /** leaderboard: the platform's own boards and achievements get the player's scores (Play Games, Game Center; only with their ids in game.json). The game shows no page for them; services/rank.ts reads them */
+/** cloud_save: this build has a cloud save. cloud_signin: it needs a sign-in the player may have to be asked for (Android, Play Games) */
+/** review: the system has a rating card of its own (requestReview) */
 /** privacy_policy：设置里有「隐私政策」，点了打开 game.json 的 privacyPolicy 网页 */
 /** community: Settings has "Join our Discord", which opens game.json `discord` */
-export type Capability = 'ads' | 'iap' | 'iap_restore' | 'leaderboard' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy' | 'community';
+export type Capability = 'ads' | 'iap' | 'iap_restore' | 'leaderboard' | 'cloud_save' | 'cloud_signin' | 'review' | 'vibrate' | 'ad_test' | 'privacy_options' | 'privacy_policy' | 'community';
 
 export type VibrateKind = 'light' | 'medium' | 'heavy';
 
@@ -64,6 +66,19 @@ export abstract class PlatformBase {
   }
 
   async init(): Promise<void> {}
+
+  /**
+   * Errors nobody caught (a script error, a rejected promise nobody waits for) go to `report`, which makes a statistic of them
+   * (services/errorReport.ts). Needs no init, called once. This is the web's way; a native package has other events (platformNative)
+   */
+  watchErrors(report: (kind: 'error' | 'promise', e: unknown) => void): void {
+    const g = globalThis as unknown as { addEventListener?: (t: string, f: (e: { error?: unknown; reason?: unknown; message?: string }) => void) => void };
+    g.addEventListener?.('error', (e) => report('error', e.error ?? e.message));
+    g.addEventListener?.('unhandledrejection', (e) => report('promise', e.reason));
+  }
+
+  /** Android: the app goes to the background as with the system's own back key on a first page. Elsewhere nothing */
+  leaveApp(): void {}
 
   /** 激励视频。必须完整看完才返回 done；看多久都等，不因为看得久就当没看完 */
   async showRewarded(_placement: string): Promise<AdResult> {
@@ -147,6 +162,17 @@ export abstract class PlatformBase {
    * 云端那份是以后版本存的，无论如何不覆盖
    */
   cloudSave(_text: string, _progress: number, _replace?: string): void {}
+
+  /**
+   * Brings up the sign-in of the cloud save's account; shows nothing when signed in already. How often it is asked: services/cloudAsk.ts.
+   * asked = the screen came up now, ok = signed in now, before = this player was asked at an earlier time
+   */
+  async cloudSignIn(): Promise<{ asked: boolean; ok: boolean; before?: boolean }> {
+    return { asked: false, ok: false };
+  }
+
+  /** Asks the system for its own rating card (core/meta/review.ts). The system decides whether it shows and never says */
+  requestReview(): void {}
 
   /**
    * 交一个榜的分数（只增不减，平台留最高的）。没登录、这一版没有榜就丢掉。

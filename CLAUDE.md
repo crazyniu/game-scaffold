@@ -110,7 +110,10 @@ tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build lev
 ./run.sh board-mend 28,35      # tap-out board: mend those levels on their own boards; board-copies: levels after 50 = looks of the good ones, also as another game's set
 ./run.sh board-play new 30 <file>   # tap-out board: play a level by hand from what the screen shows (blind play)
 ./run.sh level-publish         # online levels: level checks, then upload changed packs + manifest to R2 (--dry-run, --status, --live V; docs/15)
+./run.sh level-readback --app=<commit>   # read the published levels back with that app version's own loader and rules (docs/15 §5)
 python3 tools/store/aso.py     # ASO: demand, peers, suggest, check, rank (docs/17)
+python3 tools/store/play.py    # Google Play by API: state, products, data-safety (docs/06 §4); App Store: asc.py, boards: gamecenter.py
+node client/tools/licenses.mjs # client/licenses -> the text behind "Licenses" in settings (docs/09 §9)
 ./run.sh level-pick [from] [to] # pick candidates: a dozen per level in the per-level range and per template of the 5 difficulty tiers, measured by the robot, closest to target wins (docs/02 5.8, 5.9; --probe only measures the current state)
 ./run.sh eco-sim               # coin accounting: daily earn, spend, ads watched (--no-ads, --win=0.5 ...)
 ./run.sh native-apply          # rewrite platform build configs and native projects from game.json (runs automatically when building)

@@ -1,0 +1,6 @@
+{
+  "barY": 0.075,
+  "tallFrom": 2.02,
+  "tall": { "file": "bg", "from": 0.135, "to": 0.76, "over": 0 },
+  "wide": { "file": "bg_wide", "from": 0.09, "to": 0.79, "over": 0.25 }
+}

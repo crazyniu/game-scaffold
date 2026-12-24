@@ -1,21 +1,20 @@
 // 各页共用的弹窗：恭喜获得、金币不足、道具礼包、设置 / 暂停、去广告、看广告。
 // 版式见 docs/09。
-import { Font, Game, Label, Node, Sprite, game } from 'cc';
+import { Font, Game, Label, Node, Sprite, Tween, game, tween } from 'cc';
 import type { AdResult } from '../platform/platformBase';
 import { loadPlatformConfig } from '../platform/platformConfig';
-import * as Iap from '../core/meta/iap';
 import * as Meta from '../core/meta/meta';
 import { App } from '../services/app';
-import { buzz, applySettings, sfx } from '../services/audio';
+import { buzz, applySettings, resumeMusic, sfx } from '../services/audio';
 import { adNow, today } from '../services/clock';
 import * as fx from './fx';
 import { LANGUAGE_NAMES, language, setLanguage, tr } from './i18n';
+import { licencesPopup } from './licences';
 import { at, box, button, COLOR, fit, img, INK, onTap, setImg, slice, text } from './kit';
 import { openPopup, Popup } from './popup';
 import { fontFor, uiFont, useFont } from './res';
 import { Screen } from './screen';
 import { headCoinsAt, ui } from './shell';
-import { hideBanner } from './banner';
 import { lab } from '../devtools/levelLab';
 import * as TestMode from '../devtools/testMode';
 
@@ -35,7 +34,7 @@ export function adsOn(): boolean {
  * 回到前台时早过了时限，先问「拉到了吗」的话会当场播出来，玩家早不等了广告却突然盖上来
  */
 function waitForAd(): Promise<'ready' | 'timeout' | 'cancel'> {
-  if (App.platform.adsAvailable()) return Promise.resolve('ready');
+  if (adReady(Date.now())) return Promise.resolve('ready');
   const limit = (App.config.ads.waitSeconds ?? 0) * 1000;
   if (limit <= 0) return Promise.resolve('timeout');
   ui.busy(true, true);
@@ -57,12 +56,19 @@ function waitForAd(): Promise<'ready' | 'timeout' | 'cancel'> {
       timer = null;
       if (ui.navs !== navs) return done('cancel');
       if (Date.now() - start >= limit) return done('timeout');
-      if (App.platform.adsAvailable()) return done('ready');
+      if (adReady(start)) return done('ready');
       timer = setTimeout(check, 250);
     };
     game.on(Game.EVENT_HIDE, onHide);
     timer = setTimeout(check, 250);
   });
+}
+
+/** 广告拉好了吗；测试模式的「广告假装没拉好」开关在这里生效（start = 点下去的时刻） */
+function adReady(start: number): boolean {
+  const f = TestMode.fakeAds();
+  if (f === 'never' || (f === 'late' && Date.now() - start < TestMode.LATE_MS)) return false;
+  return App.platform.adsAvailable();
 }
 
 /** 记一笔广告的统计。测试模式（测试包里手动试关，用的是临时存档）、机器人代打不记，不混进真实玩家的数（docs/05 第 7 节） */
@@ -111,6 +117,18 @@ export function offerAd(placement: string): boolean {
   return on;
 }
 
+let adAt = -Infinity;
+
+/** An ad was on the screen just now, watched to its end or not (the rating card keeps clear of it) */
+export function noteAd(): void {
+  adAt = adNow();
+}
+
+/** When that was last in this launch (seconds, clock.adNow) */
+export function lastAdAt(): number {
+  return adAt;
+}
+
 /** 看激励视频。看完返回 true；没看完、没播成返回 false（没播成时提示，docs/01）。广告还没拉到先等一会儿（waitForAd） */
 export async function watchAd(placement: string): Promise<boolean> {
   const wait = await waitForAd();
@@ -127,6 +145,7 @@ export async function watchAd(placement: string): Promise<boolean> {
   let r: AdResult = 'show_failed';
   try {
     r = await App.platform.showRewarded(placement);
+    resumeMusic();
   } catch (e) {
     // 广告接口抛错：按没播成，遮罩一定要撤（不然复活、翻倍等入口一直被挡着）
     console.warn('激励视频出错', e);
@@ -135,6 +154,7 @@ export async function watchAd(placement: string): Promise<boolean> {
     release();
   }
   trackAd('ad_rewarded_result', { placement, result: r });
+  if (r === 'done' || r === 'skipped') noteAd();
   if (r === 'done') {
     Meta.markRewarded(App.save.data, adNow());
     trackAd('ad_rewarded', { placement });
@@ -262,87 +282,6 @@ export function rewardPopup(
   }
   sfx('chest');
   return p;
-}
-
-// ---------------------------------------------------------------- 充值和去广告
-
-/** 平台有商店接口就能进充值页和恢复购买；真正能买哪些仍按各商品的当地价格决定。 */
-export function storeOpen(): boolean {
-  return Iap.products(App.config.eco).length > 0 && (App.platform.hasCapability('iap_restore') || App.platform.hasCapability('iap') || App.config.ui.playtest === true);
-}
-
-/**
- * 商店还没连上（后台没建商品）的试玩包、测试包：照样摆出来卖，写默认价，点了不真付款、直接到账，好先验充值页和发货。
- * 两种：网页试玩包（没有商店接口）；带作弊键的测试包（package.sh 打的测试 APK、装到手机的测试 IPA）里商店一件价钱都没回。
- * 商店回了价钱（后台建好了商品）就走真的；上架包没有作弊键，永远走真的
- */
-export function storeTest(): boolean {
-  if (App.config.ui.playtest === true && !App.platform.hasCapability('iap')) return true;
-  return App.platform.testCheats() && !Iap.products(App.config.eco).some((p) => App.platform.iapPrice(p.id) !== '');
-}
-
-/** 这件写什么价钱：商店查到的当地价钱；试玩包里商店还没连上写默认价；都没有是空（不摆出来卖） */
-export function priceOf(p: Iap.IapProduct): string {
-  return App.platform.iapPrice(p.id) || (storeTest() ? p.price : '');
-}
-
-/** 现在摆出来卖的：没买过的（礼包只卖一次、去广告买过就没了），而且有价钱 */
-export function onSale(): Iap.IapProduct[] {
-  return storeOpen() ? Iap.forSale(App.save.data, App.config.eco).filter((p) => priceOf(p) !== '') : [];
-}
-
-/** 有没有「恢复购买」这回事：能充值，而且卖着买断的商品（去广告） */
-export function canRestorePurchases(): boolean {
-  return storeOpen() && Iap.products(App.config.eco).some((p) => p.noAds);
-}
-
-/** 付款窗开着（连点两下不弹两次） */
-let paying = false;
-
-/** 走一遍付款：提示语在这里出，返回买到了没有。发货在 Boot 里 iapStart 的回调（只有那一处） */
-export async function buyProduct(p: Iap.IapProduct): Promise<boolean> {
-  if (paying) return false;
-  paying = true;
-  const test = storeTest();
-  let r: string;
-  if (test) {
-    // 试玩包、商店里还没有商品：不真付款，直接到账
-    Iap.grant(App.save.data, App.config.eco, p.id);
-    App.save.write();
-    if (p.noAds) hideBanner();
-    r = 'ok';
-  } else {
-    ui.busy(true);
-    r = await App.platform.purchase(p.id).catch(() => 'fail');
-    ui.busy(false);
-  }
-  paying = false;
-  App.platform.track('iap_result', { product: p.id, result: r, test });
-  if (r === 'cancel') return false;
-  if (r !== 'ok') {
-    ui.toast(tr(r === 'pending' ? 'STORE_PENDING' : 'STORE_FAIL'));
-    return false;
-  }
-  sfx('coins');
-  ui.toast(tr(test ? 'STORE_TEST' : p.noAds ? 'NOADS_DONE' : 'STORE_DONE'));
-  ui.refresh();
-  return true;
-}
-
-/** 恢复购买（换机、重装后找回去广告；苹果审核要求有这个按钮） */
-export async function restorePurchases(): Promise<void> {
-  if (paying) return;
-  paying = true;
-  ui.busy(true);
-  const ok = await App.platform.restorePurchases().catch(() => false);
-  ui.busy(false);
-  paying = false;
-  const has = App.save.data.noAds;
-  // 找回来了但存档没写进去（写失败、正等重试）：不说成功，说没存上（原生那头这一笔也还没结束，下次启动、回前台再交）
-  const unsaved = has && App.save.unsaved;
-  App.platform.track('iap_restore', { ok, found: has, saved: !unsaved });
-  ui.toast(tr(unsaved ? 'SAVE_FAIL' : !ok ? 'STORE_RESTORE_FAIL' : has ? 'STORE_RESTORED' : 'STORE_RESTORE_NONE'));
-  ui.refresh();
 }
 
 // ---------------------------------------------------------------- 金币不足
@@ -503,7 +442,7 @@ function languagePopup(): void {
 export const PAUSE_H = 528;
 export const PAUSE_GUIDE_H = 112;
 
-/** Room for the version line at the bottom of Settings */
+/** Room for the last line of Settings: the version left, Licences right */
 const VERSION_H = 28;
 
 /** The arrow at the end of a settings row that opens something */
@@ -530,8 +469,30 @@ export function settingsPopup(
   const p = openPopup({ w: 620, h, title: tr(mode === 'pause' ? 'PAUSE_TITLE' : 'UI_SETTINGS'), onClose: o.onClose });
   // App version at the bottom, so players can quote it in a bug report
   if (mode === 'home') {
+    const link = at(box('licences', p.body, 260, 60), 140, -h / 2 + 30);
+    text(link, tr('UI_LICENCES'), 22, { color: INK.sub }).isUnderline = true;
+    onTap(link, () => void licencesPopup().catch(() => ui.toast(tr('BOOT_FAIL'))));
     void loadPlatformConfig().then((c) => {
-      if (c.version && p.body.isValid) at(text(p.body, `v${c.version}`, 22, { color: INK.sub }).node, 0, -h / 2 + 30);
+      if (!c.version || !p.body.isValid) return;
+      // A box of its own: the words are too small to hold a finger on
+      const line = at(box('version', p.body, 280, 60), -140, -h / 2 + 30);
+      text(line, App.openAll && !App.flags.boost ? `v${c.version} · all open` : `v${c.version}`, 22, { color: INK.sub });
+      if (!App.canOpenAll) return;
+      // Test packages only: hold the version for a second and everything is open (again: the real locks), core/meta/testOpen.ts
+      const letGo = (): void => Tween.stopAllByTarget(line);
+      line.on(Node.EventType.TOUCH_START, () => {
+        tween(line)
+          .delay(1)
+          .call(() => {
+            App.switchTestOpen();
+            p.close();
+            ui.go('home');
+          })
+          .start();
+      });
+      line.on(Node.EventType.TOUCH_END, letGo);
+      line.on(Node.EventType.TOUCH_CANCEL, letGo);
+      line.once(Node.EventType.NODE_DESTROYED, letGo);
     });
   }
   // 隐藏入口：标题「设置」10 秒内连点 10 下打开测试模式（再连点 10 下关上），重开设置就出（或收起）测试按钮，不弹任何字。点着没声音、不缩放，看不出能点

@@ -1,25 +1,27 @@
-"""App Store Connect API client (owner 2026-12-13: script the listing, IAP, prices and regions instead of clicking).
+"""App Store Connect API client: the listing, purchases, prices and regions by script instead of clicks.
 
-The key is the studio's team key (App Manager). It lives only on the Mac, never in a repo:
-  ~/.appstoreconnect/config.json        {"keyId", "issuerId", "keyFile"}
-  ~/.appstoreconnect/private_keys/AuthKey_<keyId>.p8
+The key is a team key with the App Manager role. It never goes into a repository; a JSON file names it:
+  ~/.config/littlejoy/app-store-connect.json (else ~/.appstoreconnect/config.json, or $ASC_CONFIG)
+      {"keyId", "issuerId", "keyFile"}, keyFile = path of the .p8 file
+Bundle id, copyright line and review contact come from the untracked game.local.json (tools/store/game.py).
 Tokens are ES256 JWTs signed with node's crypto (no pip installs), valid 19 minutes, made fresh per run.
 
 Usage (Python 3.9+, node on PATH):
   python3 tools/store/asc.py get '/v1/apps?fields[apps]=name,bundleId'   GET one path and print the JSON
   python3 tools/store/asc.py apps                                         list the account's apps
-  python3 tools/store/asc.py state [bundleId]                             compact summary of one app (default: game.json)
+  python3 tools/store/asc.py state [bundleId]                             compact summary of one app (default: this game)
   python3 tools/store/asc.py export <bundleId> [file]                     IAP texts, prices, regions of an app as JSON
                                                                           (no file: gzip + base64 lines for a terminal)
   python3 tools/store/asc.py setup [--apply] [--contact-from=<bundleId>]
-      bring this game's app (game.json ios.bundleId) in line with the repo, dry run unless --apply:
+      bring this game's app (ios.bundleId) in line with the repo, dry run unless --apply:
       store/listing.md App Store texts (name, subtitle, description, keywords, promo text, review notes),
-      category Games → Puzzle + Casual, age rating, copyright, version string (game.json version), price free,
+      category Games with game.json store.appleCategories, age rating, copyright, version string (game.json version), price free,
       every territory but mainland China, IAP products from economy.json with store/iap.json texts and USD prices.
       After the first release: when no version is open, a new one is made at game.json's version (the previous one
       must be out of review: App Store Connect allows one version in progress), and each locale's "What's New" comes
       from listing.md "## Release notes" (es-MX uses es; a locale without notes gets the English).
-      The review contact is copied from another app of the account (default Animal Out), never printed.
+      The review contact is copied from another app of the account (store.reviewContactFrom), never printed.
+      Stops while store/listing.md still has a TODO in a field it would send.
       Not covered by the API, done in the web console: App Privacy labels. Store screenshots: shots below.
   python3 tools/store/asc.py shots [--apply] [--langs=en,de,...]
       store screenshots (6.9" and 6.3" sets) of the editable version from store/images/app_store_6.9|6.3/<lang>/
@@ -27,9 +29,9 @@ Usage (Python 3.9+, node on PATH):
       A regional locale without its own folder (es_MX, en_GB) takes the base language's pictures.
       Dry run unless --apply.
   python3 tools/store/asc.py bundle-id [--apply] [name]
-      register game.json ios.bundleId as an explicit iOS App ID (default name: game.json name.en before the colon,
-      e.g. "Animal Out") so App Store Connect's New App can pick it; dry run unless --apply. Capabilities (iCloud)
-      are added by Xcode's automatic signing at the first ./package.sh IPA (docs/10).
+      register ios.bundleId as an explicit iOS App ID (default name: game.json name.en before the colon) so that
+      App Store Connect's New App can pick it; dry run unless --apply. Capabilities (iCloud) are added by Xcode's
+      automatic signing at the first ./package.sh IPA.
   python3 tools/store/asc.py iap-shots [--apply] <png> [remove_ads=<png> ...]
       IAP review screenshots (the purchase screen, an iPhone screenshot size such as 1242x2208; other sizes FAIL with
       IMAGE_INCORRECT_DIMENSIONS): one picture for every product, per-product
@@ -47,9 +49,12 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_listing  # noqa: E402
+import game as this  # noqa: E402
+
+ROOT = this.ROOT
 API = 'https://api.appstoreconnect.apple.com'
-CONFIG = Path.home() / '.appstoreconnect' / 'config.json'
 
 _token = {'value': '', 'until': 0.0}
 
@@ -61,8 +66,15 @@ def b64url(data: bytes) -> str:
 def token() -> str:
     if _token['value'] and time.time() < _token['until']:
         return _token['value']
-    cfg = json.loads(CONFIG.read_text())
+    config = this.key_file('ASC_CONFIG', 'app-store-connect.json', 'the App Store Connect key description',
+                           Path.home() / '.appstoreconnect' / 'config.json')
+    cfg = json.loads(config.read_text())
+    lacks = [k for k in ('keyId', 'issuerId', 'keyFile') if not cfg.get(k)]
+    if lacks:
+        sys.exit(f'the App Store Connect key description lacks {", ".join(lacks)}')
     key_file = os.path.expanduser(cfg['keyFile'])
+    if not os.path.isfile(key_file):
+        sys.exit('the .p8 file named by "keyFile" in the App Store Connect key description does not exist')
     now = int(time.time())
     head = b64url(json.dumps({'alg': 'ES256', 'kid': cfg['keyId'], 'typ': 'JWT'}).encode())
     body = b64url(json.dumps({'iss': cfg['issuerId'], 'iat': now, 'exp': now + 19 * 60,
@@ -235,10 +247,8 @@ def export(bundle: str) -> dict:
 LOCALE = {'en': 'en-US', 'en_GB': 'en-GB', 'zh_CN': 'zh-Hans', 'zh_TW': 'zh-Hant', 'ja': 'ja', 'ko': 'ko', 'de': 'de-DE', 'fr': 'fr-FR',
           'es': 'es-ES', 'es_MX': 'es-MX', 'pt': 'pt-BR', 'it': 'it', 'ru': 'ru', 'tr': 'tr', 'id': 'id', 'bn': 'bn-BD',
           'vi': 'vi', 'th': 'th', 'hi': 'hi', 'ar': 'ar-SA'}
-WEBSITE = 'https://littlejoy.dev'
-COPYRIGHT = '2026 Littlejoy Games'
 # Age rating answers (docs/06 §3: ads yes; no loot boxes or other paid random rewards; nothing else applies).
-# Same as Animal Out's approved declaration.
+# A game that spends coins on random rewards must answer lootBox True.
 AGE_RATING = {
     'advertising': True, 'gambling': False, 'lootBox': False, 'messagingAndChat': False, 'parentalControls': False,
     'ageAssurance': False, 'unrestrictedWebAccess': False, 'userGeneratedContent': False, 'healthOrWellnessTopics': False,
@@ -283,16 +293,21 @@ class Setup:
 
     def __init__(self, apply: bool, contact_from: str):
         self.apply, self.contact_from = apply, contact_from
-        self.game = json.loads((ROOT / 'game.json').read_text())
-        self.economy = json.loads((ROOT / 'client/assets/resources/config/economy.json').read_text())
-        self.iap_text = json.loads((ROOT / 'store/iap.json').read_text())
-        sys.path.insert(0, str(ROOT / 'tools/store'))
-        import check_listing
-        listing = (ROOT / 'store/listing.md').read_text()
+        bundle = this.bundle_id()
+        self.copyright = this.need('store.copyright', 'the copyright line, year and owner')
+        self.website = this.website()
+        self.game = this.game()
+        self.economy = this.economy()
+        self.iap_text = this.read('store/iap.json')
+        listing = (ROOT / 'store/listing.md').read_text(encoding='utf-8')
         self.listing = check_listing.parse(listing)['app_store']
         notes = listing.split('### Review notes', 1)[1].split('```\n', 1)[1].split('\n```', 1)[0]
         self.notes = notes.strip()
-        self.app = app_by_bundle(self.game['ios']['bundleId'])
+        todo = [f'{lang} {k}' for lang, f in self.listing.items() for k, v in f.items() if 'TODO' in v]
+        todo += ['review notes'] if not self.notes or 'TODO' in self.notes else []
+        if todo:
+            sys.exit(f'store/listing.md is not written yet: {", ".join(todo[:6])}{" ..." if len(todo) > 6 else ""}')
+        self.app = app_by_bundle(bundle)
         self.aid = self.app['id']
         self.changes = 0
 
@@ -325,7 +340,7 @@ class Setup:
 
     def app_fields(self) -> None:
         if self.app['attributes'].get('contentRightsDeclaration') != 'USES_THIRD_PARTY_CONTENT':
-            # same answer as Animal Out: licensed fonts and sounds count as third-party content
+            # licensed fonts and sounds count as third-party content
             self.write('content rights: uses third-party content', 'PATCH', f'/v1/apps/{self.aid}', {'data': {
                 'type': 'apps', 'id': self.aid, 'attributes': {'contentRightsDeclaration': 'USES_THIRD_PARTY_CONTENT'}}})
 
@@ -335,11 +350,11 @@ class Setup:
         editable = [i for i in infos if (i['attributes'].get('state') or i['attributes'].get('appStoreState'))
                     not in ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE')]
         info = (editable or infos)[0]
-        want = {'primaryCategory': 'GAMES', 'primarySubcategoryOne': 'GAMES_PUZZLE',
-                'primarySubcategoryTwo': 'GAMES_CASUAL'}
+        first, second = (self.game['store']['appleCategories'] + [None])[:2]
+        want = {'primaryCategory': 'GAMES', 'primarySubcategoryOne': first, 'primarySubcategoryTwo': second}
         have = {k: ((info.get('relationships', {}).get(k) or {}).get('data') or {}).get('id') for k in want}
         if have != want:
-            self.write('category Games → Puzzle, Casual', 'PATCH', f'/v1/appInfos/{info["id"]}', {'data': {
+            self.write(f'category Games → {first}, {second}', 'PATCH', f'/v1/appInfos/{info["id"]}', {'data': {
                 'type': 'appInfos', 'id': info['id'],
                 'relationships': {k: rel('appCategories', v) for k, v in want.items()}}})
         return info
@@ -378,11 +393,11 @@ class Setup:
                 sys.exit(f'no editable version and {", ".join(busy)} is still in progress: wait for Apple')
             made = self.write(f'new version {self.game["version"]}', 'POST', '/v1/appStoreVersions', {'data': {
                 'type': 'appStoreVersions',
-                'attributes': {'platform': 'IOS', 'versionString': self.game['version'], 'copyright': COPYRIGHT},
+                'attributes': {'platform': 'IOS', 'versionString': self.game['version'], 'copyright': self.copyright},
                 'relationships': {'app': rel('apps', self.aid)}}})
             return made['data'] if made else None
         v = open_[0]
-        want = {'versionString': self.game['version'], 'copyright': COPYRIGHT}
+        want = {'versionString': self.game['version'], 'copyright': self.copyright}
         diff = {k: val for k, val in want.items() if v['attributes'].get(k) != val}
         if diff:
             self.write(f'version {", ".join(f"{k}={val}" for k, val in diff.items())}', 'PATCH',
@@ -400,7 +415,7 @@ class Setup:
         for lang, f in self.listing.items():
             loc = LOCALE[lang]
             want = {'description': f['Description'], 'keywords': f['Keywords'],
-                    'promotionalText': f['Promotional Text'], 'supportUrl': WEBSITE, 'marketingUrl': WEBSITE}
+                    'promotionalText': f['Promotional Text'], 'supportUrl': self.website, 'marketingUrl': self.website}
             if notes:
                 want['whatsNew'] = notes.get(lang) or notes.get(lang.split('_')[0]) or notes['en']
             if loc not in have:
@@ -419,15 +434,17 @@ class Setup:
         want = {'notes': self.notes, 'demoAccountRequired': False}
         contact = ('contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail')
         if not cur or not cur['attributes'].get('contactEmail'):
-            # the studio's review contact, copied from another app of the account (never printed or stored)
-            other = app_by_bundle(self.contact_from)['id']
+            # the review contact, copied from another app of the account (never printed or stored)
+            source = self.contact_from or this.need('store.reviewContactFrom',
+                                                    'bundle id of the app whose App Review contact is copied')
+            other = app_by_bundle(source)['id']
             for ov in get_all(q(f'/v1/apps/{other}/appStoreVersions', limit='10')):
                 od = call('GET', f'/v1/appStoreVersions/{ov["id"]}/appStoreReviewDetail').get('data')
                 if od and od['attributes'].get('contactEmail'):
                     want.update({k: od['attributes'][k] for k in contact})
                     break
             else:
-                print('  ! no review contact found in', self.contact_from)
+                print('  ! that app has no review contact: write it in the web console')
         if not cur:
             self.write('review notes and contact (new)', 'POST', '/v1/appStoreReviewDetails', {'data': {
                 'type': 'appStoreReviewDetails', 'attributes': want,
@@ -576,9 +593,8 @@ def upload(kind: str, owner_rel: str, owner: tuple, path: Path) -> str:
 
 def iap_shots(shots: dict, apply: bool) -> None:
     """IAP review screenshots: {product id or '*': png}. Products that already have one are left alone."""
-    game = json.loads((ROOT / 'game.json').read_text())
-    aid = app_by_bundle(game['ios']['bundleId'])['id']
-    prefix = game['ios']['iapPrefix']
+    aid = app_by_bundle(this.bundle_id())['id']
+    prefix = this.game()['ios']['iapPrefix']
     for p in get_all(q(f'/v1/apps/{aid}/inAppPurchasesV2', limit='50')):
         pid = p['attributes']['productId']
         short = pid[len(prefix):] if pid.startswith(prefix) else pid
@@ -606,8 +622,7 @@ def shots(apply: bool, langs: list) -> None:
     """Store screenshots of the editable version: store/images/app_store_6.9|6.3/<lang>/<n>.jpg, one set per size and
     locale. Matching names, checksums and completion states leave the set unchanged. A confirmed difference
     replaces the set in order. Locales without screenshots show the primary language's (en-US) in the store."""
-    game = json.loads((ROOT / 'game.json').read_text())
-    v = editable_version(app_by_bundle(game['ios']['bundleId'])['id'])
+    v = editable_version(app_by_bundle(this.bundle_id())['id'])
     locs = {l['attributes']['locale']: l['id']
             for l in get_all(f'/v1/appStoreVersions/{v["id"]}/appStoreVersionLocalizations')}
     for lang in langs:
@@ -659,7 +674,7 @@ def shots(apply: bool, langs: list) -> None:
 
 def bundle_id(apply: bool, name: str) -> None:
     """Register the game's bundle id (explicit App ID, iOS) if the team does not have it yet."""
-    bundle = json.loads((ROOT / 'game.json').read_text())['ios']['bundleId']
+    bundle = this.bundle_id()
     have = call('GET', q('/v1/bundleIds', **{'filter[identifier]': bundle}, limit='5'))['data']
     have = [b for b in have if b['attributes']['identifier'] == bundle]
     if have:
@@ -689,12 +704,12 @@ def main() -> None:
         sys.exit(__doc__)
     cmd = args[0]
     if cmd == 'setup':
-        contact = next((a.split('=', 1)[1] for a in args if a.startswith('--contact-from=')), 'dabudian.top.animalout')
+        contact = next((a.split('=', 1)[1] for a in args if a.startswith('--contact-from=')), '')
         Setup('--apply' in args, contact).run()
     elif cmd == 'bundle-id':
         rest = [a for a in args[1:] if not a.startswith('--')]
         # App ID names take letters, digits and spaces only: the part of the English store name before the colon
-        name = rest[0] if rest else json.loads((ROOT / 'game.json').read_text())['name']['en'].split(':')[0].strip()
+        name = rest[0] if rest else this.game()['name']['en'].split(':')[0].strip()
         bundle_id('--apply' in args, name)
     elif cmd == 'iap-shots':
         # iap-shots [--apply] <png for every product> [<product id>=<png> ...]
@@ -720,7 +735,7 @@ def main() -> None:
         for a in get_all(q('/v1/apps', limit='200')):
             print(a['id'], a['attributes']['bundleId'], a['attributes']['name'])
     elif cmd == 'state':
-        bundle = args[1] if len(args) > 1 else json.loads((ROOT / 'game.json').read_text())['ios']['bundleId']
+        bundle = args[1] if len(args) > 1 else this.bundle_id()
         state(bundle)
     else:
         sys.exit(__doc__)

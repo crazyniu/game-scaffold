@@ -114,7 +114,8 @@ Counting draw calls: walk the page's nodes in render order and count texture swi
   | Event | When | Parameters |
   |---|---|---|
   | `level_start` | A run starts (`onLevelStart` in `game/flow.ts`) | `level_name` (level number, as text), `level` (level number), `replay` (1 for replaying an already-cleared level; 0 for uncleared levels, however many tries), `coins` (coins held) |
-  | `level_end` | A run ends (`endRun` in `game/flow.ts`): win, loss or quitting, one per run. A run killed mid-level has no save to resume, so no `level_end` | Same as above, plus `success` (1 win, else 0), `result` (`win` / `lose` / `quit`), `moved`, `seconds` (run length); `coins` is the balance at that moment, before the win reward |
+  | `level_resume` | A half-played level goes on, instead of `level_start` | Same as `level_start` |
+  | `level_end` | A run ends (`endRun` in `game/flow.ts`): win, loss or quitting, one per run. A run left half way (killed, or walked to Home) goes on later, so it has no `level_end` yet; it ends with `quit` when another level is started instead, on Retry, or when a cloud save takes its place (`reason` `cloud_switch`) | Same as above, plus `success` (1 win, else 0), `result` (`win` / `lose` / `quit`), `moved`, `seconds` (run length); `coins` is the balance at that moment, before the win reward |
   | `ad_rewarded` | Rewarded video finished (`watchAd` in `ui/popups.ts`) | `placement` |
   | `ad_rewarded_result` | Result of every watch-ad tap | `placement`, `result` (`done` / `skipped` closed early / `not_ready` waited but nothing loaded / `show_failed` loaded but didn't play / `busy` previous one still pending / `cancelled` went to background or changed page while waiting, voided) |
   | `ad_offer` | Impression of a watch-ad entry, one per impression (see below) | `placement`, `available` (1 / 0: whether the entry appeared; almost always 1 in builds with ads), `ready` (1 / 0: whether an ad was loaded at that moment) |
@@ -122,9 +123,14 @@ Counting draw calls: walk the page's nodes in render order and count texture swi
   | `ad_load_fail` | Ad load failed (`platformNative.ts`; once per format and error code per launch) | `format` (`rewarded` / `interstitial` / `banner` / `consent` / `consent_form`), `code` (3 no fill, 2 network, 1 bad request, 0 internal error) |
   | `iap_result` | Price button tapped, one payment flow completed (`buyProduct` in `ui/popups.ts`) | `product`, `result` (`ok` / `cancel` / `pending` / `fail`), `test` (1 for free test-build delivery) |
   | `iap_done` | A paid purchase delivered (`Boot.ts`, incl. re-delivery and restore) | `product` |
-  | `iap_restore` | Restore purchases tapped | `ok` (query succeeded), `found` (Remove Ads now owned) |
+  | `iap_restore` | Restore purchases tapped | `ok` (query succeeded), `found` (Remove Ads now owned), `saved` (0 = delivered but not written to the device yet) |
   | `screen_view` | Page entered (`ui/shell.ts`; refreshing the same page doesn't count) | `screen_name`, `screen_class` |
-  | `app_ready` | First page shown (`Boot.ts`) | `seconds` |
+  | `load_start`, `load_done` | The loading page stands; everything is read (`Boot.ts`). `load_start` without `load_done` or `app_ready` = lost while loading | -; `seconds` since the start |
+  | `app_ready` | First page shown (`Boot.ts`) | `seconds`, `page` |
+  | `app_error` | An uncaught script error or a step that failed (`services/errorReport.ts`); the same one once a launch, at most 5 | `stage`, `reason`, `at` (file and line of our code; no paths, addresses, long numbers or quoted text) |
+  | `cloud_signin` | The player was asked to sign in to Play Games for the cloud save | `level_name`, `result` |
+  | `review_prompt` | The store's rating card was asked for (`core/meta/review.ts`; whether it showed, the store never says) | `ask_index`, `level_name` |
+  | `discord_open` | "Join our Discord" in Settings | - |
 
   In-level demos, robot play and test mode record nothing; the four ad events (`ad_rewarded`, `ad_rewarded_result`, `ad_offer`, `ad_interstitial`) go through `trackAd` in `ui/popups.ts` and likewise skip robot play and test mode. "First time reaching level N" uses only `level_start` with `replay` = 0. **Parameters registered as dimensions are always sent as text** (booleans as `'1'` / `'0'` by `platformNative.ts`, error codes as `String(code)`): numeric parameters registered as dimensions show (not set) in reports; numbers are only for metrics.
 - **Highest level `max_level`** (user property): highest cleared main level, 0 if none, as text. Reported on launch (from the save's progress), after clearing a main level, and when switching to the cloud save (`App.reportMaxLevel`); once reported, every event of that player carries it, so GA4 can count and segment players by it directly. Only rises: the largest reported value is kept on the device (`services/maxLevel.ts`), so a save with less progress doesn't lower it; an uninstall + reinstall is a new user, restarting from the save (including one restored from the cloud). Demo runs don't touch it; test mode, robot play and playtest mode don't report. Native bridge `game.userprop` (Android `FirebaseAnalytics.setUserProperty`, iOS `setUserPropertyString:forName:`). Future user properties also use `App.platform.setUserProperty`: name at most 24 characters, starting with a letter, only letters, digits and underscores, not starting with `firebase_`, `google_`, `ga_`; value at most 36 characters.
@@ -132,7 +138,7 @@ Counting draw calls: walk the page's nodes in render order and count texture swi
 
   | Name | Scope | Type |
   |---|---|---|
-  | `level_name`, `success`, `result`, `replay`, `placement`, `format`, `code`, `available`, `ready`, `shown`, `product`, `ok`, `found`, `test`, `build` (below) | Event | Dimension |
+  | `level_name`, `success`, `result`, `reason`, `replay`, `placement`, `format`, `code`, `available`, `ready`, `shown`, `product`, `ok`, `found`, `saved`, `test`, `page`, `stage`, `at`, `ask_index`, `build` (below) | Event | Dimension |
   | `seconds`, `coins` | Event | Metric |
   | `max_level` | **User** | Dimension |
 
@@ -164,7 +170,8 @@ Counting draw calls: walk the page's nodes in render order and count texture swi
   2. After pushing and `git pull` on the Mac, build a test APK: `printf '3\n1\n' | ./package.sh` (3 Android -> 1 debug APK, test ad units).
   3. Install and launch: `adb install -r <printed apk>`, `adb shell input keyevent KEYCODE_WAKEUP`, `adb shell monkey -p <package> -c android.intent.category.LAUNCHER 1`. If install fails because the phone has the same package with another signature (store-installed), ask the owner first; never uninstall it yourself (the save would be lost).
   4. Look and act: `adb exec-out screencap -p > <file>.png` for screenshots, `adb shell input tap <x> <y>` / `input swipe` to tap (coordinates are screenshot pixels), `adb logcat -d` for logs. To skip levels, watch robot play or add coins: test mode (on by default in test builds, test buttons directly in settings; in release builds tap the settings title 10 times within 10 s, `docs/10` §9); for maxed resources and all levels open: set `playtest` in `game_ui.json` to `true` before building (through git; revert before release).
-  5. Finish: `adb shell am force-stop <package>`. Only install, uninstall and clear this game's own test package; never touch other apps or data on the phone.
+  5. Look at one page without tapping there: a native test package takes the web build's flags once from its save, key `launch` (`page=store&lang=ar`, `services/launch.ts`); with `shot=3` it writes the screen 3 s after the first page into its own folder as `shot_<w>x<h>.rgba` (`services/shot.ts`), for an iPhone, which the Mac can neither photograph nor tap.
+  6. Finish: `adb shell am force-stop <package>`. Only install, uninstall and clear this game's own test package; never touch other apps or data on the phone.
 - What emulators can't replace: IAP, cloud save and ads need a real device with the store's services (`docs/06` §6).
 - **Handing over for testing**: install the test build straight on the owner's phone: iPhone `./package.sh` 2 -> 5, which only builds and signs (team, test ad units), then `./run.sh phone-install`: it takes the phone's lock (`/tmp/owner-iphone.lock`), installs, compares the save before and after (copies in `~/.local/state/phone-saves/`), opens nothing unless told `--open` and gives the lock back. **Building never installs**: the owner may be playing. Locked, not connected or asking for trust: tell the owner, don't work around it. Android the test APK through `adb`. **Never TestFlight or a Play test track for the owner's checks** (owner 2026-12-14: 「直接把测试版装我手机，以后不用testflight」); the App Store upload (2 -> 6) is only the build going to review.
 - **Read-only first**: on the Mac, apart from git sync, `./run.sh`, `./package.sh` and `adb`, don't change files, install software or touch other projects.

@@ -24,6 +24,7 @@ list(APPEND CC_PROJ_SOURCES
     ${CC_PROJECT_DIR}/game/GameIap.h
     ${CC_PROJECT_DIR}/game/GameIap.mm
     ${CC_PROJECT_DIR}/game/GameRank.h
+    ${CC_PROJECT_DIR}/game/GameTrackingGate.h
     ${CC_PROJECT_DIR}/game/GameRank.mm
 )
 
@@ -146,15 +147,6 @@ if(GAME_FIREBASE AND EXISTS ${GAME_FIREBASE_DIR}/FirebaseCore.xcframework AND EX
     list(APPEND GAME_LINK "-lc++" "-lsqlite3" "-lz")
     # Firebase 启动时读包里的 GoogleService-Info.plist（apply.mjs 从仓库根目录的 firebase/ 拷过来）
     game_copy_into_app("${CC_PROJECT_DIR}/GoogleService-Info.plist" "GoogleService-Info.plist")
-    # 崩溃堆栈要 dSYM 才看得懂：Cocos 的 Release 配置不带调试信息（GCC_GENERATE_DEBUGGING_SYMBOLS = NO），引擎和游戏都打开，
-    # 上架包（Release）生成 dSYM，./package.sh 打完 IPA 传给 Crashlytics。调试信息只进 dSYM，装进手机的包照样去掉符号
-    foreach(t cocos_engine ${EXECUTABLE_NAME})
-        if(TARGET ${t})
-            set_target_properties(${t} PROPERTIES
-                XCODE_ATTRIBUTE_GCC_GENERATE_DEBUGGING_SYMBOLS[variant=Release] "YES"
-                XCODE_ATTRIBUTE_DEBUG_INFORMATION_FORMAT[variant=Release] "dwarf-with-dsym")
-        endif()
-    endforeach()
 endif()
 
 if(GAME_XCFRAMEWORKS)

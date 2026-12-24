@@ -1,8 +1,8 @@
 // The look of the result page (owner 2026-12-12: the scaffold's result page and its logic are Animal Out's); the rules are in result.ts.
 // Full-screen warm sky (winTitle.ts), "GREAT!" dropping letter by letter, the level's coins ("+N", combo coins as a
-// "COMBO +N" pill beside it), the cheering heroes, the bar to the next progress chest (economy.json `milestones`); at the
+// "COMBO +N" pill beside it), over the title the level's stars in games that have them (economy.json `stars`), the cheering heroes, the bar to the next progress chest (economy.json `milestones`); at the
 // bottom Next and "watch an ad, get xN" in one row (game/resultKeys.ts).
-import { Node, Vec3 } from 'cc';
+import { Node, Sprite, Vec3 } from 'cc';
 import * as Milestones from '../core/meta/milestones';
 import { App } from '../services/app';
 import { sfx } from '../services/audio';
@@ -20,6 +20,8 @@ const TITLE_W = 640;
 /** The middle group (title, coins, heroes, bar) in design units, scaled down as a whole on short screens */
 const GROUP_TOP = 210;
 const GROUP_BOTTOM = -790;
+/** Room over the title for the stars, only in games with stars */
+const STAR_ROW = 150;
 /** The heroes (game_ui.json `heroes`, the game's mascot and friends): main size, side size, hop height */
 const HERO = 300;
 const HERO_SIDE = 170;
@@ -39,8 +41,9 @@ export function drawResult(o: Node, c: ResultCtx): void {
   const g = box('win', o);
   const roomTop = Screen.top - 104 + Screen.lift;
   const roomBottom = buttonsTop + 24;
-  const k = Math.min(1, (roomTop - roomBottom) / (GROUP_TOP - GROUP_BOTTOM));
-  at(g, 0, (roomTop + roomBottom) / 2 - ((GROUP_TOP + GROUP_BOTTOM) / 2) * k);
+  const top = GROUP_TOP + (r.stars ? STAR_ROW : 0);
+  const k = Math.min(1, (roomTop - roomBottom) / (top - GROUP_BOTTOM));
+  at(g, 0, (roomTop + roomBottom) / 2 - ((top + GROUP_BOTTOM) / 2) * k);
   g.setScale(k, k, 1);
   if (!c.again) fx.confetti(o, 0, g.position.y + 20 * k, 60);
 
@@ -52,6 +55,8 @@ export function drawResult(o: Node, c: ResultCtx): void {
 
   const head = winTitle(g, TITLE_W);
   at(head, 0, -winTitleH(TITLE_W) / 2);
+
+  if (r.stars) starRow(g, r.stars, c.again);
 
   // the level's coins: coin + "+N"; combo coins also as a small "COMBO +N" pill on the right
   const line = box('coins', g);
@@ -87,14 +92,34 @@ export function drawResult(o: Node, c: ResultCtx): void {
   });
 }
 
+/** Three stars over the title, the middle one larger and higher; the won ones land one after the other */
+function starRow(g: Node, won: number, still: boolean): void {
+  [0, 1, 2].forEach((i) => {
+    const size = i === 1 ? 168 : 132;
+    const place = at(box(`star${i}`, g), (i - 1) * 160, GROUP_TOP + (i === 1 ? 72 : 46));
+    place.angle = (1 - i) * 12;
+    const star = (parent: Node, w: number, color: string): void => {
+      img(parent, 'kit/star', w, (w * 116) / 120).getComponent(Sprite)!.color = hex(color);
+    };
+    star(place, size, '#6B3410');
+    star(place, size * 0.84, '#B9814F');
+    if (i >= won) return;
+    const gold = box('won', place);
+    star(gold, size * 0.84, '#FFC928');
+    if (still) return;
+    const delay = 0.5 + i * 0.22;
+    fx.popIn(gold, delay, 0.28);
+    fx.delay(place, delay, () => sfx('hit', i * 2));
+  });
+}
+
 /**
  * Bar to the next progress chest (economy.json `milestones`), centred at y in g: a first clear counts this level; a replay
  * shows where the save is (no chest)
  */
 function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 520): void {
   const r = c.d.result;
-  const prog = Milestones.progress(App.config.eco, r.level_up ? c.d.level : App.save.data.level - 1);
-  if (!r.level_up) prog.got = false;
+  const prog = r.level_up ? Milestones.progress(App.config.eco, c.d.level) : Milestones.progress(App.config.eco, App.save.data.level - 1, false);
   if (prog.need <= 0) return;
   const bar = progressBar(g, w, 56, 'green');
   bar.set(prog.have / prog.need);

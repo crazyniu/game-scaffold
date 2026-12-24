@@ -1,6 +1,8 @@
 // The shell of the interface: layers, changing pages, the head of side pages, toasts.
 // No tab bar (owner 2026-12-18): home is the way to every page, every other page has the Back key at the top left (docs/01).
-import { Graphics, Label, Node, Tween, UITransform, Vec3, tween } from 'cc';
+import { EventKeyboard, Graphics, Input, KeyCode, Label, Node, Tween, UITransform, Vec3, input, sys, tween } from 'cc';
+import { DEBUG } from 'cc/env';
+import { backStep } from '../core/backKey';
 import { mayRelayout } from '../core/relayout';
 import { App } from '../services/app';
 import { bannerBusy } from './banner';
@@ -8,7 +10,7 @@ import { fadeIn, popIn } from './fx';
 import { backKey, backSize, coinPill } from './keys';
 import { COLOR, Capsule, at, fmtCoins, blockInput, box, opacity, pageTitle, size, sizeOf, slice, text, tint } from './kit';
 import { outlined } from './parts';
-import { closeAllPopups, initPopups, popupCount, relayoutPopups } from './popup';
+import { closeAllPopups, dismissTopPopup, initPopups, popupCount, relayoutPopups, topPopup } from './popup';
 import { Screen } from './screen';
 import { Scroller } from './scroll';
 
@@ -140,9 +142,16 @@ export abstract class Page {
   hide(): void {}
   /** 存档变了（领奖、花钱）后重画数字、红点 */
   refresh(): void {}
+  /** The app goes to the background (it may be killed there): note what is not in the save yet; the caller writes it */
+  hidden(): void {}
+
   /** 广告拉到了、没了（App.platform.onAdsChange）：有广告入口的页面跟着重画，默认整页 refresh；没有广告入口的页面覆盖成什么都不做 */
   adsChanged(): void {
     this.refresh();
+  }
+  /** What show() began is on the screen (the level page reads its level first). Never rejects */
+  ready(): Promise<void> {
+    return Promise.resolve();
   }
   /** 返回键；返回 false 表示自己处理了 */
   back(): boolean {
@@ -180,7 +189,77 @@ export class Shell {
     return this.current?.name ?? '';
   }
 
+  /** Under the loading page: a page may build itself, but what the player should see begin waits for uncover() */
+  private cover: { gone: Promise<void>; lift: () => void } | null = null;
+
+  /** The first page is being built under the loading page */
+  coverUp(): void {
+    if (this.cover) return;
+    let lift = (): void => undefined;
+    const gone = new Promise<void>((resolve) => (lift = resolve));
+    this.cover = { gone, lift };
+  }
+
+  /** The loading page begins to fade */
+  uncover(): void {
+    this.cover?.lift();
+    this.cover = null;
+  }
+
+  /** Resolves when the loading page fades; null = nothing lies over the pages */
+  get covered(): Promise<void> | null {
+    return this.cover?.gone ?? null;
+  }
+
+  /** The open page stands (Page.ready) */
+  pageReady(): Promise<void> {
+    return this.current?.page.ready() ?? Promise.resolve();
+  }
+
+  /** Takes everything down again: building the first page went wrong, Boot starts it anew */
+  reset(): void {
+    closeAllPopups();
+    this.root?.destroy();
+    this.built.clear();
+    this.registry.clear();
+    this.current = null;
+    this.history = [];
+    this.cover = null;
+  }
+
+  private keys = false;
+
+  /**
+   * The system's back key (Android; Escape in a web debug build): core/backKey.ts says what one press does.
+   * Cocos 3.8 names Android's back key "Backspace" (engine AndroidKeyCodes.cpp), so it arrives as BACKSPACE, not as MOBILE_BACK
+   */
+  private listenBackKey(): void {
+    if (this.keys) return;
+    this.keys = true;
+    input.on(Input.EventType.KEY_UP, (e: EventKeyboard) => {
+      const k = e.keyCode;
+      if (k === KeyCode.MOBILE_BACK || (sys.isNative && k === KeyCode.BACKSPACE) || (DEBUG && k === KeyCode.ESCAPE)) this.backKey();
+    });
+  }
+
+  private backKey(): void {
+    const step = backStep({ loading: !this.current || this.covered !== null, busy: this.isBusy, popup: topPopup(), home: this.currentName === HOME });
+    if (step === 'close-popup') dismissTopPopup();
+    else if (step === 'page-back') this.back();
+    else if (step === 'leave-app') {
+      // Going to the background may be the end of the process: what was won is on the device first
+      App.save.write();
+      App.platform.leaveApp();
+    }
+  }
+
+  /** Taps are locked (busy) */
+  get isBusy(): boolean {
+    return !!this.toasts?.getChildByName('busy');
+  }
+
   init(canvas: Node): void {
+    this.listenBackKey();
     this.root = box('ui', canvas, Screen.W, Screen.H);
     this.bg = box('bg', this.root, Screen.W, Screen.H);
     this.pages = box('pages', this.root, Screen.W, Screen.H);
@@ -259,6 +338,11 @@ export class Shell {
     }
   }
 
+  /** The app goes to the background (it may be killed there): note what is not in the save yet; the caller writes it */
+  hidden(): void {
+    this.current?.page.hidden();
+  }
+
   /** 广告就绪变了：只通知当前页（页面自己决定要不要重画，地图这类没有广告入口的不动） */
   adsChanged(): void {
     try {
@@ -284,7 +368,7 @@ export class Shell {
     const page = this.current?.page;
     return mayRelayout({
       popups: popupCount(),
-      busy: !!this.toasts.getChildByName('busy'),
+      busy: this.isBusy,
       page: page ? { ready: page.canRelayout(), underPopups: page.relayoutUnderPopups } : null,
     });
   }
@@ -388,11 +472,12 @@ let errorSink: ((msg: string) => void) | null = null;
 export function setErrorSink(f: (msg: string) => void): void {
   errorSink = f;
 }
-/** 调试构建把错误画在屏幕顶上（Mac 上截图就能看到），正式构建只写日志 */
+/** 出了错：写日志、报一条统计 app_error（App.trackError）；调试构建另外画在屏幕顶上（Mac 上截图就能看到） */
 export function reportError(where: string, e: unknown): void {
   const msg = `${where}: ${e instanceof Error ? `${e.message}\n${(e.stack ?? '').split('\n').slice(1, 4).join('\n')}` : String(e)}`;
   console.error(msg);
   errorSink?.(msg);
+  App.trackError(where, e);
 }
 
 /** 进场：依次弹出（总时长 ≤ 0.8 秒，docs/09） */

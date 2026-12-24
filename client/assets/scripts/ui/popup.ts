@@ -30,6 +30,8 @@ export interface Popup {
   /** 面板，内容往这里加；原点在面板中心 */
   body: Node;
   close(): void;
+  /** What its X does; absent = it has none and must be answered */
+  dismiss?: () => void;
 }
 
 let layer: Node | null = null;
@@ -41,6 +43,17 @@ export function initPopups(l: Node): void {
 
 export function popupCount(): number {
   return stack.length;
+}
+
+/** The top popup for the back key (core/backKey.ts): none, one with an X, one that must be answered */
+export function topPopup(): 'none' | 'x' | 'must' {
+  const p = stack[stack.length - 1];
+  return !p ? 'none' : p.dismiss ? 'x' : 'must';
+}
+
+/** As a tap on the top popup's X */
+export function dismissTopPopup(): void {
+  stack[stack.length - 1]?.dismiss?.();
 }
 
 let changed: (() => void) | null = null;
@@ -128,6 +141,7 @@ export function openPopup(o: PopupOpts): Popup {
       p.close();
       o.onX?.();
     };
+    p.dismiss = onX;
     if (head) closeKey(body, onX).setPosition(o.w / 2 - c.closeX, o.h / 2 + head - c.closeY, 0);
     else closeKey(body, onX).setPosition(o.w / 2 - 18, o.h / 2 - 18, 0);
   }

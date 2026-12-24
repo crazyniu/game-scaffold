@@ -42,6 +42,11 @@
              android.playGamesProjectId 改写。没配时包里没有 Play 游戏服务 SDK，这一项也标成删掉 -->
         <meta-data android:name="com.google.android.gms.games.APP_ID"
             tools:node="remove" />
+        <!-- With it always: Play Games does not bring up its "make a profile" sheet over the very first start (players without a profile
+             left before they had seen the game). The game asks once after a won level instead (GameCloud.signIn); who has a profile is still
+             signed in at launch. In logcat: "Game opted out of automatic profile creation prompt" -->
+        <meta-data android:name="com.google.android.gms.games.SUPPRESS_GAME_PROFILE_CREATION"
+            android:value="true" />
 
         <activity
             android:name="com.cocos.game.AppActivity"

@@ -29,6 +29,10 @@ export interface PlatformConfig {
   levelLab?: boolean;
   /** 测试包带作弊键（tools/native/apply.mjs 按 GAME_CHEATS 写）：只有原生平台认，见 PlatformBase.testCheats */
   testCheats?: boolean;
+  /** Test mode at all (devtools/testMode.ts): false in a test package that should look like the store's (GAME_LOOK=release); absent = yes */
+  testMode?: boolean;
+  /** This package can open everything (core/meta/testOpen.ts): every native test package, also one that looks like the store's */
+  testOpen?: boolean;
   /** 上架包（./package.sh 打 IPA、AAB，GAME_RELEASE=1）：没有测试模式、难度调试页、机器人代打、广告测试。别的包（网页试玩、APK、Xcode 工程）是 false */
   storeRelease?: boolean;
   ads: Record<string, AdUnits>;

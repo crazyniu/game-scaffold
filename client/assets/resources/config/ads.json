@@ -15,6 +15,15 @@
     "rv_daily_gift": {
       "type": "rewarded"
     },
+    "rv_market_refresh": {
+      "type": "rewarded"
+    },
+    "rv_gift": {
+      "type": "rewarded"
+    },
+    "rv_gift_refresh": {
+      "type": "rewarded"
+    },
     "int_level_end": {
       "type": "interstitial"
     },
@@ -32,5 +41,12 @@
     "minLevelsBetween": 2,
     "skipAfterRewardedSeconds": 60,
     "leadSeconds": 0.6
+  },
+  "review": {
+    "minLevel": 8,
+    "maxAsks": 3,
+    "cooldownDays": 30,
+    "afterAdSeconds": 60,
+    "delaySeconds": 3
   }
 }

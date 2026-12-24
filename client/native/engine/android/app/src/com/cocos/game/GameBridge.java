@@ -20,6 +20,8 @@ import android.os.Vibrator;
 
 import com.cocos.lib.CocosHelper;
 import com.cocos.lib.JsbBridgeWrapper;
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -41,6 +43,9 @@ public final class GameBridge {
         bridge.addScriptEventListener("game.interload", arg -> ui(GameAds::reloadInterstitial));
         bridge.addScriptEventListener("game.banner", arg -> ui(() -> GameAds.banner(parse(arg))));
         bridge.addScriptEventListener("game.privacy", arg -> ui(GameAds::openPrivacyOptions));
+        // The back key on home: to the background, as the system does it with a first page; the game stays as it is
+        bridge.addScriptEventListener("game.leave", arg -> ui(() -> activity.moveTaskToBack(true)));
+        bridge.addScriptEventListener("game.review", arg -> ui(GameBridge::review));
         bridge.addScriptEventListener("game.web", arg -> ui(() -> web(parse(arg).optString("url", ""))));
         // 充值（GameIap）
         bridge.addScriptEventListener("game.iapload", arg -> ui(() -> GameIap.load(activity, parse(arg).optJSONArray("ids"))));
@@ -62,6 +67,7 @@ public final class GameBridge {
             GameFirebase.error(o.optString("message", ""), o.optString("stack", ""));
         });
         bridge.addScriptEventListener("game.cloudload", arg -> ui(GameCloud::load));
+        bridge.addScriptEventListener("game.cloudsignin", arg -> ui(GameCloud::signIn));
         bridge.addScriptEventListener("game.cloudsave", arg -> {
             JSONObject o = parse(arg);
             String data = o.optString("data", "");
@@ -129,6 +135,18 @@ public final class GameBridge {
     }
 
     // ---------------------------------------------------------------- 工具
+
+    /** Play's own rating card: Play decides whether it shows (quota, only store installs) and never says */
+    private static void review() {
+        try {
+            ReviewManager reviews = ReviewManagerFactory.create(activity);
+            reviews.requestReviewFlow().addOnCompleteListener(request -> {
+                if (request.isSuccessful()) reviews.launchReviewFlow(activity, request.getResult());
+            });
+        } catch (RuntimeException e) {
+            // No Play Store on this device: no card
+        }
+    }
 
     private static void ui(Runnable r) {
         activity.runOnUiThread(r);

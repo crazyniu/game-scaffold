@@ -28,12 +28,13 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 ## A. Identity (step 1, docs/00)
 
 - [ ] **A1** Code name: `game.json` `codeName`; `PREFIX` in `platform/platform{Debug,Native}.ts`; `name` in `client/package.json` and `client/build-config/*.json`
-- [ ] **A2** Demand checked before the name and theme were fixed (`tools/store/aso.py demand`, `docs/17` §2); game name in 18 languages: `game.json` `name` (local naming, not literal); string `BOOT_NAME`
+- [ ] **A2** Demand checked before the name and theme were fixed (`tools/store/aso.py demand`, `docs/17` §2); game name in 18 languages: `game.json` `name` (local naming, not literal)
 - [ ] **A3** Package ids: `game.json` `ios.bundleId`, `android.packageName` (no `com.example`)
 - [ ] **A4** App Store IAP id prefix: `game.json` `ios.iapPrefix` (`<codename>.`)
 - [ ] **A5** Version: `game.json` `version`, `build`, `ios.build`
 - [ ] **A6** `CLAUDE.md` top section (name, code name, one-line gameplay) and `README.md` rewritten for the game
 - [ ] **A7** `./run.sh native-apply` run and committed
+- [ ] **A10** Backup on the owner's external drive as soon as the files exist: upload key and password, Firebase files, `game.local.json`, console notes and ids; the game first gets its line in the backup tool's table (`docs/06` §6.1)
 
 ## B. Gameplay and levels (steps 2-4)
 
@@ -48,7 +49,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 
 - [ ] **C1** Three concept images (home, level screen, result page; Luna, `docs/16` §2) **confirmed by the owner**; the confirmed home picture is the style anchor `art/style/anchor.png`. Every other screen and art set is cut and drawn from them without a separate sign-off
 - [ ] **C2** App icon `art/approved/logo/logo_1024.png` -> `./run.sh native-icons`
-- [ ] **C3** Loading screen background and logo: `client/assets/boot/bg.jpg`, `logo.png`
+- [ ] **C3** Loading page: one painting with hero and title in the scene, for phones and for wide screens: `client/assets/boot/bg.jpg`, `bg_wide.jpg`, numbers in `picture.json` (`docs/03` §4.12)
 - [ ] **C4** Backgrounds: `resources/ui/bg/home.jpg`, `chapter_<n>.jpg` (the levels' backgrounds and the level select's chapter cards; `game_ui.json` `chapterPictures`)
 - [ ] **C5** Home shortcut icons: `resources/ui/clay/ic_*.png` (scaffold ships neutral placeholders)
 - [ ] **C7** Board pieces: `resources/ui/piece/p01..p16.png`, listed in `pieces` in `config/game_ui.json`
@@ -58,6 +59,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **C12** All packed images ran through `./run.sh art-compress` and `./run.sh meta`; fixed layout walked through (`docs/08` §3, 17-26), level page and its popups included
 - [ ] **C13** Result title letters / background `resources/ui/win/*` (scaffold ships Animal Out's farm; keep only if they fit the theme)
 - [ ] **C14** Full-screen change between levels in the game's own theme, about 1.5 s, and one short fade for every other change of page: rules in `docs/09` §5.1, frame sheet looked at
+- [ ] **C15** Every font, sound or library the game added has its notice in `client/licenses/`; `node client/tools/licenses.mjs` run (`docs/09` §9)
 
 ## D. Copy
 
@@ -85,12 +87,12 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 ## H. IAP (required, incl. paid remove-ads and restore purchases)
 
 - [ ] **H1** Products and prices set (`economy.json` `iap.products`), **confirmed by the owner**
-- [ ] **H2** Products created in both stores (remove-ads: Android one-time, iOS non-consumable) with names/descriptions in every language (`store/iap.json`, App Store via `tools/store/asc.py setup`, `docs/06` §3); listed in `store/listing.md`
+- [ ] **H2** Products created in both stores (remove-ads: Android one-time, iOS non-consumable) with names/descriptions in every language (`store/iap.json`, App Store via `tools/store/asc.py setup`, Google Play via `tools/store/play.py products`, `docs/06` §3-4); listed in `store/listing.md`
 - [ ] **H5** `game_ui.json` `playtest` is `false`
 
 ## I. Privacy and compliance
 
-- [ ] **I2** Store data-collection / tracking / ads declarations in both consoles match `game.json` (read the config and the consoles; no device test)
+- [ ] **I2** Store data-collection / tracking / ads declarations in both consoles match `game.json` (Google Play data safety: `store/data_safety.csv`, `tools/store/play.py data-safety`; read the config and the consoles; no device test)
 - [ ] **I3** Anything random that costs coins or money shows its odds (the scaffold has nothing of the kind)
 - [ ] **I4** `game.json` `optOut` only holds items the owner agreed to drop, each with a reason; otherwise all empty
 - [ ] **I5** Not available in mainland China: both stores exclude mainland China (Google Play production: all countries except China)
@@ -116,7 +118,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 - [ ] **L2** `./package.sh` builds IPA and AAB without a stop: missing items, version against `store/uploads.txt`, signing key, and the release audit it runs on both files (splash `custom`, no test switch, real ad units, no foreign id)
 - [ ] **L3** The owner played the test build installed straight on their phone (`./package.sh` iOS 2 -> 5, then `./run.sh phone-install`, or the test APK; no TestFlight) and accepted it
 - [ ] **L4** `docs/06` §6 pre-submission list done (config and consoles only, no device tests); `docs/12` §3-6 read
-- [ ] **L5** Submitted to both stores, with the first purchases in the same App Store submission (`docs/12` §4); every upload has its line in `store/uploads.txt`; the same day the repo made private: added to `REPOS` in `~/.claude/tools/repo-ci.sh`, then `repo-ci.sh close <repo> <branch>` (`docs/05` §4)
+- [ ] **L5** Submitted to both stores, with the first purchases in the same App Store submission (`docs/12` §4); every upload has its line in `store/uploads.txt`; the same day the repo made private: added to `REPOS` in `~/.claude/tools/repo-ci.sh`, then `repo-ci.sh close <repo> <branch>` (`docs/05` §4); the backup of A10 run once more before the submission is reported as done
 
 ## After launch (not counted by `setup-left`, never blocks submission)
 

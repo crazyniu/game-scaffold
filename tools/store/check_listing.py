@@ -11,14 +11,15 @@ Google Play title 30, short description 80, full description 4000. Also:
   - no emoji; the count in each Google Play full description heading matches its body.
 Store rules change: check again in the consoles before submitting. Whether people search the words: tools/store/aso.py check.
 """
+import json
 import re
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 LIMITS = {'Name': 30, 'Subtitle': 30, 'Keywords': 100, 'Promotional Text': 170}
-# The app's 18 languages (game.json languages.app)
-LANGS = ['en', 'zh_CN', 'zh_TW', 'ja', 'ko', 'de', 'fr', 'es', 'pt', 'it', 'ru', 'tr', 'id', 'bn', 'vi', 'th', 'hi', 'ar']
+# The app's languages; each needs its texts in both stores
+LANGS = json.loads((REPO / 'game.json').read_text(encoding='utf-8'))['languages']['app']
 APPSTORE = LANGS
 PLAY_ONLY: list = []
 # Colour emoji, misc symbols, variation selectors; arrows, • and ● are accepted by the App Store

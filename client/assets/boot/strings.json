@@ -1,7 +1,7 @@
 {
  "zh_CN": {
   "BOOT_FAIL": "网络不太好，加载失败",
-  "BOOT_NAME": "我的游戏",
+  "BOOT_ERROR": "出错了，再试一次",
   "BOOT_RETRY": "重试",
   "BOOT_TIP_1": "点没被压住的块",
   "BOOT_TIP_2": "同样的三个会消掉",
@@ -12,7 +12,7 @@
  },
  "en": {
   "BOOT_FAIL": "Couldn't load. Check your connection",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Something went wrong. Try again",
   "BOOT_RETRY": "Retry",
   "BOOT_TIP_1": "Tap tiles that aren’t covered",
   "BOOT_TIP_2": "Three of a kind clear",
@@ -23,7 +23,7 @@
  },
  "zh_TW": {
   "BOOT_FAIL": "網路不太好，載入失敗",
-  "BOOT_NAME": "我的遊戲",
+  "BOOT_ERROR": "出錯了，再試一次",
   "BOOT_RETRY": "重試",
   "BOOT_TIP_1": "點沒被壓住的塊",
   "BOOT_TIP_2": "同樣的三個會消掉",
@@ -34,7 +34,7 @@
  },
  "ja": {
   "BOOT_FAIL": "読み込めませんでした。通信を確認してね",
-  "BOOT_NAME": "マイゲーム",
+  "BOOT_ERROR": "エラーが起きたよ。もう一度ためしてね",
   "BOOT_RETRY": "もう一度",
   "BOOT_TIP_1": "上に何もないタイルをタップ",
   "BOOT_TIP_2": "同じ3つで消える",
@@ -45,7 +45,7 @@
  },
  "ko": {
   "BOOT_FAIL": "불러오지 못했어요. 연결을 확인해 주세요",
-  "BOOT_NAME": "마이 게임",
+  "BOOT_ERROR": "문제가 있어요. 다시 시도해 주세요",
   "BOOT_RETRY": "다시 시도",
   "BOOT_TIP_1": "가려지지 않은 타일을 누르세요",
   "BOOT_TIP_2": "같은 3개가 모이면 사라져요",
@@ -56,7 +56,7 @@
  },
  "de": {
   "BOOT_FAIL": "Laden fehlgeschlagen. Prüfe deine Verbindung",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Da ging was schief. Versuch’s nochmal",
   "BOOT_RETRY": "Nochmal",
   "BOOT_TIP_1": "Tippe freie Steine an",
   "BOOT_TIP_2": "Drei gleiche verschwinden",
@@ -67,7 +67,7 @@
  },
  "fr": {
   "BOOT_FAIL": "Échec du chargement. Vérifie ta connexion",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Oups, un souci. Réessaie",
   "BOOT_RETRY": "Réessayer",
   "BOOT_TIP_1": "Touche les tuiles libres",
   "BOOT_TIP_2": "Trois identiques disparaissent",
@@ -78,7 +78,7 @@
  },
  "es": {
   "BOOT_FAIL": "No se pudo cargar. Revisa tu conexión",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Algo salió mal. Inténtalo de nuevo",
   "BOOT_RETRY": "Reintentar",
   "BOOT_TIP_1": "Toca las fichas libres",
   "BOOT_TIP_2": "Tres iguales desaparecen",
@@ -89,7 +89,7 @@
  },
  "pt": {
   "BOOT_FAIL": "Falha ao carregar. Verifique sua conexão",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Algo deu errado. Tente de novo",
   "BOOT_RETRY": "Tentar de novo",
   "BOOT_TIP_1": "Toque nas peças livres",
   "BOOT_TIP_2": "Três iguais somem",
@@ -100,7 +100,7 @@
  },
  "it": {
   "BOOT_FAIL": "Caricamento non riuscito. Controlla la connessione",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Qualcosa è andato storto. Riprova",
   "BOOT_RETRY": "Riprova",
   "BOOT_TIP_1": "Tocca le tessere libere",
   "BOOT_TIP_2": "Tre uguali spariscono",
@@ -111,7 +111,7 @@
  },
  "ru": {
   "BOOT_FAIL": "Не удалось загрузить. Проверь интернет",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Что-то пошло не так. Попробуй ещё раз",
   "BOOT_RETRY": "Повторить",
   "BOOT_TIP_1": "Нажимай на открытые фишки",
   "BOOT_TIP_2": "Три одинаковые исчезают",
@@ -122,7 +122,7 @@
  },
  "tr": {
   "BOOT_FAIL": "Yüklenemedi. Bağlantını kontrol et",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Bir sorun oluştu. Tekrar dene",
   "BOOT_RETRY": "Tekrar dene",
   "BOOT_TIP_1": "Açık taşlara dokun",
   "BOOT_TIP_2": "Üç aynı taş kaybolur",
@@ -133,7 +133,7 @@
  },
  "id": {
   "BOOT_FAIL": "Gagal memuat. Cek koneksimu",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Terjadi kesalahan. Coba lagi",
   "BOOT_RETRY": "Coba lagi",
   "BOOT_TIP_1": "Ketuk ubin yang tidak tertutup",
   "BOOT_TIP_2": "Tiga ubin yang sama akan hilang",
@@ -144,7 +144,7 @@
  },
  "bn": {
   "BOOT_FAIL": "লোড হয়নি। ইন্টারনেট সংযোগ দেখো",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "কিছু একটা গোলমাল হয়েছে। আবার চেষ্টা করো",
   "BOOT_RETRY": "আবার চেষ্টা",
   "BOOT_TIP_1": "যে টাইল ঢাকা নেই সেটায় ট্যাপ করো",
   "BOOT_TIP_2": "একই রকম তিনটা টাইল মিলে যায়",
@@ -155,7 +155,7 @@
  },
  "vi": {
   "BOOT_FAIL": "Tải thất bại. Hãy kiểm tra mạng",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "Có lỗi xảy ra. Thử lại",
   "BOOT_RETRY": "Thử lại",
   "BOOT_TIP_1": "Chạm vào ô không bị che",
   "BOOT_TIP_2": "Ba ô giống nhau sẽ biến mất",
@@ -166,7 +166,7 @@
  },
  "th": {
   "BOOT_FAIL": "โหลด​ไม่​สำเร็จ ตรวจ​สอบ​การ​เชื่อม​ต่อ",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "เกิด​ข้อ​ผิด​พลาด ลอง​อีก​ครั้ง",
   "BOOT_RETRY": "ลอง​ใหม่",
   "BOOT_TIP_1": "แตะ​ไทล์​ที่​ไม่​ถูก​ทับ",
   "BOOT_TIP_2": "ไทล์​เหมือน​กัน 3 อัน​จะ​หาย​ไป",
@@ -177,7 +177,7 @@
  },
  "hi": {
   "BOOT_FAIL": "लोड नहीं हुआ। कनेक्शन जांचें",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "कुछ गड़बड़ हुई। फिर कोशिश करें",
   "BOOT_RETRY": "दोबारा",
   "BOOT_TIP_1": "जो टाइल ढकी न हो, उस पर टैप करें",
   "BOOT_TIP_2": "एक जैसी तीन टाइलें हट जाती हैं",
@@ -188,7 +188,7 @@
  },
  "ar": {
   "BOOT_FAIL": "تعذّر التحميل. تحقق من اتصالك",
-  "BOOT_NAME": "My Game",
+  "BOOT_ERROR": "حدث خطأ. أعد المحاولة",
   "BOOT_RETRY": "أعد المحاولة",
   "BOOT_TIP_1": "اضغط على البلاطات غير المغطاة",
   "BOOT_TIP_2": "ثلاث بلاطات متشابهة تختفي",

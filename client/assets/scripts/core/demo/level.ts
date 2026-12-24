@@ -2,11 +2,10 @@
 // 「三消取块」：几层块叠在一起，点没被压住的块进暂存槽，同样的三个消掉；全部消完过关，暂存槽满了输。
 // 生成保证可解：先摆好位置，按「总是取最上面的」排出一个取块顺序，再按这个顺序每三个配同一种图案——照这个顺序点一定能过（ref）。
 import type { LevelsConfig } from '../config';
+import type { GameLevel, LevelKind } from '../play/level';
 import { Rng } from '../rng/rng';
 import { clampi, lerpf, roundi } from '../util';
 import { planTemplates, templateName, tierOf } from '../levelTemplates';
-
-export type LevelKind = 'normal' | 'hard' | 'boss';
 
 export interface Tile {
   /** 格子坐标（单位：半个块宽），层越高越靠上 */
@@ -16,9 +15,7 @@ export interface Tile {
   kind: number;
 }
 
-export interface DemoLevel {
-  id: number;
-  kind: LevelKind;
+export interface DemoLevel extends GameLevel {
   /** 几种图案 */
   kinds: number;
   tray: number;

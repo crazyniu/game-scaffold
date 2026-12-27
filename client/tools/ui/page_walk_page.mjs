@@ -1,6 +1,8 @@
 // What page_walk.mjs runs inside the game: brings on a state and says what is wrong with its keys and words, by what the engine draws.
 /** Part of a key's points that may lie under something: a badge on its corner, a finger pointing at it */
 const COVERED = 0.12;
+/** Nodes with the pieces of the level: they lie over each other by the rules, so they are no keys. A game with another board names it here */
+const BOARD = ['board'];
 
 /** Of the points of a key (all inside it, a little in from the edge), the part that `over` covers. Boxes: { x0, x1, y0, y1 }; inks(x, y): is it solid there */
 export function coveredPart(key, over, inks) {
@@ -16,7 +18,7 @@ export function coveredPart(key, over, inks) {
   return hit / (nx * ny);
 }
 
-function install(COVERED, coveredPart) {
+function install(COVERED, BOARD, coveredPart) {
   const D = globalThis.gsDebug;
   // The global `cc` of a build lacks most classes
   const cc = globalThis.walkCC;
@@ -94,7 +96,7 @@ function install(COVERED, coveredPart) {
     const popup = ui.popups.children.filter((n) => n.activeInHierarchy).pop();
     const keys = [];
     const find = (n) => {
-      if (!n.activeInHierarchy) return;
+      if (!n.activeInHierarchy || BOARD.includes(n.name)) return;
       if (n.hasEventListener(cc.Node.EventType.TOUCH_START)) keys.push(n);
       n.children.forEach(find);
     };
@@ -154,4 +156,4 @@ function install(COVERED, coveredPart) {
 }
 
 /** The function as text, with what it needs from here */
-export const FAULTS = `() => (${install})(${COVERED}, ${coveredPart})`;
+export const FAULTS = `() => (${install})(${COVERED}, ${JSON.stringify(BOARD)}, ${coveredPart})`;

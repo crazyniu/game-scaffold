@@ -13,6 +13,14 @@ const problem = (text: string, platform: string, version: string, build: number)
 const LIVE = '# comment\n2026-12-20 android 0.1.0 (1)\n2026-12-20 ios 0.1.0 (1) placeholder\n\n2026-12-24 ios 1.0.0 (2)\n';
 
 describe('version of a store package', () => {
+  it('after a placeholder the first release may have its version name, never its build number', () => {
+    const past = '2026-12-27 android 1.0.0 (1) placeholder';
+    assert.equal(problem(past, 'android', '1.0.0', 2), '');
+    assert.match(problem(past, 'android', '1.0.0', 1), /build 1 is not above/);
+    // A released one behind it counts in full again
+    assert.match(problem(`${past}\n2026-12-28 android 1.0.0 (2)`, 'android', '1.0.0', 3), /version 1.0.0 is not above/);
+  });
+
   it('builds that were never uploaded do not count, each system counts for itself', () => {
     assert.equal(problem('', 'android', '1.0.0', 1), '');
     // Word Tiles 1.0.0 (3) was built and thrown away: (4) with the same version name is fine as long as only the placeholder was uploaded

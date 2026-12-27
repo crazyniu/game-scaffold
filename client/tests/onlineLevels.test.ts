@@ -224,6 +224,50 @@ describe('device cache', () => {
     assert.equal(await store.ensure(61, 999), 100);
   });
 
+  /** Answers only when told to */
+  class Slow extends Fake {
+    private open: (() => void)[] = [];
+    override async httpGet(url: string): Promise<string | null> {
+      await new Promise<void>((done) => this.open.push(done));
+      return super.httpGet(url);
+    }
+    async answer(): Promise<void> {
+      this.open.splice(0).forEach((done) => done());
+      await new Promise<void>((done) => setImmediate(done));
+    }
+  }
+
+  it('a level opened right after the first launch waits for the list that is on its way, not for the packs', async () => {
+    const host = new Slow();
+    host.publish(manifest(100), 'v1');
+    const store = new LevelStore(host, CFG, bundled);
+    void store.refresh(1);
+    let total = 0;
+    const asked = store.ensure(26, 999).then((n) => (total = n));
+    await new Promise<void>((done) => setImmediate(done));
+    assert.equal(total, 0);
+    await host.answer();
+    await asked;
+    assert.equal(total, 100);
+    // A level of the package never waits
+    assert.equal(await new LevelStore(host, CFG, bundled).ensure(3, 999), 10);
+  });
+
+  it('a server that does not answer holds the level up for a few seconds only', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const host = new Slow();
+    const store = new LevelStore(host, CFG, bundled);
+    void store.refresh(1);
+    let total = 0;
+    const asked = store.ensure(26, 999).then((n) => (total = n));
+    t.mock.timers.tick(5900);
+    await new Promise<void>((done) => setImmediate(done));
+    assert.equal(total, 0);
+    t.mock.timers.tick(200);
+    await asked;
+    assert.equal(total, 10);
+  });
+
   it('a game without online levels reads only the package and keeps its own count', async () => {
     const host = new Fake();
     const store = new LevelStore(host, undefined, bundled);

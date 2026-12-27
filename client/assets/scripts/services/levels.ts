@@ -129,11 +129,27 @@ export class LevelStore {
   }
 
   /**
-   * The player reached `level`: if it is past the total, ask the server for a newer manifest (at most once a minute).
+   * The player is about to play `level`. If it is past the total, the server is asked for a newer manifest (at most once a minute), and a
+   * download that is already running, as right after the launch, is waited for: only until the level is there, PLAY_TIMEOUT at most.
    * Resolves to the total afterwards
    */
   async ensure(level: number, fallback: number): Promise<number> {
-    if (this.cfg && level > this.total(fallback) && this.now() - this.lastTry >= RETRY_MS) await this.refresh(level, PLAY_TIMEOUT);
+    if (!this.cfg || level <= this.total(fallback)) return this.total(fallback);
+    const asked = this.running ?? (this.now() - this.lastTry >= RETRY_MS ? this.refresh(level, PLAY_TIMEOUT) : null);
+    if (asked) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let there: () => void = () => undefined;
+      const enough = new Promise<void>((done) => {
+        there = () => {
+          if (level <= this.total(fallback)) done();
+        };
+        this.listeners.push(there);
+        timer = setTimeout(done, PLAY_TIMEOUT);
+      });
+      await Promise.race([asked, enough]);
+      clearTimeout(timer);
+      this.listeners = this.listeners.filter((cb) => cb !== there);
+    }
     return this.total(fallback);
   }
 
@@ -155,6 +171,8 @@ export class LevelStore {
     const m = text === null ? null : parseManifest(safeParse(text), cfg.game, cfg.rules);
     if (!m) return this.manifest !== null;
     if (!this.manifest || current > levelTotal(this.manifest, cfg.bundled)) this.use(m);
+    // What is stored is read and checked pack by pack, a frame between them: hundreds of levels in one go would hold the screen for half a second
+    for (const ref of m.packs) if (!this.packs.has(ref.file) && this.stored(ref)) await breath();
     let saved = true;
     let whole = true;
     let got = 0;
@@ -343,6 +361,9 @@ export class LevelStore {
 function orNull<T>(v: unknown): T | null {
   return v === null || v === undefined ? null : (v as T);
 }
+
+/** Lets the screen draw */
+const breath = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
 
 function safeParse(s: string): unknown {
   try {

@@ -17,9 +17,9 @@ export const FILE = 'store/uploads.txt';
 /** "2026-12-24 ios 1.0.0 (2) note" -> { date, platform, version, build }; empty lines and # comments are left out, anything else is an error */
 export function parseUploads(text) {
   return text.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => {
-    const m = /^(\d{4}-\d\d-\d\d) (android|ios) (\d+(?:\.\d+)*) \((\d+)\)(?: .*)?$/.exec(l);
+    const m = /^(\d{4}-\d\d-\d\d) (android|ios) (\d+(?:\.\d+)*) \((\d+)\)(?: (.*))?$/.exec(l);
     if (!m) throw new Error(`${FILE}: cannot read "${l}" (want: 2026-12-24 ios 1.0.0 (2))`);
-    return { date: m[1], platform: m[2], version: m[3], build: Number(m[4]) };
+    return { date: m[1], platform: m[2], version: m[3], build: Number(m[4]), ...(m[5]?.startsWith('placeholder') && { placeholder: true }) };
   });
 }
 
@@ -30,12 +30,15 @@ export function newer(a, b) {
   return false;
 }
 
-/** '' = this package may be built for the store. Both numbers must be above every upload of the same system */
+/**
+ * '' = this package may be built for the store. Both numbers must be above every upload of the same system; of a `placeholder` (the empty
+ * package that opened the store entry, never given to a player) only the build number counts, so that the first release can be 1.0.0
+ */
 export function versionProblem(uploads, platform, version, build) {
   const past = uploads.filter((u) => u.platform === platform);
   if (!past.length) return '';
   const top = past.reduce((a, b) => (b.build > a.build ? b : a));
-  const same = past.filter((u) => !newer(version, u.version));
+  const same = past.filter((u) => !u.placeholder && !newer(version, u.version));
   const out = [];
   if (build <= top.build) out.push(`build ${build} is not above the last uploaded one, ${top.version} (${top.build}) of ${top.date}`);
   if (same.length) out.push(`version ${version} is not above ${same.at(-1).version} (${same.at(-1).build}), uploaded ${same.at(-1).date}`);

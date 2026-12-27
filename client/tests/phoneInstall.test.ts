@@ -34,5 +34,7 @@ describe('phone install', () => {
     const json = { result: { devices: [phone('a', 'disconnected'), phone('b', 'unavailable'), phone('c', 'connected', 'unpaired'), phone('d', 'connected', 'paired', 'iPad')] } };
     assert.deepEqual(iphones(json), [{ udid: 'a', name: 'a' }]);
     assert.deepEqual(iphones({}), []);
+    const mac = (reality: string) => ({ hardwareProperties: { deviceType: 'iPhone', udid: reality, reality }, connectionProperties: { pairingState: 'paired', tunnelState: 'disconnected' }, deviceProperties: { name: reality } });
+    assert.deepEqual(iphones({ result: { devices: [mac('simulated'), mac('physical')] } }).map((d: { udid: string }) => d.udid), ['physical']);
   });
 });

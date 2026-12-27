@@ -2,4 +2,5 @@
 #   iOS      ./package.sh 2 -> 6 adds the line itself
 #   Android  ./run.sh upload-note android            after the upload (version and build of game.json; others: ... android 1.0.0 3)
 # ./package.sh refuses an IPA or AAB that is not above the last line of its system. Packages that were only built do not belong here.
-# A placeholder on a test track counts too: Google never takes a version code twice.
+# A placeholder on a test track counts too: Google never takes a version code twice. Written with the word `placeholder` behind it, its version
+# name does not: the first release is 1.0.0 all the same.

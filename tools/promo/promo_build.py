@@ -15,7 +15,7 @@ cut.json:
   "name": "social_9x16_en_01",            # cut id (temp folder; also the file name unless "file" is set)
   "file": "BubbleFish_9x16_en",            # optional: finished file name (no extension)
   "date": "2026-12-09",                    # optional: dated folder under 推广视频/ (default: today)
-  "root": "/Volumes/Lexar/游戏素材/fishsort",  # game folder; relative paths below start here
+  "root": "/Volumes/<drive>/游戏素材/fishsort",  # game folder; relative paths below start here
   "caption_y": 724,                        # caption centre (px from top); keep in 300..1500 (safe zone)
   "caption_w": 940,                        # caption width in px
   "pop": "audio/pop_1.wav",                # optional: sound when a caption pops in

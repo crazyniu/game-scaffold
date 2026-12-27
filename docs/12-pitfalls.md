@@ -278,7 +278,7 @@ Each was set after the owner looked at a version on a device and rejected it. Go
 | Rule | Why / how |
 |---|---|
 | **No `git stash` in shared repos** | The stash list is shared across worktrees; `pop` can grab another task's changes (happened in Animal Out 2026-12-08) |
-| **Never switch branches in a shared main checkout** | New work always gets its own worktree (Linux `~/orca/workspaces/<repo>/<name>`, Mac `/Volumes/Lexar/projects/orca-workspaces/<repo>/<name>`) |
+| **Never switch branches in a shared main checkout** | New work always gets its own worktree (Linux `~/orca/workspaces/<repo>/<name>`, Mac `/Volumes/<drive>/projects/orca-workspaces/<repo>/<name>`) |
 | **Finished features go straight to trunk and get tested together** | Merge once check and CI pass, no per-feature build for the owner; build a batch together for the device |
 | **No robot playthroughs of levels on the phone** | Level checks are code's job (`level-verify`, unit tests); the device is for UI and feel |
 | **Rule changes that only make levels easier skip re-verifying all levels** | Changes that only make levels easier (e.g. chain-follow) don't rerun the 200-level verification |

@@ -6,7 +6,7 @@ Copied into the scaffold from the promo kit on the Mac drive (_shared/tools/prom
   account 2 : TikTok + YouTube Shorts
 
 Account settings are NOT in this repo (it is public). They live next to the API keys on the Mac drive, in
-$ZERNIO_CONF (default /Volumes/Lexar/游戏素材/_shared/密钥/zernio.json):
+$ZERNIO_CONF (default: 游戏素材/_shared/密钥/zernio.json on the external drive):
   {"key1_file": "zernio_key_ig_fb.txt", "key2_file": "zernio_key_tt_yt.txt",      # key files, same folder
    "instagram": "<account id>", "facebook": "<account id>", "tiktok": "<account id>", "youtube": "<account id>",
    "timezone": "Asia/Hong_Kong", "site": "https://littlejoy.dev"}
@@ -31,7 +31,7 @@ import json, os, re, sys, time, uuid, urllib.request, urllib.error, datetime as 
 from pathlib import Path
 
 HERE = Path(os.environ.get('ZERNIO_STATE_DIR', Path(__file__).resolve().parent))
-CONF = Path(os.environ.get('ZERNIO_CONF', '/Volumes/Lexar/游戏素材/_shared/密钥/zernio.json'))
+CONF = Path(os.environ.get('ZERNIO_CONF') or next(Path('/Volumes').glob('*/游戏素材/_shared/密钥/zernio.json'), 'zernio.json'))
 if not CONF.exists(): raise SystemExit(f'no Zernio config at {CONF} (see the top of this file)')
 C = json.loads(CONF.read_text())
 KEY1 = (CONF.parent / C['key1_file']).read_text().strip()

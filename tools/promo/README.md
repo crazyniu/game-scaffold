@@ -1,6 +1,6 @@
 # tools/promo: promo video scripts
 
-Flow and rules: `docs/14-promo-videos.md`. These scripts are a copy of the set on the Mac's external drive `/Volumes/Lexar/游戏素材/_shared/tools/promo/` (moved into the scaffold 2026-12-10) and run on the Mac (needs `/opt/homebrew/opt/ffmpeg-full`, Google Chrome, Python 3 + Pillow). **The drive copy is the master**: the promo bot ("推广视频") uses it; change both together.
+Flow and rules: `docs/14-promo-videos.md`. These scripts are a copy of the set on the Mac's external drive `/Volumes/<drive>/游戏素材/_shared/tools/promo/` (moved into the scaffold 2026-12-10) and run on the Mac (needs `/opt/homebrew/opt/ffmpeg-full`, Google Chrome, Python 3 + Pillow). **The drive copy is the master** (only the default paths differ here): the promo bot ("推广视频") uses it; change both together.
 
 The repo is public, so no keys, account IDs or LAN addresses here: the Zernio config is read from the drive, and the LAN share address comes from the `LAN_SHARE` environment variable.
 

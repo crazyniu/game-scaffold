@@ -61,10 +61,10 @@ export function saveSummary(rows) {
   return out.join(' | ') || `${rows.length} keys, none of them a save`;
 }
 
-/** The iPhones of `devicectl list devices` that are paired and can be reached now */
+/** The iPhones of `devicectl list devices` that are paired and can be reached now. Xcode 27 lists the simulators of the Mac there too */
 export function iphones(json) {
   return (json.result?.devices ?? [])
-    .filter((d) => d.hardwareProperties?.deviceType === 'iPhone' && d.connectionProperties?.pairingState === 'paired' && d.connectionProperties?.tunnelState !== 'unavailable')
+    .filter((d) => d.hardwareProperties?.deviceType === 'iPhone' && d.hardwareProperties.reality !== 'simulated' && d.connectionProperties?.pairingState === 'paired' && d.connectionProperties?.tunnelState !== 'unavailable')
     .map((d) => ({ udid: d.hardwareProperties.udid, name: d.deviceProperties?.name ?? 'iPhone' }));
 }
 

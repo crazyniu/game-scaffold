@@ -52,7 +52,7 @@ Manifest:
   - `…manifest`: the committed manifest. Every pack it names is on the device.
   - `….v<n>_p<from>`: one pack, keyed by its immutable R2 path. A new version of a pack goes under a new key; the old one stays until the new manifest is committed.
   - A pack counts as stored only if every level of its range has its base file (`level_NNNN`; variants optional). A broken pack is fetched again, never kept as complete (#219).
-- **Startup.** The committed manifest is read from the device. After the save loads, `refresh()` runs in the background:
+- **Startup.** The committed manifest is read from the device. After the save loads, `refresh(<the player's level>)` runs in the background (stored packs are checked one after the other, a frame between them):
   1. Download the manifest.
   2. Download every pack not stored yet, the pack holding the player's current level first.
   3. Commit the manifest **last**, only when every pack was stored, then remove the packs only the old manifest named. A refresh that stops half way keeps the old manifest and all its packs, so a restart never mixes versions (#219); it retries on the next launch.
@@ -63,7 +63,7 @@ Manifest:
   2. The file shipped in the package.
   3. Download its pack now (6 s timeout).
   4. `null`: not available yet. The game handles it like the level past the total.
-- **`App.levels.ensure(level, own)`**: call it when the player goes to a level past the total. It asks the server again (at most once a minute) and resolves to the total afterwards.
+- **`App.levels.ensure(level, own)`**: await it **before a level is opened**, and before its file is worked out from the total. For a level past the total it asks the server again (at most once a minute) and waits for a download that is already running, as right after the first launch: until the level is there, 6 seconds at most. It resolves to the total afterwards. Without it a player who taps Play at once gets an older level under the new number.
 - **`App.levels.onChange(cb)`**: fires when another version is in use (new total, changed levels), and when more packs of the version in use came down. Pages showing the total refresh on their next open; nothing else needs it.
 - **Past the total** is each game's own rule, written in its `docs/01`: an "all cleared / more levels soon" state, or replaying earlier levels in a loop. It must work offline. It must not dead-end: the next launch with network brings new levels.
 - **HTTP**: `platform.httpGet(url)`: XMLHttpRequest on web and native.

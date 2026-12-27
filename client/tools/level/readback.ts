@@ -79,7 +79,7 @@ async function main(): Promise<void> {
   const commit = execFileSync('git', ['rev-parse', '--verify', '--end-of-options', `${app}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).trim();
   const root = mkdtempSync(join(tmpdir(), 'readback-'));
   try {
-    const tar = execFileSync('git', ['archive', commit, 'client/assets/scripts/core', 'client/assets/scripts/services', 'client/package.json', 'game.json'], { cwd: ROOT, maxBuffer: 1 << 28 });
+    const tar = execFileSync('git', ['archive', commit, 'client/assets/scripts/core', 'client/assets/scripts/services', 'client/package.json', 'client/assets/resources/config', 'game.json'], { cwd: ROOT, maxBuffer: 1 << 28 });
     execFileSync('tar', ['x', '-C', root], { input: tar });
     const get: Get = async (url) => {
       const r = await fetch(url);

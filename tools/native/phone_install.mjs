@@ -47,6 +47,24 @@ function sameStampProgress(before, after) {
   return keepsFields(kept, next);
 }
 
+/** Best combo, best stars of each level and unlocked achievements never decrease during play (Cloud.mergeRecords).
+ * Missing old fields and repaired numeric strings are allowed, just as PlayerData.load allows them.
+ */
+function keepsRecords(before, after) {
+  const combo = (v) => typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+  const oldCombo = combo(before.bestCombo);
+  const newCombo = combo(after.bestCombo);
+  if (Number.isFinite(oldCombo) && oldCombo > 0 && (!Number.isFinite(newCombo) || newCombo < oldCombo)) return false;
+  const stars = (line, index) => typeof line === 'string' && /^[1-3]$/.test(line[index] ?? '') ? Number(line[index]) : 0;
+  if (typeof before.starLine === 'string') {
+    for (let i = 0; i < before.starLine.length; i++) if (stars(after.starLine, i) < stars(before.starLine, i)) return false;
+  }
+  const oldIds = before.home?.achieved;
+  const newIds = after.home?.achieved;
+  if (Array.isArray(oldIds) && oldIds.some((id) => typeof id === 'string' && (!Array.isArray(newIds) || !newIds.includes(id)))) return false;
+  return true;
+}
+
 /**
  * The save differs because the game was played on while it was installed: no key is gone, every save that changed is as far or further
  * (core/meta/save.ts: level, savedAt, purchases). Nothing is lost then
@@ -62,6 +80,7 @@ export function playedOn(before, after) {
     if (typeof y?.level !== 'number' || y.level < x.level || (y.savedAt ?? 0) < (x.savedAt ?? 0)) return false;
     if ((x.noAds && !y.noAds) || (x.iapAll ?? []).some((id) => !(y.iapAll ?? []).includes(id))) return false;
     if ((x.savedAt ?? 0) === (y.savedAt ?? 0) && !sameStampProgress(x, y)) return false;
+    if (!keepsRecords(x, y)) return false;
     saves++;
   }
   return saves > 0;

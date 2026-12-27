@@ -24,6 +24,20 @@ describe('phone install', () => {
     assert.ok(!playedOn(was, [was[0], { key: 'g.lang', value: 'en' }]), 'no save moved on');
   });
 
+  it('does not excuse persistent data loss under an unchanged savedAt', () => {
+    const save = (o: object) => [{ key: 'g.save', value: JSON.stringify(o) }, SAVE[1]];
+    const data = { level: 12, coins: 340, savedAt: 50, noAds: true, iapAll: ['a'], opens: 3, playing: 12, round: { level: 12, moved: false }, paid: { a: 200 }, home: { market: { owned: ['tub'] } } };
+    const was = save(data);
+    for (const update of [
+      { coins: 0 }, { level: 13 }, { opens: 2 }, { paid: { a: 0 } }, { paid: {} }, { home: { market: { owned: [] } } },
+      { home: undefined }, { opens: undefined },
+    ]) assert.ok(!playedOn(was, save({ ...data, ...update })), JSON.stringify(update));
+    assert.ok(playedOn(was, save({ ...data, round: { ...data.round, moved: true } })));
+    assert.ok(playedOn(was, save({ ...data, playing: 0, round: undefined, opens: 4 })));
+    assert.ok(playedOn(was, save({ ...data, home: { ...data.home, newDefault: true }, newField: 0 })));
+    assert.ok(playedOn(was, save({ ...data, coins: 10, paid: { a: 0 }, savedAt: 51 })));
+  });
+
   it('says the numbers of the save in one line', () => {
     assert.equal(saveSummary(SAVE), 'g.save: level 12, coins 340, noAds true');
     assert.equal(saveSummary([{ key: 'g.lang', value: 'zh' }]), '1 keys, none of them a save');

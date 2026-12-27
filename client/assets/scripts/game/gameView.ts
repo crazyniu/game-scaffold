@@ -566,6 +566,7 @@ export class GamePage extends Page {
     if (!this.s.free(i)) {
       this.board.blocked(i);
       sfx('error');
+      buzz('medium');
       return;
     }
     const snap = this.s.clone();
@@ -612,7 +613,10 @@ export class GamePage extends Page {
         // 插在同图案后面：后面的块往右让一格
         this.layoutTray(0, e.tile);
         sfx('tap');
-        tween(n).to(fly.seconds, { position: new Vec3(this.slotX(e.slot), this.trayY, 0) }, { easing: 'quadOut' }).start();
+        tween(n)
+          .to(fly.seconds, { position: new Vec3(this.slotX(e.slot), this.trayY, 0) }, { easing: 'quadOut' })
+          .call(() => buzz('light'))
+          .start();
       } else if (e.type === 'clear') {
         const nodes = e.tiles.map((t) => this.trayNodes.get(t)).filter((n): n is Node => !!n);
         for (const t of e.tiles) this.trayNodes.delete(t);

@@ -1,6 +1,6 @@
 // The shell of the interface: layers, changing pages, the head of side pages, toasts.
 // No tab bar (owner 2026-12-18): home is the way to every page, every other page has the Back key at the top left (docs/01).
-import { EventKeyboard, Graphics, Input, KeyCode, Label, Node, Tween, UITransform, Vec3, input, sys, tween } from 'cc';
+import { Director, EventKeyboard, Graphics, Input, KeyCode, Label, Node, Tween, UITransform, Vec3, director, input, sys, tween } from 'cc';
 import { DEBUG } from 'cc/env';
 import { backStep } from '../core/backKey';
 import { mayRelayout } from '../core/relayout';
@@ -11,6 +11,7 @@ import { backKey, backSize, coinPill } from './keys';
 import { COLOR, Capsule, at, fmtCoins, blockInput, box, opacity, pageTitle, size, sizeOf, slice, text, tint } from './kit';
 import { outlined } from './parts';
 import { closeAllPopups, dismissTopPopup, initPopups, popupCount, relayoutPopups, topPopup } from './popup';
+import { HOME_NOT, dropFrames } from './res';
 import { Screen } from './screen';
 import { Scroller } from './scroll';
 
@@ -18,6 +19,10 @@ import { Scroller } from './scroll';
 const HOME = 'home';
 /** 页面最底下留的空（再加上机型的安全区，Screen.bottom 已经算进去了） */
 export const PAGE_BOTTOM = 24;
+
+/** A page comes in over the one before it: seconds, and the size it begins with (docs/09 §5.1) */
+const PAGE_FADE = 0.2;
+const PAGE_FROM = 1.02;
 
 /** Height of a side page's title plate (its Back key and coin pill: ui/keys.ts) */
 const HEAD_TITLE = 76;
@@ -139,7 +144,10 @@ export abstract class Page {
   abstract build(root: Node): void;
   /** 每次切到这一页时调；arg 是 go() 传进来的参数 */
   show(_arg?: unknown): void {}
+  /** The page is left; it is still seen for PAGE_FADE seconds under the next one, so what it shows stays (gone) */
   hide(): void {}
+  /** Nothing of it is seen any more: the place to throw away what the next show() builds anew */
+  gone(): void {}
   /** 存档变了（领奖、花钱）后重画数字、红点 */
   refresh(): void {}
   /** The app goes to the background (it may be killed there): note what is not in the save yet; the caller writes it */
@@ -225,6 +233,7 @@ export class Shell {
     this.current = null;
     this.history = [];
     this.cover = null;
+    this.under = null;
   }
 
   private keys = false;
@@ -273,6 +282,15 @@ export class Shell {
     this.registry.set(name, make);
   }
 
+  /** Takes down the pages that are built but not on the screen, so that their pictures can leave the memory. They are built again when they open */
+  private forget(): void {
+    for (const [name, p] of Array.from(this.built)) {
+      if (p === this.current?.page || p === this.under?.page) continue;
+      p.node.destroy();
+      this.built.delete(name);
+    }
+  }
+
   page<T extends Page>(name: string): T {
     let p = this.built.get(name);
     if (!p) {
@@ -297,6 +315,7 @@ export class Shell {
   }
 
   private open(name: string, arg: unknown, push: boolean): void {
+    this.dropUnder();
     const next = this.page(name);
     const prev = this.current;
     if (prev && prev.name === name) {
@@ -309,9 +328,11 @@ export class Shell {
     this.navs++;
     // 进了哪一页（Firebase 的屏幕浏览报告，docs/05 第 7 节）；同一页刷新不记
     App.platform.track('screen_view', { screen_name: name, screen_class: name });
+    // The old page stays under the next one until that has come: no empty screen between them. Not where the loading page covers both
+    const over = prev !== null && !this.cover;
     if (prev) {
       prev.page.hide();
-      prev.page.node.active = false;
+      if (!over) this.putAway(prev.page);
     }
     // 要去的页面已经在历史里（如 局内 → 结算 → 下一关）：退回到那一层，历史不会越走越长
     const seen = this.history.indexOf(name);
@@ -321,7 +342,54 @@ export class Shell {
     this.current = { name, page: next, arg };
     next.node.active = true;
     next.show(arg);
-    fadeIn(next.node, 0.15);
+    fadeIn(next.node, PAGE_FADE);
+    if (!prev || !over) return this.tidy();
+    // show() may have gone on to another page by itself
+    if (this.current?.page === next) this.layOver(prev.page, next.node);
+    else if (this.current?.page !== prev.page) this.putAway(prev.page);
+  }
+
+  private putAway(page: Page): void {
+    if (page.node.isValid) page.node.active = false;
+    page.gone();
+  }
+
+  /** The old page under the coming one, and what lets no tap through to it */
+  private under: { page: Page; lock: Node; next: Node } | null = null;
+
+  private layOver(old: Page, next: Node): void {
+    const lock = box('under', this.pages, Screen.W, Screen.H);
+    blockInput(lock);
+    next.setSiblingIndex(this.pages.children.length - 1);
+    this.under = { page: old, lock, next };
+    next.setScale(PAGE_FROM, PAGE_FROM, 1);
+    tween(next)
+      .to(PAGE_FADE, { scale: new Vec3(1, 1, 1) }, { easing: 'quadOut' })
+      .call(() => this.dropUnder())
+      .start();
+  }
+
+  /** The next page stands: the old one goes. Also at once, when something else happens to the pages before that */
+  private dropUnder(): void {
+    const u = this.under;
+    if (!u) return;
+    this.under = null;
+    u.lock.destroy();
+    if (u.next.isValid) {
+      Tween.stopAllByTarget(u.next);
+      u.next.setScale(1, 1, 1);
+    }
+    this.putAway(u.page);
+    this.tidy();
+  }
+
+  /** Home stands and nothing is left of the page before it: the other pages and what only they show leave the memory (docs/05 §6) */
+  private tidy(): void {
+    if (this.currentName !== HOME || this.under) return;
+    this.forget();
+    director.once(Director.EVENT_AFTER_DRAW, () => {
+      if (this.currentName === HOME) dropFrames(HOME_NOT);
+    });
   }
 
   back(): void {
@@ -355,7 +423,10 @@ export class Shell {
   /** 换语言：页面全部按新文案重建，回到当前页（局内、结算回主页） */
   rebuild(): void {
     const name = this.current?.name ?? HOME;
+    this.dropUnder();
     closeAllPopups();
+    // The page is left like any other: the banner of the result page goes, timers stop
+    this.current?.page.hide();
     for (const p of this.built.values()) p.node.destroy();
     this.built.clear();
     this.current = null;
@@ -378,6 +449,7 @@ export class Shell {
    * 局内、结算自己重排（Page.relayout），不重开这一局
    */
   relayout(): void {
+    this.dropUnder();
     for (const n of [this.root, this.bg, this.pages, this.popups, this.fx, this.toasts]) size(n, Screen.W, Screen.H);
     relayoutPopups();
     const cur = this.current;

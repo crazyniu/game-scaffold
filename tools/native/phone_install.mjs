@@ -28,13 +28,33 @@ export function saveDiff(before, after) {
   return [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k)).sort();
 }
 
+const object = (text) => { try { const v = JSON.parse(text); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+
+/**
+ * The save differs because the game was played on while it was installed: no key is gone, every save that changed is as far or further
+ * (core/meta/save.ts: level, savedAt, purchases). Nothing is lost then
+ */
+export function playedOn(before, after) {
+  const b = new Map(after.map((r) => [r.key, r.value]));
+  let saves = 0;
+  for (const { key, value } of before) {
+    if (b.get(key) === value) continue;
+    if (!b.has(key)) return false;
+    const [x, y] = [object(value), object(b.get(key))];
+    if (typeof x?.level !== 'number') continue;
+    if (typeof y?.level !== 'number' || y.level < x.level || (y.savedAt ?? 0) < (x.savedAt ?? 0)) return false;
+    if ((x.noAds && !y.noAds) || (x.iapAll ?? []).some((id) => !(y.iapAll ?? []).includes(id))) return false;
+    saves++;
+  }
+  return saves > 0;
+}
+
 /** One line a person can check: the plain numbers of every stored object that looks like a save (it has a level or coins) */
 export function saveSummary(rows) {
   const out = [];
   for (const { key, value } of rows) {
-    let v;
-    try { v = JSON.parse(value); } catch { continue; }
-    if (!v || typeof v !== 'object' || !('level' in v || 'coins' in v)) continue;
+    const v = object(value);
+    if (!v || !('level' in v || 'coins' in v)) continue;
     const nums = Object.entries(v).filter(([, x]) => typeof x === 'number' || typeof x === 'boolean').map(([k, x]) => `${k} ${x}`);
     out.push(`${key}: ${nums.slice(0, 12).join(', ')}`);
   }
@@ -111,8 +131,9 @@ function main() {
     if (before) {
       const after = take('after');
       const changed = saveDiff(before, after ?? []);
-      if (changed.length) stop(`installed, but THE SAVE DIFFERS in ${changed.join(', ')}. Do not open the game. The copy from before: ${join(keep, 'before')} (back with devicectl device copy to)`);
-      console.log(`✓ installed, the save is the same (${before.length} keys; copy in ${keep})`);
+      if (changed.length && playedOn(before, after ?? [])) console.log(`✓ installed. The game was played on meanwhile, nothing is lost: ${saveSummary(after)} (copies in ${keep})`);
+      else if (changed.length) stop(`installed, but THE SAVE DIFFERS in ${changed.join(', ')}. Do not open the game. The copy from before: ${join(keep, 'before')} (back with devicectl device copy to)`);
+      else console.log(`✓ installed, the save is the same (${before.length} keys; copy in ${keep})`);
     } else console.log('✓ installed (first time, no save)');
     if (has('open')) {
       const go = device('process', 'launch', '--device', udid, id);

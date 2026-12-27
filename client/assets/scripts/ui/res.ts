@@ -1,7 +1,7 @@
 // 界面资源缓存（docs/04 第 7 节）：启动时读界面部件、图标、字体和首页的图，之后同步取用；
 // 其余的图（章节图、背景、玩法的图案）用到时再读——kit 的 img() 遇到还没读的图会先建空节点、读到再显示。
 // 每一步都可能失败，失败就抛出，由加载页重试。字体和加载页的图在本地 boot 包里（不在 resources）。
-import { AssetManager, Font, JsonAsset, SpriteFrame, TTFFont, assetManager, resources } from 'cc';
+import { AssetManager, Font, JsonAsset, Sprite, SpriteFrame, TTFFont, assetManager, director, resources } from 'cc';
 
 const frames = new Map<string, SpriteFrame>();
 const pending = new Map<string, Promise<SpriteFrame | null>>();
@@ -199,6 +199,22 @@ export function frameAsync(path: string): Promise<SpriteFrame | null> {
     pending.set(path, p);
   }
   return p;
+}
+
+/** What home has no use for once it stands: the pictures of the levels (also the cards of the level list) and of the result page */
+export const HOME_NOT: readonly string[] = ['bg/chapter_', 'win/'];
+
+/**
+ * Lets go of the pictures under `dirs`: they leave the graphics memory. What a node still shows stays, also on a page that is only hidden
+ * (ui/shell.ts takes those down a frame before). Whoever needs a picture again reads it again (img, lazyImg, loadFrames)
+ */
+export function dropFrames(dirs: readonly string[]): void {
+  const shown = new Set((director.getScene()?.getComponentsInChildren(Sprite) ?? []).map((s) => s.spriteFrame));
+  for (const [key, f] of Array.from(frames)) {
+    if (shown.has(f) || !dirs.some((d) => key.startsWith(d))) continue;
+    assetManager.releaseAsset(f);
+    frames.delete(key);
+  }
 }
 
 export function loadJson<T>(path: string): Promise<T> {

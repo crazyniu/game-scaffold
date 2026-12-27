@@ -263,11 +263,13 @@ def brand() -> set:
 
 
 def name_parts(phrases: list) -> list:
-    """Each genre phrase of a name and its shorter runs of two or more words, longest first"""
+    """Each genre phrase of a name and its shorter runs of two or more words, longest first. Chinese and Japanese write a phrase
+    without spaces, so there every run between two spaces is a phrase of its own"""
     out = []
     for p in phrases:
         ws = p.split()
-        out += [' '.join(ws[i:i + n]) for n in range(len(ws), min(len(ws), 2) - 1, -1) for i in range(len(ws) - n + 1)]
+        least = 1 if re.search('[\u3040-\u30ff\u4e00-\u9fff]', p) else min(len(ws), 2)
+        out += [' '.join(ws[i:i + n]) for n in range(len(ws), least - 1, -1) for i in range(len(ws) - n + 1)]
     return list(dict.fromkeys(out))
 
 

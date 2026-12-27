@@ -33,7 +33,7 @@ import { createRequire } from 'node:module';
 import { tmpdir, homedir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { comparable, forbidden } from './forbidden.mjs';
+import { comparable, forbidden, holds } from './forbidden.mjs';
 import { splashCheck, switchProblems } from './package_config.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -187,7 +187,7 @@ for (const p of all) {
   const buf = readFileSync(p);
   if (buf.includes(GOOGLE_TEST)) testHits.push(p);
   const low = comparable(buf);
-  for (const n of needles) if (low.includes(n.bytes)) (oldHits.get(n.label) ?? oldHits.set(n.label, []).get(n.label)).push(rel(p));
+  for (const n of needles) if (holds(low, n.bytes, game)) (oldHits.get(n.label) ?? oldHits.set(n.label, []).get(n.label)).push(rel(p));
 }
 const testInData = testHits.filter((p) => isGameData(p) || /AndroidManifest|Info\.plist$/.test(p));
 const testInCode = testHits.filter((p) => !testInData.includes(p));

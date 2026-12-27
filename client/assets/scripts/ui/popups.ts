@@ -222,7 +222,8 @@ export function rewardPopup(
   const rows = Math.ceil(items.length / cols);
   // 标题放在弹窗统一的标题栏里；内容区自上而下：奖品 → 名称数量 → 按钮
   const h = many ? 64 + rows * 196 + 32 + 110 + 32 : 480;
-  // 发了金币的：关弹窗时金币从弹窗中间飞到页头的金币条（翻倍了也是关的时候飞一次）
+  // Coins fly from the middle of the closing popup to the page's coin pill (once, doubled or not). onClose goes first: the page draws its new
+  // sum there, and a page drawn anew has another pill
   const onClose = o.onClose;
   const p = openPopup({
     w: 640,
@@ -230,8 +231,8 @@ export function rewardPopup(
     title: o.title ?? tr('H_CONGRATS'),
     noClose: true,
     onClose: () => {
-      if (bonus > 0 || o.fly) coinsFly([0, 0]);
       onClose?.();
+      if (bonus > 0 || o.fly) coinsFly([0, 0]);
     },
   });
   if (!many && items[0]) {
@@ -410,8 +411,9 @@ function languagePopup(): void {
   const bw = 262;
   const bh = 84;
   const gap = 16;
-  // 上留 76（标题牌压着弹窗上沿那一截）、下留 48
-  const h = rows * (bh + gap) - gap + 76 + 48;
+  // The popup adds the title's height itself: a little room above, 48 below
+  const top = 16;
+  const h = rows * (bh + gap) - gap + top + 48;
   const p = openPopup({ w: 620, h, title: tr('H_LANGUAGE') });
   langs.forEach((c, i) => {
     const col = i % 2;
@@ -434,7 +436,7 @@ function languagePopup(): void {
         if (f !== uiFont() && lb?.node.isValid) lb.font = f;
       })
       .catch(() => undefined);
-    at(b.node, (col - 0.5) * (bw + gap), h / 2 - 76 - r * (bh + gap) - bh / 2);
+    at(b.node, (col - 0.5) * (bw + gap), h / 2 - top - r * (bh + gap) - bh / 2);
   });
 }
 
@@ -531,10 +533,10 @@ export function settingsPopup(
         (s.settings as unknown as Record<string, boolean>)[field] = !s.settings[field];
         const on = s.settings[field];
         setImg(tg, on ? 'skin/f_toggle_on' : 'skin/f_toggle_off', 116, 55);
-        // 开 = 两个音往上，关 = 两个音往下；开关把手顿一下；打开震动时震一下让人知道是什么手感
+        // On = two notes up, off = two notes down; the knob gives a little; vibration switched on shows what it feels like
         sfx(on ? 'toggleOn' : 'toggleOff');
         fx.squash(tg, 0.88);
-        if (field === 'vibrate' && on) buzz('medium');
+        buzz(field === 'vibrate' && on ? 'medium' : 'light');
         App.save.write();
         applySettings();
       },

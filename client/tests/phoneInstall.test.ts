@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 // @ts-expect-error the tool is a .mjs without type declarations
-import { iphones, saveDiff, saveSummary } from '../../tools/native/phone_install.mjs';
+import { iphones, playedOn, saveDiff, saveSummary } from '../../tools/native/phone_install.mjs';
 
 const SAVE = [{ key: 'g.save', value: '{"level":12,"coins":340,"noAds":true,"bag":{"hint":2}}' }, { key: 'g.lang', value: 'zh' }];
 
@@ -11,6 +11,17 @@ describe('phone install', () => {
     assert.deepEqual(saveDiff(SAVE, [...SAVE].reverse()), []);
     assert.deepEqual(saveDiff(SAVE, [{ key: 'g.save', value: '{"level":1}' }, { key: 'g.new', value: '1' }]), ['g.lang', 'g.new', 'g.save']);
     assert.deepEqual(saveDiff(SAVE, []), ['g.lang', 'g.save']);
+  });
+
+  it('knows a save that was played on during the install from one that lost something', () => {
+    const save = (o: object) => [{ key: 'g.save', value: JSON.stringify({ level: 12, coins: 340, noAds: true, iapAll: ['a'], savedAt: 50, ...o }) }, SAVE[1]];
+    const was = save({});
+    // Coins may be spent, and a move inside a level changes the save without a new savedAt
+    for (const o of [{ level: 13, savedAt: 60 }, { coins: 10, savedAt: 60 }, { round: { level: 12 } }]) assert.ok(playedOn(was, save(o)), JSON.stringify(o));
+    for (const o of [{ level: 11, savedAt: 60 }, { savedAt: 40 }, { noAds: false, savedAt: 60 }, { iapAll: [], savedAt: 60 }]) assert.ok(!playedOn(was, save(o)), JSON.stringify(o));
+    assert.ok(!playedOn(was, was));
+    assert.ok(!playedOn(was, save({ level: 13, savedAt: 60 }).slice(0, 1)), 'a key is gone');
+    assert.ok(!playedOn(was, [was[0], { key: 'g.lang', value: 'en' }]), 'no save moved on');
   });
 
   it('says the numbers of the save in one line', () => {

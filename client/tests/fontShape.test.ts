@@ -59,6 +59,25 @@ describe('every text has its glyphs in the shipped fonts (tools/font_shape.mjs)'
     assert.deepEqual(missingGlyphs(openFont(without(font('th'), 0x0e4d)), ['ทองคำ', 'ทอง']), { boxes: ['ทองคำ'], letters: [] });
   });
 
+  it('finds a letter with a contour of two points, and the shipped fonts have none (a browser on a Mac leaves such a letter out)', async () => {
+    const { scraps } = await tool;
+    const b = Buffer.from(font('latin'));
+    assert.equal(scraps(b), 0);
+    const table = (name: string): number => {
+      for (let i = 0; i < b.readUInt16BE(4); i++) if (b.toString('latin1', 12 + i * 16, 16 + i * 16) === name) return b.readUInt32BE(12 + i * 16 + 8);
+      return assert.fail(name);
+    };
+    const [glyf, loca, long] = [table('glyf'), table('loca'), b.readInt16BE(table('head') + 50)];
+    for (let i = 0; ; i++) {
+      const at = glyf + (long ? b.readUInt32BE(loca + i * 4) : b.readUInt16BE(loca + i * 2) * 2);
+      if (b.readInt16BE(at) < 2) continue;
+      // Its first contour ends with its second point
+      b.writeUInt16BE(1, at + 10);
+      break;
+    }
+    assert.equal(scraps(b), 1);
+  });
+
   it('a letter the font does not have at all is named', async () => {
     const { missingGlyphs, openFont } = await tool;
     assert.deepEqual(missingGlyphs(openFont(font('latin')), ['Ход 3']), { boxes: [], letters: ['Х', 'о', 'д'] });

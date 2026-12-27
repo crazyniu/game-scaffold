@@ -507,8 +507,8 @@ export async function afterResult(d: WinData, next: boolean): Promise<void> {
   try {
     // 真播出来了才记频控（没拉到广告不算一次）
     // Only on "Next", never on Home (owner 2026-12-11); every other level via ads.json minLevelsBetween
-    // (not after the rating card came up on this very page: one interruption is enough)
-    if (next && reviewed !== d && Meta.shouldShowInterstitial(s, App.config.ads, d.level, adNow(s.ads))) {
+    // (not after a level played again, nor after the rating card came up on this very page: one interruption is enough)
+    if (next && reviewed !== d && !d.result.replay && Meta.shouldShowInterstitial(s, App.config.ads, d.level, adNow(s.ads))) {
       const mark = () => {
         // 等太久才知道播出来的：这会儿换了存档（试玩回主页、云存档换上）就不记了
         if (App.save.data !== s) return;

@@ -28,6 +28,15 @@ export interface ResultCtx {
   watch(): Promise<boolean>;
 }
 
+/** The keys come in after so many seconds: a last tap on the board falls on none of them */
+const KEYS_AT = 0.5;
+
+/** A key comes in, then it breathes for as long as it can be tapped */
+function comeIn(shell: Node, again: boolean, amp: number, live: () => boolean = () => true): void {
+  if (!again) fx.popIn(shell, KEYS_AT, 0.28);
+  if (amp) fx.delay(shell, again ? 0 : KEYS_AT + 0.4, () => live() && fx.breathe(shell, amp, 1.2));
+}
+
 /** `paid(extra)`: the ad was watched and the coins are in the save; the page counts its number up and lets the coins fly */
 export function drawResultKeys(o: Node, c: ResultCtx, paid: (extra: number) => void): void {
   const { next, ad } = c.keys;
@@ -35,10 +44,8 @@ export function drawResultKeys(o: Node, c: ResultCtx, paid: (extra: number) => v
   const nextShell = at(box('next', o), next.x, next.y);
   // One main key a screen: beside the ad key Next steps back to blue
   button(nextShell, { color: ad ? 'blue' : 'green', w: next.w, h: next.h, label: tr('WIN_NEXT'), fontSize: font, onTap: () => c.next() });
-  if (!ad) {
-    fx.breathe(nextShell, 0.035, 1.2);
-    return;
-  }
+  comeIn(nextShell, c.again, ad ? 0 : 0.035);
+  if (!ad) return;
   const extra = c.d.result.coins * (c.times - 1);
   const claimed = c.adState === 'claimed';
   const shell = at(box('double', o), ad.x, ad.y);
@@ -64,10 +71,8 @@ export function drawResultKeys(o: Node, c: ResultCtx, paid: (extra: number) => v
   const face = img(badge, 'kit/round_green', 74, 74, 'face');
   at(img(face, 'kit/ic_video', 44, 44, 'glyph'), 0, 3);
   badge.angle = 12;
-  if (!c.adState) {
-    fx.breathe(shell, 0.04, 1.2);
-    return;
-  }
+  comeIn(shell, c.again, c.adState ? 0 : 0.04, () => key.enabled);
+  if (!c.adState) return;
   badge.active = !claimed;
   key.setEnabled(false);
 }

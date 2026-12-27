@@ -244,6 +244,37 @@ def subset(src: str, out: str, text: str) -> None:
         tmp.unlink(missing_ok=True)
 
 
+def drop_scraps(path: Path) -> None:
+    """Contours of one or two points hold no ink, but Chrome on a Mac leaves out the whole letter because of them (a lost わ,
+    docs/12 §8). tools/font_shape.mjs looks for them"""
+    from fontTools.ttLib import TTFont
+    from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
+
+    f = TTFont(str(path))
+    glyf, cleaned = f["glyf"], 0
+    for name in f.getGlyphOrder():
+        g = glyf[name]
+        if g.numberOfContours <= 0:
+            continue
+        ends = list(g.endPtsOfContours)
+        parts = [(a, b + 1) for a, b in zip([0] + [e + 1 for e in ends], ends) if b + 1 - a > 2]
+        if not parts or len(parts) == len(ends):
+            continue
+        points = [p for a, b in parts for p in g.coordinates[a:b]]
+        flags = [p for a, b in parts for p in g.flags[a:b]]
+        g.coordinates, g.flags = GlyphCoordinates(points), type(g.flags)(flags)
+        g.endPtsOfContours, at = [], -1
+        for a, b in parts:
+            at += b - a
+            g.endPtsOfContours.append(at)
+        g.numberOfContours = len(parts)
+        g.recalcBounds(glyf)
+        cleaned += 1
+    if cleaned:
+        f.save(str(path))
+        print(f"{path.name}: broken contours taken out of {cleaned} letters")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="")
@@ -260,6 +291,7 @@ def main() -> int:
     text = used_chars()
     subset(args.src, args.out, text)
     add_composites(Path(args.out))
+    drop_scraps(Path(args.out))
     normalize(Path(args.out))
     rename(Path(args.out))
     print(f"游戏用字 {len(text)}，输出 {Path(args.out).stat().st_size} 字节")

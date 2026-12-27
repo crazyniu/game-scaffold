@@ -76,6 +76,34 @@ export function missingGlyphs({ font, has }, texts) {
   return { boxes, letters: [...letters] };
 }
 
+/** Letters with a contour of one or two points. It holds no ink, but Chrome and Safari on a Mac leave out the whole letter because of it */
+export function scraps(bytes) {
+  const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const table = {};
+  for (let i = 0; i < d.getUint16(4); i++) {
+    const at = 12 + i * 16;
+    table[String.fromCharCode(d.getUint8(at), d.getUint8(at + 1), d.getUint8(at + 2), d.getUint8(at + 3))] = d.getUint32(at + 8);
+  }
+  if (!table.glyf) return 0;
+  const long = d.getInt16(table.head + 50) === 1;
+  const loca = (i) => (long ? d.getUint32(table.loca + i * 4) : d.getUint16(table.loca + i * 2) * 2);
+  let found = 0;
+  for (let i = 0; i < d.getUint16(table.maxp + 4); i++) {
+    const at = table.glyf + loca(i);
+    if (loca(i + 1) === loca(i)) continue;
+    const contours = d.getInt16(at);
+    let last = -1;
+    let scrap = false;
+    for (let c = 0; c < contours; c++) {
+      const end = d.getUint16(at + 10 + c * 2);
+      scrap ||= end - last < 3;
+      last = end;
+    }
+    if (scrap) found++;
+  }
+  return found;
+}
+
 /** Signs the typeface of a language does not have, so no cut can hold them (Nunito, Noto Sans Bengali): the system draws them. Never a letter */
 const SYSTEM_SIGNS = { ru: '→', bn: '→' };
 
@@ -92,7 +120,12 @@ export function checkGame(root) {
     // No font of its own: the game font
     const file = fonts[lang] ? join(client, 'assets/resources', `${fonts[lang]}.ttf`) : join(client, 'assets/boot/game.ttf');
     if (!existsSync(file)) return void out.push(`${lang}: no font ${file}`);
-    if (!open.has(file)) open.set(file, openFont(readFileSync(file)));
+    if (!open.has(file)) {
+      const bytes = readFileSync(file);
+      open.set(file, openFont(bytes));
+      const broken = scraps(bytes);
+      if (broken) out.push(`${file.split('/').pop()}: ${broken} letters with a contour of one or two points, a browser on a Mac does not show such a letter`);
+    }
     checked++;
     const { boxes, letters } = missingGlyphs(open.get(file), rows.map((r) => r[i] ?? ''));
     if (boxes.length) out.push(`${lang}: ${boxes.length} texts show a box, a part of a letter is missing in the font, e.g. "${boxes[0]}"`);

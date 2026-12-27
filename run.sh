@@ -476,8 +476,15 @@ case "$cmd" in
     fi
     # 存档键前缀要和 game.json 的 codeName 一致（同一台设备、同一个网址上两款游戏的存档不串）
     code="$(node -p "require('./game.json').codeName")"
-    if grep -rLE "const PREFIX = '${code}\\.'" client/assets/scripts/platform/platform{Debug,Native}.ts | grep .; then
-      die "上面几个文件的存档前缀 PREFIX 不是 '${code}.'（game.json 的 codeName），改成一致"
+    bad_prefix=0
+    for file in client/assets/scripts/platform/platform{Debug,Native}.ts; do
+      if ! grep -Fq "const PREFIX = '${code}.'" "$file"; then
+        printf '%s\n' "$file"
+        bad_prefix=1
+      fi
+    done
+    if [ "$bad_prefix" -eq 1 ]; then
+      die "The files above have a save PREFIX other than '${code}.' (game.json codeName); make them consistent"
     fi
     # Fixed layout, small keys, grey, ribbons, shapes iOS loses (docs/09 section 6, docs/12 section 8); backgrounds never blurred; a busy home picture only warns
     (cd client && npx tsx tools/ui/rules.ts && npx tsx tools/ui/home_picture.ts)

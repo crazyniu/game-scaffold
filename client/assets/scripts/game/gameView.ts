@@ -213,6 +213,11 @@ export class GamePage extends Page {
   /** 第几次开局：读关卡要等，等的时候又开了一局（或者离开了），读完先对一下是不是还是这一局 */
   private loadGen = 0;
 
+  /** This page is the open one. Not enough to ask for the name: home takes pages down, and the next level is played on a new one */
+  private get stands(): boolean {
+    return ui.currentName === 'game' && this.node.isValid;
+  }
+
   private async start(): Promise<void> {
     const gen = ++this.loadGen;
     ui.busy(true);
@@ -251,14 +256,14 @@ export class GamePage extends Page {
       // 已经换成了别的一局（遮罩归它管）：这次的失败不用管
       if (gen !== this.loadGen) return;
       ui.busy(false);
-      if (ui.currentName !== 'game') return;
+      if (!this.stands) return;
       ui.toast(tr('BOOT_FAIL'));
       ui.go('home');
       return;
     }
     ui.busy(false);
-    // 读的时候已经离开了（返回键、切页）
-    if (ui.currentName !== 'game') return;
+    // Left while it was read (back key, another page)
+    if (!this.stands) return;
     if (this.arg.demo) this.run = null;
     this.resumed = false;
     this.s = (this.arg.demo ? null : this.openRun()) ?? GameState.fromLevel(this.lv);
@@ -287,7 +292,7 @@ export class GamePage extends Page {
       this.layout(false);
       this.paused = true;
       void covered.then(() => {
-        if (gen !== this.loadGen || ui.currentName !== 'game') return;
+        if (gen !== this.loadGen || !this.stands) return;
         this.paused = false;
         this.begin();
       });

@@ -41,10 +41,10 @@ describe('配置和资源对得上', () => {
     all.forEach((c, i) => assert.ok(i === 0 ? c.levelFrom === 1 : c.levelFrom > all[i - 1].levelFrom, c.id));
   });
 
-  it('商店文案：App Store 关键词不超过 100 字节（UTF-8，中日韩一个字 3 字节）', () => {
+  it('store listing: App Store keywords stay within 100 characters (a CJK character counts as one)', () => {
     for (const [, words] of readFileSync(join(ROOT, 'store/listing.md'), 'utf8').matchAll(/^\| Keywords \| (.*?) \|/gm)) {
       if (words.startsWith('TODO')) continue;
-      assert.ok(Buffer.byteLength(words) <= 100, `${Buffer.byteLength(words)} 字节：${words}`);
+      assert.ok(Array.from(words).length <= 100, `${Array.from(words).length} characters: ${words}`);
     }
   });
 

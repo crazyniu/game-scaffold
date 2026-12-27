@@ -4,7 +4,7 @@ For every game. Written up 2026-12-09/10 after 200+ videos for five games (Bubbl
 
 **Who does it**: the Orca bot "推广视频" (promo video) does this work (lives on the Linux dev machine, drives the Mac through Orca). When the owner asks for videos, hand it over (`orca orchestration send --to bot:推广视频 …`); do it yourself only when the owner asks you directly.
 
-**What it follows**: the manual on the Mac's external drive, `/Volumes/Lexar/游戏素材/_shared/tools/promo/视频推广手册.md` (flow) and `制作经验.md` (pitfalls), re-read for every job. This doc and `tools/promo/` are a copy of the same material moved into the scaffold:
+**What it follows**: the manual on the Mac's external drive, `/Volumes/<drive>/游戏素材/_shared/tools/promo/视频推广手册.md` (flow) and `制作经验.md` (pitfalls), re-read for every job. This doc and `tools/promo/` are a copy of the same material moved into the scaffold:
 - when the flow changes, change both;
 - for scripts the drive copy is the master; the scaffold copy has account details removed (keep it that way: the repo is public).
 
@@ -29,7 +29,7 @@ For every game. Written up 2026-12-09/10 after 200+ videos for five games (Bubbl
 ## 1. Where things live (Mac external drive)
 
 ```
-/Volumes/Lexar/游戏素材/
+/Volumes/<drive>/游戏素材/
   <game>/raw/<batch>/        raw recordings (~50 s, 1080x1920, with sound)
   <game>/clips/              picked short clips, names describe content (L120_skin6_winter_clear.mp4)
   <game>/overlays/<batch>/   caption images, end cards
@@ -245,7 +245,7 @@ State is kept in `zernio_state.json` (`$ZERNIO_STATE_DIR`, default next to the s
 ## 7. A new game's first social videos
 
 1. From the game repo's CLAUDE.md and game.json: full store name, package, one-line gameplay, boosters and skins, how to build the web version, recording parameters (§2.1).
-2. On the drive create `/Volumes/Lexar/游戏素材/<codename>/` with raw, overlays, audio, 推广视频; put the game's background music and tap sound in `audio/`.
+2. On the drive create `/Volumes/<drive>/游戏素材/<codename>/` with raw, overlays, audio, 推广视频; put the game's background music and tap sound in `audio/`.
 3. Build a web version for recording only (separate worktree, never switch branches in the game's main checkout), record 6-8 levels (early, mid, late, ~50 s each), check contact sheets.
 4. Add the game to `CFG` in `plan2.py`, a caption colour set in `caps2.py`, draw the end card.
 5. **Make one sample first** on the desktop, check it per §3.7, then batch.
@@ -254,7 +254,7 @@ State is kept in `zernio_state.json` (`$ZERNIO_STATE_DIR`, default next to the s
 
 Owner 2026-12-09: store videos contain no recordings; animation showing the game's features (themes, farms, animal skins), images made by AI; Apple gets pure animation too, and a rejection is acceptable (possible under 2.3.4); English version only.
 
-- Reference: Animal Out's `/Volumes/Lexar/游戏素材/animalout/成片_2026-12-09/商店宣传片_动画/` (`AppStore_886x1920_en.mp4`, `GooglePlay_1080x1920_en.mp4`), scripts in `制作脚本/` in the same folder:
+- Reference: Animal Out's `/Volumes/<drive>/游戏素材/animalout/成片_2026-12-09/商店宣传片_动画/` (`AppStore_886x1920_en.mp4`, `GooglePlay_1080x1920_en.mp4`), scripts in `制作脚本/` in the same folder:
   - `anim.py <width> <output>`: width 886 for the App Store preview, 1080 for Google Play / YouTube, height 1920 for both;
   - `make.py`: small frame-based editor (Img / Clip / Fn segments + Ov overlays + Snd sound);
   - `parts.py` logo and buttons, `txt.py` text;

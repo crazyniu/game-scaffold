@@ -91,7 +91,7 @@ Flat UI parts (buttons, panels, icon keys, white icons, progress bars; `resource
 
 ## Step 6: copy and languages (do directly)
 
-`i18n/strings.csv`: game name, chapter names, gameplay help and hints. Write each language the way local casual games do, not word for word; if it doesn't fit, shorten it, never shrink the font (`docs/10` §8). Then `node client/tools/i18n.mjs` and `./run.sh font-subset` (needs the source fonts; see the top of `client/tools/font_subset.py`).
+`i18n/strings.csv`: game name, chapter names, gameplay help and hints. Write each language the way local casual games do, not word for word; if it doesn't fit, shorten it, never shrink the font (`docs/10` §8). Then `node client/tools/i18n.mjs` and `./run.sh font-subset` (needs the source fonts; see the top of `client/tools/font_subset.py`). When the pages stand: `./run.sh page-walk` goes through all of them in every language (`docs/05` §9).
 
 ## Step 7: playtest and acceptance (web build, owner accepts on the phone)
 

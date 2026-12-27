@@ -57,7 +57,7 @@ APPSTORE_LOCALE = {'en': 'en-US', 'zh_CN': 'zh-Hans', 'zh_TW': 'zh-Hant', 'ja': 
                    'es': 'es-ES', 'pt': 'pt-BR', 'it': 'it', 'ru': 'ru', 'tr': 'tr', 'id': 'id', 'bn': 'bn-BD',
                    'vi': 'vi', 'th': 'th', 'hi': 'hi', 'ar': 'ar-SA'}
 # 只在后台多填一份、文案照别的语言的：(文件夹名, 照哪种语言, 后台语言码)。
-# Play 的 es-419、zh-HK 照 es、zh_TW（listing.md 的 Google Play 一节）；
+# Play 的 es-419、zh-HK：图照 es、zh_TW；文案用 listing.md 里自己那份，没有才照 es、zh_TW；
 # App Store 的西班牙语（墨西哥）用 listing.md 里单独那行关键词，其余照 es（parse 给的 es_MX）
 PLAY_EXTRA = [('es_419', 'es', 'es-419'), ('zh_HK', 'zh_TW', 'zh-HK')]
 APPSTORE_EXTRA = [('es_MX', 'es_MX', 'es-MX')]
@@ -193,8 +193,9 @@ def texts() -> None:
         write_play(lang, play, PLAY_LOCALE[lang])
         write_app(lang, app, APPSTORE_LOCALE[lang])
     for name, src, locale in PLAY_EXTRA:
-        if src in data['google_play']:
-            write_play(name, data['google_play'][src], locale)
+        own = data['google_play'].get(locale) or data['google_play'].get(src)  # listing.md may hold its own text for it
+        if own:
+            write_play(name, own, locale)
     for name, src, locale in APPSTORE_EXTRA:
         if src in data['app_store']:
             write_app(name, data['app_store'][src], locale)

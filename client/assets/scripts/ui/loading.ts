@@ -4,7 +4,7 @@
 // Text waits for its font (at most TEXT_WAIT seconds): a tip in the system's letters that then changes looks broken.
 // 冷启动时上面先盖着工作室启动画面（studio/splash.ts）：盖着的时候进度条不走（hold），启动画面开始淡出时放开（release），
 // 玩家看到的进度从 0 走起；真实加载照样在下面并行，不等它。只管画出来的进度，不碰加载的先后和失败重试。
-import { AssetManager, Color, Font, Graphics, JsonAsset, Label, Node, Sprite, SpriteFrame, UIOpacity, UITransform, tween, Tween } from 'cc';
+import { AssetManager, Color, Director, Font, Graphics, JsonAsset, Label, Node, Sprite, SpriteFrame, UIOpacity, UITransform, assetManager, director, tween, Tween } from 'cc';
 import { type BootPicture, pictureSpot } from '../core/play/bootPicture';
 import { STUDIO } from '../studio/spec';
 import { fontFor, uiFont } from './res';
@@ -70,6 +70,8 @@ export class LoadingView {
   readonly root: Node;
   private table: Table = {};
   private lang: string;
+  /** The painting */
+  private art: SpriteFrame | null = null;
   private bar: Graphics;
   private barNode: Node;
   private tip: Label;
@@ -149,7 +151,7 @@ export class LoadingView {
       n.setSiblingIndex(1);
       const sp = n.addComponent(Sprite);
       sp.sizeMode = Sprite.SizeMode.CUSTOM;
-      sp.spriteFrame = sf;
+      sp.spriteFrame = this.art = sf;
       const { W, H } = Screen;
       const bar = H / 2 - this.barNode.position.y - BAR_H / 2 - BAR_LINE;
       const p = pictureSpot({ w: W, h: H, top: H / 2 - Screen.top, bar }, { ...art, w: sf.rect.width, h: sf.rect.height });
@@ -290,6 +292,9 @@ export class LoadingView {
           .call(() => {
             Tween.stopAllByTarget(this.root);
             this.root.destroy();
+            // The painting is as large as the screen and never shown again. A frame later: nothing draws it any more
+            const { art } = this;
+            if (art) director.once(Director.EVENT_AFTER_DRAW, () => assetManager.releaseAsset(art));
             resolve();
           })
           .start();

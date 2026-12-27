@@ -2,15 +2,15 @@
 // Full-screen warm sky (winTitle.ts), "GREAT!" dropping letter by letter, the level's coins ("+N", combo coins as a
 // "COMBO +N" pill beside it), over the title the level's stars in games that have them (economy.json `stars`), the cheering heroes, the bar to the next progress chest (economy.json `milestones`); at the
 // bottom Next and "watch an ad, get xN" in one row (game/resultKeys.ts).
-import { Node, Sprite, Vec3 } from 'cc';
+import { Node, Sprite, Vec3, tween } from 'cc';
 import * as Milestones from '../core/meta/milestones';
 import { App } from '../services/app';
-import { sfx } from '../services/audio';
+import { buzz, sfx } from '../services/audio';
 import * as fx from '../ui/fx';
 import { textPill } from '../ui/parts';
 import { coinPill } from '../ui/keys';
 import { tr } from '../ui/i18n';
-import { at, box, Capsule, COLOR, fit, fmtCoins, hex, img, opacity, progressBar, sizeOf, text, textWidth } from '../ui/kit';
+import { at, box, Capsule, COLOR, fit, fmtCoins, hex, img, opacity, progressBar, setImg, sizeOf, text, textWidth } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import { drawResultKeys, type ResultCtx } from './resultKeys';
 import { winSky, winTitle, winTitleH } from './winTitle';
@@ -20,6 +20,8 @@ const TITLE_W = 640;
 /** The middle group (title, coins, heroes, bar) in design units, scaled down as a whole on short screens */
 const GROUP_TOP = 210;
 const GROUP_BOTTOM = -790;
+/** When what comes in and how long it takes, seconds after the page opens: the coins roll up, the bar fills to the chest (keys: resultKeys.ts) */
+const SHOW = { coins: 0.4, roll: 0.45, bar: 0.6, fill: 0.45 };
 /** Room over the title for the stars, only in games with stars */
 const STAR_ROW = 150;
 /** The heroes (game_ui.json `heroes`, the game's mascot and friends): main size, side size, hop height */
@@ -68,7 +70,7 @@ export function drawResult(o: Node, c: ResultCtx): void {
   let tag: Node | null = null;
   if (bonus > 0) {
     tag = textPill(line, 'skin/f_hud', `${tr('WIN_COMBO')} +${bonus}`, 26, 50, 320, 0, { color: COLOR.yellow });
-    if (!c.again) fx.popIn(tag, 0.55, 0.3);
+    if (!c.again) fx.popIn(tag, SHOW.coins + SHOW.roll, 0.3);
   }
   const lineUp = (): void => {
     const pw = textWidth(plus);
@@ -82,6 +84,16 @@ export function drawResult(o: Node, c: ResultCtx): void {
     if (tag) at(tag, x + tw / 2, -2);
   };
   lineUp();
+  if (!c.again) {
+    fx.popIn(line, SHOW.coins, 0.28);
+    if (r.rewarded && r.coins > 0) {
+      fx.countUp(plus, 0, r.coins, SHOW.roll, (v) => `+${v}`, SHOW.coins + 0.1);
+      fx.delay(line, SHOW.coins + 0.1, () => {
+        sfx('coins');
+        buzz('light');
+      });
+    }
+  }
 
   chestBar(g, c, -680, c.again);
 
@@ -115,24 +127,47 @@ function starRow(g: Node, won: number, still: boolean): void {
 
 /**
  * Bar to the next progress chest (economy.json `milestones`), centred at y in g: a first clear counts this level; a replay
- * shows where the save is (no chest)
+ * shows where the save is (no chest). The bar fills by this level, then the chest opens and says what was in it
  */
 function chestBar(g: Node, c: ResultCtx, y: number, still: boolean, w = 520): void {
   const r = c.d.result;
   const prog = r.level_up ? Milestones.progress(App.config.eco, c.d.level) : Milestones.progress(App.config.eco, App.save.data.level - 1, false);
   if (prog.need <= 0) return;
   const bar = progressBar(g, w, 56, 'green');
-  bar.set(prog.have / prog.need);
+  // A first clear fills the bar by this level
+  const moves = !still && r.level_up;
+  bar.set((prog.have - (moves ? 1 : 0)) / prog.need);
   at(bar.node, -40, y);
   at(text(bar.node, `${prog.have}/${prog.need}`, 34).node, 0, 2);
-  const chest = img(g, prog.got ? 'icon/chest_open' : 'icon/chest', 150, 150, 'chest');
+  const chest = img(g, 'icon/chest', 150, 150, 'chest');
   at(chest, w / 2 + 2, y + 12);
   const left = prog.need - prog.have;
-  const tip = prog.got ? `+${r.milestone}` : left === 1 ? tr('WIN_CHEST_IN_1') : tr('WIN_CHEST_IN', left);
+  // Beside a chest that is about to open nothing is said until it does
+  const tip = prog.got ? '' : left === 1 ? tr('WIN_CHEST_IN_1') : tr('WIN_CHEST_IN', left);
   const tl = text(g, tip, 36, { outline: COLOR.navy });
   fit(tl, w + 40, 36, 22);
   at(tl.node, 0, y - 74);
-  if (prog.got && !still) fx.punch(chest, 1.3, 0.3);
+  const opened = (): void => {
+    setImg(chest, 'icon/chest_open', 150, 150);
+    tl.string = `+${r.milestone}`;
+  };
+  if (!moves) {
+    if (prog.got) opened();
+    return;
+  }
+  const f = { t: prog.have - 1 };
+  tween(f)
+    .delay(SHOW.bar)
+    .to(SHOW.fill, { t: prog.have }, { easing: 'quadOut', onUpdate: () => bar.node.isValid && bar.set(f.t / prog.need) })
+    .call(() => {
+      if (!chest.isValid || !prog.got) return;
+      opened();
+      fx.punch(chest, 1.3, 0.3);
+      fx.sparkle(g, chest.position.x, chest.position.y, 10, 110, COLOR.yellow);
+      sfx('chest');
+      buzz('medium');
+    })
+    .start();
 }
 
 /** The cheering heroes (pictures of game_ui.json `heroes`: home's hero and two friends): the first in the middle, the rest at its sides, all hopping */

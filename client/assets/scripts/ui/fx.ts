@@ -176,14 +176,19 @@ export function flyArc(n: Node, tx: number, ty: number, dur: number, arc = 120, 
     .start();
 }
 
-/** 数字滚动 */
+/** The count that runs on a label now */
+const counting = new WeakMap<Label, object>();
+
+/** A number rolls from one value to another. A new count on the same label takes over: the older one writes nothing more */
 export function countUp(l: Label, from: number, to: number, dur: number, fmt: (v: number) => string = (v) => String(v), delay = 0): void {
   const p = { v: from };
+  const mine = (): boolean => l.isValid && counting.get(l) === p;
+  counting.set(l, p);
   l.string = fmt(from);
   tween(p)
     .delay(delay)
-    .to(dur, { v: to }, { easing: 'quadOut', onUpdate: () => l.isValid && (l.string = fmt(Math.round(p.v))) })
-    .call(() => l.isValid && (l.string = fmt(to)))
+    .to(dur, { v: to }, { easing: 'quadOut', onUpdate: () => mine() && (l.string = fmt(Math.round(p.v))) })
+    .call(() => mine() && (l.string = fmt(to)))
     .start();
 }
 

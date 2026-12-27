@@ -52,9 +52,9 @@ export function thaiBreaks(s) {
   return out;
 }
 
-/** Keep Arabic trailing punctuation at the end of the RTL run in an LTR web canvas. */
+/** Keep Arabic punctuation at the end of its line in an LTR web canvas: the end of the text, and every sentence end where a line may wrap. */
 export function arabicEnd(s) {
-  return /[\u0600-\u06FF]/.test(s) && /[!?.:…؟،)»]$/.test(s) ? `${s}\u200F` : s;
+  return /[\u0600-\u06FF]/.test(s) ? s.replace(/[!?.:…؟،)»](?=\s|$)/g, (m) => `${m}\u200F`) : s;
 }
 
 const rows = parseCsv(readFileSync(SRC, 'utf8'));

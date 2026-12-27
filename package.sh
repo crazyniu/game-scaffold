@@ -509,12 +509,12 @@ android_upload_key() {
 
 # A new key goes onto the owner's external drive at once (docs/06 §6.1). The tool there copies the keys and settings of the games in its
 # own table, prints no password and deletes nothing. A game that is not in the table yet is not copied, so look for the key itself
-KEY_BACKUP="${GAME_KEY_BACKUP:-/Volumes/Lexar/密钥/备份工具/backup.py}"
+KEY_BACKUP="${GAME_KEY_BACKUP:-$(ls /Volumes/*/密钥/备份工具/backup.py 2>/dev/null | head -1 || true)}"
 keys_backup() {
   local store="$1" root sum
   root="$(dirname "$(dirname "$KEY_BACKUP")")"
   if [ ! -f "$KEY_BACKUP" ]; then
-    echo "! NOT BACKED UP: the drive with ${KEY_BACKUP} is not mounted. Connect it and run: python3 ${KEY_BACKUP}"
+    echo "! NOT BACKED UP: the drive with the backup tool (docs/06 §6.1) is not mounted. Connect it and run its backup.py"
     echo "  Without a copy of ${store} and ${KEY_PROPS} the game cannot be updated when this Mac is lost"
     return 0
   fi

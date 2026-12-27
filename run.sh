@@ -47,6 +47,10 @@ printed, open it in Orca's browser (docs/05 §9).
                         Look at and drive the game that ./run.sh or ./run.sh serve is serving, in a browser without a window
                         (it never takes the mouse); it starts by itself. cdp size 375x667 = another screen, cdp open '<url or
                         ?level=5&play=1>' = another page, cdp close = end it (it also ends with the server)
+  page-walk [375x667 390x844 768x1024] [de,ar,...]
+                        Go through every page and popup in every language while ./run.sh or ./run.sh serve is serving: is anything
+                        drawn over a key, does a key leave the screen, does a text not fit; one picture per language with all
+                        pages in client/build/walk/ (two minutes a size; docs/05 §9)
   phone-install [--open|--first|--backup]
                         Put the signed test app (./package.sh 2 -> 5, which only builds) on the owner's iPhone: takes the lock
                         /tmp/owner-iphone.lock, copies the save before and after and compares it (tools/native/phone_install.mjs)
@@ -56,6 +60,8 @@ Development (Linux or CI, Node 22+):
                         --reskin: the shorter list for a reskin of a shipped game (docs/16)
   release-start [--submit]  First step of every version update: open PRs and issues, and which still need a decision;
                         --submit = again before the store submission (docs/06 §6); also asks for store-confirm
+  public-check          Look for private content in every tracked file: keys, mail and LAN addresses, real ids, paths of a drive or home folder.
+                        In a public repo before every push (docs/05 §4)
   store-confirm --video=none|current
                         After looking at the preview video, every store picture, the texts and the review notes of this
                         version: they show the game as it is (docs/06 §6). Commit store/confirmed.json
@@ -427,6 +433,7 @@ case "$cmd" in
   native-apply) node tools/native/apply.mjs ;;
   setup-issue)  node tools/setup/issue.mjs create "$@" ;;
   release-start) node tools/release/start.mjs "$@" ;;
+  public-check) node tools/release/public_check.mjs "$@" ;;
   store-confirm) node tools/release/store_current.mjs --confirm "$@" ;;
   release-audit) node tools/release/audit.mjs "$@" ;;
   upload-note)  node tools/release/uploads.mjs add "$@" ;;
@@ -448,6 +455,11 @@ case "$cmd" in
     cdp_browser
     export CDP_PORT
     node tools/cocos/cdp.mjs "$@"
+    ;;
+  page-walk)
+    cdp_browser
+    export CDP_PORT
+    node client/tools/ui/page_walk.mjs "$@"
     ;;
   check)
     need_node_modules

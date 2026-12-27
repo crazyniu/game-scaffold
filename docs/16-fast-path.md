@@ -25,7 +25,8 @@ Reskin:
 3. Clear the source identity: list its package ids, code name, publisher, AdMob / Play / Firebase ids in
    `game.json` `release.forbiddenIds` (`./run.sh release-audit` fails on any of them; in a **public** repository put them
    into a JSON file in `~/.config/littlejoy/` on the machine that audits and name it in `release.forbiddenIdsFile`: the
-   audit fails when the file is missing and never prints what is in it); delete its `firebase/` files,
+   audit fails when the file is missing and never prints what is in it; an old id that is only the beginning of the new one,
+   `mygame` in `mygame2`, is no find); delete its `firebase/` files,
    signing files, store images and listing.
 4. ASO first (`docs/17` §2, steps 1-4): demand of the theme and genre words, peers, then the name.
    New identity (`game.json`, A1-A3), `./run.sh native-apply`, `./run.sh setup-issue --reskin`.

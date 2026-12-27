@@ -34,5 +34,15 @@ export function forbidden(game, dir = process.env.FORBIDDEN_IDS_DIR || LIST_DIR)
   return { list: [...open, ...found.map((s, i) => ({ text: s.text, label: `${file} ${s.group || 'list'} #${i + 1}` }))], outside: found.length, problem: '' };
 }
 
+/** Our own ids: a previous one may be the beginning of ours (`mygame` and `mygame2`), which is no find */
+const ours = (game) => [game.codeName, game.ios?.bundleId, game.android?.packageName, game.ios?.iapPrefix, ...Object.values(game.name ?? {})].filter(Boolean).map((s) => comparable(String(s)));
+
+/** Is the string in the file, other than as a part of one of our own ids? Both as `comparable` gives them */
+export function holds(file, text, game) {
+  if (!file.includes(text)) return false;
+  const own = ours(game).filter((id) => id !== text && id.includes(text)).sort((a, b) => b.length - a.length);
+  return own.reduce((rest, id) => rest.split(id).join('\0'), file).includes(text);
+}
+
 /** A string or a file as it is compared: its UTF-8 bytes, letters without case */
 export const comparable = (v) => (typeof v === 'string' ? Buffer.from(v, 'utf8') : v).toString('latin1').toLowerCase();

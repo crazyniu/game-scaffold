@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 // @ts-expect-error the tool is a .mjs without type declarations
-import { comparable, forbidden } from '../../tools/release/forbidden.mjs';
+import { comparable, forbidden, holds } from '../../tools/release/forbidden.mjs';
 
 interface Found {
   list: { text: string; label: string }[];
@@ -43,5 +43,14 @@ describe('strings of a previous identity', () => {
     const file = comparable(Buffer.from('xx OLD STUDIO 旧工作室 yy', 'utf8')) as string;
     for (const s of ['Old Studio', '旧工作室']) assert.ok(file.includes(comparable(s) as string), s);
     assert.ok(!file.includes(comparable('新工作室') as string));
+  });
+
+  it('is no find where it is only the beginning of our own id', () => {
+    const game = { codeName: 'room2', ios: { bundleId: 'top.room2', iapPrefix: 'room2.' }, android: { packageName: 'top.room2' } };
+    const has = (file: string, s: string): boolean => holds(comparable(Buffer.from(file)), comparable(s), game) as boolean;
+    assert.ok(!has('id=top.room2 save room2.save', 'top.room'));
+    assert.ok(has('id=top.room2 old top.room end', 'top.room'));
+    assert.ok(has('id=top.room3', 'top.room'));
+    assert.ok(has('save room.save', 'room.'));
   });
 });

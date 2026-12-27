@@ -63,6 +63,9 @@ export class LevelsPage extends Page {
   override hide(): void {
     this.on = false;
     this.list.stop();
+  }
+
+  override gone(): void {
     this.clear();
   }
 

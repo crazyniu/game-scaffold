@@ -517,6 +517,24 @@ export function textWidth(l: Label): number {
   return (l.node.getComponent(UITransform) as UITransform).width * Math.abs(l.node.scale.x);
 }
 
+/** Sizes of words that were measured, by all that decides them */
+const measured = new Map<string, { w: number; h: number }>();
+
+/** Width of a word like textWidth, but the same word is measured only once: measuring draws the letters, about 10 ms on a phone */
+function wordWidth(l: Label): number {
+  const t = l.node.getComponent(UITransform) as UITransform;
+  const key = [l.string, l.fontSize, l.isBold, l.enableOutline ? l.outlineWidth : 0, l.enableShadow, l.useSystemFont ? '' : l.font?.uuid].join('|');
+  const known = l.overflow === Label.Overflow.NONE ? measured.get(key) : undefined;
+  if (known) t.setContentSize(known.w, known.h);
+  else {
+    textWidth(l);
+    // Countdowns bring ever new words
+    if (measured.size > 400) measured.clear();
+    if (l.overflow === Label.Overflow.NONE) measured.set(key, { w: t.width, h: t.height });
+  }
+  return t.width * Math.abs(l.node.scale.x);
+}
+
 /**
  * 一行字最宽 maxW：超了就把字号缩到刚好放下（最小 min）。别的语言字长、数字位数多时不压到旁边的东西。
  * 内容会变的字（数量、倒计时）每次改完再调一次，base 传原来的字号
@@ -524,7 +542,7 @@ export function textWidth(l: Label): number {
 export function fit(l: Label, maxW: number, base = l.fontSize, min = 20): void {
   if (!l.isValid) return;
   l.fontSize = base;
-  const w = textWidth(l);
+  const w = wordWidth(l);
   if (w <= maxW) return;
   l.fontSize = Math.max(min, Math.floor((base * maxW) / w));
   l.updateRenderData(true);

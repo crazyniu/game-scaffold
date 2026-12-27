@@ -208,6 +208,9 @@ function metaFor(abs, rel, isDir) {
 }
 
 const missing = [];
+/** uuid → the first resource with it; `twice` = the others */
+const owner = new Map();
+const twice = [];
 const unknown = [];
 function walk(dir) {
   for (const name of readdirSync(dir).sort()) {
@@ -231,6 +234,11 @@ function walk(dir) {
         if (!check) writeFileSync(`${abs}.meta`, JSON.stringify(meta, null, 2) + '\n');
       }
     }
+    if (existsSync(`${abs}.meta`)) {
+      const { uuid } = JSON.parse(readFileSync(`${abs}.meta`, 'utf8'));
+      if (owner.has(uuid)) twice.push(`${rel} = ${owner.get(uuid)}`);
+      else owner.set(uuid, rel);
+    }
     if (isDir) walk(abs);
   }
 }
@@ -247,6 +255,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const r of missing) console.error(`✗ 缺 .meta：${r}`);
     process.exit(1);
   }
+  // A file renamed with its .meta, and a new one under the old name: the editor would give one of them another id at every build
+  for (const r of twice) console.error(`✗ two resources with one uuid (delete the .meta of the first named, then ./run.sh meta): ${r}`);
+  if (twice.length) process.exit(1);
   if (!check) for (const r of missing) console.log(`+ ${r}.meta`);
   if (unknown.length) process.exit(1);
 }

@@ -93,12 +93,14 @@ tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build lev
 ./run.sh lan                   # build and serve on the LAN (if 8080 is taken by another game, picks the next free port)
 ./run.sh editor                # open Cocos Creator
 ./run.sh cdp shot <file> | tap <x,y> | eval '<expr>' | logs | size 375x667 | open '?page=shop' | burst <dir> <count> <interval ms> | watch | close   # look at and drive the served build in a browser without a window
+./run.sh page-walk [375x667] [de,ar]   # every page and popup of the served build in every language: keys covered, texts too long, one picture per language (docs/05 §9)
 ./package.sh                   # builds: 2 iOS (Xcode project / simulator / device / IPA / test app for the phone / upload) · 3 Android (APK / AAB / project / measuring APK) · 4 web (docs/10 §4)
 ./run.sh phone-install         # put that test app on the owner's iPhone: lock, save compared, opens nothing (docs/05 §9)
 
 # Also on Linux (Node 22+)
 ./run.sh setup-issue           # new game: create the checklist issue first (hard rule 16); setup-tick <issue> <codes> / setup-left <issue>
 ./run.sh release-start         # version update: open PRs and issues first (hard rule 20); --submit before the submission
+./run.sh public-check          # public repo: keys, addresses, real ids, private paths in a tracked file? Before every push (docs/05 §4)
 ./run.sh upload-note android   # after an Android upload: its line in store/uploads.txt (iOS writes it itself; docs/06 §4)
 ./run.sh store-confirm --video=none|current   # preview video, store pictures, texts, review notes looked at for this version (docs/06 §6)
 ./run.sh check                 # type check + .meta / image compression / save prefix / fixed-layout UI checks + unit tests; with level-verify before a PR is marked ready

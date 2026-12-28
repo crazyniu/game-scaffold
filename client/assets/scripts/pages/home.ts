@@ -197,7 +197,7 @@ export class HomePage extends Page {
     this.drawChapter();
     for (const k of this.keys) {
       const st = sideState(k.def.id);
-      k.key.setOpen(st.open, tr('H_ENTRY_LOCKED', st.at));
+      k.key.setOpen(st.open, tr('UI_LEVEL', st.at));
       k.key.dot.active = st.dot;
     }
     this.layoutKeys();

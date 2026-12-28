@@ -76,7 +76,7 @@ The UI is **flat solid colour**: no gradients, highlights or outlines. Raised pa
 | Info pill | `capsule(parent, w, h, icon, s, size, skin, widest)` | Progress, timer (coins: `coinPill`); `widest` sizes by the longest form so content changes don't jump |
 | Progress bar | `progressBar(parent, w, h, 'green'\|'yellow'\|'blue')` | `set(0..1)` |
 | Red dot | `redDot(parent, x, y)` | Something to claim |
-| Combo strip, "+N" | `new ComboChip(parent, place, homeY, steps, word)`, `plusChip(parent, place)` | Level page, places from `levelTop()` (§8). The strip slides out from under the coin pill: add it before the pill |
+| Combo strip, "+N" | `new ComboChip(parent, place, homeY, steps, word)`, `plusChip(parent)` | Level page, places from `levelTop()` (§8). The strip slides out from under the coin pill: add it before the pill |
 | Page title plate | `pageTitle(parent, s)` | Normally via `pageHead()` |
 | Tap | `onTap(node, fn, { press, sound })` | Press scaling, drags don't count, tap sound |
 | Effect bits | `fxImg()` / `recycleFx()` | Sparks and glints use the object pool |
@@ -138,7 +138,7 @@ Ship Jam's home as the owner approved it (2026-12-22), 393 x 852 pt with a notch
 | Part | Fixed at | Checked |
 |---|---|---|
 | Top row | middle 80 below the safe area's top (22 less with a notch), ends 37 from the sides; coins and Settings on one line | yes |
-| Coin pill, top left | 66 high, tap 88; icon, number, plus; opens the store. Never in the middle, **no avatar beside it**, no dark outline or inner line | place, height, avatar |
+| Coin pill, top left | 66 high, tap 88; **as wide as its number**, 0 to 9999, the end at the screen's edge fixed (owner 2026-12-28); icon, number, plus; opens the store. Never in the middle, **no avatar beside it**, no dark outline or inner line | place, height, avatar |
 | Settings, top right | 96, alone, no name | yes |
 | Shortcut columns | icons 122, rows 162 apart, 24 from the edge, at most three a side; first row 249 below the top row (a short screen goes up to 189, then the rows close up); red dot top right | yes |
 | Shortcut names | under every icon, 30, light with a dark outline; lowest name 22 clear of the chapter bar | place |
@@ -179,7 +179,7 @@ Ship Jam's home as the owner approved it (2026-12-22), 393 x 852 pt with a notch
 
 ```
 ┌───────────────────────────────┐
-│ [🪙 1234][+5]   Level 12     [⚙] │ ← home's top row: same coin pill, same Settings key. "+N" = coins earned in this level; level number (timed levels: the clock)
+│ [🪙 1234][+5]   Level 12     [⚙] │ ← home's top row: same coin pill, same Settings key. "+N" = coins earned in this level; the level's number (timed levels: the clock), its middle is the screen's middle
 │ [COMBO ×4 🪙+1] [▦ 12/36][Hard]   │ ← combo strip directly under the coins, only while a combo runs; the level's counters and the hard tag beside it
 │                                 │
 │           ( board )             │ ← play area: all height between the top and the tray, as large as possible
@@ -191,7 +191,7 @@ Ship Jam's home as the owner approved it (2026-12-22), 393 x 852 pt with a notch
 ```
 
 - **The level page is part of the home's look**: top row, booster keys, badges, hearts and the popups opened from here are in the same material as home, and a restyle is not finished before they are (Ship Jam 2026-12-22 kept a blue booster bar and another settings key after its home was approved). Pieces are round cartoon figures like the hero, not flat top views.
-- **Top left, the same in every game** (owner 2026-12-22 on Waddle Out; model Ship Jam): the coin pill where home has it; the **combo strip directly under it** (236 x 72, its upper 15 behind the pill, left edges in line); the **"+N" chip beside it on its height** (72 x 44, 6 apart). **Neither ever covers the level number, goals or counters.** The strip slides out from under the pill at the second hit and back when the combo breaks: "COMBO ×4" left, what the next hit pays right, a row of steps for the tiers, a thin line for the time left. Coins of a combo fly from the strip into the pill, then "+N" counts them; they are paid out with the win. Goals and counters stand in the second line, 48 high, right of the strip, with the hard tag after them (only its icon where the word has no room). Sizes `level` in `ui_layout.json`, places `levelTop()` in `core/meta/uiLayout.ts`; checked by `uiLayout.test.ts` (places, nothing covered) and `tools/ui/rules.ts` (the level page uses them, no combo counter of its own).
+- **Top left, the same in every game** (owner 2026-12-22 on Waddle Out; model Ship Jam): the coin pill where home has it; the **combo strip directly under it** (236 x 72, its upper 15 behind the pill, left edges in line); the **"+N" chip beside it on its height** (44 high, 6 apart, as wide as its number, 64 at most). **Neither ever covers the level number, goals or counters.** **The level's number stands in the exact middle of the screen** (owner 2026-12-28: 「棋盘页面等级要居中」), not in the middle of what pill and Settings leave free; pill and chip grow with their numbers and `fitTop()` in `gameView.ts` sets chip and number again after each new one, so a long name gets smaller only while many coins and a "+N" really stand beside it. Look at it with 0, 640 and 9999 coins in the longest language. The strip slides out from under the pill at the second hit and back when the combo breaks: "COMBO ×4" left, what the next hit pays right, a row of steps for the tiers, a thin line for the time left. Coins of a combo fly from the strip into the pill, then "+N" counts them; they are paid out with the win. Goals and counters stand in the second line, 48 high, right of the strip, with the hard tag after them (only its icon where the word has no room). Sizes `level` in `ui_layout.json`, places `levelTop()` in `core/meta/uiLayout.ts`; checked by `uiLayout.test.ts` (places, nothing covered) and `tools/ui/rules.ts` (the level page uses them, no combo counter of its own).
 - **The whole scene is visible** (road, exits, arrows, kerbs) for every board size on the narrowest phone: a framing that is right on 9:16 can cut both sides on 9:19.5 (`docs/12` §8). Look at level 1 and one level per board size.
 - **Booster keys, the fixed form** (`boosterKey`, Ship Jam's; sizes `boosters` in `ui_layout.json`): a disc of 146 in a rim, the tool 122 on it poking out a little over the top, its name (30) under it, the count on a badge of 54 at the disc's top right; used up = a plus instead of the count; chosen = a lit rim, 1.07 the size.
 - **Booster keys, states**: locked = grey + lock + "Level N"; with stock show the count, free shows "Free", out of stock a plus in the badge (tap opens the buy popup: coins / watch an ad for one). When the tray is nearly full, boosters that can help glow and bounce, and the most fitting one gets a small hand. The first time a newly unlocked booster can be used, the screen dims leaving only that key tappable (forced tutorial).
@@ -218,7 +218,7 @@ Ship Jam's home as the owner approved it (2026-12-22), 393 x 852 pt with a notch
                                   no bar past the last chest
     [  NEXT  ] [▶ Get x4 ]        one row, both 284 x 116: Next left, the yellow ad key right, breathing
          [  NEXT  ]               without the ad offer: Next alone in the middle, 360 wide, green, breathing
-[             banner             ] bn_result, when loaded; the row stays at least 24 above it
+[             banner             ] bn_result, when loaded; the row stays at least 64 above it (32 points: no tap meant for a key lands on the ad)
 ```
 
 - **The two keys stand in one row** (owner 2026-12-22: 「两个按钮放一行」, the same in all games; Ship Jam, Car Jam and Animal Out): Next left, "watch an ad for xN" right, same height; without the offer Next alone in the middle. **A Home key never takes a place in this row** (system back leads home; Home is also in the pause popup). The banner keeps clear distance below it against accidental taps. The page draws them with `drawResultKeys` (`game/resultKeys.ts`), places from `resultKeys()` in `core/meta/uiLayout.ts`, sizes `result` in `ui_layout.json`; checked by `uiLayout.test.ts` (places) and `tools/ui/rules.ts` (a layout uses it, no Home key).

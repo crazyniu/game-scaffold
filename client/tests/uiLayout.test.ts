@@ -110,9 +110,9 @@ function levelProblems(c: UiLayoutConfig, s: ScreenBox): string[] {
 function levelTopProblems(c: UiLayoutConfig, s: ScreenBox): string[] {
   const out: string[] = [];
   const rule = (name: string, ok: boolean): void => void (ok || out.push(name));
-  // The pill in a level: a coin and four digits, no plus. A narrow one and one as wide as home keeps room for
-  for (const coinsW of [170, c.coins.maxW - c.coins.h]) {
-    const t = levelTop(c, s, coinsW);
+  // The pill in a level (no plus) with 0, 640 and 9999 coins; "+N" not there, with one digit and at its widest
+  for (const [coinsW, plusW] of [125, 172, 200].flatMap((w) => [0, 50, c.level.plusW].map((p) => [w, p]))) {
+    const t = levelTop(c, s, coinsW, plusW);
     const { settings } = t.top;
     const area = (r: { y: number; h: number; from: number; to: number }): Rect => ({ x: (r.from + r.to) / 2, y: r.y, w: r.to - r.from, h: r.h });
     const name = area(t.name);
@@ -120,12 +120,13 @@ function levelTopProblems(c: UiLayoutConfig, s: ScreenBox): string[] {
     const home = homeLayout(c, s, { left: 3, right: 3 });
     rule('coins and Settings of a level where home has them', le(t.coins) === le(home.coins) && t.coins.y === home.coins.y && t.coins.h === home.coins.h && settings.x === home.top.settings.x && settings.y === home.top.settings.y);
     rule('combo strip directly under the coin pill', le(t.combo) === le(t.coins) && hi(t.combo) >= lo(t.coins) && hi(t.combo) <= t.coins.y);
+    rule("level number in the middle of the screen", name.x === 0);
     rule('+N beside the coin pill, on its height', t.plus.y === t.coins.y && t.plus.h <= t.coins.h && le(t.plus) - ri(t.coins) >= 0 && le(t.plus) - ri(t.coins) <= 16);
     const rest = [name, goals, settings];
     rule('the combo strip covers nothing', rest.every((r) => !hit(t.combo, r)));
     rule('+N covers nothing', rest.every((r) => !hit(t.plus, r)));
     rule('level number, counters and Settings apart', !hit(name, goals) && !hit(name, settings) && !hit(goals, settings));
-    rule('room for the level number and the counters', name.w >= 200 && goals.w >= 280 && goals.h >= 40);
+    rule('room for the level number and the counters', name.w >= (plusW ? 120 : 260) && goals.w >= 280 && goals.h >= 40);
     rule('the board starts under all of it', [t.combo, goals, name, settings].every((r) => lo(r) >= t.board));
   }
   return out;
@@ -147,7 +148,7 @@ function resultProblems(c: UiLayoutConfig, s: ScreenBox): string[] {
     rule('Next left, the ad key right, a gap between them', ri(next) + 12 <= le(ad) && Math.abs(next.x + ad.x) < 0.01);
     rule('Next alone stands in the middle', alone.ad === null && alone.next.x === 0 && alone.next.y === next.y);
     rule('result keys on the screen', [next, ad, alone.next].every((r) => le(r) >= s.left + 16 && ri(r) <= s.right - 16 && lo(r) >= s.bottom + 34 && r.h >= 88));
-    if (banner !== null) rule('result keys clear of the banner', [next, ad, alone.next].every((r) => lo(r) - banner >= 24));
+    if (banner !== null) rule('result keys clear of the banner', [next, ad, alone.next].every((r) => lo(r) - banner >= 60));
   }
   return out;
 }
@@ -215,7 +216,7 @@ describe(`fixed layout (${DOC})`, () => {
     ['the board starts under all of it', (c) => (c.level.board = -40)],
     ['result keys on the screen', (c) => (c.result.w = 380)],
     ['Next left, the ad key right, a gap between them', (c) => (c.result.gap = 0)],
-    ['result keys clear of the banner', (c) => (c.result.banner = 4)],
+    ['result keys clear of the banner', (c) => (c.result.banner = 24)],
   ];
   for (const [rule, breakIt] of BAD) {
     it(`catches: ${rule}`, () => {

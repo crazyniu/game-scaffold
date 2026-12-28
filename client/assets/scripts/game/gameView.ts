@@ -2,7 +2,7 @@
 // Layout (docs/09 section 8): top row (coins, +N, level number or clock, Settings), under it the combo strip and the counters -> board (as
 // large as possible) -> tray -> booster bar.
 // 逻辑在 core 里立即结算，这里按事件播表现（动画不挡操作）。连击的「满屏」：四边光框、放射光、往上冒的光点、升档夸奖、过关庆祝。
-import { Color, Node, Sprite, Tween, UITransform, Vec3, director, game, tween } from 'cc';
+import { Color, Label, Node, Sprite, Tween, UITransform, Vec3, director, game, tween } from 'cc';
 import { boosterRow, levelTop, type Room } from '../core/meta/uiLayout';
 import { Combo } from '../core/meta/combo';
 import * as Skills from '../core/meta/skills';
@@ -21,8 +21,8 @@ import { buzz, sfx } from '../services/audio';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { coinPill, settingsKey } from '../ui/keys';
-import { BoosterKey, boosterKey, ComboChip, outlined, plusChip } from '../ui/parts';
-import { at, blockInput, box, Capsule, capsule, COLOR, evenLines, fmtCoins, fxImg, img, INK, lazyImg, opacity, recycleFx, setSlice, size, sizeOf, slice, text, textWidth, tint } from '../ui/kit';
+import { BoosterKey, boosterKey, ComboChip, outlined, plusChip, type PlusChip } from '../ui/parts';
+import { at, blockInput, box, Capsule, capsule, COLOR, evenLines, fit, fmtCoins, fxImg, img, INK, lazyImg, opacity, recycleFx, setSlice, size, sizeOf, slice, text, tint } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import { gameFrames, loadFrames } from '../ui/res';
 import { WIN_FRAMES } from './winTitle';
@@ -55,6 +55,7 @@ const FEVER = [
 ];
 /** The level's name in the top row */
 const TITLE = 46;
+const TITLE_LEAST = 24;
 /** 暂存格的高 */
 const SLOT_H = 96;
 /** 一次推进最多算多少秒（切到后台、读图卡住的那一下不全补上） */
@@ -111,7 +112,9 @@ export class GamePage extends Page {
   private fly!: Node;
   private board!: Board;
   private coins!: Capsule;
-  private plus!: ReturnType<typeof plusChip>;
+  private plus!: PlusChip;
+  /** "Level N"; null on a timed level, where the clock stands in its place */
+  private title: Label | null = null;
   private strip!: ComboChip;
   private progress!: Capsule;
   private clockCap: Capsule | null = null;
@@ -220,7 +223,8 @@ export class GamePage extends Page {
 
   private async start(): Promise<void> {
     const gen = ++this.loadGen;
-    ui.busy(true);
+    // No shade over the loading page: a new player's first level is read under it, and the page went dark for a moment
+    ui.busy(true, false, ui.covered ? 0 : undefined);
     this.ended = true;
     this.under.destroyAllChildren();
     this.stage.destroyAllChildren();
@@ -351,6 +355,11 @@ export class GamePage extends Page {
 
   // ---------------------------------------------------------------- 版式
 
+  /** Pieces come in, fly or vanish */
+  get moving(): boolean {
+    return seconds() < this.settleAt;
+  }
+
   /** The window changed: can the level be drawn again now (core/relayout.ts) */
   override canRelayout(): boolean {
     if (!this.s) return false;
@@ -358,7 +367,7 @@ export class GamePage extends Page {
     return levelMayRelayout({
       status: status === Status.PLAYING ? 'playing' : status === Status.LOST ? 'lost' : 'won',
       covered: popupCount() > 0,
-      moving: seconds() < this.settleAt,
+      moving: this.moving,
       ended: this.ended,
       paused: this.paused,
       showing: !!this.tutorNode || !!this.kindBannerNode,
@@ -398,27 +407,30 @@ export class GamePage extends Page {
     lazyImg(this.bg, ch, (bgH * 1024) / 1536, bgH);
 
     // ---- Top, the same in every game (uiLayout.levelTop, docs/09 section 8): coins and Settings exactly as on home, the combo strip under
-    // the coins, the +N chip beside them, the level's number (timed levels: the clock) in what is left of the row, counters under it
+    // the coins, the +N chip beside them, the level's number (timed levels: the clock) in the exact middle, counters under it
     settingsKey(this.stage, () => Flow.pause(this));
     const under = box('under', this.stage);
     this.coins = coinPill(this.stage, fmtCoins(App.save.data.coins));
     const top = levelTop(App.config.layout, Screen, sizeOf(this.coins.node).w);
     this.strip = new ComboChip(under, top.combo, top.top.y, eco.combo.tiers.length, tr('UI_COMBO_WORD'));
-    this.plus = plusChip(this.stage, top.plus);
-    this.plus.set(this.combo.coins);
+    this.plus = plusChip(this.stage);
     const timed = this.s.clock !== Infinity;
     this.clockCap = null;
+    this.title = null;
     this.clockSecond = -1;
     this.clockWarn = false;
     if (timed) {
       this.clockSecond = Math.ceil(this.s.clock);
       const h = App.config.layout.coins.h;
-      this.clockCap = capsule(this.stage, 0, h, null, mmss(this.s.clock), 34, 'skin/f_hud', '00:00');
-      at(this.clockCap.node, midIn(top.name, sizeOf(this.clockCap.node).w), top.name.y);
+      // As wide as its longest form, no wider: a "+12" beside 9999 coins just clears it
+      this.clockCap = capsule(this.stage, 0, h, null, mmss(this.s.clock), 34, 'skin/f_hud', this.s.clock < 600 ? '0:00' : '00:00');
+      at(this.clockCap.node, 0, top.name.y);
     } else {
-      const name = outlined(this.stage, tr('UI_LEVEL', this.arg.level), TITLE, top.name.to - top.name.from, 'center', 24);
-      at(name.node, midIn(top.name, textWidth(name)), top.name.y);
+      this.title = outlined(this.stage, tr('UI_LEVEL', this.arg.level), TITLE, top.name.to - top.name.from, 'center', TITLE_LEAST);
+      at(this.title.node, 0, top.name.y);
     }
+    this.plus.set(this.combo.coins);
+    this.fitTop();
     this.counters(top.goals);
 
     // ---- Booster bar at the bottom, the same in every game (ui/parts.ts boosterKey, docs/09 section 6)
@@ -459,12 +471,19 @@ export class GamePage extends Page {
     const holder = box('fieldHolder', this.stage, Screen.W, fh);
     at(holder, 0, (this.fieldTop + this.fieldBottom) / 2);
     this.board = new Board(holder, Screen.innerW - 24, fh, this.lv, this.frames, (i) => this.tapTile(i));
-    this.board.build(this.s, intro);
+    this.settleAt = seconds() + this.board.build(this.s, intro);
     // 暂存槽里已经有的块（撤销、复活后重画）
     for (const t of this.s.tray) this.trayNodes.set(t, this.trayTile(t));
     this.layoutTray(0, -1, true);
     this.refreshHud();
     this.refreshSkills();
+  }
+
+  /** Pill and "+N" are as wide as their numbers: after a new one the chip moves along and the level's number keeps what is free in the middle */
+  private fitTop(): void {
+    const top = levelTop(App.config.layout, Screen, sizeOf(this.coins.node).w, this.plus.width());
+    this.plus.place(top.plus);
+    if (this.title) fit(this.title, top.name.to - top.name.from, TITLE * 2, TITLE_LEAST * 2);
   }
 
   private slotW(): number {
@@ -505,9 +524,10 @@ export class GamePage extends Page {
     const eco = App.config.eco;
     const lvl = Math.max(save.level, this.arg.level);
     this.coins.set(fmtCoins(save.coins));
+    this.fitTop();
     this.boosters.forEach((v, id) => {
       v.locked = !Skills.isUnlocked(eco, id, lvl);
-      v.key.lock(v.locked ? tr('H_ENTRY_LOCKED', Skills.unlockLevel(eco, id)) : null);
+      v.key.lock(v.locked ? tr('UI_LEVEL', Skills.unlockLevel(eco, id)) : null);
       const n = Skills.count(save, id);
       v.key.set(this.skillFree(id) ? tr('UI_SKILL_FREE') : n > 0 ? String(Math.min(n, App.config.ui.badgeCap)) : '');
       // Undo with nothing to undo
@@ -726,6 +746,7 @@ export class GamePage extends Page {
           c.destroy();
           if (!pill.node.isValid) return;
           this.plus.set(all);
+          this.fitTop();
           fx.punch(this.plus.node, 1.2, 0.14);
           sfx('coin');
         }, 1.3);

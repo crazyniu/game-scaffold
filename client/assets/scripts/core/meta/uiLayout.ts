@@ -80,7 +80,7 @@ export interface Room {
   to: number;
 }
 
-/** The top of a level. `coinsW` = width of its coin pill (no plus there) */
+/** The top of a level. Coin pill (no plus there) and "+N" are as wide as their numbers: `coinsW`, `plusW` (0 = no "+N" now) */
 export interface LevelTop {
   top: TopRow;
   coins: Rect;
@@ -88,7 +88,7 @@ export interface LevelTop {
   plus: Rect;
   /** The combo strip when it is out, directly under the pill */
   combo: Rect;
-  /** Where the level's number (or the clock) goes: on the pill's height */
+  /** Where the level's number (or the clock) goes: on the pill's height, its middle is the screen's middle (owner 2026-12-28) */
   name: Room;
   /** Goals, counters and the tag of a hard level: the line under the pill, right of the strip */
   goals: Room;
@@ -96,11 +96,12 @@ export interface LevelTop {
   board: number;
 }
 
-export function levelTop(c: UiLayoutConfig, s: ScreenBox, coinsW: number): LevelTop {
+export function levelTop(c: UiLayoutConfig, s: ScreenBox, coinsW: number, plusW = 0): LevelTop {
   const l = c.level;
   const top = topRow(c, s);
   const half = c.coins.h / 2;
   const right = top.left + coinsW;
+  const free = Math.min(-(right + (plusW > 0 ? l.plusGap + plusW : 0) + 8), top.right);
   const combo: Rect = { x: top.left + l.comboW / 2, y: top.y - half + l.under - l.comboH / 2, w: l.comboW, h: l.comboH };
   const h = l.goalsH;
   const y = top.y - half - l.goalsGap - h / 2;
@@ -108,9 +109,10 @@ export function levelTop(c: UiLayoutConfig, s: ScreenBox, coinsW: number): Level
   return {
     top,
     coins: { x: top.left + coinsW / 2, y: top.y, w: coinsW, h: c.coins.h },
-    plus: { x: right + l.plusGap + l.plusW / 2, y: top.y, w: l.plusW, h: l.plusH },
+    plus: { x: right + l.plusGap + plusW / 2, y: top.y, w: plusW, h: l.plusH },
     combo,
-    name: { y: top.y, h: c.coins.h, from: right + l.plusGap + l.plusW + 8, to: top.right },
+    // Its letters stay above the strip, whose upper edge comes out `under` behind the pill's lower one
+    name: { y: top.y, h: c.coins.h - l.under * 2, from: -free, to: free },
     goals,
     board: Math.min(combo.y - l.comboH / 2, goals.y - h / 2) - l.board,
   };

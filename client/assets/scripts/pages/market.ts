@@ -146,7 +146,7 @@ export class MarketPage extends SidePage {
       w: cw - 34,
       h: 80,
       icon: sl.sold || locked ? undefined : 'icon/coin',
-      label: locked ? tr('H_ENTRY_LOCKED', opens) : sl.sold ? tr('MARKET_SOLD') : fmt(sl.price),
+      label: locked ? tr('UI_LEVEL', opens) : sl.sold ? tr('MARKET_SOLD') : fmt(sl.price),
       fontSize: 32,
       onTap: () => this.buy(c, day, i),
     });

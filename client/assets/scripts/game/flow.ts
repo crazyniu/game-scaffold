@@ -116,6 +116,8 @@ function tipPopup(key: string, done: () => void): void {
 export function checkTutorial(g: GamePage): void {
   const id = g.tutor;
   if (!id || g.ended || g.paused || g.s.status !== Status.PLAYING || popupCount() > 0 || App.flags.autoplay || g.arg.demo) return;
+  // The board is seen first: not while its pieces still come in or fly
+  if (g.moving) return;
   if ((g.used[id] ?? 0) > 0) {
     g.tutor = '';
     return;
@@ -492,14 +494,14 @@ async function playInterstitial(late: () => void): Promise<InterstitialResult> {
  * 结算页关掉时：按插屏频控弹插屏（docs/01）。
  * 「下一关」接着刚打的那一关往后走（重玩旧关时不跳回最高进度，docs/01）。
  */
-export async function afterResult(d: WinData, next: boolean): Promise<void> {
+export async function afterResult(d: WinData, next: boolean, told = false): Promise<void> {
   if (leaving === d) return;
   const s = App.save.data;
   // 道具礼包（第一次过了礼包关）：先弹出来说清楚，关掉再往下走（docs/01）
   const gift = d.result.gift;
   if (gift && gift.length > 0) {
     d.result.gift = undefined;
-    giftPopup(gift, App.config.eco.skills.gift?.count ?? 1, () => void afterResult(d, next));
+    giftPopup(gift, App.config.eco.skills.gift?.count ?? 1, () => void afterResult(d, next, true));
     return;
   }
   // 这一次走完之前不再走第二遍：原来等插屏时连点两个键，两次都会跳转，广告关掉后又被带去先点的那页
@@ -507,8 +509,8 @@ export async function afterResult(d: WinData, next: boolean): Promise<void> {
   try {
     // 真播出来了才记频控（没拉到广告不算一次）
     // Only on "Next", never on Home (owner 2026-12-11); every other level via ads.json minLevelsBetween
-    // (not after a level played again, nor after the rating card came up on this very page: one interruption is enough)
-    if (next && reviewed !== d && !d.result.replay && Meta.shouldShowInterstitial(s, App.config.ads, d.level, adNow(s.ads))) {
+    // (not after a level played again, nor after the booster pack (`told`) or the rating card came up on this very page: one interruption is enough)
+    if (next && !told && reviewed !== d && !d.result.replay && Meta.shouldShowInterstitial(s, App.config.ads, d.level, adNow(s.ads))) {
       const mark = () => {
         // 等太久才知道播出来的：这会儿换了存档（试玩回主页、云存档换上）就不记了
         if (App.save.data !== s) return;

@@ -193,6 +193,11 @@ Production methods in `docs/11`, default pacing and generation in `docs/02` §5-
 | After ad doubling, a second popup shows the total, looking like a second grant -> show only the extra amount |
 | An async return finds the page already on another run (level loading, chest image loading) -> record a generation number at each start and compare on return |
 | Tween callbacks throw after components are destroyed, every frame (seen on WeChat) -> check the node still exists first in callbacks |
+| "Cannot read properties of null" now and then, from a list of moving pieces that is filtered by `isValid` (Shikaku Meow, 2026-12-28) -> `node.isValid` stays true until the end of the frame in which `destroy()` was called, so the dead piece was moved once more. `isValid(node, true)` from `cc` is the right question for lists and pools (`fxImg`, `recycleFx`, `fx.delay` ask it) |
+| A piece hangs on a finger that was lifted long ago, or the board takes no new stroke, after a popup, a call or a change of page in the middle of a drag -> the touch's end never arrived. A page that follows a finger drops it in `hidden()` and when a popup opens over it, and takes a finger with the same id coming down again as a new one (`ui/scroll.ts` does; ids are used again) |
+| The bright loading page went dark for a second, for new players only (all games, 2026-12-28) -> their first page is a level, and `ui.busy(true)` laid its shade over everything while it was read. `gameView.start()` asks `ui.covered` first: no shade under a loading page |
+| A booster's lesson began while the board was still coming in, over a level nobody had seen -> `Flow.checkTutorial` waits for `gameView.moving`; a new gameplay counts everything that comes in, flies or vanishes there |
+| Booster pack, then at once an interstitial, on the same result page -> `afterResult(d, next, told)`: one interruption is enough, also after the rating card |
 | Popups with many buttons nobody reads -> only useful ones (`docs/09` §9) |
 | Text doesn't fit after switching language -> shorten it, never shrink fonts (`docs/10` §8) |
 | A part of a page draws nothing (2026-12-22: the plate under a booster's count, the strip of an achievement notice) -> the code named a picture that does not exist; no error, only a hole. `tools/ui/rules.ts` now checks every picture named in the code |

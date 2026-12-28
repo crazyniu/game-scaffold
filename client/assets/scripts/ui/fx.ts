@@ -1,5 +1,5 @@
 // 常用动效：弹出、呼吸、轻晃、上下浮、弧线飞、数字滚动、彩纸、火花、闪屏（docs/09、docs/01）。
-import { Color, Label, Node, Sprite, Tween, TweenEasing, Vec3, game, tween } from 'cc';
+import { Color, Label, Node, Sprite, Tween, TweenEasing, Vec3, game, isValid, tween } from 'cc';
 import { box, fxImg, img, opacity, recycleFx } from './kit';
 
 const V = (x: number, y: number, z = 1) => new Vec3(x, y, z);
@@ -335,7 +335,7 @@ export function delay(owner: Node, sec: number, fn: () => void): void {
   };
   // 计时用的空节点也复用（首页冒光点这些循环每隔零点几秒就要一个）：回调跑完摘下来放回池里
   let t = timerPool.pop();
-  while (t && !t.isValid) t = timerPool.pop();
+  while (t && !isValid(t, true)) t = timerPool.pop();
   if (!t) t = box('timer');
   owner.addChild(t);
   const timer = t;
@@ -343,7 +343,7 @@ export function delay(owner: Node, sec: number, fn: () => void): void {
     .delay(sec)
     .call(() => {
       once();
-      if (!timer.isValid) return;
+      if (!isValid(timer, true)) return;
       timer.removeFromParent();
       if (timerPool.length < TIMER_POOL_MAX) timerPool.push(timer);
       else timer.destroy();

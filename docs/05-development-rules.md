@@ -7,7 +7,7 @@
 - In `core/`: **no `cc` import**; no time, storage or `Math.random`. Time is passed in by callers, random numbers come from a passed-in `Rng`.
 - UI layers (`ui/`, `game/`, `pages/`) only present and forward input, no rule logic; rules always call `core/`. Consider splitting files over 400 lines.
 - All UI generated in code (`box`, `img`, `slice`, `text`, `button`... in `ui/kit.ts`), no prefabs dragged in the editor. Taps use `onTap` (built-in press scaling; drags don't count as taps).
-- Check `node.isValid` before touching nodes in async callbacks; stop tweens on old nodes before rebuilding a page.
+- Check `node.isValid` before touching nodes in async callbacks. It stays true until the end of the frame in which `destroy()` was called: where nodes are kept in a list or a pool and sorted out in the same frame, ask `isValid(node, true)`; stop tweens on old nodes before rebuilding a page.
 - **Cocos build pitfalls (all checked by `./run.sh check`)**: no `as X | Y` (narrow with a small function); no spreading `Map` / `Set` / iterators (use `Array.from`); `resources.load` passes `err` as `undefined` on success, so test with `if (err)`.
 - Comments explain only "why", in English (older Chinese comments are translated when that code is touched). No premature abstraction: extract on the third repetition.
 

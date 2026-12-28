@@ -240,7 +240,7 @@ const FX_POOL_MAX = 256;
 /** 和 img() 一样建一张特效小图，但从池里取；播完用 recycleFx() 收回，不要 destroy() */
 export function fxImg(parent: Node, path: string, w: number, h: number, name: string): Node {
   let n = fxPool.pop();
-  while (n && !n.isValid) n = fxPool.pop();
+  while (n && !isValid(n, true)) n = fxPool.pop();
   if (!n) return img(parent, path, w, h, name);
   n.name = name;
   n.setPosition(0, 0, 0);
@@ -257,7 +257,8 @@ export function fxImg(parent: Node, path: string, w: number, h: number, name: st
 
 /** 收回 fxImg() 建的图：停掉它和它透明度上的动画，从父节点摘下放回池里（池满了才销毁） */
 export function recycleFx(n: Node): void {
-  if (!n.isValid) return;
+  // strict: `n.isValid` stays true until the end of the frame in which destroy() was called, and a dead node must not go into the pool
+  if (!isValid(n, true)) return;
   Tween.stopAllByTarget(n);
   const op = n.getComponent(UIOpacity);
   if (op) Tween.stopAllByTarget(op);

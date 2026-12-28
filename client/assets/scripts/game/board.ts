@@ -49,8 +49,8 @@ export class Board {
     return new Vec3((t.x - (this.lv.spanX - 2) / 2) * half, -(t.y - (this.lv.spanY - 2) / 2) * half + t.layer * 6, 0);
   }
 
-  /** 画出全部块（intro：依次弹出） */
-  build(s: GameState, intro: boolean, stagger = 0.02): void {
+  /** 画出全部块（intro：依次弹出）. Returns how many seconds they take to come in */
+  build(s: GameState, intro: boolean, stagger = 0.02): number {
     this.node.destroyAllChildren();
     this.views = [];
     // 低层先画、高层后画，上面的盖住下面的
@@ -68,6 +68,7 @@ export class Board {
     }
     this.views = views;
     this.refresh(s);
+    return intro ? 0.35 + order.length * stagger : 0;
   }
 
   /** 按局面刷新：不在场上的藏起来，被压住的压暗 */

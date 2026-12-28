@@ -341,9 +341,19 @@ export class ComboChip {
   }
 }
 
-/** "+N", the coins earned in this level, beside the coin pill on its height. Place: uiLayout.levelTop().plus; 0 = not there */
-export function plusChip(parent: Node, place: Rect): { node: Node; set(n: number): void } {
-  const n = at(plate(parent, 'skin/f_hud', place.w, place.h, 'plus'), place.x, place.y);
+export interface PlusChip {
+  node: Node;
+  /** 0 = not there */
+  set(n: number): void;
+  /** As wide as its number, `plusW` at most; 0 while it is not there */
+  width(): number;
+  place(r: Rect): void;
+}
+
+/** "+N", the coins earned in this level, beside the coin pill on its height. Place: uiLayout.levelTop().plus, again after every new number */
+export function plusChip(parent: Node): PlusChip {
+  const { plusW, plusH } = App.config.layout.level;
+  const n = plate(parent, 'skin/f_hud', plusW, plusH, 'plus');
   const l = text(n, '', 28, { color: COLOR.yellow, sharp: 2 });
   n.active = false;
   return {
@@ -351,7 +361,12 @@ export function plusChip(parent: Node, place: Rect): { node: Node; set(n: number
     set(v) {
       n.active = v > 0;
       l.string = `+${v}`;
-      fit(l, place.w - 18, 56, 36);
+      fit(l, plusW - 18, 56, 36);
+    },
+    width: () => (n.active ? Math.min(plusW, Math.max(plusH, Math.round(textWidth(l) + 18))) : 0),
+    place(r) {
+      resizePlate(n, r.w, r.h);
+      at(n, r.x, r.y);
     },
   };
 }

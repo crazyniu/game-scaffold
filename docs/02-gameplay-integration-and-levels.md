@@ -53,7 +53,7 @@ Events include at least `win` and `lose` (with reason); others per gameplay (sam
 ## 3. Steps to swap the gameplay
 
 1. Write the rules in `docs/01` §1-3 (win / lose, events, booster effects, fail reasons); the owner confirms.
-2. Write `core/<gameplay>/level.ts`, `rules.ts` and tests (`client/tests/<gameplay>.test.ts`): one or two cases per rule, booster and win/lose boundary; all levels solvable. `./run.sh test` passes.
+2. Write `core/<gameplay>/level.ts`, `rules.ts` and tests (`client/tests/<gameplay>.test.ts`): one or two cases per rule, booster and win/lose boundary; all levels solvable. **A rule that refuses a move returns the reason**, so the page can say it (5.2.1). `./run.sh test` passes.
 3. Change `config/levels.json` (parameters), the `LevelsConfig` type in `core/config.ts`, `loadLevel()` in `services/config.ts`.
 4. Write `game/board.ts` (board), change the spots marked "gameplay" in `gameView.ts` and `flow.ts`. If boosters change: `skills.order`, `toolPrice`, `toolStart`, `features.skill_<id>` in `economy.json`, booster icon `icon/skill_<id>.png`, copy `H_SKILL_<ID>`, sounds (`MAP` in `services/audio.ts`).
 5. Fail reason copy `UI_LOSE_*`, revive effects `REVIVE_*`, level intro `TIP_*` (hooked via `tips` in `game_ui.json`), loading-page tips `BOOT_TIP_*`.
@@ -81,7 +81,7 @@ These are the default pacing principles. A new game writes its own layout table 
 | Item | Default |
 |---|---|
 | Level count | Any number, but **generated in batches by player progress** (5.7); first the first 50 |
-| Tutorial | **First 5 levels** win however you tap; one thing taught per level |
+| Tutorial | **First 5 levels** win however you tap: no trap in them, checked by tool (5.2.1); one thing taught per level |
 | First possible loss | Difficulty starts at level 6 (no extra grace tier) |
 | Mechanics | **All mechanics within the first 20 levels**: at most one new thing per level (pairs may debut together), never debut on a hard level; the debut level is a tutorial (clearly easier than its slot), the next level practises it again |
 | Difficulty | **Only 5 tiers**: relaxed, normal, hard, very hard, super hard, each with one fixed win-rate target for the whole game; from level 6 every level belongs to a tier (§5.9). **All 5 tiers appear within levels 5-50**, **no relaxed tier after level 50**; afterwards difficulty rises via the tier mix (more hard and very hard later), not per-level tuning |
@@ -91,6 +91,16 @@ These are the default pacing principles. A new game writes its own layout table 
 | Teach then use | The booster unlock level forces a tutorial and gives one; within a level or two a level needs exactly that booster (e.g. booster taught on level 4, first hard level on 5) |
 | Feature unlocks | Never two unlocks on one level; boosters, home features and new in-level mechanics are staggered |
 | Timers | Only on hard and super-hard levels; the first timed level isn't the first super-hard level |
+
+### 5.2.1 A refusal always says why, and levels 1-5 hold no trap (every puzzle game, owner 2026-12-28)
+
+The owner sat in level 3 of a new game: an earlier move of theirs, allowed by the rules, stood where the next one belonged; the game took the next one back without a word, and they reported a fault (「这个选中不了」). A silent refusal looks like a broken game.
+
+- **Whenever a move is refused, the game says why**: one short line at the place meant for it (not a popup, no second language of signs), and the piece that is in the way moves (a shake, a hop). It names the reason, never the solution. Every reason the rules know has its own line in `i18n/strings.csv`; a refusal the player cannot misread (a tap on a piece that visibly lies under another one) may do with the shake of the piece on top.
+- **When nothing goes on any more**, the game shows what is in the way, before the player starts to look for it.
+- **Levels 1-5: every move that fits is a right one.** Not "can still be won", but: whatever the rules accept there belongs to a solution. `level-verify` checks it for these levels by trying every move the rules allow from every state a beginner reaches (boards this small allow it).
+- **The first trap** (a move that fits and is wrong) comes in a level that also teaches how to take a step back: Undo, a tap that takes the piece away, drawing over it.
+- **Beginner check** before a build goes to the owner: a player who always takes the first thing that fits plays levels 1-10; they never sit in a dead end without having been told how to get out.
 
 ### 5.3 "Early levels are too easy": check these first
 

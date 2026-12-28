@@ -12,7 +12,7 @@ import { bottomPad, contentW, boardCell, boardPanel, pageBg } from '../ui/parts'
 import { App } from '../services/app';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
-import { at, box, button, Capsule, fit, fmt, fmtCoins, hex, img, onTap, slice, text } from '../ui/kit';
+import { at, box, button, Capsule, fit, fmt, fmtCoins, hex, img, onTap, resizeSlice, slice, text, textWidth } from '../ui/kit';
 import { noAdsIcon } from '../ui/noAds';
 import { coinsFly } from '../ui/popups';
 import { Screen } from '../ui/screen';
@@ -179,9 +179,12 @@ export class StorePage extends Page {
     if (!p.tag) return;
     const t = slice(n, p.tag === 'hot' ? 'kit/tag_red' : 'kit/btn_green', 156, 50, 'tag');
     const l = text(t, tr(p.tag === 'hot' ? 'STORE_HOT' : 'STORE_BEST'), 26);
-    fit(l, 132, 26, 14);
+    // As wide as its words, up to the card's middle and a little more; its left end stays
+    const tw = Math.min(w * 0.72, Math.max(156, Math.round(textWidth(l)) + 36));
+    fit(l, tw - 28, 26, 14);
+    resizeSlice(t, tw, 50);
     at(l.node, 0, 2);
-    at(t, -w / 2 + 92, h / 2 - 12);
+    at(t, -w / 2 + 14 + tw / 2, h / 2 - 12);
     fx.breathe(t, 0.05, 1.2);
   }
 

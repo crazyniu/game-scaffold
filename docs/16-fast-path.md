@@ -80,7 +80,7 @@ countries) is done and reported in one line, not asked.
 
 1. **App Store Connect**: app record, IAP products from `economy.json` via `tools/store/asc.py setup`. The files that cannot be made again (upload key, Firebase files, ids, notes) go onto the owner's drive as soon as they exist (`docs/06` §6.1).
 2. **Google Play**: app record; build a placeholder AAB (`./package.sh`, real package id) and upload it to internal
-   testing at once (`./run.sh upload-note android` afterwards: Google never takes a version code twice), so the in-app products can be created the same day (`tools/store/play.py products`) instead of after the release build.
+   testing at once (built with `GAME_PLACEHOLDER=1 ./package.sh`: its audit lets missing level files pass; `./run.sh upload-note android` afterwards: Google never takes a version code twice), so the in-app products can be created the same day (`tools/store/play.py products`) instead of after the release build.
 3. **AdMob**: two apps, six units, tick both in the EU consent message (E1-E3).
 4. **Firebase**: project, both config files to the build Mac's `firebase/`, GA4 dimensions (F1-F2).
 5. **Play Games Services**: project on the Firebase Cloud project, Saved Games on, credentials, publish (G1).

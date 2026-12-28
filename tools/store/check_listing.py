@@ -21,7 +21,8 @@ LIMITS = {'Name': 30, 'Subtitle': 30, 'Keywords': 100, 'Promotional Text': 170}
 # The app's languages; each needs its texts in both stores
 LANGS = json.loads((REPO / 'game.json').read_text(encoding='utf-8'))['languages']['app']
 APPSTORE = LANGS
-PLAY_ONLY: list = []
+# Google Play pages that may have a text of their own in listing.md; without one export.py gives them the text of es and zh_TW
+PLAY_ONLY = ['es-419', 'zh-HK']
 # Colour emoji, misc symbols, variation selectors; arrows, • and ● are accepted by the App Store
 EMOJI = re.compile('[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u231A-\u23FF\uFE0F\u20E3\u200D]')
 # "Free" in the shipped languages; words with spaces around them match whole, the others anywhere
@@ -113,7 +114,7 @@ def play_problems(text: str) -> list:
     play = text.split('\n## Google Play', 1)[1].split('\n---\n', 1)[0]
     gp = {m[0]: (m[1], m[2]) for m in re.findall(r'^\| ([\w-]+) \| (.*?) \| (.*) \|$', play, re.M)}
     full = {m[0]: (int(m[1]), m[2]) for m in re.findall(r'^\*\*([\w-]+)\*\*（(\d+) / 4000）\n\n```\n(.*?)\n```$', play, re.S | re.M)}
-    for lang in LANGS + PLAY_ONLY:
+    for lang in LANGS + [x for x in PLAY_ONLY if x in gp or x in full]:
         if lang not in gp:
             out.append(f'no Google Play title and short description for {lang}')
             continue
@@ -137,7 +138,10 @@ def play_problems(text: str) -> list:
 
 def main() -> int:
     text = (REPO / 'store/listing.md').read_text(encoding='utf-8')
-    bad = app_store_problems(parse(text)['app_store']) + play_problems(text)
+    data = parse(text)
+    bad = app_store_problems(data['app_store']) + play_problems(text)
+    if none := [x for x in PLAY_ONLY if x not in data['google_play']]:
+        print(f'· {", ".join(none)}: no text of their own on Google Play, players there get the one of es / zh_TW')
     for b in bad:
         print('✗ ' + b)
     print(f'✗ {len(bad)} to fix' if bad else '✓ every store text fits its limits and the ASO rules')

@@ -101,7 +101,7 @@ No item is a device test (owner 2026-12-20): ATT decline, iOS archive startup, s
 
 - [ ] **J1** In-game screenshot (web build, `./run.sh cdp shot`) saved as reference `store/refs/ref_game.jpg`
 - [ ] **J2** Scene briefs in `store/briefs/scenes/` (common + one per image), `store/gen.sh` run (Luna low), **approved by the owner**
-- [ ] **J3** Headlines in `store/captions.csv`; English `store/caption.sh en` first and **approved by the owner**; the other 17 languages from the English finals, every word checked
+- [ ] **J3** Headlines in `store/captions.csv`, `store/poster.json` filled; the English headline sheets first (`tools/store/headlines.py`, `docs/13` §2.1) and **approved by the owner**; the other 17 languages from the English sheets, every letter read
 - [ ] **J4** `python3 tools/store/export.py` exported every size (1206x2622, 1320x2868, 1080x1920, feature graphic 1024x500); `python3 tools/store/sheet.py` and every picture of every language looked at on the sheets (headline complete, its subject in view, nothing important cut), Google Play size included
 
 ## K. ASO and store copy (docs/17)

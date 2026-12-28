@@ -1,0 +1,3 @@
+{
+  "_doc": "How a scene (store/scenes) becomes a store picture (tools/store/poster.py, docs/13 section 2.1). One entry per scene, shares of its height: sky = down to here there is only sky (clouds in it are taken out, the headline lies there), top = the first thing the headline must not touch, foot = the last thing that must be seen on Google Play's shorter picture. Example: \"shot_1\": { \"sky\": 0.19, \"top\": 0.245, \"foot\": 0.885 }"
+}

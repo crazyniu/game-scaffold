@@ -33,7 +33,7 @@ Portrait casual mobile game. One repo, one trunk, two stores: **Google Play** an
 | `docs/16-fast-path.md` | **Fast path for reskins and new games**: reskin start, three concept images as the only art sign-off, one agent and four PRs, consoles on day one, what is never done per game (device and payment tests) |
 | `docs/15-online-levels.md` | **Online levels** (puzzle games with level files): the package ships levels 1–10, every level and the total come from R2 and are cached; format, client flow, `./run.sh level-publish` |
 | `PROMPT.md` | English prompts to give the AI for a new game, a reskin, scaffold changes, backports |
-| `store/` | Store image briefs and scripts (`briefs/scenes/`, `gen.sh`, `caption.sh`), store copy (`listing.md`), achievement and leaderboard lists for games with platform boards (`achievements.csv`, `achievement-names.csv`, `leaderboards.csv`, `game-services.md`), `app-ads.txt` |
+| `store/` | Store image briefs and scripts (`briefs/scenes/`, `gen.sh`; headline sheets `headlines/`, `poster.json`, `docs/13` §2.1), store copy (`listing.md`), achievement and leaderboard lists for games with platform boards (`achievements.csv`, `achievement-names.csv`, `leaderboards.csv`, `game-services.md`), `app-ads.txt` |
 
 The docs are the single source of truth: when rules or numbers change, update the doc first, then the code, in the same commit.
 
@@ -93,6 +93,7 @@ tools/promo/rec_web.sh <build> <out> "<levels>" <sec>   # record a web build lev
 ./run.sh lan                   # build and serve on the LAN (if 8080 is taken by another game, picks the next free port)
 ./run.sh editor                # open Cocos Creator
 ./run.sh cdp shot <file> | tap <x,y> | eval '<expr>' | logs | size 375x667 | open '?page=shop' | burst <dir> <count> <interval ms> | watch | close   # look at and drive the served build in a browser without a window
+./run.sh stroke <folder> '<name>@<level or page>: 0.5,0.8,0 0.5,0.4,160 up'   # a finger with real touches, every frame on one sheet; for every game with a drag (docs/05 §9)
 ./run.sh page-walk [375x667] [de,ar]   # every page and popup of the served build in every language: keys covered, texts too long, one picture per language (docs/05 §9)
 ./package.sh                   # builds: 2 iOS (Xcode project / simulator / device / IPA / test app for the phone / upload) · 3 Android (APK / AAB / project / measuring APK) · 4 web (docs/10 §4)
 ./run.sh phone-install         # put that test app on the owner's iPhone: lock, save compared, opens nothing (docs/05 §9)

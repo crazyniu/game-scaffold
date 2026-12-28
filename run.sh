@@ -47,6 +47,10 @@ printed, open it in Orca's browser (docs/05 §9).
                         Look at and drive the game that ./run.sh or ./run.sh serve is serving, in a browser without a window
                         (it never takes the mouse); it starts by itself. cdp size 375x667 = another screen, cdp open '<url or
                         ?level=5&play=1>' = another page, cdp close = end it (it also ends with the server)
+  stroke <out folder> [--cells] [--watch='<JS>'] '<name>[@level or page]: <x,y,ms x,y,ms ... up>' ...
+                        Move a finger over the served build with real touch events (x, y as 0~1 like cdp tap, ms from the start):
+                        every frame as a picture and in a log, what changed and when, how late the picture follows the finger.
+                        For every game with a drag; two fingers, cells of the board: tools/cocos/stroke.mjs
   page-walk [375x667 390x844 768x1024] [de,ar,...] [--only=level,pack]
                         Go through every page and popup in every language while ./run.sh or ./run.sh serve is serving: is anything
                         drawn over a key, does a key leave the screen, does a text not fit, is a line broken inside a word; one
@@ -66,7 +70,7 @@ Development (Linux or CI, Node 22+):
   store-confirm --video=none|current
                         After looking at the preview video, every store picture, the texts and the review notes of this
                         version: they show the game as it is (docs/06 §6). Commit store/confirmed.json
-  release-audit <aab|apk|ipa|xcarchive>  Audit a built store package before upload (docs/06 §6): level files,
+  release-audit [--placeholder] <aab|apk|ipa|xcarchive>  Audit a built store package before upload (docs/06 §6): level files,
                         release config, AdMob ids, forbidden old ids, version, BILLING, 16 KB pages, Info.plist
   upload-note android|ios [<version> <build>]
                         After a package went to a store: one line in store/uploads.txt, which the next ./package.sh compares
@@ -232,9 +236,9 @@ headless_chrome() {
   local chrome
   chrome="$(find_chrome)" || exit 1
   # srgb: screenshots carry the game's own colours (on a Mac with a P3 screen they came out converted and could not be compared with art).
-  # mute-audio: no music from a browser nobody sees (a recording still gets its sound). The last three: the page keeps its full speed
+  # touch-events: a finger for ./run.sh stroke. mute-audio: no music from a browser nobody sees (a recording still gets its sound). The last three: the page keeps its full speed
   exec "$chrome" --headless=new --user-data-dir="$2" --remote-debugging-port="$1" --no-first-run --no-default-browser-check \
-    --app="$3" --window-size=390,844 --force-color-profile=srgb --autoplay-policy=no-user-gesture-required --mute-audio \
+    --app="$3" --window-size=390,844 --touch-events=enabled --force-color-profile=srgb --autoplay-policy=no-user-gesture-required --mute-audio \
     --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling
 }
 # Is the browser of profile $1 running? The number in the file may belong to another process by now
@@ -278,9 +282,11 @@ web_serve() {
   pick_web_port
   url="$(web_url "$@")"
   need_file "$dir/index.html" "请在 ./package.sh 选择 4（网页版）"
-  # 内网模式（./run.sh lan）：绑到所有网卡，把本机的内网地址打出来，不开本机浏览器。
+  # 内网模式（./run.sh lan）：绑到所有网卡，把本机的内网地址打出来。
   # 给别人试的是构建的一份拷贝：服务开着的时候这台机器再构建（换分支、开别的试玩），别人手上的不变
+  local host=127.0.0.1
   if [ "${WEB_LAN:-}" = "1" ]; then
+    host=0.0.0.0
     local ip="" snap="$CLIENT/build/web-lan-${WEB_PORT}"
     rm -rf "$snap"
     cp -R "$dir" "$snap"
@@ -289,16 +295,17 @@ web_serve() {
     if [ -z "$ip" ] && command -v hostname >/dev/null 2>&1; then ip="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"; fi
     [ -n "$ip" ] || ip="<本机内网 IP>"
     echo "→ 内网地址：${url/localhost/${ip}}（同一个网络里的手机、电脑都能开；Ctrl+C 停止）"
-    # 不用 python 的 http.server：它排队只有 5 个，别的设备一次要几十个文件会被重置连接、缺图
-    exec node tools/web/serve.mjs "$dir" "$WEB_PORT" 0.0.0.0
   fi
+  # serve.mjs, not Python's http.server: that queues five requests only, another device asks for dozens at once and loses pictures
   # No window is opened: a Chrome window takes the owner's mouse (owner 2026-12-24: only the browser inside Orca)
+  # ./run.sh cdp looks at what was served last from this checkout, on the LAN or not
   web_pid=""
+  web_now="$url"
   cdp_close
-  echo "$url" > "$(web_profile).url"
-  trap 'cdp_close; rm -f "$(web_profile).url"; [ -z "$web_pid" ] || kill "$web_pid" 2>/dev/null || true' EXIT
+  echo "$web_now" > "$(web_profile).url"
+  trap 'if [ "$(cat "$(web_profile).url" 2>/dev/null)" = "$web_now" ]; then cdp_close; rm -f "$(web_profile).url"; fi; [ -z "$web_pid" ] || kill "$web_pid" 2>/dev/null || true' EXIT
   trap 'exit 0' INT TERM HUP
-  node tools/web/serve.mjs "$dir" "$WEB_PORT" 127.0.0.1 &
+  node tools/web/serve.mjs "$dir" "$WEB_PORT" "$host" &
   web_pid=$!
   printf '%s\n' "→ ${url}  (Ctrl+C stops it)" \
     "  Play it in the browser inside Orca:  orca tab create --worktree \"path:$(pwd -P)\" --url \"${url}\" --json" \
@@ -456,6 +463,11 @@ case "$cmd" in
     cdp_browser
     export CDP_PORT
     node tools/cocos/cdp.mjs "$@"
+    ;;
+  stroke)
+    cdp_browser
+    export CDP_PORT
+    node tools/cocos/stroke.mjs "$@"
     ;;
   page-walk)
     cdp_browser

@@ -1,5 +1,7 @@
 #!/bin/bash
 # 上架图第二步：在定稿的不带字场景图（store/scenes/）上，让 Codex 把每张的标题画进画面（docs/10 第 6 节）。
+# The second way since 2026-12-28: the whole picture is painted again for every language, so numbers and pieces in it can change. The first
+# way keeps one scene for all languages and lets the AI draw the headlines alone (docs/13 section 2.1, tools/store/headlines.py).
 # 字由 AI 画进图里，不用脚本叠字（Animal Out 用户 2026-12-09：自己拼的字样式不行）；场景不重画，只加标题。
 # 英文先出、主人定稿；别的语言把英文定稿当第二张参照，照它的字样、大小、位置只换字。
 # 标题在 store/captions.csv（pos 是商店里的第几张，scene 是用哪张场景图；第 1 张放最能说明玩法、最抓眼的那张）。
@@ -30,7 +32,8 @@ for r in csv.DictReader(open('store/captions.csv', encoding='utf-8')):
     if None in r or None in r.values():
         sys.exit(f'captions.csv 第 {r["pos"]} 行列数不对（标题里的逗号要加引号）')
     if r['pos'] == sys.argv[1]:
-        print(r['scene'], r[sys.argv[2]])
+        # "|" = where the second line begins, for tools/store/headlines.py; here the AI breaks the line itself
+        print(r['scene'], r[sys.argv[2]].replace('|', ''))
 EOF
 )
   [ -z "$text" ] && { echo "缺标题 $lang $pos"; return; }

@@ -1,8 +1,11 @@
-"""上架图导出：带标题的上架图（store/captioned/<语言>/<序号>.jpg，store/caption.sh 让 Codex 在定稿场景图上画好标题）→ 各商店、各语言要的尺寸（docs/10 第 6 节）。
+"""上架图导出：带标题的上架图 → 各商店、各语言要的尺寸（docs/10 第 6 节）。
+
+A language with its headline sheets in store/headlines/ is put together from scene and headline (tools/store/poster.py, docs/13 section 2.1);
+any other takes store/captioned/<language>/<position>.jpg (store/caption.sh); without that the scene without words stands in.
 
 用法：python3 tools/store/export.py [--image-langs=en]（只给这几种语言出图，文案照样每种语言都出；Linux 上用 Pillow；Mac 上没装 Pillow 时自动改用系统自带的 /usr/bin/python3（带 Pillow），不用 sips（它不认 --cropOffset、只会居中裁，会裁掉标题））
 导出的 store/images/<商店>/ 不进仓库，要传商店时在本机跑一遍。
-只做等比缩放和裁切，不往图上加任何东西（字也是 AI 画进图里的，不要自己拼）。
+字都是 AI 画的，不用字体排。
 每种语言一套带标题的图（Animal Out 2026-12-09 定下的做法：字也让 AI 画，不要自己拼），顺序照 store/captions.csv；
 某种语言还没出带字的图，就先用不带字的场景图（store/scenes/），照样按语言放好。
 Codex 画出来的竖图比商店的比例瘦长：带字的图标题在最上面，多出来的高度全从下面裁；不带字的上面裁 TOP_SHARE、其余从下面裁。
@@ -16,10 +19,11 @@ Codex 画出来的竖图比商店的比例瘦长：带字的图标题在最上�
   app_store_6.9/review_notes.txt (App Review notes, English, the fenced block under listing.md "### Review notes")
 """
 import csv
+import os
 import re
 import subprocess
 import sys
-import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 try:
@@ -28,18 +32,17 @@ except ImportError:
     Image = None
     # Never fall back to sips: it ignores --cropOffset and crops from the centre, which cut the headlines off the
     # Google Play screenshots (Slide Out, Fruit Sort 2026-12-20). The Mac's system Python ships Pillow: re-run there.
-    import os as _os, sys as _sys
+    import sys as _sys
     _py = '/usr/bin/python3'
-    if (_os.path.exists(_py) and _os.path.realpath(_sys.executable) != _os.path.realpath(_py)
+    if (os.path.exists(_py) and os.path.realpath(_sys.executable) != os.path.realpath(_py)
             and subprocess.run([_py, '-c', 'import PIL'], capture_output=True).returncode == 0):
-        _os.execv(_py, [_py, *_sys.argv])
+        os.execv(_py, [_py, *_sys.argv])
     raise SystemExit('tools/store/export.py needs Pillow (python3 -m pip install pillow); sips cannot crop correctly')
 
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / 'store/scenes'
 CAPTIONED = REPO / 'store/captioned'
 OUT = REPO / 'store/images'
-KEEP = {}
 # 竖图比商店的比例高：多出来的高度上面裁这么多（上面多是背景、天空），其余从下面裁（下面多是前景）
 TOP_SHARE = 0.25
 SIZES = {
@@ -139,16 +142,34 @@ def shots() -> list:
         return [(int(r['pos']), r['scene'], r) for r in csv.DictReader(f)]
 
 
+def make(job) -> str:
+    """One picture; the file it lacks, or nothing. Runs in a process of its own"""
+    how, src, dst, w, h, more = job
+    if not src.exists():
+        return str(src.relative_to(REPO))
+    if how == 'poster':
+        from poster import poster
+        pos, lang = more
+        poster(src.stem, pos, lang, w, h).save(dst, quality=92, optimize=True)
+    elif how == 'captioned':
+        export(src, dst, w, h, top=0, keep=more)
+    else:
+        export(src, dst, w, h)
+    return ''
+
+
 def main() -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from headlines import ready
     rows = shots()
-    global KEEP
-    KEEP = keep_bands(REPO / 'store/keep.json')
+    keep = keep_bands(REPO / 'store/keep.json')
     langs = [(l, l) for l in LANGS] + [(name, src) for name, src, _ in PLAY_EXTRA + APPSTORE_EXTRA]
     # --image-langs=en: screenshots only for these languages; the stores show the default language's to the others
     # (ShipJam 2026-12-13: English images only for the first submission). The listing texts are still written for every language.
     only = next((a.split('=', 1)[1].split(',') for a in sys.argv[1:] if a.startswith('--image-langs=')), None)
     if only:
         langs = [(name, src) for name, src in langs if src.split('_MX')[0] in only]
+    jobs = []
     for store, (w, h) in SIZES.items():
         plain = 0
         n = 0
@@ -163,25 +184,30 @@ def main() -> None:
             folder.mkdir(parents=True, exist_ok=True)
             n += 1
             for pos, scene, _ in rows:
+                dst = folder / f'{pos}.jpg'
                 cap = CAPTIONED / src_lang / f'{pos}.jpg'
-                if cap.exists():
-                    export(cap, folder / f'{pos}.jpg', w, h, top=0, keep=KEEP.get(pos))
+                if ready(src_lang):
+                    jobs.append(('poster', SRC / f'{scene}.jpg', dst, w, h, (pos, src_lang)))
+                elif cap.exists():
+                    jobs.append(('captioned', cap, dst, w, h, keep.get(pos)))
                 else:
                     plain += 1
-                    export(SRC / f'{scene}.jpg', folder / f'{pos}.jpg', w, h)
+                    jobs.append(('plain', SRC / f'{scene}.jpg', dst, w, h, None))
         print(store, n, '个语言文件夹', f'（{plain} 张还没有带字的图，先用场景图）' if plain else '')
-    src = SRC / 'feature.jpg'
-    if src.exists():
-        export(src, OUT / 'google_play' / 'feature.jpg', 1024, 500)
-        print('feature')
-    else:
-        print('缺', src)
+    jobs.append(('plain', SRC / 'feature.jpg', OUT / 'google_play' / 'feature.jpg', 1024, 500, None))
+    # The texts first: they do not wait for a picture that is not drawn yet
     texts()
+    (OUT / 'google_play').mkdir(parents=True, exist_ok=True)
+    # Half the cores: the machine is shared
+    with ProcessPoolExecutor(max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:
+        missing = sorted({m for m in pool.map(make, jobs, chunksize=4) if m})
+    print(len(jobs) - 1, 'pictures and the feature graphic' if not missing else f'pictures asked for; not drawn yet: {", ".join(missing)}')
+    if missing:
+        raise SystemExit(1)
 
 
 def texts() -> None:
     """listing.md → 各语言文件夹里的 *.txt（不带结尾换行，直接复制粘贴到后台）"""
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from check_listing import parse
     data = parse((REPO / 'store/listing.md').read_text(encoding='utf-8'))
     for lang in LANGS:

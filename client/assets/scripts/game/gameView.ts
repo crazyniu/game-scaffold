@@ -422,7 +422,8 @@ export class GamePage extends Page {
     if (timed) {
       this.clockSecond = Math.ceil(this.s.clock);
       const h = App.config.layout.coins.h;
-      this.clockCap = capsule(this.stage, 0, h, null, mmss(this.s.clock), 34, 'skin/f_hud', '00:00');
+      // As wide as its longest form, no wider: a "+12" beside 9999 coins just clears it
+      this.clockCap = capsule(this.stage, 0, h, null, mmss(this.s.clock), 34, 'skin/f_hud', this.s.clock < 600 ? '0:00' : '00:00');
       at(this.clockCap.node, 0, top.name.y);
     } else {
       this.title = outlined(this.stage, tr('UI_LEVEL', this.arg.level), TITLE, top.name.to - top.name.from, 'center', TITLE_LEAST);

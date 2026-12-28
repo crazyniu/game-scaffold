@@ -264,7 +264,7 @@ ios_build() {
     "") echo "✓ Xcode 工程：${proj}（用 Xcode 打开可以直接装到手机上调试）" ;;
     sim)
       # 只编 arm64（Apple 芯片的 Mac）：Cocos 预编译库的 x86_64 模拟器部分和 Xcode 27 的链接器不兼容
-      xcodebuild -project "$proj" -scheme "$scheme" -sdk iphonesimulator -configuration Debug ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+      xcodebuild -jobs 8 -project "$proj" -scheme "$scheme" -sdk iphonesimulator -configuration Debug ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
         -derivedDataPath "$CLIENT/build/ios/derived" CODE_SIGNING_ALLOWED=NO build > "$CLIENT/build/ios/sim.log" 2>&1 \
         || { grep -E "error:|BUILD FAILED" "$CLIENT/build/ios/sim.log" | head -30; die "模拟器版编译失败（全文 client/build/ios/sim.log）"; }
       # Cocos 生成的工程在模拟器上排除了 arm64（EXCLUDED_ARCHS，引擎的预编译库没有 arm64 模拟器切片），只编 arm64 时 xcodebuild
@@ -276,7 +276,7 @@ ios_build() {
       echo "✓ 模拟器版编译通过：${simapp}"
       ;;
     dev)
-      xcodebuild -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \
+      xcodebuild -jobs 8 -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \
         -derivedDataPath "$CLIENT/build/ios/derived-dev" CODE_SIGNING_ALLOWED=NO build > "$CLIENT/build/ios/dev.log" 2>&1 \
         || { grep -E "error:|BUILD FAILED" "$CLIENT/build/ios/dev.log" | sort -u | head -30; die "真机版编译失败（全文 client/build/ios/dev.log）"; }
       echo "✓ 真机版（Release、不签名）编译通过"
@@ -286,7 +286,7 @@ ios_build() {
       # lock of the phone and compares the save). Before 2026-12-25 this step installed by itself as soon as an iPhone answered
       [ -n "$team" ] || die "game.json 的 ios.team 还没填（Apple 开发者账号的 Team ID）"
       local log="$CLIENT/build/ios/phone.log" app
-      xcodebuild -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \
+      xcodebuild -jobs 8 -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \
         -derivedDataPath "$CLIENT/build/ios/derived-phone" DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic \
         -allowProvisioningUpdates build > "$log" 2>&1 \
         || { grep -E "error:|BUILD FAILED" "$log" | sort -u | head -30; die "签名版编译失败（全文 client/build/ios/phone.log）"; }
@@ -304,7 +304,7 @@ ios_build() {
       [ "${xv:-0}" -ge 26 ] || die "这台 Mac 的 Xcode 是 ${xv:-未知}，App Store 现在要 Xcode 26 / iOS 26 SDK 或更新才收"
       local out="$CLIENT/build/ios/release"
       rm -rf "$out"; mkdir -p "$out"
-      xcodebuild -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \
+      xcodebuild -jobs 8 -project "$proj" -scheme "$scheme" -sdk iphoneos -configuration Release \
         -archivePath "$out/app.xcarchive" DEVELOPMENT_TEAM="$team" -allowProvisioningUpdates "${IOS_SYMBOLS[@]}" archive > "$out/archive.log" 2>&1 \
         || { grep -E "error:|ARCHIVE FAILED" "$out/archive.log" | head -30; die "归档失败（全文 client/build/ios/release/archive.log）"; }
       ios_check_archive "$out/app.xcarchive" "$out"

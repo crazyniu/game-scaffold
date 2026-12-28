@@ -89,7 +89,7 @@ function main() {
     if (!app || !existsSync(app)) stop('no signed app: ./package.sh 2 -> 5 builds it');
     const info = JSON.parse(run('plutil', ['-convert', 'json', '-o', '-', join(app, 'Info.plist')]).stdout || '{}');
     if (info.CFBundleIdentifier !== id) stop(`${app} is ${info.CFBundleIdentifier}, game.json says ${id}`);
-    console.log(`· ${info.CFBundleDisplayName} ${info.CFBundleShortVersionString} (${info.CFBundleVersion}), built ${statSync(join(app, 'Info.plist')).mtime.toLocaleString()}`);
+    console.log(`· ${info.CFBundleDisplayName} ${info.CFBundleShortVersionString} (${info.CFBundleVersion}), built ${statSync(join(app, '_CodeSignature', 'CodeResources')).mtime.toLocaleString()}`);
     if (info.CFBundleShortVersionString !== game.version || info.CFBundleVersion !== String(game.ios.build ?? game.build)) stop(`this is an older build: game.json is at ${game.version} (${game.ios.build ?? game.build}). Build again: ./package.sh 2 -> 5`);
   }
 

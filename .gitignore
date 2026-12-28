@@ -15,6 +15,8 @@ __pycache__/
 
 # 系统与编辑器
 .DS_Store
+# Side files tar and the Mac's external drive leave beside every file
+._*
 .idea/
 .vscode/
 
@@ -23,6 +25,8 @@ __pycache__/
 *.pem
 google-services.json
 GoogleService-Info.plist
+# Written by tools/native/apply.mjs with the real Play Games project id
+client/native/engine/android/res/values/game_services.xml
 # Real store, ad and console ids of a public repo: merged over game.json by tools/native/game.cjs (docs/10 §3)
 game.local.json
 

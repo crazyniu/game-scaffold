@@ -55,6 +55,8 @@ ws.onmessage = (m) => {
   }
 };
 await new Promise((r) => (ws.onopen = r));
+/** What does not answer in time gives undefined: a picture asked for while the page goes away is never answered */
+const inTime = (ms, asked) => Promise.race([asked, new Promise((r) => setTimeout(r, ms))]);
 await send('Runtime.enable');
 if (cmd === 'eval') loud = true;
 /** Until the game is past its splash and loading page: a shot of a page that has only just been opened would show those (a page that waits
@@ -183,15 +185,17 @@ if (cmd === 'burst') {
   mkdirSync(dir, { recursive: true });
   const vp = (await send('Runtime.evaluate', { expression: '[innerWidth, innerHeight]', returnByValue: true })).result.value;
   const clip = { x: 0, y: 0, width: vp[0], height: vp[1], scale: Number(process.env.BURST_SCALE ?? 0.36) };
-  if (js) await send('Runtime.evaluate', { expression: js });
+  if (js) await inTime(2000, send('Runtime.evaluate', { expression: js }));
   const t0 = Date.now();
+  let lost = 0;
   for (let i = 0; i < Number(n); i++) {
     const wait = t0 + i * Number(ms) - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 62, clip });
-    writeFileSync(`${dir}/f${String(i).padStart(2, '0')}.jpg`, Buffer.from(r.data, 'base64'));
+    const r = await inTime(3000, send('Page.captureScreenshot', { format: 'jpeg', quality: 62, clip }));
+    if (r?.data) writeFileSync(`${dir}/f${String(i).padStart(2, '0')}.jpg`, Buffer.from(r.data, 'base64'));
+    else lost++;
   }
-  console.log(`BURST_DONE ${dir} ${Date.now() - t0}ms`);
+  console.log(`BURST_DONE ${dir} ${Date.now() - t0}ms${lost ? `, ${lost} pictures missing: the page was reloading` : ''}`);
   process.exit(0);
 }
 await send('Page.enable');

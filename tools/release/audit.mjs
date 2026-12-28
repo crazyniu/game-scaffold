@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Release package audit (docs/06 §6, docs/12 §3). Reads the built store package itself, never the repo's build inputs.
 //
-//   node tools/release/audit.mjs <file.aab | file.apk | file.ipa | app.xcarchive | App.app>
+//   node tools/release/audit.mjs [--placeholder] <file.aab | file.apk | file.ipa | app.xcarchive | App.app>
+//
+// --placeholder: the empty package that opens a new game's Google Play entry (docs/16 section 4). It may hold no level files yet, so 1. is
+// left out; everything else is checked. Never for a package players get.
 //
 // Checks, each printed as ✓ / ✗ / !:
 //   1. level files in the package = game.json onlineLevels.bundled (10), listed by name
@@ -40,9 +43,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const game = createRequire(import.meta.url)('../native/game.cjs');
 const GOOGLE_TEST = 'ca-app-pub-3940256099942544';
 
-const input = process.argv[2];
+const PLACEHOLDER = process.argv.includes('--placeholder');
+const input = process.argv.slice(2).find((a) => !a.startsWith('--'));
 if (!input || !existsSync(input)) {
-  console.error('Usage: node tools/release/audit.mjs <file.aab | file.apk | file.ipa | app.xcarchive | App.app>');
+  console.error('Usage: node tools/release/audit.mjs [--placeholder] <file.aab | file.apk | file.ipa | app.xcarchive | App.app>');
   process.exit(2);
 }
 
@@ -116,7 +120,8 @@ for (const p of gameJson) {
   }
 }
 const levels = [...levelPaths].sort().map((p) => p.split('/').pop());
-if (!bundleConfigs) bad('no resources bundle config (assets/resources/config*.json) found: cannot count level files');
+if (PLACEHOLDER) warn(`--placeholder: ${levels.length} level files in the package, not checked. For internal testing only`);
+else if (!bundleConfigs) bad('no resources bundle config (assets/resources/config*.json) found: cannot count level files');
 else if (!want) warn('game.json onlineLevels.bundled is not set: level-file count not checked');
 else if (levels.length !== want) bad(`${levels.length} level files in the package, expected ${want}: ${levels.join(' ')}`);
 else ok(`${levels.length} level files: ${levels.join(' ')}`);
@@ -307,5 +312,5 @@ function checkIos() {
 
 platform === 'android' ? checkAndroid() : checkIos();
 
-console.log(failed ? `\n✗ ${failed} problem(s): do not upload this package` : '\n✓ release package audit passed');
+console.log(failed ? `\n✗ ${failed} problem(s): do not upload this package` : PLACEHOLDER ? '\n✓ placeholder audit passed: internal testing only, its level files were not checked' : '\n✓ release package audit passed');
 process.exitCode = failed ? 1 : 0;

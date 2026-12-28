@@ -70,7 +70,7 @@ Development (Linux or CI, Node 22+):
   store-confirm --video=none|current
                         After looking at the preview video, every store picture, the texts and the review notes of this
                         version: they show the game as it is (docs/06 §6). Commit store/confirmed.json
-  release-audit <aab|apk|ipa|xcarchive>  Audit a built store package before upload (docs/06 §6): level files,
+  release-audit [--placeholder] <aab|apk|ipa|xcarchive>  Audit a built store package before upload (docs/06 §6): level files,
                         release config, AdMob ids, forbidden old ids, version, BILLING, 16 KB pages, Info.plist
   upload-note android|ios [<version> <build>]
                         After a package went to a store: one line in store/uploads.txt, which the next ./package.sh compares

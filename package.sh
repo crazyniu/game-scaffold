@@ -130,9 +130,10 @@ check_store_version() {
 }
 
 # Every store package is audited as soon as it is built (engine splash, release switches, ad units, ids, versions...): one that fails must
-# not be uploaded. With GAME_ALLOW_INCOMPLETE=1 (a package for own checks) the result is only shown
+# not be uploaded. With GAME_ALLOW_INCOMPLETE=1 (a package for own checks) the result is only shown. GAME_PLACEHOLDER=1: the empty package
+# that opens a new game's Google Play entry (docs/06 section 4), its level files may be missing
 store_audit() {
-  node tools/release/audit.mjs "$1" && return 0
+  node tools/release/audit.mjs ${GAME_PLACEHOLDER:+--placeholder} "$1" && return 0
   [ "${GAME_ALLOW_INCOMPLETE:-}" = 1 ] || die "The package failed the release audit (above): do not upload ${1}"
   echo "! GAME_ALLOW_INCOMPLETE=1: this package is only for own checks, never for a store"
 }

@@ -78,6 +78,21 @@ describe('every text has its glyphs in the shipped fonts (tools/font_shape.mjs)'
     assert.equal(scraps(b), 1);
   });
 
+  it('every shipped font has measures for each of its glyphs (else a browser takes a system font instead: Korean, 2026-12-28)', () => {
+    for (const lang of ['ko', 'latin', 'ru', 'th', 'hi', 'bn', 'ar']) {
+      const b = font(lang);
+      const tables = new Map<string, [number, number]>();
+      for (let i = 0; i < b.readUInt16BE(4); i++) tables.set(b.toString('latin1', 12 + i * 16, 16 + i * 16), [b.readUInt32BE(20 + i * 16), b.readUInt32BE(24 + i * 16)]);
+      const at = (tag: string): [number, number] => tables.get(tag) ?? assert.fail(`${lang}: no ${tag}`);
+      const glyphs = b.readUInt16BE(at('maxp')[0] + 4);
+      for (const [head, body] of [['hhea', 'hmtx'], ['vhea', 'vmtx']]) {
+        if (!tables.has(body)) continue;
+        const long = b.readUInt16BE(at(head)[0] + 34);
+        assert.ok(at(body)[1] >= long * 4 + (glyphs - long) * 2, `${lang}: ${body} is too short for ${glyphs} glyphs`);
+      }
+    }
+  });
+
   it('a letter the font does not have at all is named', async () => {
     const { missingGlyphs, openFont } = await tool;
     assert.deepEqual(missingGlyphs(openFont(font('latin')), ['Ход 3']), { boxes: [], letters: ['Х', 'о', 'д'] });

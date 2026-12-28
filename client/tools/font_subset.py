@@ -45,29 +45,29 @@ COMPOSITES = {
 # 另带一套字体的语言（docs/10 第 8 节）：游戏字体（荆南麦圆体）没有这些文字。裁到 resources/font/game_<语言>.ttf，
 # 选这种语言时 ui/res.ts 的 LANG_FONT 换上。原字体都是 OFL，不进仓库，放 art/raw/fonts/：
 # - ko：资源圆体韩文版 Resource Han Rounded KR Bold（https://github.com/CyanoHao/Resource-Han-Rounded/releases）
-# - bn：Noto Sans Bengali（https://github.com/google/fonts/tree/main/ofl/notosansbengali，可变字体，取粗 700）
-# - hi：Baloo 2（https://github.com/google/fonts/tree/main/ofl/baloo2，天城文；取粗 700）
+# - bn：Noto Sans Bengali（https://github.com/google/fonts/tree/main/ofl/notosansbengali，可变字体，取最粗 900）
+# - hi：Baloo 2（https://github.com/google/fonts/tree/main/ofl/baloo2，天城文；取最粗 800）
 # - latin：英、德、法、西、葡、意、土耳其、印尼、越南文共用一套 Baloo 2 ExtraBold（800，带越南文和土耳其文的字母）。
 #   界面要又宽又粗的圆体，游戏字体（荆南麦圆体）的拉丁字母是细的，靠描边撑粗，风格对不上
 # - ru：Nunito Black（https://github.com/google/fonts/tree/main/ofl/nunito，取粗 900），和 Baloo 2 同一路的粗圆体、带西里尔字母
-# - ar：Baloo Bhaijaan 2（https://github.com/google/fonts/tree/main/ofl/baloobhaijaan2，阿拉伯文，取粗 700）
-# - th：Mitr SemiBold（https://github.com/google/fonts/tree/main/ofl/mitr，泰文不带圈的写法，游戏、App 常用）
+# - ar：Baloo Bhaijaan 2（https://github.com/google/fonts/tree/main/ofl/baloobhaijaan2，阿拉伯文，取最粗 800）
+# - th：Mitr Bold（https://github.com/google/fonts/tree/main/ofl/mitr，泰文不带圈的写法，游戏、App 常用）
 # sample / height：取样字的字形高按几个字号放、字形中心对准节点中心（normalize）。上下有附标的文字要放小一圈，免得附标顶出行
 # （一行 1.25 个字号，基线以上约 1.0、以下约 0.25 个字号）
 LATIN_SAMPLE = "HEBNMOXZ0123456789"
 LANG_FONTS: dict[str, dict] = {
-    "ko": {"src": "ResourceHanRoundedKR-Bold.ttf", "sample": "레벨코인설정상점도감출석시작", "height": 0.93},
+    "ko": {"src": "ResourceHanRoundedKR-Bold.ttf", "sample": "레벨코인설정상점도감출석시작", "height": 0.93, "heavier": 0.02},
     # 取样用不带上下附标的辅音：带横线的辅音高 0.66 个字号（汉字是 0.93）
-    "bn": {"src": "NotoSansBengali[wdth,wght].ttf", "axes": {"wght": 700, "wdth": 100}, "sample": "কখগচজতদনপবমরলসহ", "height": 0.66},
-    "hi": {"src": "Baloo2[wght].ttf", "axes": {"wght": 700}, "sample": "कगजतदनपबमरलसह", "height": 0.66},
+    "bn": {"src": "NotoSansBengali[wdth,wght].ttf", "axes": {"wght": 900, "wdth": 100}, "sample": "কখগচজতদনপবমরলসহ", "height": 0.66},
+    "hi": {"src": "Baloo2[wght].ttf", "axes": {"wght": 800}, "sample": "कगजतदनपबमरलसह", "height": 0.66},
     # 拉丁字母的几种语言共用一个文件（langs）：大写字母高 0.70 个字号，和原来的越南文一样
     "latin": {"src": "Baloo2[wght].ttf", "axes": {"wght": 800}, "sample": LATIN_SAMPLE, "height": 0.70,
               "langs": ["en", "de", "fr", "es", "pt", "it", "tr", "id", "vi"]},
     "ru": {"src": "Nunito[wght].ttf", "axes": {"wght": 900}, "sample": LATIN_SAMPLE + "БГДЖЗИЛПФЦШЭЮЯ", "height": 0.70},
     # 阿拉伯文下伸很深：字母平均高 0.71，连上下伸、附标约 1.2 个字号
-    "ar": {"src": "BalooBhaijaan2[wght].ttf", "axes": {"wght": 700}, "sample": "ابتثدذرزسشصطكلمنهوي", "height": 0.71, "extra": "\u200f"},
+    "ar": {"src": "BalooBhaijaan2[wght].ttf", "axes": {"wght": 800}, "sample": "ابتثدذرزسشصطكلمنهوي", "height": 0.71, "extra": "\u200f"},
     # 泰文元音、声调符号会叠两层在辅音上：辅音高 0.59，连附标约 1.2 个字号
-    "th": {"src": "Mitr-SemiBold.ttf", "sample": "กขคงจฉชซญดตถทธนบปผฝพฟมยรลวสหอฮ", "height": 0.59},
+    "th": {"src": "Mitr-Bold.ttf", "sample": "กขคงจฉชซญดตถทธนบปผฝพฟมยรลวสหอฮ", "height": 0.59},
 }
 
 
@@ -211,6 +211,120 @@ def normalize(path: Path, sample: str = SAMPLE, height: float = CJK_HEIGHT) -> N
     f.save(str(path))
 
 
+# How much thicker the strokes of the game font are drawn, in parts of the font size. KN Maiyuan has one weight, a thin one beside
+# the heavy Latin font: on the phone the Chinese pages looked weaker than the English ones (docs/09 "Fonts")
+CJK_HEAVIER = 0.033
+# Outline length of a letter, in font sizes, up to which it takes the full amount (Chinese "shop" has 6.9, "set" 9.8): one with more
+# strokes takes less in proportion, else its strokes run together
+FULL_LENGTH = 6.6
+
+
+def heavier(path: Path, by: float) -> None:
+    """Moves every outline outwards by half of `by` (FreeType's FT_Outline_Embolden, on the font file instead of on the screen: the
+    engine has no switch for it). ASCII is left as it is, merge_latin replaces it. Before normalize(), which brings the letters
+    back to their height. How much: `by`, less for a letter of many strokes (FULL_LENGTH)"""
+    from math import hypot
+
+    from fontTools.pens.perimeterPen import PerimeterPen
+    from fontTools.ttLib import TTFont
+
+    f = TTFont(str(path))
+    shapes = f.getGlyphSet()
+    glyf, upm = f["glyf"], f["head"].unitsPerEm
+    plain = {n for c, n in f.getBestCmap().items() if c < 0x7F}
+
+    def contour(p: list[tuple[int, int]], sign: float, half: float) -> list[tuple[int, int]]:
+        n = len(p)
+        out = []
+        for i in range(n):
+            # the next points that lie elsewhere, before and after
+            a = next((p[(i - j) % n] for j in range(1, n) if p[(i - j) % n] != p[i]), None)
+            b = next((p[(i + j) % n] for j in range(1, n) if p[(i + j) % n] != p[i]), None)
+            if a is None or b is None:
+                out.append(p[i])
+                continue
+            la, lb = hypot(p[i][0] - a[0], p[i][1] - a[1]), hypot(b[0] - p[i][0], b[1] - p[i][1])
+            ux, uy = (p[i][0] - a[0]) / la, (p[i][1] - a[1]) / la
+            vx, vy = (b[0] - p[i][0]) / lb, (b[1] - p[i][1]) / lb
+            d = 1 + ux * vx + uy * vy
+            if d < 0.0625:
+                out.append(p[i])
+                continue
+            # the corner moves along the middle of both normals, never further than the shorter side allows
+            q = -sign * (vx * uy - vy * ux)
+            m = half / d if half * q <= min(la, lb) * d else min(la, lb) / q
+            out.append((round(p[i][0] - sign * (uy + vy) * m), round(p[i][1] + sign * (ux + vx) * m)))
+        return out
+
+    for name in f.getGlyphOrder():
+        g = glyf[name]
+        if name in plain or g.numberOfContours <= 0:
+            continue
+        pts = [tuple(c) for c in g.coordinates]
+        starts = [0] + [e + 1 for e in g.endPtsOfContours[:-1]]
+        rings = [pts[a : b + 1] for a, b in zip(starts, g.endPtsOfContours)]
+        area = sum(r[i - 1][0] * r[i][1] - r[i][0] * r[i - 1][1] for r in rings for i in range(len(r)))
+        # clockwise (TrueType): the ink lies to the right of the outline
+        sign = 1.0 if area < 0 else -1.0
+        around = PerimeterPen(shapes)
+        shapes[name].draw(around)
+        half = by * min(1, FULL_LENGTH * upm / max(1, around.value)) * upm / 2
+        for i, (x, y) in enumerate(p for r in rings for p in contour(r, sign, half)):
+            g.coordinates[i] = (x, y)
+        g.recalcBounds(glyf)
+        w, _ = f["hmtx"][name]
+        f["hmtx"][name] = (w, g.xMin)
+    f.save(str(path))
+
+
+LATIN_FONT = CLIENT / "assets/resources/font/game_latin.ttf"
+
+
+def merge_latin(path: Path, letters: bool = True) -> None:
+    """Digits, signs and (letters) the Latin letters of game_latin.ttf take the place of the font's own, so that a number looks the
+    same in every language. Both fonts are normalized: height and middle are those of the English page"""
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib import TTFont
+
+    s, t = TTFont(str(LATIN_FONT)), TTFont(str(path))
+    k = t["head"].unitsPerEm / s["head"].unitsPerEm
+    sgs, scmap, tcmap, glyf = s.getGlyphSet(), s.getBestCmap(), t.getBestCmap(), t["glyf"]
+    chars = [chr(c) for c in range(0x21, 0x7F)] + ["×", "−"]
+    if not letters:
+        chars = [c for c in chars if not c.isalpha()]
+    order, taken = t.getGlyphOrder(), []
+    for c in chars:
+        sn = scmap.get(ord(c))
+        if not sn:
+            continue
+        rec = DecomposingRecordingPen(sgs)
+        sgs[sn].draw(rec)
+        pen = TTGlyphPen(None)
+        rec.replay(TransformPen(pen, (k, 0, 0, k, 0, 0)))
+        g = pen.glyph()
+        g.recalcBounds(glyf)
+        # A glyph of its own, not the old one overwritten: kerning and alternates of the old font hang on its glyph names
+        name = f"latin{ord(c):04X}"
+        glyf.glyphs[name] = g
+        order.append(name)
+        t["hmtx"][name] = (round(s["hmtx"][sn][0] * k), g.xMin if g.numberOfContours else 0)
+        for table in t["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[ord(c)] = name
+        taken.append(c)
+    t.setGlyphOrder(order)
+    glyf.glyphOrder = order
+    # The new glyphs have no measures for text from top to bottom. A browser refuses a font whose table is too short for its glyphs
+    # and takes a system font without a word (Korean, 2026-12-28); no text of ours runs that way
+    for tag in ("vhea", "vmtx"):
+        if tag in t:
+            del t[tag]
+    t.save(str(path))
+    print(f"{path.name}: {len(taken)} letters and signs from {LATIN_FONT.name}")
+
+
 def rename(path: Path, family: str = FAMILY) -> None:
     from fontTools.ttLib import TTFont
 
@@ -292,12 +406,15 @@ def main() -> int:
     subset(args.src, args.out, text)
     add_composites(Path(args.out))
     drop_scraps(Path(args.out))
+    heavier(Path(args.out), CJK_HEAVIER)
     normalize(Path(args.out))
     rename(Path(args.out))
     print(f"游戏用字 {len(text)}，输出 {Path(args.out).stat().st_size} 字节")
-    status = 0
+    status = lang_font("latin")
+    merge_latin(Path(args.out))
     for lang in LANG_FONTS:
-        status |= lang_font(lang)
+        if lang != "latin":
+            status |= lang_font(lang)
     return status
 
 
@@ -349,7 +466,11 @@ def lang_font(lang: str) -> int:
         subset(str(tmp), str(out), chars)
     finally:
         tmp.unlink(missing_ok=True)
+    if cfg.get("heavier"):
+        heavier(out, cfg["heavier"])
     normalize(out, cfg["sample"], cfg["height"])
+    if lang != "latin":
+        merge_latin(out, letters=lang != "ru")
     rename(out, f"GameFont{lang.upper()}")
     print(f"{lang} 用字 {len(chars)}，输出 {out.stat().st_size} 字节")
     return 0

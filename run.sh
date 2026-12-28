@@ -47,10 +47,11 @@ printed, open it in Orca's browser (docs/05 §9).
                         Look at and drive the game that ./run.sh or ./run.sh serve is serving, in a browser without a window
                         (it never takes the mouse); it starts by itself. cdp size 375x667 = another screen, cdp open '<url or
                         ?level=5&play=1>' = another page, cdp close = end it (it also ends with the server)
-  page-walk [375x667 390x844 768x1024] [de,ar,...]
+  page-walk [375x667 390x844 768x1024] [de,ar,...] [--only=level,pack]
                         Go through every page and popup in every language while ./run.sh or ./run.sh serve is serving: is anything
-                        drawn over a key, does a key leave the screen, does a text not fit; one picture per language with all
-                        pages in client/build/walk/ (two minutes a size; docs/05 §9)
+                        drawn over a key, does a key leave the screen, does a text not fit, is a line broken inside a word; one
+                        picture per language with all pages in client/build/walk/ (two minutes a size; --only = these pages
+                        and states, by the beginning of their names; docs/05 §9)
   phone-install [--open|--first|--backup]
                         Put the signed test app (./package.sh 2 -> 5, which only builds) on the owner's iPhone: takes the lock
                         /tmp/owner-iphone.lock, copies the save before and after and compares it (tools/native/phone_install.mjs)

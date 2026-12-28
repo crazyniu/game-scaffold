@@ -509,6 +509,28 @@ export function text(parent: Node | null, s: string, fontSize: number, o: TextOp
   return l;
 }
 
+/** The steps by which evenLines tries narrower rooms */
+const NARROWER = [0.88, 0.76, 0.64, 0.52];
+
+/** A text of several lines (`o.width`) without a single word left over in the last one: as narrow as the same number of lines allows */
+export function evenLines(l: Label, width: number): Label {
+  const n = l.node.getComponent(UITransform) as UITransform;
+  const heightAt = (w: number): number => {
+    n.setContentSize(w, n.height);
+    l.updateRenderData(true);
+    return n.height;
+  };
+  const h = heightAt(width);
+  if (h < l.lineHeight * 1.5) return l;
+  let last = 1;
+  for (const w of NARROWER) {
+    if (heightAt(width * w) > h + 1) break;
+    last = w;
+  }
+  heightAt(width * last);
+  return l;
+}
+
 /** 这行字现在有多宽（设计单位） */
 export function textWidth(l: Label): number {
   // 销毁了的字不量：对它调 updateRenderData 会在引擎里抛错（晚到的回调改已经换掉的页面，docs/12 第 8 节）

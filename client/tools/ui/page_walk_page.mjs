@@ -3,6 +3,8 @@
 const COVERED = 0.12;
 /** Nodes with the pieces of the level: they lie over each other by the rules, so they are no keys. A game with another board names it here */
 const BOARD = ['board'];
+/** Dark pages that lie over the level and let nothing under them be pressed (a booster that has just opened): only their own keys count */
+const SHADES = ['tutor'];
 
 /** Of the points of a key (all inside it, a little in from the edge), the part that `over` covers. Boxes: { x0, x1, y0, y1 }; inks(x, y): is it solid there */
 export function coveredPart(key, over, inks) {
@@ -18,7 +20,43 @@ export function coveredPart(key, over, inks) {
   return hit / (nx * ny);
 }
 
-function install(COVERED, BOARD, coveredPart) {
+/** Does something solid of a key lie outside the screen: a figure that looks out of its disc has empty corners */
+export function leaves(b, view, inks) {
+  const n = 24;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const u = (i + 0.5) / n;
+      const v = (j + 0.5) / n;
+      const x = b.x0 + (b.x1 - b.x0) * u;
+      const y = b.y0 + (b.y1 - b.y0) * v;
+      if ((x < view.x0 - 2 || x > view.x1 + 2 || y < view.y0 - 2 || y > view.y1 + 2) && inks(u, v)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Where a text of several lines is broken in the wrong place, as `end / start`: inside a word (the engine breaks at an apostrophe and a hyphen
+ * too), a line that begins with a closing sign or a small kana, one that ends with an opening sign. `lines` = as the engine draws them
+ */
+export function badBreaks(text, lines) {
+  const wrong = [];
+  let at = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const from = text.indexOf(line, at);
+    if (!line || from < 0) continue;
+    const [before, first] = [text.slice(0, from).match(/\S+$/u)?.[0] ?? '', line.match(/^\S+/u)[0]];
+    // Between two letters of a script that writes its words apart. Thai has a mark at every place where it may break
+    const word = /[^\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\u200b\u3000-\u303f\uff00-\uffef]$/u.test(before) && /^[^\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\u200b\u3000-\u303f\uff00-\uffef]/u.test(first);
+    const last = i > 0 ? lines[i - 1].trimEnd() : '';
+    if (i > 0 && (word || /^[?!:;,.…%»)\]’'”、。，！？：；」』）・ーっゃゅょッャュョ々]/u.test(first) || /[«(\[¿¡„“‘「『（]$/u.test(last))) wrong.push(`${last.match(/\S+$/u)?.[0] ?? ''} / ${first}`);
+    at = from + line.length;
+  }
+  return wrong;
+}
+
+function install(COVERED, BOARD, SHADES, coveredPart, leaves, badBreaks) {
   const D = globalThis.gsDebug;
   // The global `cc` of a build lacks most classes
   const cc = globalThis.walkCC;
@@ -60,27 +98,52 @@ function install(COVERED, BOARD, coveredPart) {
     go(ui.root, 1);
     return out;
   };
-  /** Which parts of a picture have colour, 48 x 48; null = cannot be read, then all of it counts */
+  /**
+   * Which parts of a picture have colour, 48 x 48; null = cannot be read (an atlas, a compressed texture), then all of it counts.
+   * The engine drops its own copy once the picture is on the graphics card: then the file is read again, and the next look knows it
+   */
   const maps = new Map();
   const alpha = (sf) => {
     if (maps.has(sf)) return maps.get(sf);
-    let map = null;
-    try {
-      const { x, y, width: w, height: h } = sf.rect;
+    maps.set(sf, null);
+    const { x, y, width: w, height: h } = sf.rect;
+    const read = (picture) => {
       const c = new OffscreenCanvas(48, 48).getContext('2d');
-      c.drawImage(sf.texture.image.data, x, y, w, h, 0, 0, 48, 48);
-      map = c.getImageData(0, 0, 48, 48).data;
+      c.drawImage(picture, x, y, w, h, 0, 0, 48, 48);
+      maps.set(sf, c.getImageData(0, 0, 48, 48).data);
+    };
+    const image = sf.texture?.image;
+    try {
+      if (image?.data) read(image.data);
+      else if (image?._uuid) {
+        fetch(cc.assetManager.utils.getUrlWithUuid(image._uuid, { isNative: true, nativeExt: '.png' }))
+          .then((r) => (r.ok ? r.blob().then(createImageBitmap).then(read) : undefined))
+          .catch(() => undefined);
+      }
     } catch {
-      // An atlas or a compressed texture
+      // Stays unread
     }
-    maps.set(sf, map);
-    return map;
+    return maps.get(sf);
   };
   const inks = (r) => (u, v) => {
     if (r instanceof cc.Label) return v > 0.25 && v < 0.75;
     if (!(r instanceof cc.Sprite) || r.type !== cc.Sprite.Type.SIMPLE) return true;
     const map = alpha(r.spriteFrame);
     return !map || map[(Math.floor((1 - v) * 47.9) * 48 + Math.floor(u * 47.9)) * 4 + 3] > 128;
+  };
+  /** Where a turned picture (light rays going round) has colour, asked by a point of the upright box round it, which is larger than the picture */
+  const turned = (d) => {
+    const m = d.n.worldMatrix;
+    const solid = inks(d.r);
+    if (Math.abs(m.m01) < 1e-3 && Math.abs(m.m04) < 1e-3) return solid;
+    const { width: w, height: h, anchorX: ax, anchorY: ay } = d.n.getComponent(cc.UITransform);
+    const det = m.m00 * m.m05 - m.m01 * m.m04;
+    return (u, v) => {
+      const x = d.b.x0 + (d.b.x1 - d.b.x0) * u - m.m12;
+      const y = d.b.y0 + (d.b.y1 - d.b.y0) * v - m.m13;
+      const [s, t] = [(m.m05 * x - m.m04 * y) / det / w + ax, (m.m00 * y - m.m01 * x) / det / h + ay];
+      return s >= 0 && s < 1 && t >= 0 && t < 1 && solid(s, t);
+    };
   };
   const nameOf = (n) => {
     const words = n.getComponentsInChildren(cc.Label).map((l) => l.string).filter(Boolean);
@@ -100,7 +163,8 @@ function install(COVERED, BOARD, coveredPart) {
       if (n.hasEventListener(cc.Node.EventType.TOUCH_START)) keys.push(n);
       n.children.forEach(find);
     };
-    find(popup ?? ui.pages);
+    const shade = drawn().find((d) => SHADES.includes(d.n.parent?.name))?.n.parent;
+    find(popup ?? shade ?? ui.pages);
     for (const k of keys) {
       const own = list.filter((d) => under(d.n, k));
       const plate = own.filter((d) => d.r instanceof cc.Sprite).sort((a, b) => area(b.b) - area(a.b))[0];
@@ -113,7 +177,7 @@ function install(COVERED, BOARD, coveredPart) {
         const seen = both(b, box(mask));
         if (area(seen) < area(b) * 0.6) continue;
         b = seen;
-      } else if (b.x0 < view.x0 - 2 || b.x1 > view.x1 + 2 || b.y0 < view.y0 - 2 || b.y1 > view.y1 + 2) found.add(`key ${nameOf(k)} leaves the screen`);
+      } else if (leaves(b, view, inks(plate.r))) found.add(`key ${nameOf(k)} leaves the screen`);
       for (const d of own) {
         if (!(d.r instanceof cc.Label) || !d.r.string) continue;
         const y = (d.b.y0 + d.b.y1) / 2;
@@ -123,7 +187,7 @@ function install(COVERED, BOARD, coveredPart) {
       const last = list.lastIndexOf(own[own.length - 1]);
       for (const d of list.slice(last + 1)) {
         if (d.solid < 0.35) continue;
-        const part = coveredPart(b, d.b, inks(d.r));
+        const part = coveredPart(b, d.b, turned(d));
         if (part > COVERED) found.add(`${d.n.parent?.name}/${d.n.name} lies over key ${nameOf(k)} (${Math.round(part * 100)} %)`);
       }
     }
@@ -148,12 +212,19 @@ function install(COVERED, BOARD, coveredPart) {
         const again = new Set(Array.from(look(), (f) => f.replace(/ \(\d+ %\)$/, '')));
         faults = new Set(Array.from(faults).filter((f) => again.has(f.replace(/ \(\d+ %\)$/, ''))));
       }
+      const lines = [];
+      for (const { r } of drawn()) {
+        const l = r instanceof cc.Label ? r.textLayoutData?.parsedString ?? [] : [];
+        if (l.length < 2) continue;
+        lines.push(l.join(' / '));
+        for (const b of badBreaks(r.string, l)) faults.add(`a line is broken in the wrong place: "${b}"`);
+      }
       const texts = new Map();
       for (const f of D.fitLog) texts.set(f.text, { text: f.text.replace(/\n/g, ' '), k: f.size / f.base, need: Math.round((f.need * f.size) / f.base), room: f.room, over: (f.need * f.size) / f.base > f.room + 3 });
-      return JSON.stringify({ faults: Array.from(faults), texts: Array.from(texts.values()) });
+      return JSON.stringify({ faults: Array.from(faults), texts: Array.from(texts.values()), lines });
     },
   };
 }
 
 /** The function as text, with what it needs from here */
-export const FAULTS = `() => (${install})(${COVERED}, ${JSON.stringify(BOARD)}, ${coveredPart})`;
+export const FAULTS = `() => (${install})(${COVERED}, ${JSON.stringify(BOARD)}, ${JSON.stringify(SHADES)}, ${coveredPart}, ${leaves}, ${badBreaks})`;

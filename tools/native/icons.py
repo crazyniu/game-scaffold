@@ -7,13 +7,15 @@
 - Android：native/engine/android/res/mipmap-*/ic_launcher.png（圆角，Android 7 及以下和没有自适应图标的桌面用）；
        自适应图标的两层 ic_launcher_fg.png、ic_launcher_bg.png，由 mipmap-anydpi-v26/ic_launcher.xml 引用
        （art/approved/logo/icon_fg_1024.png、icon_bg_1024.png 按 108dp = 1024 像素画，直接缩，不加边距）
+       Without these two files the whole icon is the background layer: it fills the 72 dp a launcher shows, and its mirrored edges
+       lie outside. With no adaptive icon at all Android 8 and later shrinks the icon onto a white plate
 - 商店：store/images/icon/app_store_1024.png、google_play_512.png
 """
 import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 REPO = Path(__file__).resolve().parents[2]
 ENGINE = REPO / 'client/native/engine'
@@ -51,18 +53,32 @@ def ios() -> None:
     print('ios', len(meta['images']), 'icons')
 
 
+def layers() -> tuple[Image.Image, Image.Image]:
+    """Foreground and background of the adaptive icon, 108 dp = 1024 px"""
+    if FG_LAYER.exists() and BG_LAYER.exists():
+        return Image.open(FG_LAYER).convert('RGBA'), Image.open(BG_LAYER).convert('RGB')
+    n = 684  # 72 dp, and one pixel more: no line at the edge
+    icon = square(n)
+    wall = Image.new('RGB', (n * 3, n * 3))
+    for y in range(3):
+        for x in range(3):
+            tile = ImageOps.mirror(icon) if x != 1 else icon
+            wall.paste(ImageOps.flip(tile) if y != 1 else tile, (x * n, y * n))
+    edge = (n * 3 - 1024) // 2
+    return Image.new('RGBA', (1024, 1024), (0, 0, 0, 0)), wall.crop((edge, edge, edge + 1024, edge + 1024))
+
+
 def android() -> None:
     for name, px in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
         folder = ENGINE / f'android/res/mipmap-{name}'
         folder.mkdir(parents=True, exist_ok=True)
         rounded(px).save(folder / 'ic_launcher.png')
     print('android 5 icons')
-    if not (FG_LAYER.exists() and BG_LAYER.exists()):
-        return
+    fg, bg = layers()
     for name, px in {'mdpi': 108, 'hdpi': 162, 'xhdpi': 216, 'xxhdpi': 324, 'xxxhdpi': 432}.items():
         folder = ENGINE / f'android/res/mipmap-{name}'
-        Image.open(FG_LAYER).convert('RGBA').resize((px, px), Image.LANCZOS).save(folder / 'ic_launcher_fg.png', optimize=True)
-        Image.open(BG_LAYER).convert('RGB').resize((px, px), Image.LANCZOS).save(folder / 'ic_launcher_bg.png', optimize=True)
+        fg.resize((px, px), Image.LANCZOS).save(folder / 'ic_launcher_fg.png', optimize=True)
+        bg.resize((px, px), Image.LANCZOS).save(folder / 'ic_launcher_bg.png', optimize=True)
     folder = ENGINE / 'android/res/mipmap-anydpi-v26'
     folder.mkdir(parents=True, exist_ok=True)
     (folder / 'ic_launcher.xml').write_text(ADAPTIVE, encoding='utf8')

@@ -1,10 +1,14 @@
 #!/usr/bin/env node
-// Walks through the pages and popups of the game in every language, in the web build (./run.sh page-walk [375x667 390x844 768x1024] [de,ar,...]).
+// Walks through the pages and popups of the game in every language, in the web build
+// (./run.sh page-walk [375x667 390x844 768x1024] [de,ar,...] [--only=level,pack]).
 // On each it asks the engine what is really drawn, and looks for what a picture of one language on one phone does not show:
 //   - a key with something drawn over it (a card, a counter, the next piece), a key that leaves the screen
 //   - a word wider than its key, a text that does not fit even at its smallest size
+//   - a line that is broken inside a word (at an apostrophe, a hyphen) or before a closing sign
+//   - a font the browser refuses, so that a system font stands in for it
 //   - as a note, not a fault: texts that had to shrink, the smallest first (shorten them in i18n/strings.csv, docs/10 section 8)
-// Pictures: client/build/walk/<size>_<language>.jpg, all states of a language in one row. Look at them: a machine does not see an ugly page.
+// Pictures: client/build/walk/<size>_<language>.jpg, all states of a language side by side. Look at them: a machine does not see an ugly page.
+// client/build/walk/lines_<size>.txt: every text of several lines as it is broken, to be read by eye.
 // Without arguments: 375x667, all languages, four windows at once in the browser of ./run.sh cdp, each with a save of its own. About two minutes.
 //
 // A game adds the states of its own level to STATES: the tray full, a lesson, a booster chosen. That is where keys get covered.
@@ -18,8 +22,11 @@ const STATES = [
   ['coins', 'D.Popups.needCoins(50)'],
   ['prize', "D.Popups.rewardPopup([{ icon: 'icon/coin', amount: '×100' }], { coins: 100 })"],
   ['daily', 'D.dailyGiftPopup(() => undefined)'],
+  ['pack', "page('home').then(() => D.Popups.giftPopup(['undo', 'hint', 'shuffle'], 1, () => undefined))"],
+  ['first', "page('game', { level: 1, restart: true })"],
   ['level', "page('game', { level: 12, restart: true })"],
-  ['pause', "D.Flow.pause(D.ui.page('game'))"],
+  ['opened', "page('game', { level: 12, restart: true }).then(() => D.ui.page('game').startTutorial('hint', () => undefined))"],
+  ['pause', "page('game', { level: 12, restart: true }).then(() => D.Flow.pause(D.ui.page('game')))"],
   ['result', "page('result', { level: 12, kind: 'hard', combo: 12, best: 9, result: { rewarded: true, replay: false, coins_base: 60, coins_combo: 12, coins_best: 0, coins_stars: 0, coins: 72, level_up: true, new_skills: [], milestone: 0 } })"],
 ];
 /** Pages that are no player's: test mode; and those a state above opens with what they need */
@@ -28,7 +35,9 @@ const SKIP = ['adtest', 'lab', 'game', 'result'];
 const REST = 1100;
 
 const PORT = Number(process.env.CDP_PORT ?? 9333);
-const args = process.argv.slice(2);
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--only='));
+/** --only=level,pack: these pages and states, by the beginning of their names; the others are left out */
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const sizes = args.filter((a) => /^\d+x\d+$/.test(a));
 if (!sizes.length) sizes.push('375x667');
 const all = readFileSync(new URL('../../../i18n/strings.csv', import.meta.url), 'utf8').replace(/^\ufeff/, '').split(/\r?\n/, 1)[0].split(',').filter((c) => /^[a-z]{2}(_[A-Z]{2})?$/.test(c));
@@ -70,6 +79,7 @@ async function connect(url) {
 const browser = await connect((await (await fetch(`${local}/version`)).json()).webSocketDebuggerUrl);
 let bad = 0;
 const small = new Map();
+const broken = new Set();
 
 /** One window with its own save goes on taking languages of one size until none is left */
 async function walk(size, todo) {
@@ -90,11 +100,13 @@ async function walk(size, todo) {
       await js(`(${FAULTS})(); 1`);
       const pages = (await js("[...gsDebug.ui.registry.keys()].join(' ')")).split(' ').filter((p) => !SKIP.includes(p));
       const shots = [];
-      const said = [];
-      for (const [name, open] of [...pages.map((p) => [p, `page('${p}')`]), ...STATES]) {
+      // A font the browser refuses: every text is drawn, and measured here, in a system font
+      const said = (await js("[...document.fonts].filter((f) => f.status === 'error').map((f) => f.family).join(' ')")).split(' ').filter(Boolean).map((f) => `the font ${f} is refused by the browser`);
+      for (const [name, open] of [...pages.map((p) => [p, `page('${p}')`]), ...STATES].filter(([n]) => !only || only.some((o) => n.startsWith(o)))) {
         const r = JSON.parse(await js(`pageWalk.state(${JSON.stringify(open)}, ${REST})`).catch((e) => JSON.stringify({ faults: [String(e.message).split('\n')[0]], texts: [] })));
         shots.push((await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 })).data);
         said.push(...r.faults.map((f) => `${name}: ${f}`));
+        for (const l of r.lines ?? []) broken.add(`${lang} ${name}: ${l.replace(/\n/g, ' ')}`);
         for (const t of r.texts) {
           if (t.over) said.push(`${name}: "${t.text}" does not fit at its smallest size (${t.need} wide, room for ${t.room})`);
           else small.set(`${lang} "${t.text}"`, Math.min(t.k, small.get(`${lang} "${t.text}"`) ?? 1));
@@ -103,10 +115,11 @@ async function walk(size, todo) {
       bad += said.length;
       console.log(`${size} ${lang}: ${shots.length} states, ${said.length ? `${said.length} faults` : 'nothing covered, every word in its place'}`);
       for (const s of said) console.log(`  ✗ ${s}`);
-      // The states side by side in one picture
+      // The states side by side in one picture; in rows where they are wide: Chrome paints 16384 pixels and then begins again from the left
+      const columns = Math.min(shots.length, Math.floor(16384 / (width + 8)));
       await send('Page.navigate', { url: 'about:blank' });
-      await metrics(shots.length * (width + 8), height, 1);
-      await js(`Promise.all(${JSON.stringify(shots)}.map((d) => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + d; i.style.cssText = 'margin-right:8px;width:${width}px;height:${height}px'; document.body.style.cssText = 'margin:0;display:flex;background:#fff'; document.body.append(i); return i.decode(); })).then(() => 1)`);
+      await metrics(columns * (width + 8), Math.ceil(shots.length / columns) * (height + 8), 1);
+      await js(`Promise.all(${JSON.stringify(shots)}.map((d) => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + d; i.style.cssText = 'margin:0 8px 8px 0;width:${width}px;height:${height}px'; document.body.style.cssText = 'margin:0;display:flex;flex-wrap:wrap;background:#fff'; document.body.append(i); return i.decode(); })).then(() => 1)`);
       writeFileSync(`${OUT}${size}_${lang}.jpg`, Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 82 })).data, 'base64'));
     }
   } catch (e) {
@@ -121,8 +134,10 @@ const at = Date.now();
 for (const size of sizes) {
   const todo = [...langs];
   await Promise.all([1, 2, 3, 4].slice(0, langs.length).map(() => walk(size, todo)));
+  writeFileSync(`${OUT}lines_${size}.txt`, `${[...broken].sort().join('\n')}\n`);
+  broken.clear();
 }
 browser.close();
-if (small.size) console.log(`· ${small.size} texts had to shrink: ${[...small].sort((a, b) => a[1] - b[1]).slice(0, 20).map(([t, k]) => `${t} ${Math.round(k * 100)} %`).join(', ')}`);
+if (small.size) console.log(`· ${small.size} texts had to shrink: ${[...small].sort((a, b) => a[1] - b[1]).filter(([, k], i) => i < 10 || k < 0.9).map(([t, k]) => `${t} ${Math.round(k * 100)} %`).join(', ')}`);
 console.log(`${bad ? `✗ ${bad} faults` : '✓ no faults'}, ${Math.round((Date.now() - at) / 1000)} s. Pictures: client/build/walk/`);
 process.exit(bad ? 1 : 0);

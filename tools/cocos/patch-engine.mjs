@@ -1,11 +1,10 @@
-// 构建完给打进包里的 Cocos 引擎（cocos-js/cc*.js）补换行规则：Cocos 3.8 的文字换行只把拉丁、西里尔等字母连成词，
-// 孟加拉文、天城文（印地文）、泰文、阿拉伯文每个字都算一个词，长句在词中间断行，元音符号掉到下一行开头（显示成虚线圈）、
-// 阿拉伯文连写的字被拆开，行宽也算不准、头尾被切（docs/10 第 8 节）。
-// 这里把这几种文字（连同零宽连字 / 不连字）加进「词」的字符表，句末号「।」加进不能放行首的符号表。
-// 泰文词和词之间不空格：i18n.mjs 生成文案时在泰文的词之间插零宽空格（U+200B），引擎在那里断行。
-// 越南文的字母引擎本来就认（CHAR_SET 里有），不用补。
-// 用法：node tools/cocos/patch-engine.mjs <构建目录>（tools/cocos/creator.sh 的 cocos_build_once 构建成功后自动跑）
-// 换引擎版本后找不到要改的地方就报错退出，别悄悄打出断行坏掉的包。
+// After a build: corrects the line breaking of the Cocos engine that is packed (cocos-js/cc*.js). Cocos 3.8 joins only Latin and Cyrillic letters
+// into words. Bengali, Devanagari, Thai and Arabic broke inside a word (vowel signs fell to the next line as dotted circles, joined Arabic letters
+// came apart, widths were wrong and ends cut), Korean between two syllables, every language at an apostrophe, and a line could begin with ー, ッ or " !"
+// (docs/10 §8). The scripts and signs below go into the engine's tables.
+// Thai has no spaces between words: i18n.mjs puts a zero-width space (U+200B) between them, the engine breaks there.
+// Use: node tools/cocos/patch-engine.mjs <build folder> (cocos_build_once in tools/cocos/creator.sh runs it after every build)
+// Stops with an error when it does not find the places, so that no package with broken lines comes out unseen.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -15,24 +14,34 @@ const iosRelease = buildRoot && path.basename(buildRoot) === 'ios'
   ? path.join(buildRoot, 'release')
   : undefined;
 if (!dir || !fs.existsSync(dir)) {
-  console.error(`patch-engine: 没有构建目录 ${dir}`);
+  console.error(`patch-engine: no build folder ${dir}`);
   process.exit(1);
 }
 
-// 「词」字符表的开头：WORD_REG 和 CHAR_SET（LAST_WORD_REG、首尾英文词判断都用它）各出现一次
+// The start of the character table of a "word": WORD_REG and CHAR_SET (behind LAST_WORD_REG, LAST_ENGLISH_REG, FIRST_ENGLISH_REG) hold it once each
 const WORD = 'a-zA-Z0-9ÄÖÜäöüßéèçàùêâîôû';
-// 孟加拉 0980–09FF、天城 0900–097F、泰 0E00–0E7F、阿拉伯 0600–06FF / 0750–077F / 08A0–08FF 和表现形式 FB50–FDFF / FE70–FEFF
+// Bengali 0980–09FF, Devanagari 0900–097F, Thai 0E00–0E7F, Arabic 0600–06FF / 0750–077F / 08A0–08FF and its forms FB50–FDFF / FE70–FEFF
 const SCRIPTS = '\\u0900-\\u097F\\u0980-\\u09FF\\u0E00-\\u0E7F\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF\\u200C\\u200D';
-const WORD_NEW = `a-zA-Z0-9${SCRIPTS}ÄÖÜäöüßéèçàùêâîôû`;
-// 不能放在行首的符号表的结尾
+// Every Latin letter with a mark (the engine's table lacks ğ ş ı İ), Korean (written with spaces: "선 / 물"), the apostrophe inside a word
+// ("gibt’ / s", "l’ / autre"), and the opening signs ( ¡ « ¿ „ that stay with the word after them. As \u escapes: the table also stands in a quoted string
+const LETTERS = '\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u1E00-\\u1EFF\\uAC00-\\uD7A3\\u0027\\u2019\\u0028\\u00A1\\u00AB\\u00BF\\u201E';
+const WORD_NEW = `a-zA-Z0-9${SCRIPTS}${LETTERS}ÄÖÜäöüßéèçàùêâîôû`;
+// Signs that never begin a line (SYMBOL_REG), and with a space before them (French "chat !"): the word before them comes along
+const SYMBOL_START = "/^[!,.:;'}";
+const SYMBOL_START_NEW = "/^\\s?[!,.:;'}";
 const SYMBOL = '》？。，！]/';
-const SYMBOL_NEW = '》？。，！।]/';
+const SYMBOL_NEW = '》？。，！।：；）」』】〉…’”»ー～ぁぃぅぇぉっゃゅょァィゥェォッャュョ々\\-]/';
+// LAST_WORD_REG: the last word of a line, now with the space after it
+const LAST = '+|\\\\S)$';
+const LAST_NEW = '+|\\\\S)\\\\s?$';
+/** What is replaced, by what, and how often it stands in the engine */
+const RULES = [[WORD, WORD_NEW, 2], [SYMBOL_START, SYMBOL_START_NEW, 1], [SYMBOL, SYMBOL_NEW, 1], [LAST, LAST_NEW, 1]];
 
 function walk(d, out) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
     if (e.isDirectory()) {
-      // 安卓 Gradle 工程里的中间产物是从 data/ 拷的，不用改
+      // What lies in the Gradle project is copied from data/
       if (e.name === 'proj' || e.name === 'node_modules') continue;
       // An existing iOS archive is output from a previous build, not engine input.
       if (path.resolve(p) === iosRelease) continue;
@@ -46,22 +55,21 @@ function walk(d, out) {
 
 const files = walk(dir, []);
 if (files.length === 0) {
-  console.error(`patch-engine: ${dir} 里没找到 cocos-js/cc.js`);
+  console.error(`patch-engine: no cocos-js/cc.js in ${dir}`);
   process.exit(1);
 }
 for (const f of files) {
   let s = fs.readFileSync(f, 'utf8');
   if (s.includes(WORD_NEW)) {
-    console.log(`· 引擎换行规则已补过：${path.relative(process.cwd(), f)}`);
+    console.log(`· line breaking already patched: ${path.relative(process.cwd(), f)}`);
     continue;
   }
-  const words = s.split(WORD).length - 1;
-  const symbols = s.split(SYMBOL).length - 1;
-  if (words !== 2 || symbols !== 1) {
-    console.error(`patch-engine: ${f} 里的换行规则和 Cocos 3.8.8 的对不上（词表 ${words} 处、符号表 ${symbols} 处），换了引擎版本就重新看一下 2d/utils/text-utils.ts`);
+  const found = RULES.map(([from]) => s.split(from).length - 1);
+  if (RULES.some(([, , n], i) => found[i] !== n)) {
+    console.error(`patch-engine: the line breaking in ${f} is not that of Cocos 3.8.8 (found ${found.join(', ')}, expected ${RULES.map((r) => r[2]).join(', ')}); after a change of the engine read 2d/utils/text-utils.ts again`);
     process.exit(1);
   }
-  s = s.split(WORD).join(WORD_NEW).replace(SYMBOL, SYMBOL_NEW);
+  for (const [from, to] of RULES) s = s.split(from).join(to);
   fs.writeFileSync(f, s);
-  console.log(`· 引擎换行规则补上孟加拉文、天城文、泰文、阿拉伯文：${path.relative(process.cwd(), f)}`);
+  console.log(`· line breaking patched: ${path.relative(process.cwd(), f)}`);
 }

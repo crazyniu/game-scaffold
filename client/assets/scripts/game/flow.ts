@@ -19,7 +19,7 @@ import { adNow, today } from '../services/clock';
 import { BANNER_GAP, bannerTop, hideBanner, loadBanner, showBanner } from '../ui/banner';
 import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
-import { at, button, img, text } from '../ui/kit';
+import { at, button, evenLines, img, text } from '../ui/kit';
 import { closeAllPopups, openPopup, popupCount, popupSink } from '../ui/popup';
 import { PAUSE_H, giftPopup, lastAdAt, noteAd, offerAd, settingsPopup, skillName, spend, trackAd, watchAd } from '../ui/popups';
 import { ui } from '../ui/shell';
@@ -106,7 +106,7 @@ function tipPopup(key: string, done: () => void): void {
   at(icon, 0, 110);
   fx.breathe(icon, 0.06, 1.2);
   const msg = isSkill ? tr('UI_SKILL_TRY', skillName(id)) : tr(key);
-  const l = text(p.body, msg, 32, { width: 520 });
+  const l = evenLines(text(p.body, msg, 32, { width: 520 }), 520);
   at(l.node, 0, -72);
   const ok = button(p.body, { color: 'green', w: 340, h: 96, label: tr('GOT_IT'), onTap: () => p.close() });
   at(ok.node, 0, -202);
@@ -341,7 +341,7 @@ function revivePopup(g: GamePage): void {
   at(orb, 0, 108);
   const hero = img(orb, 'icon/heart', 132, 132, 'hero');
   fx.bob(hero, 8, 1.6);
-  const line = text(p.body, tr(REVIVE_KEY[reason] ?? 'H_REVIVE_LINE'), 34, { width: 520 });
+  const line = evenLines(text(p.body, tr(REVIVE_KEY[reason] ?? 'H_REVIVE_LINE'), 34, { width: 520 }), 520);
   at(line.node, 0, -48);
   // 只复活一次：窗收起的那一小会儿里再点一下，不再放一次广告、不再多记一样道具
   let done = false;

@@ -10,7 +10,7 @@ import { adNow, today } from '../services/clock';
 import * as fx from './fx';
 import { LANGUAGE_NAMES, language, setLanguage, tr } from './i18n';
 import { licencesPopup } from './licences';
-import { at, box, button, COLOR, fit, img, INK, onTap, setImg, slice, text } from './kit';
+import { at, box, button, COLOR, evenLines, fit, img, INK, onTap, setImg, slice, text } from './kit';
 import { openPopup, Popup } from './popup';
 import { fontFor, uiFont, useFont } from './res';
 import { Screen } from './screen';
@@ -371,7 +371,7 @@ export function giftPopup(ids: string[], count: number, onDone: () => void): voi
     at(icon, (i - (ids.length - 1) / 2) * 130, 100);
     at(text(icon, `×${count}`, 32).node, 34, -44);
   });
-  const line = text(p.body, tr('GIFT_LINE'), 30, { width: 540 });
+  const line = evenLines(text(p.body, tr('GIFT_LINE'), 30, { width: 540 }), 540);
   at(line.node, 0, -30);
   const ok = button(p.body, { color: 'green', w: 300, h: 100, label: tr('GOT_IT'), onTap: () => p.close() });
   // 机器人代打：没人点，看一眼就自己关

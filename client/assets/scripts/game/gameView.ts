@@ -22,7 +22,7 @@ import * as fx from '../ui/fx';
 import { tr } from '../ui/i18n';
 import { coinPill, settingsKey } from '../ui/keys';
 import { BoosterKey, boosterKey, ComboChip, outlined, plusChip } from '../ui/parts';
-import { at, blockInput, box, Capsule, capsule, COLOR, fmtCoins, fxImg, img, INK, lazyImg, opacity, recycleFx, setSlice, size, sizeOf, slice, text, textWidth, tint } from '../ui/kit';
+import { at, blockInput, box, Capsule, capsule, COLOR, evenLines, fmtCoins, fxImg, img, INK, lazyImg, opacity, recycleFx, setSlice, size, sizeOf, slice, text, textWidth, tint } from '../ui/kit';
 import { Screen } from '../ui/screen';
 import { gameFrames, loadFrames } from '../ui/res';
 import { WIN_FRAMES } from './winTitle';
@@ -1053,7 +1053,8 @@ export class GamePage extends Page {
     twin.set(tr('UI_SKILL_FREE'));
     twin.choose(true);
     const copy = at(twin.node, p.x, p.y);
-    const tip = text(layer, tr('UI_SKILL_TRY', skillName(id)), 40, { color: COLOR.yellow });
+    const room = Screen.innerW - 90;
+    const tip = evenLines(text(layer, tr('UI_SKILL_TRY', skillName(id)), 40, { color: COLOR.yellow, width: room }), room);
     at(tip.node, 0, p.y + 200);
     fx.popIn(tip.node, 0.1, 0.25);
     addFinger(copy);

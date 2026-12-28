@@ -70,6 +70,28 @@ const js = async (expression) => {
   return r.result.value;
 };
 const touch = (type, touchPoints) => send('Input.dispatchTouchEvent', { type, touchPoints });
+const checked = async (type, points) => {
+  const result = await touch(type, points);
+  if (result?.code !== undefined) throw new Error(result.message);
+};
+const startTouch = async (points, alreadyDown) => {
+  try { await checked('touchStart', points); }
+  catch (error) {
+    if (!alreadyDown || !String(error.message).includes('no prior active touch points')) throw error;
+    await checked('touchMove', points);
+  }
+};
+const endTouch = async (released, remaining) => {
+  if (!remaining.length) return checked('touchEnd', []);
+  // Legacy CDP requires the released pointer on touchEnd; newer synthetic pointer actions
+  // instead release a point omitted from touchMove and reject a nonempty touchEnd.
+  try { await checked('touchEnd', [released]); }
+  catch (error) {
+    if (!String(error.message).includes('must not have any touch points')) throw error;
+    await checked('touchMove', remaining);
+  }
+};
+
 
 /** Runs in the page: where 0,0 and 1,1 lie in CSS pixels, and a log written after every drawing */
 function listen(cells, crop, w, most, watch) {
@@ -150,15 +172,15 @@ async function run({ name, where, fingers }) {
     const t = performance.now() - start;
     for (const f of fingers) {
       if (!down.has(f.id) && !f.done && t >= f.pts[0][2]) {
+        const alreadyDown = down.size > 0;
         down.add(f.id);
-        void touch('touchStart', touches(f.pts[0][2]));
+        await startTouch(touches(f.pts[0][2]), alreadyDown);
       } else if (down.has(f.id) && f.up !== null && t >= f.up) {
         // The last place first: a phone reports it with the release
-        void touch('touchMove', touches(f.up));
+        await checked('touchMove', touches(f.up));
         down.delete(f.id);
         f.done = true;
-        // The browser lifts a finger that a move no longer names; "touchEnd" would lift all of them
-        void touch(down.size ? 'touchMove' : 'touchEnd', touches(t));
+        await endTouch(css(at(f, f.up), f.id), touches(t));
       }
     }
     if (down.size && fingers.some((f) => down.has(f.id) && t <= f.pts[f.pts.length - 1][2] + STEP)) void touch('touchMove', touches(t));
@@ -166,7 +188,7 @@ async function run({ name, where, fingers }) {
     await sleep(STEP);
   }
   await sleep(AFTER);
-  if (down.size) await touch('touchEnd', []);
+  if (down.size) await checked('touchEnd', []);
   const { log, events, sheet: picture } = await js(`(${sheet})(${SHEET.most}, ${SHEET.cols})`);
   writeFileSync(join(out, `${name}.jpg`), Buffer.from(picture.split(',')[1], 'base64'));
   writeFileSync(join(out, `${name}.json`), JSON.stringify({ fingers, geo, events, log }));

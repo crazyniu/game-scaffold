@@ -26,4 +26,10 @@ final class GameAds {
     static void banner(JSONObject msg) {}
 
     static void openPrivacyOptions() {}
+
+    static void askConsentAgain() {}
+
+    static void showConsent() {}
+
+    static void reload() {}
 }

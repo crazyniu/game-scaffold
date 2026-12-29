@@ -28,8 +28,10 @@ import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.ump.ConsentForm;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.FormError;
 import com.google.android.ump.UserMessagingPlatform;
 
 import org.json.JSONObject;
@@ -49,8 +51,10 @@ final class GameAds {
     private static final int RETRY_MAX = 300;
     private static int rewardedRetry = RETRY_FIRST;
     private static int interstitialRetry = RETRY_FIRST;
-    private static int consentRetry = RETRY_FIRST;
     private static final Handler main = new Handler(Looper.getMainLooper());
+    /** The queued retry of each kind: taken back whenever a request goes out, so there is never a second one */
+    private static final Runnable retryRewarded = GameAds::loadRewarded;
+    private static final Runnable retryInterstitial = GameAds::loadInterstitial;
     /** 第几代缓存：改过广告同意就加一（dropAds），上一代发出去的加载请求、排着的重试回来了不认 */
     private static int generation;
 
@@ -73,7 +77,10 @@ final class GameAds {
             send("game.ads", "{\"ready\":false,\"off\":true}");
             return;
         }
-        askConsentThenStart();
+        // The activity may be built anew in the same process: what the old one was asking is void, its form went with it
+        asking = false;
+        waiting = null;
+        askConsent(false);
     }
 
     static void openPrivacyOptions() {
@@ -94,28 +101,103 @@ final class GameAds {
         send("game.consent", required ? "{\"privacy\":true}" : "{\"privacy\":false}");
     }
 
-    private static void askConsentThenStart() {
+    /** Which question counts: the answer to an older one is dropped */
+    private static int round;
+    private static boolean asking;
+    /** Loaded on a later try; shown when the script says that no level is on the screen (game.consentshow) */
+    private static ConsentForm waiting;
+
+    /**
+     * Asks Google whether consent is needed here, has the form filled in if so, then starts the SDK. One question at a time.
+     * When it fails the script says when to ask again (game.consentround, core/consentRetry.ts, docs/10 §5).
+     * later: not the question of the start; nothing may come up now, a form is only loaded and waits
+     */
+    private static void askConsent(boolean later) {
+        if (asking) return;
+        asking = true;
+        waiting = null;
+        final int mine = ++round;
         ConsentInformation info = UserMessagingPlatform.getConsentInformation(activity);
         ConsentRequestParameters params = new ConsentRequestParameters.Builder().build();
         info.requestConsentInfoUpdate(activity, params,
-            () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, formError -> {
-                consentRetry = RETRY_FIRST;
-                if (formError != null) reportFail("consent_form", formError.getErrorCode(), formError.getMessage());
-                sendConsent(info);
-                startSdk(info);
-            }),
-            requestError -> {
-                reportFail("consent", requestError.getErrorCode(), requestError.getMessage());
-                sendConsent(info);
-                startSdk(info);
-                // 问同意本身失败了（第一次打开时连不上 Google 等）：同意状态停在「未知」、请求不了广告。
-                // 不再问的话这一局广告入口一直是灰的，要杀掉重开；隔一会儿再问，间隔和拉广告失败的重试一样
-                if (!info.canRequestAds()) {
-                    int wait = consentRetry;
-                    consentRetry = Math.min(RETRY_MAX, consentRetry * 2);
-                    main.postDelayed(GameAds::askConsentThenStart, wait * 1000L);
+            () -> {
+                if (mine != round) return;
+                boolean needed = info.getConsentStatus() == ConsentInformation.ConsentStatus.REQUIRED;
+                if (!later) {
+                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, e -> {
+                        if (mine == round) roundOver("consent_form", e, needed);
+                    });
+                } else if (!needed) {
+                    roundOver("consent_form", null, false);
+                } else {
+                    UserMessagingPlatform.loadConsentForm(activity, form -> {
+                        if (mine != round) return;
+                        asking = false;
+                        waiting = form;
+                        // Consent from before no longer counts: tells the script that no ad may be requested until the form is filled in
+                        startSdk(info);
+                        sendRound("waiting");
+                    }, e -> {
+                        if (mine == round) roundOver("consent_form", e, false);
+                    });
                 }
+            },
+            e -> {
+                if (mine == round) roundOver("consent", e, false);
             });
+        // Right after the call UMP answers from the last session (Google's guide): with consent from then, ads need not wait for the network
+        if (!sdkStarted && info.canRequestAds()) startSdk(info);
+    }
+
+    /** The question is over: answered, or the update (consent) or the form (consent_form) ended with an error */
+    private static void roundOver(String format, FormError error, boolean formShown) {
+        asking = false;
+        ConsentInformation info = UserMessagingPlatform.getConsentInformation(activity);
+        if (error != null) reportFail(format, error.getErrorCode(), error.getMessage());
+        // Ads in hand were loaded under the consent of before
+        else if (formShown) dropAds();
+        sendConsent(info);
+        startSdk(info);
+        sendRound(error == null ? "settled" : "failed");
+    }
+
+    private static void sendRound(String state) {
+        send("game.consentround", "{\"state\":\"" + state + "\",\"ads\":" + eligible() + "}");
+    }
+
+    /** game.consentask: another try after a failure */
+    static void askConsentAgain() {
+        if (activity != null) askConsent(true);
+    }
+
+    /** game.consentshow: no level is on the screen, the form that waits may come up */
+    static void showConsent() {
+        if (activity == null || asking) return;
+        ConsentForm form = waiting;
+        waiting = null;
+        if (form == null) {
+            sendRound("failed");
+            return;
+        }
+        // Answered in the privacy options meanwhile
+        if (UserMessagingPlatform.getConsentInformation(activity).getConsentStatus() != ConsentInformation.ConsentStatus.REQUIRED) {
+            roundOver("consent_form", null, false);
+            return;
+        }
+        asking = true;
+        final int mine = ++round;
+        form.show(activity, e -> {
+            if (mine == round) roundOver("consent_form", e, true);
+        });
+    }
+
+    /** game.adsReload: the network or the player is back; requests what is missing now instead of after the pause (up to 5 minutes) */
+    static void reload() {
+        if (activity == null || !sdkStarted) return;
+        rewardedRetry = RETRY_FIRST;
+        interstitialRetry = RETRY_FIRST;
+        loadRewarded();
+        loadInterstitial();
     }
 
     /** SDK 初始化过了 / 正在初始化（一个进程只初始化一次，issue #2） */
@@ -199,6 +281,7 @@ final class GameAds {
         // 同意被收回后，排队的重试不再发请求
         if (!eligible()) return;
         rewardedLoading = true;
+        main.removeCallbacks(retryRewarded);
         final int asked = generation;
         RewardedAd.load(activity, rewardedUnit, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
             @Override
@@ -236,9 +319,7 @@ final class GameAds {
                 reportFail("rewarded", error);
                 int wait = rewardedRetry;
                 rewardedRetry = Math.min(RETRY_MAX, rewardedRetry * 2);
-                main.postDelayed(() -> {
-                    if (asked == generation) loadRewarded();
-                }, wait * 1000L);
+                main.postDelayed(retryRewarded, wait * 1000L);
             }
         });
     }
@@ -247,6 +328,7 @@ final class GameAds {
         if (interstitialUnit.isEmpty() || interstitial != null || interstitialLoading) return;
         if (!eligible()) return;
         interstitialLoading = true;
+        main.removeCallbacks(retryInterstitial);
         final int asked = generation;
         InterstitialAd.load(activity, interstitialUnit, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
             @Override
@@ -278,9 +360,7 @@ final class GameAds {
                 reportFail("interstitial", error);
                 int wait = interstitialRetry;
                 interstitialRetry = Math.min(RETRY_MAX, interstitialRetry * 2);
-                main.postDelayed(() -> {
-                    if (asked == generation) loadInterstitial();
-                }, wait * 1000L);
+                main.postDelayed(retryInterstitial, wait * 1000L);
             }
         });
     }

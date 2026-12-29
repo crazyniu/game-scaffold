@@ -16,6 +16,10 @@
 //   game.review  {} (the system's own rating card; no reply)
 //   game.cloudsignin {} (Android: the Play Games sign-in, shown once in a player's life)
 //                                          game.cloudsignin {asked: the screen came up now, ok: signed in now, before: asked at an earlier time}
+//   game.consentask {} (asks for the consent again after a failure, showing nothing)
+//   game.consentshow {} (shows the form or iOS's tracking question that waits)
+//                                          game.consentround {state: failed | waiting | settled, ads: consent from now or before allows ads} (the end of every question, the one of the start too; core/consentRetry.ts)
+//   game.adsReload {} (requests the missing ads now, not after the pause of their last failure; no reply)
 //   game.privacy {}（打开隐私选项：欧洲等地的广告同意设置）  game.privacy {ok: 表单打开了没有}（脚本这边不等它）
 //   game.web     {url}（在应用里打开一个网页：iOS 是 Safari 视图，Android 是浏览器的 Custom Tab，没有就用浏览器）
 //   game.track   {name, params}（统计事件，记进 Firebase Analytics；包里没有 Firebase 时原生直接丢掉。收不收、每条都带的构建号由原生启动时定好，docs/10 第 5.1 节）
@@ -38,9 +42,10 @@
 //   game.ranksignin {}（请平台登录游戏账号，出平台自己的界面）  game.ranksignin {ok}
 //   game.ranksubmit {id, score, until}（交分数，id 是榜在平台后台的编号，docs/01 第 4.14 节；没登录、交不上原生先记着，until 毫秒 UTC 以后就扔，0 = 一直有效；只有上架包发）
 //   game.achieve {id: 成就在平台后台的编号, percent, banner}（报成就进度，100 = 达成；banner = 刚刚达成的，iOS 出系统的横幅）
-import { native, sys } from 'cc';
+import { Game, game, native, sys } from 'cc';
 import { DEBUG } from 'cc/env';
 import { AdResult, Capability, IapItem, InterstitialResult, PlatformBase, PurchaseResult, VibrateKind } from './platformBase';
+import { ConsentRetry } from '../core/consentRetry';
 import type { RankList } from '../core/meta/rank';
 import { NativeReplies } from './nativeReplies';
 import { rankReply } from './rankReply';
@@ -53,6 +58,10 @@ const EV = {
   ads: 'game.ads',
   adfail: 'game.adfail',
   consent: 'game.consent',
+  consentask: 'game.consentask',
+  consentshow: 'game.consentshow',
+  consentround: 'game.consentround',
+  adsReload: 'game.adsReload',
   rewarded: 'game.rewarded',
   interstitial: 'game.interstitial',
   interload: 'game.interload',
@@ -129,6 +138,17 @@ export class PlatformNative extends PlatformBase {
   private failsLogged = new Set<string>();
   /** 每种广告最近一次失败（广告测试页看，查「为什么没有广告」）：format → 「错误码 说明」 */
   private lastFail = new Map<string, string>();
+  /** Asks for the consent again after a failure and requests missing ads when the network or the player is back */
+  private consent = new ConsentRetry({
+    ask: () => native.jsbBridgeWrapper.dispatchEventToNative(EV.consentask, '{}'),
+    show: () => native.jsbBridgeWrapper.dispatchEventToNative(EV.consentshow, '{}'),
+    missing: () => this.canAsk && (!this.ready || !this.inter),
+    reload: () => native.jsbBridgeWrapper.dispatchEventToNative(EV.adsReload, '{}'),
+    calm: () => this.calm(),
+    online: () => sys.getNetworkType() !== sys.NetworkType.NONE,
+    // reason and ready are registered in Google Analytics already (docs/05 §7)
+    report: (r) => this.track('ad_consent', { result: r.result, reason: r.online ? 'online' : 'offline', ready: r.ads, seconds: r.seconds }),
+  });
   /** 商品的当地价钱；空 = 商店没连上（不能充值） */
   private prices: Record<string, string> = {};
   /** 充值的商品编号（iapStart 给的），回到前台重新查时用；上次查的时间（秒，performance.now） */
@@ -233,6 +253,13 @@ export class PlatformNative extends PlatformBase {
       this.privacyRequired = parse(arg).privacy === true;
       if (was !== this.privacyRequired) this.onAdsChange();
     });
+    bridge.addNativeEventListener(EV.consentround, (arg: string) => {
+      const r = parse(arg);
+      if (r.state === 'failed') this.consent.failed(clock(), r.ads === true);
+      else if (r.state === 'waiting') this.consent.waiting();
+      else this.consent.settled(clock());
+      console.log(`[ads] consent: ${this.consent.status(clock())}, ads ${r.ads === true ? 'allowed' : 'not allowed'}`);
+    });
     // 拉广告失败（「为什么没有广告」）：记一条埋点，同一种广告、同一个错误码这一局只记一次（失败后会隔 15 秒起加倍重试）
     bridge.addNativeEventListener(EV.adfail, (arg: string) => {
       const r = parse(arg);
@@ -268,6 +295,10 @@ export class PlatformNative extends PlatformBase {
       bridge.addNativeEventListener(ev, (arg: string) => this.replies.receive(ev, parse(arg)));
     }
     bridge.dispatchEventToNative(EV.init, JSON.stringify({ ads: adUnits(this.cfg, this.id) }));
+    game.on(Game.EVENT_SHOW, () => this.consent.wake(clock()));
+    game.on(Game.EVENT_HIDE, () => this.consent.leave(clock()));
+    // The engine stops this timer in the background
+    setInterval(() => this.consent.tick(clock()), 1000);
   }
 
   override adsAvailable(): boolean {
@@ -376,7 +407,7 @@ export class PlatformNative extends PlatformBase {
   /** 向原生要价钱、补交没走完的付款（game.iapload；两端重复发都没关系） */
   private askIap(): void {
     if (this.iapIds.length === 0) return;
-    this.iapAskedAt = (globalThis.performance?.now() ?? Date.now()) / 1000;
+    this.iapAskedAt = clock();
     native.jsbBridgeWrapper.dispatchEventToNative(EV.iapload, JSON.stringify({ ids: this.iapIds.map((id) => this.toStoreId(id)) }));
   }
 
@@ -386,7 +417,7 @@ export class PlatformNative extends PlatformBase {
   }
 
   override iapRefresh(): void {
-    if ((globalThis.performance?.now() ?? Date.now()) / 1000 - this.iapAskedAt < IAP_REFRESH_GAP) return;
+    if (clock() - this.iapAskedAt < IAP_REFRESH_GAP) return;
     this.clearIapRetry();
     this.iapCanRetry = true;
     this.askIap();
@@ -567,6 +598,7 @@ export class PlatformNative extends PlatformBase {
       `插屏 ${this.inter ? '已拉到' : '没拉到'} · 横幅 ${this.bannerPart > 0 ? `已拉到，占屏幕高 ${(this.bannerPart * 100).toFixed(1)}%` : '没拉到'}`,
       `激励视频广告位 ${unit.includes('3940256099942544') ? '（Google 测试位）' : ''}${unit || '（没配）'}`,
     ];
+    lines.push(`consent: ${this.consent.status(clock())}`);
     if (this.lastFail.size === 0) lines.push('还没有失败记录');
     for (const [f, m] of this.lastFail) lines.push(`${f} 失败：${m}`);
     return lines;
@@ -608,6 +640,11 @@ export function analyticsEvent(event: string, params: Record<string, unknown>): 
     n++;
   }
   return { name: event, params: out };
+}
+
+/** Seconds since the start, only forward */
+function clock(): number {
+  return (globalThis.performance?.now() ?? Date.now()) / 1000;
 }
 
 function parse(arg: string): Record<string, unknown> {

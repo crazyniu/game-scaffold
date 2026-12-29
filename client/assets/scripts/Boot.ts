@@ -310,6 +310,7 @@ export class Boot extends Component {
     App.save.onRestore = () => undefined;
     App.save.onCarry = null;
     App.platform.onAdsChange = () => undefined;
+    App.platform.calm = () => false;
     App.platform.onIapChange = () => undefined;
   }
 
@@ -371,6 +372,7 @@ export class Boot extends Component {
     App.platform.onAdsChange = () => {
       if (ui.currentName !== 'game') ui.adsChanged();
     };
+    App.platform.calm = () => ui.calm;
     // Back from background on home: the daily gift pops only if it hasn't popped in this launch yet (pages/side.ts arriveHome)；接着看几秒安全区变没变
     // 商店再查一次（启动时没连上的价钱、在后台付完的待付款）
     this.once('front', () => {

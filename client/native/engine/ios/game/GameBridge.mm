@@ -96,7 +96,16 @@ static UIViewController *GameRootViewController(void) {
 // 上架前和刚上架时填充很低、断网时也会失败，不重试的话这一局入口一直是灰的
 @property(nonatomic, assign) NSTimeInterval rewardedRetry;
 @property(nonatomic, assign) NSTimeInterval interstitialRetry;
-@property(nonatomic, assign) NSTimeInterval consentRetry;
+// The queued retry of each kind counts only while no newer request went out: never a second one
+@property(nonatomic, assign) NSUInteger rewardedTicket;
+@property(nonatomic, assign) NSUInteger interstitialTicket;
+// Which consent question counts (the answer to an older one is dropped), and whether one is out
+@property(nonatomic, assign) NSUInteger round;
+@property(nonatomic, assign) BOOL asking;
+// Found on a later try, shown when the script says that no level is on the screen (game.consentshow): the form, the tracking question
+@property(nonatomic, strong) UMPConsentForm *waitingForm;
+@property(nonatomic, assign) BOOL waitingTracking;
+@property(nonatomic, assign) BOOL sdkStarted;
 @property(nonatomic, assign) BOOL rewardedLoading;
 @property(nonatomic, assign) BOOL interstitialLoading;
 // 横幅：拉到过（自动刷新失败时上一条还在，照样能显示）、正在拉、脚本这会儿要不要它露出来
@@ -129,31 +138,115 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
         GameSend(@"game.ads", @{@"ready" : @NO, @"off" : @YES});
         return;
     }
-    [self askConsent];
+    [self askConsent:NO];
 }
 
-- (void)askConsent {
-    UMPRequestParameters *params = [[UMPRequestParameters alloc] init];
-    [UMPConsentInformation.sharedInstance
-        requestConsentInfoUpdateWithParameters:params
-                             completionHandler:^(NSError *_Nullable error) {
-                                 if (error) [self reportFail:@"consent" error:error];
-                                 // 问同意本身失败了（第一次打开时连不上 Google 等）：同意状态停在「未知」、请求不了广告。
-                                 // 不再问的话这一局广告入口一直是灰的，要杀掉重开；隔一会儿再问，间隔和拉广告失败的重试一样
-                                 if (error && !UMPConsentInformation.sharedInstance.canRequestAds) {
-                                     NSTimeInterval wait = MAX(self.consentRetry, GAME_RETRY_FIRST);
-                                     self.consentRetry = MIN(GAME_RETRY_MAX, wait * 2);
-                                     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self askConsent]; });
-                                 } else if (!error) {
-                                     self.consentRetry = GAME_RETRY_FIRST;
-                                 }
-                                 [UMPConsentForm loadAndPresentIfRequiredFromViewController:GameRootViewController()
-                                                                          completionHandler:^(NSError *_Nullable formError) {
-                                                                              if (formError) [self reportFail:@"consent_form" error:formError];
-                                                                              [self sendConsent];
-                                                                              [self askTrackingThenStart:error != nil || formError != nil];
-                                                                          }];
-                             }];
+/**
+ * Asks Google whether consent is needed here, has the form filled in if so, then the tracking question by its rule, then starts the SDK.
+ * One question at a time. When it fails the script says when to ask again (game.consentround, core/consentRetry.ts, docs/10 §5).
+ * later: not the question of the start; nothing may come up now, what has to be shown waits
+ */
+- (void)askConsent:(BOOL)later {
+    if (self.asking) return;
+    self.asking = YES;
+    self.waitingForm = nil;
+    self.waitingTracking = NO;
+    NSUInteger mine = ++self.round;
+    UMPConsentInformation *info = UMPConsentInformation.sharedInstance;
+    [info requestConsentInfoUpdateWithParameters:[[UMPRequestParameters alloc] init]
+                               completionHandler:^(NSError *_Nullable error) {
+                                   if (mine != self.round) return;
+                                   if (error) {
+                                       [self roundOver:@"consent" error:error formShown:NO];
+                                       return;
+                                   }
+                                   BOOL needed = info.consentStatus == UMPConsentStatusRequired;
+                                   if (!later) {
+                                       [UMPConsentForm loadAndPresentIfRequiredFromViewController:GameRootViewController()
+                                                                                completionHandler:^(NSError *_Nullable formError) {
+                                                                                    if (mine == self.round) [self roundOver:@"consent_form" error:formError formShown:needed];
+                                                                                }];
+                                   } else if (needed) {
+                                       [UMPConsentForm loadWithCompletionHandler:^(UMPConsentForm *_Nullable form, NSError *_Nullable formError) {
+                                           if (mine != self.round) return;
+                                           if (formError) {
+                                               [self roundOver:@"consent_form" error:formError formShown:NO];
+                                               return;
+                                           }
+                                           self.waitingForm = form;
+                                           [self waitForCalm];
+                                       }];
+                                   } else if ([self trackingDue]) {
+                                       self.waitingTracking = YES;
+                                       [self waitForCalm];
+                                   } else {
+                                       [self roundOver:@"consent_form" error:nil formShown:NO];
+                                   }
+                               }];
+    // Right after the call UMP answers from the last session (Google's guide): with consent from then, ads need not wait for the network.
+    // Only where the tracking question was answered before; otherwise it comes first, as always
+    if (!self.sdkStarted && info.canRequestAds && [self trackingAnswered]) [self startSdk];
+}
+
+/** Something has to be shown first: no level may be on the screen then */
+- (void)waitForCalm {
+    self.asking = NO;
+    [self sendConsent];
+    // Consent from before no longer counts: tells the script that no ad may be requested until the form is filled in
+    if (!self.eligible) [self startSdk];
+    [self sendRound:@"waiting"];
+}
+
+/** The question is over: answered, or the update (consent) or the form (consent_form) ended with an error */
+- (void)roundOver:(NSString *)format error:(NSError *)error formShown:(BOOL)formShown {
+    self.asking = NO;
+    if (error) [self reportFail:format error:error];
+    // Ads in hand were loaded under the consent of before
+    else if (formShown) [self dropAds];
+    [self sendConsent];
+    [self askTrackingThenStart:error != nil];
+    [self sendRound:error ? @"failed" : @"settled"];
+}
+
+- (void)sendRound:(NSString *)state {
+    GameSend(@"game.consentround", @{@"state" : state, @"ads" : @(self.eligible)});
+}
+
+/** game.consentshow: no level is on the screen, what waits may come up */
+- (void)showConsent {
+    if (self.asking) return;
+    UMPConsentForm *form = self.waitingForm;
+    if (!form && !self.waitingTracking) {
+        [self sendRound:@"failed"];
+        return;
+    }
+    // Something else is still in front (an ad after its 45 seconds, a web page): waits on
+    if (GameBaseViewController().presentedViewController) {
+        [self sendRound:@"waiting"];
+        return;
+    }
+    self.waitingForm = nil;
+    self.waitingTracking = NO;
+    // Only the tracking question, or answered in the privacy options meanwhile
+    if (!form || UMPConsentInformation.sharedInstance.consentStatus != UMPConsentStatusRequired) {
+        [self roundOver:@"consent_form" error:nil formShown:NO];
+        return;
+    }
+    self.asking = YES;
+    NSUInteger mine = ++self.round;
+    [form presentFromViewController:GameRootViewController()
+                  completionHandler:^(NSError *_Nullable error) {
+                      if (mine == self.round) [self roundOver:@"consent_form" error:error formShown:YES];
+                  }];
+}
+
+/** game.adsReload: the network or the player is back; requests what is missing now instead of after the pause (up to 5 minutes) */
+- (void)reload {
+    if (!self.sdkStarted) return;
+    self.rewardedRetry = GAME_RETRY_FIRST;
+    self.interstitialRetry = GAME_RETRY_FIRST;
+    [self loadRewarded];
+    [self loadInterstitial];
 }
 
 /** UMP's consent state for GameTrackingGate.h */
@@ -166,14 +259,29 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     }
 }
 
+- (BOOL)trackingAllowed:(BOOL)consentFailed {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    return GameTrackingPromptAllowed([self consentState], consentFailed, [defaults objectForKey:@"IABTCF_gdprApplies"],
+                                     [defaults stringForKey:@"IABTCF_PurposeConsents"], [defaults stringForKey:@"IABTCF_VendorConsents"]);
+}
+
+/** The system asks only once in the life of the app */
+- (BOOL)trackingAnswered {
+    if (@available(iOS 14, *)) return ATTrackingManager.trackingAuthorizationStatus != ATTrackingManagerAuthorizationStatusNotDetermined;
+    return YES;
+}
+
+/** The tracking question would come up now */
+- (BOOL)trackingDue {
+    return ![self trackingAnswered] && [self trackingAllowed:NO];
+}
+
 /**
  * Who did not agree to tracking on the consent form is not asked again by ATT (Apple 5.1.1(iv)); the rule is in GameTrackingGate.h.
- * consentFailed: the update or the form ended with an error this time; the next launch asks. The SDK start checks canRequestAds itself
+ * consentFailed: the update or the form ended with an error this time; the try that succeeds asks. The SDK start checks canRequestAds itself
  */
 - (void)askTrackingThenStart:(BOOL)consentFailed {
-    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-    if (!GameTrackingPromptAllowed([self consentState], consentFailed, [defaults objectForKey:@"IABTCF_gdprApplies"],
-                                   [defaults stringForKey:@"IABTCF_PurposeConsents"], [defaults stringForKey:@"IABTCF_VendorConsents"])) {
+    if (![self trackingAllowed:consentFailed]) {
         dispatch_async(dispatch_get_main_queue(), ^{ [self startSdk]; });
         return;
     }
@@ -195,6 +303,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     NSUInteger generation = self.generation;
     [GADMobileAds.sharedInstance startWithCompletionHandler:^(GADInitializationStatus *status) {
         // 同意状态变化后，旧初始化回调不能重新开启脚本端广告入口。
+        self.sdkStarted = YES;
         if (generation != self.generation || ![self eligible]) return;
         // SDK 起来了：插屏、横幅从这时起就能请求，不用等激励视频加载好（激励一直拉不到时插屏、横幅原来也被挡着）
         // 隐私选项没打开成也会走到这里：激励视频可能早就拉好了，照实报，不然入口一直是灰的（拉好了就不会再拉、不会再报）
@@ -239,6 +348,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     // 同意被收回后，排队的重试不再发请求
     if (!self.eligible) return;
     self.rewardedLoading = YES;
+    NSUInteger ticket = ++self.rewardedTicket;
     NSUInteger generation = self.generation;
     [GADRewardedAd loadWithAdUnitID:self.rewardedUnit
                             request:[GADRequest request]
@@ -255,7 +365,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
                           NSTimeInterval wait = MAX(self.rewardedRetry, GAME_RETRY_FIRST);
                           self.rewardedRetry = MIN(GAME_RETRY_MAX, wait * 2);
                           dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                              if (generation == self.generation) [self loadRewarded];
+                              if (ticket == self.rewardedTicket) [self loadRewarded];
                           });
                       }
                   }];
@@ -265,6 +375,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
     if (self.interstitialUnit.length == 0 || self.interstitial || self.interstitialLoading) return;
     if (!self.eligible) return;
     self.interstitialLoading = YES;
+    NSUInteger ticket = ++self.interstitialTicket;
     NSUInteger generation = self.generation;
     [GADInterstitialAd loadWithAdUnitID:self.interstitialUnit
                                 request:[GADRequest request]
@@ -281,7 +392,7 @@ static const NSTimeInterval GAME_RETRY_MAX = 300;
                               NSTimeInterval wait = MAX(self.interstitialRetry, GAME_RETRY_FIRST);
                               self.interstitialRetry = MIN(GAME_RETRY_MAX, wait * 2);
                               dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                                  if (generation == self.generation) [self loadInterstitial];
+                                  if (ticket == self.interstitialTicket) [self loadInterstitial];
                               });
                           }
                       }];
@@ -881,6 +992,27 @@ static void GameCloudClaim(void) {
                           listener:^(NSString *arg) {
 #if GAME_ADMOB
                               [[GameAds shared] openPrivacyOptions];
+#endif
+                          }];
+
+    [bridge addScriptEventListener:@"game.consentask"
+                          listener:^(NSString *arg) {
+#if GAME_ADMOB
+                              [[GameAds shared] askConsent:YES];
+#endif
+                          }];
+
+    [bridge addScriptEventListener:@"game.consentshow"
+                          listener:^(NSString *arg) {
+#if GAME_ADMOB
+                              [[GameAds shared] showConsent];
+#endif
+                          }];
+
+    [bridge addScriptEventListener:@"game.adsReload"
+                          listener:^(NSString *arg) {
+#if GAME_ADMOB
+                              [[GameAds shared] reload];
 #endif
                           }];
 

@@ -43,6 +43,9 @@ public final class GameBridge {
         bridge.addScriptEventListener("game.interload", arg -> ui(GameAds::reloadInterstitial));
         bridge.addScriptEventListener("game.banner", arg -> ui(() -> GameAds.banner(parse(arg))));
         bridge.addScriptEventListener("game.privacy", arg -> ui(GameAds::openPrivacyOptions));
+        bridge.addScriptEventListener("game.consentask", arg -> ui(GameAds::askConsentAgain));
+        bridge.addScriptEventListener("game.consentshow", arg -> ui(GameAds::showConsent));
+        bridge.addScriptEventListener("game.adsReload", arg -> ui(GameAds::reload));
         // The back key on home: to the background, as the system does it with a first page; the game stays as it is
         bridge.addScriptEventListener("game.leave", arg -> ui(() -> activity.moveTaskToBack(true)));
         bridge.addScriptEventListener("game.review", arg -> ui(GameBridge::review));

@@ -116,6 +116,9 @@ export abstract class PlatformBase {
   /** 广告能不能用变了（拉到了、播完要重新拉、改了同意）时调：界面层在启动时接上，重画当前页 */
   onAdsChange: () => void = () => undefined;
 
+  /** No level, popup or ad on the screen (the UI connects it at the start): a consent form found later than at the start waits for this (docs/10 §5) */
+  calm: () => boolean = () => false;
+
   /** 广告当前能不能用；不能用时界面要降级（改金币支付或隐藏入口，docs/01） */
   adsAvailable(): boolean {
     return false;

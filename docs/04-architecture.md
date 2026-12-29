@@ -87,6 +87,7 @@ loadBanner() / bannerSpace(): number    // load a banner in the background; once
 showBanner(placement) / hideBanner()
 adsAvailable(): boolean                  // can an ad play now; if not, a watch-ad tap spins and waits (docs/01 §7)
 onAdsChange                              // ad loaded / consent changed
+calm                                     // set by the UI: no level, popup or ad on the screen, a late consent form may come up
 submitScore(board, value, until) / reportAchievement(id, percent, banner)   // platform boards and achievements (§6.1)
 getRankList(board, top) / rankSignIn()   // read a board, ask the platform to sign in: only through services/rank.ts, called by nobody yet (docs/01 §4.14)
 loadData(key) / saveData(key, value)

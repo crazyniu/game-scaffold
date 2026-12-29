@@ -267,6 +267,11 @@ export class Shell {
     return !!this.toasts?.getChildByName('busy');
   }
 
+  /** Nobody is playing, reading a popup or waiting: something of the system may come up now */
+  get calm(): boolean {
+    return !!this.current && this.covered === null && this.currentName !== 'game' && !this.isBusy && popupCount() === 0;
+  }
+
   init(canvas: Node): void {
     this.listenBackKey();
     this.root = box('ui', canvas, Screen.W, Screen.H);

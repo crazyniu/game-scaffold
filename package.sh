@@ -133,7 +133,12 @@ check_store_version() {
 # not be uploaded. With GAME_ALLOW_INCOMPLETE=1 (a package for own checks) the result is only shown. GAME_PLACEHOLDER=1: the empty package
 # that opens a new game's Google Play entry (docs/06 section 4), its level files may be missing
 store_audit() {
-  node tools/release/audit.mjs ${GAME_PLACEHOLDER:+--placeholder} "$1" && return 0
+  local placeholder=""
+  # Only the explicit Google Play placeholder build may omit levels; 0/false and iOS remain strict.
+  case "$1" in
+    *.aab) [ "${GAME_PLACEHOLDER:-}" != 1 ] || placeholder=1 ;;
+  esac
+  node tools/release/audit.mjs ${placeholder:+--placeholder} "$1" && return 0
   [ "${GAME_ALLOW_INCOMPLETE:-}" = 1 ] || die "The package failed the release audit (above): do not upload ${1}"
   echo "! GAME_ALLOW_INCOMPLETE=1: this package is only for own checks, never for a store"
 }

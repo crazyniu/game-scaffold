@@ -24,6 +24,49 @@ describe('phone install', () => {
     assert.ok(!playedOn(was, [was[0], { key: 'g.lang', value: 'en' }]), 'no save moved on');
   });
 
+  it('does not excuse persistent data loss under an unchanged savedAt', () => {
+    const save = (o: object) => [{ key: 'g.save', value: JSON.stringify(o) }, SAVE[1]];
+    const data = { level: 12, coins: 340, savedAt: 50, noAds: true, iapAll: ['a'], opens: 3, playing: 12, round: { level: 12, moved: false }, paid: { a: 200 }, home: { market: { owned: ['tub'] } } };
+    const was = save(data);
+    for (const update of [
+      { coins: 0 }, { level: 13 }, { opens: 2 }, { paid: { a: 0 } }, { paid: {} }, { home: { market: { owned: [] } } },
+      { home: undefined }, { opens: undefined },
+    ]) assert.ok(!playedOn(was, save({ ...data, ...update })), JSON.stringify(update));
+    assert.ok(playedOn(was, save({ ...data, round: { ...data.round, moved: true } })));
+    assert.ok(playedOn(was, save({ ...data, playing: 0, round: undefined, opens: 4 })));
+    assert.ok(playedOn(was, save({ ...data, home: { ...data.home, newDefault: true }, newField: 0 })));
+    assert.ok(playedOn(was, save({ ...data, coins: 10, paid: { a: 0 }, savedAt: 51 })));
+  });
+
+  const records = { level: 12, savedAt: 50, coins: 340, bestCombo: 9, starLine: '3102', home: { achieved: ['firstWin', 'combo'] }, round: { level: 12 } };
+  const rows = (data: object) => [{ key: 'g.save', value: JSON.stringify(data) }, SAVE[1]];
+  const was = rows(records);
+  const moved = (o: object) => rows({ ...records, level: 13, savedAt: 60, ...o });
+
+  it('does not excuse a lost best combo under a newer savedAt', () => {
+    for (const bestCombo of [0, 8, undefined, null, 'not a number']) assert.ok(!playedOn(was, moved({ bestCombo })));
+    assert.ok(playedOn(was, moved({ bestCombo: 10 })));
+  });
+
+  it('preserves best stars at every level under a newer savedAt', () => {
+    for (const starLine of ['2303', '3301', '310', '', undefined, null, '310x']) assert.ok(!playedOn(was, moved({ starLine })));
+    assert.ok(playedOn(was, moved({ starLine: '33023' })));
+  });
+
+  it('preserves each earned achievement under a newer savedAt', () => {
+    for (const home of [{ achieved: [] }, { achieved: ['combo'] }, { achieved: 'firstWin combo' }, {}, undefined]) assert.ok(!playedOn(was, moved({ home })));
+    assert.ok(playedOn(was, moved({ home: { achieved: ['combo', 'new', 'firstWin'] } })));
+  });
+
+  it('still accepts newer gameplay, spending, round changes and added or repaired migration records', () => {
+    assert.ok(playedOn(was, moved({ coins: 10, round: { level: 13, moved: true } })));
+    assert.ok(playedOn(was, moved({ round: undefined })));
+    const legacy = { level: 12, savedAt: 50, coins: 340 };
+    assert.ok(playedOn(rows(legacy), rows({ ...legacy, savedAt: 60, bestCombo: 0, starLine: '', home: { achieved: [] } })));
+    assert.ok(playedOn(rows({ ...legacy, bestCombo: '9', starLine: '', home: { achieved: ['firstWin', null] } }),
+      rows({ ...legacy, savedAt: 60, bestCombo: 9, starLine: '', home: { achieved: ['firstWin'] } })));
+  });
+
   it('says the numbers of the save in one line', () => {
     assert.equal(saveSummary(SAVE), 'g.save: level 12, coins 340, noAds true');
     assert.equal(saveSummary([{ key: 'g.lang', value: 'zh' }]), '1 keys, none of them a save');

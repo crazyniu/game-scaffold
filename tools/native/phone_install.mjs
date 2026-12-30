@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LOCK = '/tmp/owner-iphone.lock';
@@ -29,6 +30,40 @@ export function saveDiff(before, after) {
 }
 
 const object = (text) => { try { const v = JSON.parse(text); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+
+/** A migrated object may have defaults in newly introduced fields, but existing values must be preserved. */
+function keepsFields(before, after) {
+  if (before && typeof before === 'object' && !Array.isArray(before) && after && typeof after === 'object' && !Array.isArray(after)) {
+    return Object.keys(before).every((key) => Object.hasOwn(after, key) && keepsFields(before[key], after[key]));
+  }
+  return isDeepStrictEqual(before, after);
+}
+
+/** At the same timestamp only the unfinished round, playing marker, launch count and added migration defaults may differ. */
+function sameStampProgress(before, after) {
+  const { round: _round, playing: _playing, opens, ...kept } = before;
+  const { round: _nextRound, playing: _nextPlaying, opens: nextOpens, ...next } = after;
+  if (opens !== undefined && (!Number.isSafeInteger(nextOpens) || nextOpens < opens)) return false;
+  return keepsFields(kept, next);
+}
+
+/** Best combo, best stars of each level and unlocked achievements never decrease during play (Cloud.mergeRecords).
+ * Missing old fields and repaired numeric strings are allowed, just as PlayerData.load allows them.
+ */
+function keepsRecords(before, after) {
+  const combo = (v) => typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+  const oldCombo = combo(before.bestCombo);
+  const newCombo = combo(after.bestCombo);
+  if (Number.isFinite(oldCombo) && oldCombo > 0 && (!Number.isFinite(newCombo) || newCombo < oldCombo)) return false;
+  const stars = (line, index) => typeof line === 'string' && /^[1-3]$/.test(line[index] ?? '') ? Number(line[index]) : 0;
+  if (typeof before.starLine === 'string') {
+    for (let i = 0; i < before.starLine.length; i++) if (stars(after.starLine, i) < stars(before.starLine, i)) return false;
+  }
+  const oldIds = before.home?.achieved;
+  const newIds = after.home?.achieved;
+  if (Array.isArray(oldIds) && oldIds.some((id) => typeof id === 'string' && (!Array.isArray(newIds) || !newIds.includes(id)))) return false;
+  return true;
+}
 
 /**
  * The save differs because the game was played on while it was installed: no key is gone, every save that changed is as far or further
@@ -44,6 +79,8 @@ export function playedOn(before, after) {
     if (typeof x?.level !== 'number') continue;
     if (typeof y?.level !== 'number' || y.level < x.level || (y.savedAt ?? 0) < (x.savedAt ?? 0)) return false;
     if ((x.noAds && !y.noAds) || (x.iapAll ?? []).some((id) => !(y.iapAll ?? []).includes(id))) return false;
+    if ((x.savedAt ?? 0) === (y.savedAt ?? 0) && !sameStampProgress(x, y)) return false;
+    if (!keepsRecords(x, y)) return false;
     saves++;
   }
   return saves > 0;

@@ -119,10 +119,65 @@ Each game fills in (parameters only; base features are not retested, §6):
 
 0. Android build: in `client/native/engine/android/app/build.gradle`, inside `if (GAME_ADS)`, add `implementation 'com.google.ads.mediation:unity:4.22.0.0'` and `implementation 'com.unity3d.ads:unity-ads:4.22.0'` (the adapter's pom doesn't bring the Unity SDK; same first three digits, without it R8 fails with `Missing class com.unity3d.ads.*`), with `play-services-ads` at the version that adapter needs (25.5.0 for 4.22.0.0). Only the adapter goes in code; Game ID and placements live in the AdMob console.
 
+**iOS build** (first in Flower Sort, 2026-12-30; adapter 4.22.0.0, built by Google with Google Mobile Ads 13.13.0 and Unity Ads 4.22.0). No code of the game's own: the SDK finds the adapter class by its name, the adapter hands on the consent itself. Six places:
+
+1. **Versions.** The adapter's changelog (developers.google.com/admob/ios/mediation/unity) names the Google Mobile Ads and the Unity Ads version it was built with; compare the first with `GoogleMobileAds.xcframework` in `client/native/engine/ios/sdk/`. Raise all three together, never one alone.
+2. **`package.sh`**: download both, checked against pinned checksums, and call `ios_unity "$mode"` in `ios_build` right after `ios_sdk "$mode"`. The adapter's zip does not hold Unity's SDK, that is a second download:
+
+   ```bash
+   UNITY_ADAPTER_VERSION=4.22.0.0
+   UNITY_ADAPTER_SHA=f08d4aff415c1f28f66bc6b6747f99c982f753b90e004b4d8b5111d8a2643cfb
+   UNITY_ADS_VERSION=4.22.0
+   UNITY_ADS_SHA=2fa07953b2a35a041b80b581174425f06fb3cd91af8d1f50117717bf652e40ad
+   ios_unity() {
+     local mode="${1:-}" dir="$CLIENT/native/engine/ios/sdk/unity" tmp fw
+     [ "$(node -p "require('./game.json').ads.enabled === true")" = true ] || return 0
+     if [ "$(cat "$dir/VERSION" 2>/dev/null)" != "$UNITY_ADAPTER_VERSION" ]; then
+       rm -rf "$dir"
+       tmp="$(mktemp -d)"
+       if curl -fsSL -o "$tmp/adapter.zip" "https://dl.google.com/googleadmobadssdk/mediation/ios/unity/UnityAdapter-${UNITY_ADAPTER_VERSION}.zip" \
+         && curl -fsSL -o "$tmp/ads.zip" "https://github.com/Unity-Technologies/unity-ads-ios/releases/download/${UNITY_ADS_VERSION}/UnityAds.zip" \
+         && printf '%s  %s\n%s  %s\n' "$UNITY_ADAPTER_SHA" "$tmp/adapter.zip" "$UNITY_ADS_SHA" "$tmp/ads.zip" | shasum -a 256 -c - >/dev/null \
+         && (cd "$tmp" && unzip -q adapter.zip && unzip -q ads.zip); then
+         mkdir -p "$dir"
+         mv "$tmp/UnityAdapter-${UNITY_ADAPTER_VERSION}/UnityAdapter.xcframework" "$tmp/UnityAds.xcframework" "$dir/"
+         echo "$UNITY_ADAPTER_VERSION" > "$dir/VERSION"
+       fi
+       rm -rf "$tmp"
+     fi
+     for fw in UnityAdapter UnityAds; do
+       [ -d "$dir/$fw.xcframework" ] && continue
+       [ "$mode" = ipa ] && die "${fw}.xcframework is missing (download failed or a checksum differs): a store package needs it"
+       echo "! ${fw}.xcframework is missing: this test build has AdMob alone"
+       return 0
+     done
+   }
+   ```
+3. **`client/native/engine/ios/CMakeLists.txt`**, at the end of the `if(GAME_ADS AND EXISTS …GoogleMobileAds.xcframework)` block. Both frameworks are static, so they are linked, not embedded, and what lies in their folders does not reach the app: the privacy manifest and the two scripts that measure whether an ad was seen are copied by hand, the scripts into the root of the app (the SDK looks in the bundle of its own classes, which is the app itself here). Their system frameworks and Swift libraries link by themselves, those newer than iOS 15 weakly.
+
+   ```cmake
+   set(GAME_UNITY_DIR ${GAME_SDK_DIR}/unity)
+   if(EXISTS ${GAME_UNITY_DIR}/UnityAdapter.xcframework AND EXISTS ${GAME_UNITY_DIR}/UnityAds.xcframework)
+       list(APPEND GAME_FRAMEWORKS ${GAME_UNITY_DIR}/UnityAdapter.xcframework ${GAME_UNITY_DIR}/UnityAds.xcframework)
+       target_link_libraries(${EXECUTABLE_NAME} "-framework UnityAdapter" "-framework UnityAds")
+       set(GAME_UNITY_FW ${GAME_UNITY_DIR}/UnityAds.xcframework/ios-arm64/UnityAds.framework)
+       game_copy_into_app("${GAME_UNITY_FW}/PrivacyInfo.xcprivacy" "UnityAds_Privacy.bundle/PrivacyInfo.xcprivacy")
+       game_copy_into_app("${CC_PROJECT_DIR}/privacy-bundle/UnityAds.plist" "UnityAds_Privacy.bundle/Info.plist")
+       foreach(js omsdk-v1.js omid-session-client-v1.js)
+           game_copy_into_app("${GAME_UNITY_FW}/${js}" "${js}")
+       endforeach()
+   endif()
+   ```
+4. **`client/native/engine/ios/privacy-bundle/UnityAds.plist`**: a copy of `GoogleMobileAds.plist` beside it, identifier `com.unity3d.ads.UnityAds.privacy`, name `UnityAds_Privacy`. The adapter itself has no manifest.
+5. **SKAdNetwork ids**: `tools/native/apply.mjs` writes one id only. Put all ids of AdMob's list (developers.google.com/admob/ios/3p-skadnetworks) and of Unity's list (skan.mz.unity3d.com/v3/partner/skadnetworks.plist.json) without doubles into `tools/native/skadnetwork.json` (`{"google": [...], "unity": [...]}`) and let `apply.mjs` write each into `SKAdNetworkItems`: 89 ids at the end of 2026. Without them Unity's page for the app says that ids are missing, and installs are not counted.
+6. **`tools/native/archive.mjs`**: a store package fails without `UnityAds_Privacy.bundle/PrivacyInfo.xcprivacy`, the two scripts, the text `GADMediationAdapterUnity` in the program and all ids of the list. Nothing else shows it: the app runs without them, only the Unity bids are missing.
+
+**Proof that Unity bids** (both platforms, after steps 1 and 2 below): the initialisation status of the ad SDK holds `GADMediationAdapterUnity` as ready, and AdMob's **ad inspector** (`presentAdInspectorFromViewController:`, Android `MobileAds.openAdInspector`) shows it under Adapters. The inspector goes by the AdMob app id, so it lists the game's real units also in a test package. A test package itself asks for Google's sample units, which never reach Unity: for a Unity test ad switch on "Single ad source test" with "Unity Ads (Bidding)" and request the real unit, on a registered test device only. A simulator is a test device by itself; Cocos does not run in it, but a page of Objective-C with the same frameworks, bundle id and app id does, and there each format was filled by Unity a few minutes after the mediation groups were saved.
+
 Account-level things (Unity account and payout details, AdMob's ad data processing terms and bidding agreement, privacy settings) are shared by all games, done once; each game then does:
 
 1. Unity dashboard (cloud.unity.com -> Monetization): Add app with the Play store link, choose child-directed per the store's target age, get the game's **Game ID**; Create placement for rewarded, interstitial and banner (default names like `BP_Rewarded_Android`). iOS is a separate app with its own Game ID. Before launch tick "app isn't live" and add the store link later.
-2. AdMob "Mediation" -> Create mediation group: one per format (platform Android), only this game's ad units; add Unity Ads as a bidding source, mapping the Game ID and matching placement.
+2. AdMob "Mediation" -> Create mediation group: one per format and platform (Android, iOS), only this game's ad units; add Unity Ads as a bidding source, mapping the Game ID and matching placement.
 3. AdMob "Privacy & messaging" -> European regulations -> Settings: "Automatically add ad sources as ad partners" on (account level, once).
 4. app-ads.txt: Unity dashboard Monetization -> Settings lists the authorised sellers to add (one `unity.com, …, DIRECT` line plus RESELLER lines), added to the developer website's app-ads.txt; on the same Settings page **Developer website must be filled**; empty, Unity never crawls and keeps reporting badUrlForm.
 5. The privacy policy states "ads from other networks may be shown via AdMob mediation"; Play data safety items for location, diagnostics, device ID and app interactions already cover Unity.
